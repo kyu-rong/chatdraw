@@ -1,0 +1,36 @@
+import { z } from 'zod'
+import { commandSchema, type Command } from './commands.ts'
+import type { Actor, Doc } from './model.ts'
+import type { Change } from './session.ts'
+
+export const clientMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(500) }),
+  z.object({ type: z.literal('undo') }),
+  z.object({ type: z.literal('redo') }),
+  z.object({ type: z.literal('cursor'), x: z.number().finite(), y: z.number().finite() }),
+])
+
+export type ClientMessage =
+  | { type: 'submit'; txId: string; commands: Command[] }
+  | { type: 'undo' }
+  | { type: 'redo' }
+  | { type: 'cursor'; x: number; y: number }
+
+export type ServerMessage =
+  | { type: 'welcome'; self: Actor; doc: Doc; seq: number }
+  | ({ type: 'change' } & Change)
+  | { type: 'reject'; txId: string; message: string }
+  | { type: 'cursor'; actor: Actor; x: number; y: number }
+  | { type: 'leave'; actor: Actor }
+
+const id = z.string().regex(/^[\w-]{1,64}$/)
+const flag = z.boolean().optional()
+
+/** 파일은 사람이 고치거나 Git 병합으로 깨질 수 있으므로 읽을 때 검증한다. */
+export const docSchema: z.ZodType<Doc> = z
+  .object({
+    meta: z.object({ title: z.string(), template: z.string(), theme: z.string() }),
+    nodes: z.record(id, z.object({ id, label: z.string(), x: z.number(), y: z.number(), zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
+    edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag })),
+  })
+  .refine((d) => Object.values(d.edges).every((e) => d.nodes[e.from] && d.nodes[e.to]), 'edge points to a missing node')
