@@ -1,0 +1,15 @@
+{
+  "name": "@any-draw/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@any-draw/core": "workspace:*",
+    "@fontsource/gaegu": "^5.3.1",
+    "@tanstack/hotkeys": "^1.1.0",
+    "pretendard": "^1.3.9"
+  },
+  "scripts": {
+    "build": "vite build"
+  }
+}

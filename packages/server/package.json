@@ -1,0 +1,15 @@
+{
+  "name": "@any-draw/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@any-draw/core": "workspace:*",
+    "@iconify-json/logos": "^1.2.21",
+    "@iconify-json/lucide": "^1.2.169",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  }
+}

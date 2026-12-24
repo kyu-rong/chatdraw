@@ -1,0 +1,11 @@
+{
+  "name": "@any-draw/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "roughjs": "^4.6.6",
+    "zod": "^4.6.7"
+  }
+}
