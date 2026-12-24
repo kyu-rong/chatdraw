@@ -29,7 +29,7 @@ const define = <S extends z.ZodObject>(spec: CommandSpec<S>) => spec
 const id = z.string().regex(/^[\w-]{1,64}$/).refine((v) => v !== '__proto__', 'reserved id')
 const label = z.string().trim().min(1).max(80)
 const note = z.string().trim().min(1).max(80)
-const icon = z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/)
+const icon = z.string().max(120).refine((v) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v), 'not an icon id')
 const coord = z.number().finite().min(-1e6).max(1e6)
 
 const nodeOf = (doc: Doc, nodeId: string): Node => {

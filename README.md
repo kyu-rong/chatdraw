@@ -10,7 +10,7 @@ claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Co
 
 화면의 AI 패널(`C`)에 Anthropic, OpenAI, Google, OpenRouter 가운데 하나의 API 키를 넣으면 Claude Code 없이도 그릴 수 있다.
 
-그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다.
+그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.any-draw/icons`에 SVG 파일로 넣는다.
 
 | 명령 | 하는 일 |
 |---|---|

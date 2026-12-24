@@ -1,12 +1,15 @@
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { IconLibrary } from '@any-draw/icons'
 import { createAi } from './ai.ts'
 import { startServer } from './http.ts'
 
+const home = join(homedir(), '.any-draw')
 const server = await startServer({
   dir: resolve('diagrams'),
   webRoot: join(import.meta.dirname, '../../web/dist'),
-  ai: createAi(join(homedir(), '.any-draw', 'credentials.json')),
+  ai: createAi(join(home, 'credentials.json')),
+  icons: new IconLibrary(join(home, 'icons')),
   port: Number(process.env['PORT'] ?? 4747),
 })
 

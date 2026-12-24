@@ -82,6 +82,9 @@ export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
   groups: {},
 })
 
+/** 그림에 쓰인 아이콘의 id */
+export const iconsOf = (doc: Doc) => new Set([...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((x) => x.icon ?? []))
+
 const mergeFields = <T extends object>(target: T, fields: Fields): T => {
   const next = { ...target } as Fields
   for (const [key, value] of Object.entries(fields)) {

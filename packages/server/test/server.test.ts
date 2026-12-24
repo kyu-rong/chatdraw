@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,8 +8,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from '@earendil-works/pi-ai'
 import { applyPatches, type ChatItem, type Doc, type ServerMessage } from '@any-draw/core'
+import { IconLibrary } from '@any-draw/icons'
 import { WebSocket } from 'ws'
-import { MAX_TURNS, createAi, iconSvg, searchIcons, startServer } from '../src/index.ts'
+import { MAX_TURNS, createAi, startServer } from '../src/index.ts'
 
 let dir: string
 let server: Awaited<ReturnType<typeof startServer>>
@@ -22,7 +23,7 @@ before(async () => {
   for (const [provider, ids] of Object.entries(ai.offered)) for (const id of ids) assert.ok(ai.models.getModel(provider, id), id)
   ;(ai.models as ReturnType<typeof createModels>).setProvider(faux.provider)
   ai.offered = { ...ai.offered, faux: [faux.getModel().id] }
-  server = await startServer({ dir, webRoot: dir, port: 0, ai })
+  server = await startServer({ dir, webRoot: dir, port: 0, ai, icons: new IconLibrary(join(dir, 'icons')) })
   await mcp.connect(new StreamableHTTPClientTransport(new URL(`${server.origin}/mcp`)) as Parameters<Client['connect']>[0])
 })
 after(async () => {
@@ -118,24 +119,43 @@ test('그림은 파일로 남고, 깨진 파일은 덮어쓰지 않는다', asyn
   const own = await mkdtemp(join(tmpdir(), 'any-draw-'))
   await writeFile(join(own, 'broken.anydraw.json'), '{ <<<<<<< HEAD')
   const { Rooms } = await import('../src/index.ts')
-  const rooms = new Rooms(own)
+  const library = new IconLibrary(join(own, 'icons'))
+  const rooms = new Rooms(own, library)
   await assert.rejects(rooms.open('broken'), /not a valid diagram/)
   const session = await rooms.open('ok')
   session.submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 2 }])
   await rooms.flush()
-  assert.deepEqual((await new Rooms(own).open('ok')).doc, session.doc)
+  assert.deepEqual((await new Rooms(own, library).open('ok')).doc, session.doc)
   assert.equal(await readFile(join(own, 'broken.anydraw.json'), 'utf8'), '{ <<<<<<< HEAD')
 })
 
-test('개발에 자주 쓰는 아이콘을 첫 번째 결과로 찾는다', () => {
-  const expected: Record<string, string> = {
-    redis: 'logos:redis', postgresql: 'logos:postgresql', kafka: 'logos:kafka-icon', docker: 'logos:docker-icon', kubernetes: 'logos:kubernetes',
-    'aws s3': 'logos:aws-s3', 'aws lambda': 'logos:aws-lambda', cloudfront: 'logos:aws-cloudfront', mongodb: 'logos:mongodb-icon', 'next.js': 'logos:nextjs-icon', user: 'lucide:user',
-  }
-  for (const [query, id] of Object.entries(expected)) {
-    assert.equal(searchIcons(query)[0], id, query)
-    assert.ok(iconSvg(id))
-  }
+test('그림에 쓴 아이콘은 보관함에서 사라져도 그림에 남는다', async () => {
+  const own = await mkdtemp(join(tmpdir(), 'any-draw-'))
+  const { Rooms } = await import('../src/index.ts')
+  const icons = join(own, 'icons')
+  const library = new IconLibrary(icons)
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'
+  const logo = library.own.add('회사 로고.svg', svg)!
+  const rooms = new Rooms(own, library)
+  const session = await rooms.open('a')
+  const me = { kind: 'human', id: 'me', name: '' } as const
+  session.submit(me, [{ type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 }, { type: 'update_node', id: 'a', icon: logo }])
+  await rm(icons, { recursive: true })
+  session.submit(me, [{ type: 'update_node', id: 'a', icon: null }])
+  session.undo(me)
+  await rooms.flush()
+  assert.equal(await new Rooms(own, new IconLibrary(icons, [])).icon('a', logo), svg)
+})
+
+test('직접 올린 SVG를 AI가 찾아 쓰고, 주소를 열어도 스크립트가 실행되지 않는다', async () => {
+  const add = (svg: string) => fetch(`${server.origin}/api/icons`, { method: 'POST', body: JSON.stringify({ name: '우리 결제.svg', svg }) })
+  assert.equal((await add('<html><script>1</script></html>')).status, 400)
+  const id = (await (await add('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>')).json()) as string
+  assert.deepEqual(JSON.parse((await call('search_icons', { queries: ['우리 결제'] })).text), { '우리 결제': [id] })
+  assert.ok(!(await call('edit_diagram', { diagram: 'own-icon', request: 'x', changes: [{ type: 'add_node', id: 'a', label: 'A', icon: id }] })).error)
+  const res = await fetch(`${server.origin}/icons/own-icon/${encodeURIComponent(id)}`)
+  assert.equal(res.status, 200)
+  assert.match(res.headers.get('content-security-policy')!, /default-src 'none'.*sandbox/)
 })
 
 const model = () => `faux/${faux.getModel().id}`

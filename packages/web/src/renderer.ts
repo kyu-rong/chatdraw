@@ -15,7 +15,9 @@ export const pathOf = (prim: Prim & { kind: 'path' }) => {
 }
 
 const images = new Map<string, HTMLImageElement>()
-export const iconUrl = (id: string) => `/icons/${id.replace(':', '/')}.svg`
+export const room = location.pathname.split('/')[2] || 'untitled'
+/** 그림이 가진 원본을 먼저 찾도록 주소에 그림 이름을 넣는다. */
+export const iconUrl = (id: string) => `/icons/${room}/${encodeURIComponent(id)}`
 function imageOf(icon: string, onLoad: () => void) {
   let image = images.get(icon)
   if (!image) {

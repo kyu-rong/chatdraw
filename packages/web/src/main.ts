@@ -1,16 +1,15 @@
 import './style.css'
-import { NODE_H, NODE_W, buildScene, sampleDoc, templateOf, templates, themes, toSvg, type Command, type Doc } from '@any-draw/core'
+import { NODE_H, NODE_W, buildScene, iconsOf, sampleDoc, templateOf, templates, themes, toSvg, type Command, type Doc } from '@any-draw/core'
 import { formatForDisplay } from '@tanstack/hotkeys'
 import { setupChat } from './chat.ts'
 import { Editor } from './editor.ts'
 import { lang, setupLanguage, t } from './i18n.ts'
-import { drawScene, iconUrl } from './renderer.ts'
+import { drawScene, iconUrl, room } from './renderer.ts'
 import { bindShortcuts, shortcuts, type Action } from './shortcuts.ts'
 import { SyncClient } from './sync.ts'
 import { View } from './view.ts'
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
-const room = location.pathname.split('/')[2] || 'untitled'
 
 /** 탭마다 다른 참여자로 본다. 새로고침해도 자기 작업을 취소할 수 있도록 탭 안에서는 유지한다. */
 const userId = sessionStorage.getItem('user') ?? crypto.randomUUID()
@@ -192,21 +191,34 @@ const setIcon = (icon: string | null) => {
   else if (id && sync.doc.groups[id]) edit.run({ type: 'update_group', id, icon })
   icons.close()
 }
-query.oninput = async () => {
+const iconNote = $('#icon-note')
+const findIcons = async () => {
   const turn = ++searching
   const found = (await (await fetch(`/api/icons?q=${encodeURIComponent(query.value)}`)).json()) as string[]
   if (turn !== searching) return // 늦게 도착한 이전 검색 결과
+  iconNote.textContent = found.length ? '' : query.value.trim() ? t().noIcon : t().addIconHint
   $('#icon-results').replaceChildren(
     ...found.map((id) => {
       const button = document.createElement('button')
       const image = new Image()
       image.src = iconUrl(id)
-      image.alt = button.title = id.split(':')[1]!
+      image.alt = button.title = id.split(':')[1]!.replace(id.startsWith('mine:') ? /-[0-9a-f]{8}$/ : '', '')
       button.append(image)
       button.onclick = () => setIcon(id)
       return button
     }),
   )
+}
+query.oninput = findIcons
+const iconFile = $<HTMLInputElement>('#icon-file')
+$('#icon-add').onclick = () => iconFile.click()
+iconFile.onchange = async () => {
+  const file = iconFile.files?.[0]
+  iconFile.value = '' // 같은 파일을 다시 골라도 알 수 있게 한다.
+  if (!file) return
+  const res = await fetch('/api/icons', { method: 'POST', body: JSON.stringify({ name: file.name, svg: await file.text() }) }).catch(() => undefined)
+  if (res?.ok) setIcon((await res.json()) as string)
+  else iconNote.textContent = t().badIcon
 }
 $('#icon-clear').onclick = () => setIcon(null)
 icons.onclick = (e) => e.target === icons && icons.close()
@@ -222,6 +234,7 @@ const actions: Record<Action, () => void> = {
     query.value = ''
     $('#icon-results').replaceChildren()
     icons.showModal()
+    void findIcons()
   },
   emphasis() {
     const { nodes, edges } = sync.doc
@@ -285,7 +298,7 @@ $('#png').onclick = () => {
   canvas.toBlob((blob) => blob && download(blob, 'png'))
 }
 $('#svg').onclick = async () => {
-  const used = [...new Set(Object.values(sync.doc.nodes).flatMap((n) => n.icon ?? []))]
+  const used = [...iconsOf(sync.doc)]
   const data = new Map(
     await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)),
   )

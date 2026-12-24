@@ -3,10 +3,10 @@ import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
 import { CommandError, clientMessageSchema, type Actor, type ClientMessage, type ServerMessage } from '@any-draw/core'
+import type { IconLibrary } from '@any-draw/icons'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { aiStatus, type Ai } from './ai.ts'
 import { Chat } from './chat.ts'
-import { iconSvg, searchIcons } from './icons.ts'
 import { handleMcp } from './mcp.ts'
 import { ROOM_ID, Rooms } from './rooms.ts'
 
@@ -18,6 +18,9 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
 }
 
+/** 사용자가 넣은 SVG의 주소를 직접 열어도 스크립트가 실행되지 않고 바깥 주소를 부르지 못하게 한다. */
+const ICON_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+
 /**
  * 다른 웹사이트가 사용자의 브라우저를 통해 이 로컬 서버를 조작하지 못하게 한다.
  * Host 검사는 DNS rebinding을, Origin 검사는 교차 출처 요청을 막는다.
@@ -28,9 +31,9 @@ const isLocal = (req: IncomingMessage) => {
   return !req.headers.origin || req.headers.origin === `http://${host}`
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+async function readJson(req: IncomingMessage, limit = 10_000): Promise<unknown> {
   let body = ''
-  for await (const chunk of req) if ((body += chunk).length > 10_000) return
+  for await (const chunk of req) if ((body += chunk).length > limit) return
   try {
     return JSON.parse(body)
   } catch {
@@ -38,9 +41,9 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   }
 }
 
-export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai }) {
+export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai; icons: IconLibrary }) {
   const { ai } = options
-  const rooms = new Rooms(options.dir)
+  const rooms = new Rooms(options.dir, options.icons)
   const agent: Actor = { kind: 'agent', id: 'agent:mcp', name: 'AI' }
   let origin = ''
   const urlOf = (id: string) => `${origin}/d/${id}`
@@ -52,7 +55,12 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       if (!isLocal(req)) return send(403, 'text/plain', 'Forbidden')
       const url = new URL(req.url ?? '/', 'http://localhost')
       if (url.pathname === '/mcp') return await handleMcp(req, res, { rooms, actor: agent, urlOf })
-      if (url.pathname === '/api/icons') return send(200, 'application/json', JSON.stringify(searchIcons(url.searchParams.get('q') ?? '', 24)))
+      if (url.pathname === '/api/icons' && req.method === 'POST') {
+        const { name, svg } = ((await readJson(req, 500_000)) ?? {}) as { name?: unknown; svg?: unknown }
+        const id = typeof name === 'string' && typeof svg === 'string' ? rooms.library.own.add(name, svg) : undefined
+        return id ? send(200, 'application/json', JSON.stringify(id)) : send(400, 'text/plain', 'Not an SVG')
+      }
+      if (url.pathname === '/api/icons') return send(200, 'application/json', JSON.stringify(rooms.library.search(url.searchParams.get('q') ?? '', 24)))
       if (url.pathname === '/api/ai' && req.method === 'GET') return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
       const provider = url.pathname.match(/^\/api\/ai\/keys\/([a-z]+)$/)?.[1]
       if (provider) {
@@ -66,10 +74,10 @@ export async function startServer(options: { dir: string; webRoot: string; port:
         } else return send(405, 'text/plain', 'Method not allowed')
         return send(200, 'application/json', JSON.stringify(await aiStatus(ai)))
       }
-      const icon = url.pathname.match(/^\/icons\/([a-z0-9-]+)\/([a-z0-9-]+)\.svg$/)
+      const icon = url.pathname.match(/^\/icons\/([^/]+)\/([^/]+)$/)
       if (icon) {
-        const svg = iconSvg(`${icon[1]}:${icon[2]}`)
-        return svg ? send(200, 'image/svg+xml', svg, { 'cache-control': 'max-age=86400' }) : send(404, 'text/plain', 'Not found')
+        const svg = ROOM_ID.test(icon[1]!) ? await rooms.icon(icon[1]!, decodeURIComponent(icon[2]!)) : undefined
+        return svg ? send(200, 'image/svg+xml', svg, { 'cache-control': 'max-age=86400', 'content-security-policy': ICON_POLICY }) : send(404, 'text/plain', 'Not found')
       }
       if (url.pathname === '/') return res.writeHead(302, { location: '/d/untitled' }).end()
       const file = url.pathname.startsWith('/d/') ? 'index.html' : normalize(decodeURIComponent(url.pathname))

@@ -1,6 +1,5 @@
 import { CommandError, agentCommandSchema, langs, templateOf, templates, type Actor, type Command, type Doc } from '@any-draw/core'
 import { z } from 'zod'
-import { iconSvg, searchIcons } from './icons.ts'
 import type { Rooms } from './rooms.ts'
 
 export interface AgentContext {
@@ -105,10 +104,10 @@ export const agentTools: AgentTool[] = [
   }),
   tool({
     name: 'search_icons',
-    description: 'Find icon ids for products (AWS services, databases, frameworks) and generic concepts (user, mail, clock). English only.',
+    description: 'Find icon ids for products (AWS services, databases, frameworks) and generic concepts (user, mail, clock) in English. Ids starting with "mine:" are icons the user added; prefer them when they match.',
     input: z.object({ queries: z.array(z.string().max(60)).min(1).max(30) }),
     readOnly: true,
-    run: async ({ queries }) => Object.fromEntries(queries.map((q) => [q, searchIcons(q)])),
+    run: async ({ queries }, { rooms }) => Object.fromEntries(queries.map((q) => [q, rooms.library.search(q)])),
   }),
   tool({
     name: 'edit_diagram',
@@ -122,7 +121,7 @@ export const agentTools: AgentTool[] = [
     async run(input, { rooms, actor, request = input.request }) {
       const changes = input.changes as unknown as Command[]
       for (const change of changes) {
-        if ('icon' in change && change.icon && !iconSvg(change.icon)) throw new CommandError(`Unknown icon "${change.icon}". Use an id from search_icons.`)
+        if ('icon' in change && change.icon && !(await rooms.icon(input.diagram, change.icon))) throw new CommandError(`Unknown icon "${change.icon}". Use an id from search_icons.`)
       }
       const room = await rooms.open(input.diagram)
       room.submit(actor, changes, { request })
