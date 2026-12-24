@@ -184,9 +184,9 @@ test('내장 AI가 그리고, 요청 전체를 요청한 사람만 한 번에 �
   assert.deepEqual(me.state.chat, [
     { role: 'user', text: '그려줘' },
     { role: 'tool', name: 'open_diagram', state: 'done' },
-    { role: 'tool', name: 'edit_diagram', state: 'failed' },
-    { role: 'tool', name: 'edit_diagram', state: 'done' },
-    { role: 'tool', name: 'edit_diagram', state: 'done' },
+    { role: 'tool', name: 'edit_diagram', state: 'failed', steps: [] },
+    { role: 'tool', name: 'edit_diagram', state: 'done', steps: [{ type: 'add_node', id: 'api', text: 'API' }] },
+    { role: 'tool', name: 'edit_diagram', state: 'done', steps: [{ type: 'add_node', id: 'db', text: 'DB' }] },
     { role: 'assistant', text: 'API와 DB를 그렸습니다.' },
   ])
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
@@ -207,6 +207,62 @@ test('내장 AI가 그리고, 요청 전체를 요청한 사람만 한 번에 �
   await again.until(() => again.state.chat.length)
   assert.deepEqual(again.state.chat, me.state.chat)
   for (const b of [me, peer, again]) b.ws.close()
+})
+
+const box = (id: string) => ({ type: 'add_node', id, label: id.toUpperCase(), zone: 'service' })
+const draws = (...changes: Record<string, string>[]) => fauxAssistantMessage([fauxToolCall('edit_diagram', { changes })], { stopReason: 'toolUse' })
+const nodes = (b: ReturnType<typeof browser>) => Object.keys(b.state.doc!.nodes)
+const toolItem = (b: ReturnType<typeof browser>) => b.state.chat.find((i) => i.role === 'tool')
+
+test('AI가 쓰는 대로 하나씩 그리고, 실패하면 그리던 것만 지운다', { timeout: 8000 }, async () => {
+  const me = browser('live', 'user-ffff')
+  await me.until(() => me.state.doc)
+  me.send({ type: 'submit', txId: 't', commands: [{ type: 'set_template', template: 'web-service' }] })
+
+  let calls = 0
+  faux.setResponses([
+    draws(box('a'), box('b'), { type: 'connect', from: 'a', to: 'b' }, { type: 'connect', from: 'a', to: 'nope' }),
+    () => (calls++, draws(box('a'), box('b'), box('c'), { type: 'connect', from: 'a', to: 'b' })),
+    fauxAssistantMessage('끝'),
+  ])
+  me.send({ type: 'chat', text: '그려줘', model: model() })
+  await me.until(() => nodes(me).length === 1)
+  assert.equal(calls, 0) // 첫 호출이 끝나기 전에 이미 보인다.
+  me.send({ type: 'submit', txId: 'h', commands: [{ type: 'draw_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
+  await me.until(() => !me.state.busy && me.state.chat.at(-1)?.role === 'assistant')
+
+  assert.deepEqual(me.state.chat.flatMap((i) => (i.role === 'tool' ? [[i.state, i.steps?.map((s) => s.text)]] : [])), [
+    ['failed', ['A', 'B', 'A → B']],
+    ['done', ['A', 'B', 'C', 'A → B']],
+  ])
+  assert.deepEqual(nodes(me).sort(), ['a', 'b', 'c', 'mine'])
+  me.send({ type: 'undo' }) // 가장 최근 것부터: AI의 요청 전체
+  await me.until(() => nodes(me).length === 1)
+  assert.deepEqual(nodes(me), ['mine'])
+  me.ws.close()
+})
+
+test('그리는 도중 멈추면 그린 데까지 남고, 취소하면 지우고 멈춘다', { timeout: 8000 }, async () => {
+  const many = Array.from({ length: 12 }, (_, i) => box(`n${i}`))
+  for (const [room, how] of [['live-stop', 'chat_stop'], ['live-undo', 'undo']] as const) {
+    const me = browser(room, 'user-gggg')
+    await me.until(() => me.state.doc)
+    me.send({ type: 'submit', txId: 't', commands: [{ type: 'set_template', template: 'web-service' }] })
+    faux.setResponses([draws(...many), fauxAssistantMessage('다시 그리면 안 된다')])
+    me.send({ type: 'chat', text: '그려줘', model: model() })
+    await me.until(() => nodes(me).length >= 3)
+    me.send({ type: how })
+    await me.until(() => !me.state.busy)
+    const left = nodes(me).length
+    assert.ok(how === 'undo' ? left === 0 : left >= 3 && left < 12, `${how}: ${left}`)
+    const item = toolItem(me)
+    assert.equal(item?.role === 'tool' && item.state, 'stopped')
+    if (how === 'chat_stop') {
+      me.send({ type: 'undo' })
+      await me.until(() => nodes(me).length === 0)
+    }
+    me.ws.close()
+  }
 })
 
 test('AI 오류를 알리고, 그다음 요청은 정상으로 처리한다', { timeout: 5000 }, async () => {

@@ -1,10 +1,10 @@
-import type { AiStatus, ChatItem, ClientMessage, ServerMessage } from '@any-draw/core'
+import type { AiStatus, ChatItem, ClientMessage, DrawStep, ServerMessage } from '@any-draw/core'
 import { t } from './i18n.ts'
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 
 /** 채팅 패널. 대화의 상태는 서버가 갖고, 여기서는 보여 주기만 한다. */
-export function setupChat(on: { send(message: ClientMessage): void; selected(): string | undefined; example(): string | undefined; leave(): void }) {
+export function setupChat(on: { send(message: ClientMessage): void; selected(): string | undefined; example(): string | undefined; leave(): void; find(id: string): void }) {
   const log = $('#chat-log')
   const input = $<HTMLTextAreaElement>('#chat-input')
   const model = $<HTMLSelectElement>('#chat-model')
@@ -17,7 +17,7 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
   let editingKeys = false
 
   const text = (item: ChatItem) => {
-    if (item.role === 'tool') return t().tool(item.name, item.state)
+    if (item.role === 'tool') return t().tool(item.name, item.state) + (item.detail ? `: ${item.detail}` : '')
     if (item.role === 'error') return { key: t().aiNeedsKey, rejected: t().aiRejected, limit: t().aiLimit, provider: t().aiFailed(item.text ?? '') }[item.code]
     return item.text
   }
@@ -25,11 +25,34 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
     const p = document.createElement('p')
     p.className = item.role
     p.textContent = text(item)
-    return p
+    if (item.role !== 'tool') return p
+    p.dataset['state'] = item.state
+    if (!item.steps) return p
+    const box = document.createElement('div')
+    box.append(p, document.createElement('ol'))
+    addSteps(box, item.steps)
+    return box
+  }
+  /** 이미 적은 줄은 그대로 두고 새 줄만 더한다. 그래야 누르려던 줄이 사라지지 않는다. */
+  const addSteps = (box: Element, steps: DrawStep[]) => {
+    const list = box.querySelector('ol')!
+    for (const step of steps.slice(list.children.length)) {
+      const button = document.createElement('button')
+      button.append(Object.assign(document.createElement('span'), { textContent: t().step[step.type] ?? step.type }), ` ${step.text}`)
+      button.onclick = () => on.find(step.id)
+      const li = document.createElement('li')
+      li.append(button)
+      list.append(li)
+    }
   }
   const row = (item: ChatItem, index: number) => {
     const old = log.children[index]
-    if (old) old.replaceWith(line(item))
+    if (old?.querySelector('ol') && item.role === 'tool' && item.steps) {
+      const head = old.querySelector('p')!
+      if (head.textContent !== text(item)) head.textContent = text(item)
+      head.dataset['state'] = item.state
+      addSteps(old, item.steps)
+    } else if (old) old.replaceWith(line(item))
     else log.append(line(item))
   }
   const controls = () => {
@@ -111,6 +134,9 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
   void request('GET', '/api/ai')
 
   return {
+    get busy() {
+      return busy
+    },
     receive(message: Extract<ServerMessage, { type: 'chat' }>) {
       const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40
       items = [...items.slice(0, message.from), ...message.items]

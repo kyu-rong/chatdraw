@@ -1,4 +1,4 @@
-import { langs, languages, pickLang, type Lang } from '@any-draw/core'
+import { langs, languages, pickLang, type CommandName, type Lang, type ToolState } from '@any-draw/core'
 
 export interface Held {
   mod: string
@@ -164,8 +164,9 @@ const en = {
   aiRejected: 'The provider rejected this API key. Enter it again under Keys.',
   aiLimit: 'Stopped because this request took too many steps. Try asking for a smaller change.',
   aiFailed: (reason: string) => `The AI provider returned an error: ${reason}`,
-  tool: (name: string, state: 'running' | 'done' | 'failed') =>
-    state === 'failed' ? 'Fixing a mistake and trying again' : ({ open_diagram: 'Setting up the diagram', search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
+  step: { add_node: 'Add box', update_node: 'Change box', place_beside: 'Move box', connect: 'Connect', update_edge: 'Change arrow', add_group: 'Add group', update_group: 'Change group', remove: 'Remove', set_meta: 'Set up', set_template: 'Structure' } as Partial<Record<CommandName, string>>,
+  tool: (name: string, state: ToolState) =>
+    state === 'failed' ? 'Fixing a mistake and trying again' : state === 'stopped' ? 'Stopped drawing' : ({ open_diagram: 'Setting up the diagram', search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
   hand: 'Pan',
   viewTools: 'History and zoom',
   undo: 'Undo',
@@ -349,8 +350,9 @@ const messages: Record<Lang, Messages> = {
     aiRejected: '제공사가 이 API 키를 거절했습니다. 키 설정에서 다시 입력해 주세요.',
     aiLimit: '작업 단계가 너무 많아 멈췄습니다. 요청을 더 작게 나눠 보세요.',
     aiFailed: (reason) => `AI 제공사에서 오류가 발생했습니다: ${reason}`,
+    step: { add_node: '상자 추가', update_node: '상자 수정', place_beside: '상자 이동', connect: '연결', update_edge: '화살표 수정', add_group: '묶음 추가', update_group: '묶음 수정', remove: '삭제', set_meta: '설정', set_template: '구조' },
     tool: (name, state) =>
-      state === 'failed' ? '잘못된 부분을 고쳐 다시 시도합니다' : ({ open_diagram: '그림 준비', search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
+      state === 'failed' ? '잘못된 부분을 고쳐 다시 시도합니다' : state === 'stopped' ? '그리기를 멈췄습니다' : ({ open_diagram: '그림 준비', search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
     hand: '화면 끌기',
     viewTools: '되돌리기와 확대',
     undo: '실행 취소',

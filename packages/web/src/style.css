@@ -104,6 +104,17 @@ nav kbd { position: absolute; right: 4px; bottom: 0; margin: 0; font-size: 9px; 
 #chat-log p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 #chat-log .user { background: #f4f4f4; border-radius: 8px; padding: 8px 10px; margin-left: 32px; }
 #chat-log .tool { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+#chat-log .tool::before { content: '✓ '; }
+#chat-log .tool[data-state="running"]::before { content: '● '; color: var(--ink); }
+#chat-log .tool[data-state="failed"]::before { content: '↻ '; }
+#chat-log .tool[data-state="stopped"]::before { content: '■ '; }
+#chat-log ol { list-style: none; margin: 0 0 10px 5px; padding: 0 0 0 8px; border-left: 1px solid var(--line); }
+#chat-log li button { display: block; width: 100%; padding: 3px 6px; border: 0; border-radius: 5px; background: none; text-align: left; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+#chat-log li button:hover { background: #f4f4f4; }
+#chat-log li span { color: var(--muted); }
+#chat-log[aria-busy="true"]::after { content: '▍'; color: var(--muted); animation: caret 1s steps(2, jump-none) infinite; }
+@keyframes caret { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #chat-log::after { animation: none !important; } }
 #chat-log .error { border: 1px solid var(--ink); border-radius: 8px; padding: 8px 10px; }
 #chat form { padding: 8px; border-top: 1px solid var(--line); }
 #chat-form { display: flex; gap: 6px; align-items: end; }

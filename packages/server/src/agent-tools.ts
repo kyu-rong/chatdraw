@@ -1,4 +1,4 @@
-import { CommandError, agentCommandSchema, langs, templateOf, templates, type Actor, type Command, type Doc } from '@any-draw/core'
+import { CommandError, agentCommandSchema, langs, templateOf, templates, type Actor, type Command, type Doc, type Draft } from '@any-draw/core'
 import { z } from 'zod'
 import type { Rooms } from './rooms.ts'
 
@@ -8,6 +8,8 @@ export interface AgentContext {
   urlOf(diagram: string): string
   /** 실행 취소를 묶는 단위. 하네스가 알면 직접 정하고, 모르면(MCP) AI가 적은 요청을 쓴다. */
   request?: string
+  /** 하네스가 변경을 미리 보여 주고 있으면 새로 적용하지 않고 그것을 완성한다. */
+  draft?: Pick<Draft, 'update'>
 }
 
 /**
@@ -54,7 +56,7 @@ Each message carries the current contents in <diagram> and, if any, the id the u
 How to work:
 1. If the diagram is empty, call open_diagram with the template that fits.
 2. Call search_icons once with every product or concept you need.
-3. Call edit_diagram with all changes in ONE call. Change only what was asked.
+3. Call edit_diagram with all changes in ONE call. Change only what was asked. The user watches each change appear in the order you write it: groups first, then boxes from the start of the flow to the end, each arrow right after the second of its two boxes.
 When details are missing, make a sensible choice and draw instead of asking.
 
 Reply in the user's language with one or two plain sentences, no markdown, saying what changed. Do not repeat the contents of the diagram.
@@ -118,13 +120,14 @@ export const agentTools: AgentTool[] = [
       changes: z.array(agentCommandSchema).min(1).max(200),
     }),
     readOnly: false,
-    async run(input, { rooms, actor, request = input.request }) {
+    async run(input, { rooms, actor, draft, request = input.request }) {
       const changes = input.changes as unknown as Command[]
       for (const change of changes) {
         if ('icon' in change && change.icon && !(await rooms.icon(input.diagram, change.icon))) throw new CommandError(`Unknown icon "${change.icon}". Use an id from search_icons.`)
       }
       const room = await rooms.open(input.diagram)
-      room.submit(actor, changes, { request })
+      if (!draft) room.submit(actor, changes, { request })
+      else if (!draft.update(changes)) throw new CommandError('The user undid this request.')
       return describe(room.doc)
     },
   }),

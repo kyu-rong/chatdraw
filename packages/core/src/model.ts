@@ -257,5 +257,8 @@ export function revert(current: Doc, before: Doc, after: Doc): Doc {
     )
     if (Object.keys(value).length) patches.push({ ...patch, value } as Patch)
   }
-  return dropDanglingGroups(dropDanglingEdges(applyPatches(current, patches)))
+  return repair(applyPatches(current, patches))
 }
+
+/** 가리키는 대상이 사라진 연결과 묶음을 정리한다. */
+export const repair = (doc: Doc) => dropDanglingGroups(dropDanglingEdges(doc))

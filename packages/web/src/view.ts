@@ -184,11 +184,16 @@ export class View {
   }
   private shown = false
 
+  /** 사람이 화면을 직접 움직였다. AI가 그리는 동안 화면을 다시 가져가지 않는다. */
+  steered = false
+
   pan(dx: number, dy: number) {
+    this.steered = true
     this.look({ ...this.camera, x: this.camera.x + dx / this.camera.zoom, y: this.camera.y + dy / this.camera.zoom })
   }
 
   zoomAt(sx: number, sy: number, factor: number) {
+    this.steered = true
     this.look(this.zoomed(sx, sy, this.camera.zoom * factor))
   }
   private zoomed(sx: number, sy: number, want: number): Camera {

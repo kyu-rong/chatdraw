@@ -355,3 +355,31 @@ test('공간 인덱스는 전체를 훑은 것과 같은 것을 한 번씩 찾�
     assert.deepEqual(found.sort((a, b) => a - b), boxes.filter((b) => b[0] <= x1 && b[2] >= x0 && b[1] <= y1 && b[3] >= y0).map((b) => b[4]))
   }
 })
+
+test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 고친 것은 남는다', () => {
+  const ai: Actor = { kind: 'agent', id: 'ai', name: 'AI' }
+  const me: Actor = { kind: 'human', id: 'me', name: '' }
+  for (const [template, { sample, zones }] of Object.entries(templates)) {
+    const start = emptyDoc({ template })
+    const at = (where?: string) => (!where ? {} : zones.length ? { zone: where } : { group: where })
+    const changes: Command[] = [
+      ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: 'add_group', id, label: id, ...(parent && { parent }) })),
+      ...sample.nodes.map(([id, where]): Command => ({ type: 'add_node', id, label: id, ...at(where) })),
+      ...sample.links.map(([from, to]): Command => ({ type: 'connect', from, to })),
+    ]
+    const live = new Session(start)
+    const draft = live.draft(ai, 'r')
+    changes.forEach((_, i) => assert.ok(draft.update(changes.slice(0, i + 1))))
+    assert.deepEqual(live.doc, execute(start, changes, ai), template)
+
+    const first = sample.nodes[0]![0]
+    live.submit(me, [{ type: 'move_node', id: first, x: 5000, y: 5000 }])
+    draft.update(changes)
+    assert.equal(live.doc.nodes[first]!.x, 5000)
+    live.submit(me, [{ type: 'remove', id: first }])
+    draft.update(changes)
+    assert.ok(!live.doc.nodes[first] && Object.values(live.doc.edges).every((e) => e.from !== first && e.to !== first))
+    draft.discard()
+    assert.deepEqual(live.doc, start)
+  }
+})

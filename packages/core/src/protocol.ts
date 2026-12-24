@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { commandSchema, type Command } from './commands.ts'
+import { commandSchema, type Command, type CommandName } from './commands.ts'
 import { langs } from './locale.ts'
 import { linkSchema, lookSchema, shapes, type Actor, type Doc } from './model.ts'
 import type { Change } from './session.ts'
@@ -14,9 +14,18 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('cursor'), x: z.number().finite(), y: z.number().finite() }),
 ])
 
+export type ToolState = 'running' | 'done' | 'failed' | 'stopped'
+
+/** AI가 그림에 한 일 한 가지. id는 화면에서 그 자리를 찾아갈 때 쓴다. */
+export interface DrawStep {
+  type: CommandName
+  id: string
+  text: string
+}
+
 export type ChatItem =
   | { role: 'user' | 'assistant'; text: string }
-  | { role: 'tool'; name: string; state: 'running' | 'done' | 'failed' }
+  | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[] }
   | { role: 'error'; code: 'key' | 'rejected' | 'limit' | 'provider'; text?: string }
 
 /** GET /api/ai의 응답. 키 자체는 절대 돌려주지 않는다. */

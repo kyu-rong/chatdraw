@@ -22,9 +22,19 @@ const title = $<HTMLInputElement>('#title')
 const label = $<HTMLTextAreaElement>('#label')
 
 let editor: Editor | undefined
+/** 진행 기록에서 누른 것을 고르고 보이는 곳으로 옮긴다. 그 뒤에 지워졌으면 아무것도 하지 않는다. */
+const goTo = (id: string) => {
+  const shape = view.scene.shapes.find((s) => s.id === id)
+  if (!shape) return
+  edit.select(id)
+  view.reveal(shape.bounds)
+}
 let opened = false
 // 캔버스 크기를 재기 전에 패널의 자리를 먼저 잡는다.
-const chat = setupChat({ send: (message) => sync.send(message), selected: () => editor?.selected, example: () => editor && sync.doc.meta.chosen ? templateOf(sync.doc.meta.template).example[lang()] : undefined, leave: () => overlay.focus() })
+const chat = setupChat({ send(message) {
+  if (message.type === 'chat') view.steered = false
+  sync.send(message)
+}, selected: () => editor?.selected, example: () => editor && sync.doc.meta.chosen ? templateOf(sync.doc.meta.template).example[lang()] : undefined, leave: () => overlay.focus(), find: goTo })
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
   doc(change) {
@@ -33,7 +43,7 @@ const sync = new SyncClient(room, userId, {
     renderChrome(sync.doc)
     const touched = new Set(change?.actor.kind === 'agent' ? change.patches.flatMap((p) => ('id' in p ? [p.id] : [])) : [])
     const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && touched.has(s.id) && !view.contains(s.bounds))
-    if (!opened || (wasEmpty && touched.size) || offscreen) view.fit()
+    if (!opened || (wasEmpty && touched.size) || (offscreen && !(chat.busy && view.steered))) view.fit()
     opened = true
   },
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
