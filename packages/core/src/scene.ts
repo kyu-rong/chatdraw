@@ -1,10 +1,11 @@
-import { Grid } from './grid.ts'
+import { ICON, ICON_GAP, fitText } from './fit.ts'
 import { boxOf, cornerOf, sizeOf, type Box, type Pt } from './geometry.ts'
+import { LABEL_SIZE, labelsOf, type Label } from './labels.ts'
 import { groupBoxes, zoneBoxes } from './layout.ts'
 import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
 import { routeEdges } from './router.ts'
 import { templateOf } from './templates.ts'
-import { TEXT_PAD, breaksAnywhere, textOf, textWidth, wrap } from './text.ts'
+import { TEXT_PAD, textOf, textWidth, wrap } from './text.ts'
 import { fills, scribble, strokes, themeOf, type Theme } from './themes.ts'
 
 /** 렌더러가 아는 유일한 어휘. Canvas든 SVG든 이 세 가지만 그릴 줄 알면 된다. */
@@ -98,34 +99,21 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
     ...traced(theme, outline, seedOf(node.id), { stroke: strokeOf(node, theme), width, ...(dash && { dash }) }, node.rough),
   ]
-  // 둥글거나 뾰족한 도형은 글자를 놓을 수 있는 폭이 좁다.
-  const usable = node.shape === 'ellipse' ? 0.75 : node.shape === 'diamond' ? 0.55 : 1
   const [ink, muted] = fill && isDark(fill) ? ['#ffffff', '#ffffffcc'] : [color.ink, color.muted]
-  const iconSize = 28
-  const gap = 10
-  const room = Math.max(24, w * usable - 24 - (node.icon ? iconSize + gap : 0))
-  const fit = room / font.advance
-  let size = 14 * font.scale
-  // 사람이 키운 도형에서는 높이가 허락하는 만큼 줄을 늘린다.
-  const rows = (at: number) => (node.h ? Math.floor((h * usable - 12) / (at * 1.3)) : 0)
-  // 넘칠 때는 박스를 키우지 않고 글자를 줄인다. 박스가 커지면 배치가 흔들린다.
-  const broken = () => node.label.split(/\s+/).some((w) => !breaksAnywhere.test(w) && textWidth(w, size) > fit)
-  const tall = () => wrap(node.label, size, fit, 9).length > Math.max(2, rows(size) - (node.note ? 1 : 0))
-  while ((tall() && size > 12 * font.scale) || (broken() && size > 10.5 * font.scale)) size -= 0.5
-  const two = wrap(node.label, size, fit, 3).length > 1
-  const small = Math.min(size, (two ? 10.5 : 11.5) * font.scale)
-  const title = wrap(node.label, size, fit, Math.max(node.note ? 2 : 3, rows(size) - (node.note ? 1 : 0))).map((text) => ({ text, size, weight: font.weight, color: ink }))
-  const note = node.note ? wrap(node.note, small, fit, 2).map((text) => ({ text, size: small, weight: 400, color: muted })) : []
-  const lines = [...title, ...note]
+  const { room, title, note, size, small } = fitText(node, w, font)
+  const lines = [
+    ...title.map((text) => ({ text, size, weight: font.weight, color: ink })),
+    ...note.map((text) => ({ text, size: small, weight: 400, color: muted })),
+  ]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
-  const left = (w - textW - (node.icon ? iconSize + gap : 0)) / 2
+  const left = (w - textW - (node.icon ? ICON + ICON_GAP : 0)) / 2
   let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
   return [
     ...body,
-    ...(node.icon ? [{ kind: 'icon', x: left, y: (h - iconSize) / 2, size: iconSize, icon: node.icon } as Prim] : []),
+    ...(node.icon ? [{ kind: 'icon', x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon } as Prim] : []),
     ...lines.map((line): Prim => {
       y += line.size * 1.3
-      return { kind: 'text', ...line, x: node.icon ? left + iconSize + gap : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
+      return { kind: 'text', ...line, x: node.icon ? left + ICON + ICON_GAP : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
     }),
   ]
 }
@@ -142,48 +130,6 @@ const roundedPolyline = (points: Pt[], radius: number) => {
     d += `L${from[0]} ${from[1]}Q${c[0]} ${c[1]} ${to[0]} ${to[1]}`
   }
   return `${d}L${points.at(-1)![0]} ${points.at(-1)![1]}`
-}
-
-type Segment = readonly [Pt, Pt]
-const segmentsOf = (points: Pt[]): Segment[] => points.slice(1).map((p, i) => [points[i]!, p])
-
-interface Label extends Box {
-  lines: string[]
-}
-const LABEL_SIZE = 12
-const overlap = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
-
-/** 이름을 선 위에 덮지 않고 선 옆에 둔다. 노드, 다른 이름, 다른 선을 가리지 않는 자리를 고른다. */
-function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Box>, theme: Theme): Label {
-  const size = LABEL_SIZE * theme.font.scale
-  const shapes = [170, 84].map((width) => {
-    const wrapped = wrap(text, size, width / theme.font.advance, 3)
-    return { lines: wrapped, w: Math.max(...wrapped.map((l) => textWidth(l, size))) * theme.font.advance + 6, h: wrapped.length * size * 1.25 }
-  })
-  let best: Label | undefined
-  let bestCost = Infinity
-  for (const [a, b] of segmentsOf(points)) {
-    const flat = a[1] === b[1]
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1])
-    for (const shape of shapes) {
-      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-        for (const side of [-1, 1]) {
-          const x = a[0] + (b[0] - a[0]) * t + (flat ? 0 : -side * (shape.w / 2 + 5)) - shape.w / 2
-          const y = a[1] + (b[1] - a[1]) * t + (flat ? side * (shape.h / 2 + 3) : 0) - shape.h / 2
-          const box = { x, y, w: shape.w, h: shape.h }
-          let cost = Math.max(0, (flat ? shape.w : shape.h) - length) * 4 + Math.abs(t - 0.5) * 60 + shape.lines.length * 12 + (side > 0 ? 4 : 0) - Math.min(length, 200) * 0.2
-          const hit = (penalty: number) => (other: Box) => {
-            if (overlap(box, other)) cost += penalty
-            return cost >= bestCost
-          }
-          solid.near(x, y, x + box.w, y + box.h, hit(2000))
-          if (cost < bestCost) lines.near(x, y, x + box.w, y + box.h, hit(500))
-          if (cost < bestCost - 1e-6) [best, bestCost] = [{ ...box, lines: shape.lines }, cost]
-        }
-      }
-    }
-  }
-  return best!
 }
 
 function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Theme): Shape {
@@ -282,18 +228,10 @@ export function buildScene(doc: Doc): Scene {
   const edges = cacheFor(edgeCache, theme)
   const routes = routeEdges(doc)
   const shapes: Shape[] = [...zoneShapes(doc, theme), ...groupShapes(doc, theme)]
-  const lines = new Grid<Box>()
-  // 이름표가 피해야 할 것: 노드와 먼저 놓인 이름표
-  const solid = new Grid<Box>()
-  const put = (grid: Grid<Box>, box: Box) => grid.add(box.x, box.y, box.x + box.w, box.y + box.h, box)
-  for (const points of routes.values()) {
-    for (const [p, q] of segmentsOf(points)) put(lines, { x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })
-  }
-  for (const n of Object.values(doc.nodes)) put(solid, boxOf(n))
+  const labels = labelsOf(doc, routes, theme)
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
-    const label = edge.label ? placeLabel(edge.label, points, lines, solid, theme) : undefined
-    if (label) put(solid, label)
+    const label = labels.get(id)
     const key = `${points.join()}|${label?.x},${label?.y},${label?.w}`
     let hit = edges.get(edge)
     if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, theme) }))

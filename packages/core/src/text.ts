@@ -27,6 +27,20 @@ export function wrap(text: string, size: number, width: number, maxLines: number
   return kept
 }
 
+/** 줄 수는 그대로 두고 줄의 길이를 고르게 한다. 마지막 줄에 한두 글자만 남지 않는다. */
+export function balance(text: string, size: number, width: number, maxLines: number): string[] {
+  let lines = wrap(text, size, width, maxLines)
+  const count = wrap(text, size, width, Infinity).length
+  if (lines.length < 2 || count > maxLines) return lines
+  const longest = Math.max(...text.split(/\s+/).map((word) => textWidth(word, size)))
+  for (let w = width - size / 2; w >= longest; w -= size / 2) {
+    const next = wrap(text, size, w, Infinity)
+    if (next.length > count) break
+    lines = next
+  }
+  return lines
+}
+
 export const TEXT_PAD = 4
 /** 테두리 없는 글자의 줄과 크기. 크기는 저장하지 않고 글자에서 계산하며, w를 정했을 때만 그 폭에서 줄을 바꾼다. */
 export function textOf(n: Pick<Node, 'label' | 'size' | 'w'>) {

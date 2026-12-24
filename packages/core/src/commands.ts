@@ -13,6 +13,8 @@ interface Context {
   actor: Actor
   /** 배치가 필요한 노드를 모아 두었다가 명령 묶음이 끝난 뒤 한 번에 배치한다. */
   arrange(id: string, cell?: Cell): void
+  /** 글자가 바뀌어 상자의 폭을 다시 정해야 한다. */
+  rewrite(id: string): void
   /** AI가 연결만 바꿨을 때도 흐름에 맞게 다시 배치하도록 알린다. */
   rewire(): void
 }
@@ -137,6 +139,7 @@ export const commands = {
       }
       if (fields.group) groupOf(doc, fields.group)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
+      if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined) ctx.rewrite(nodeId)
       return putNode(doc, patched(node, fields))
     },
   }),
@@ -369,12 +372,17 @@ export const agentCommandSchema = schemaFor(names.filter((n) => commands[n].audi
 export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
+  const rewritten: string[] = []
   let rewired = false
   const ctx: Context = {
     actor,
     arrange(nodeId, cell) {
       if (!pending.includes(nodeId)) pending.push(nodeId)
       if (cell) cells[nodeId] = cell
+    },
+    rewrite(nodeId) {
+      rewritten.push(nodeId)
+      ctx.rewire()
     },
     rewire() {
       rewired ||= actor.kind === 'agent'
@@ -390,7 +398,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  return arrange(doc, pending, cells, rewired)
+  return arrange(doc, pending, cells, rewired, rewritten)
 }
 
 /** 구조를 고르는 화면의 미리보기. 실제 엔진으로 그리므로 결과와 어긋나지 않는다. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  Grid, NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, groupBoxes, templates, pickLang, routeEdges, sampleDoc, tangle, textWidth, wrap,
+  Grid, NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, flaws, groupBoxes, templates, pickLang, routeEdges, sampleDoc, sizeOf, tangle, textWidth, wrap,
   type Actor, type Command, type Doc,
 } from '../src/index.ts'
 
@@ -407,4 +407,72 @@ test('붙어 있는 두 노드 사이에 끼우면 화살표가 거꾸로 가지
     if (!pinNext) assert.ok(app!.x + NODE_W <= redis!.x && redis!.x + NODE_W <= db!.x, '앱 → Redis → DB 순서')
     noOverlap(s.doc)
   }
+})
+
+const textsOf = (doc: Doc, id: string) => buildScene(doc).shapes.find((s) => s.id === id)!.prims.flatMap((p) => (p.kind === 'text' ? [p.text] : []))
+
+test('한두 글자가 넘치면 상자를 넓혀 한 줄로 쓰고, 많이 넘치면 줄 길이를 고르게 나눈다', () => {
+  for (const theme of ['clean', 'sketch']) {
+    const s = new Session(emptyDoc({ template: 'cloud', theme }))
+    s.submit(ai, [
+      { type: 'add_node', id: 'a', label: '입사 등록', note: '1일차 · 서류 제출·확인', icon: 'lucide:user' },
+      { type: 'add_node', id: 'b', label: 'API' },
+      { type: 'add_node', id: 'c', label: '검증', note: '이메일 비밀번호 검증 그리고 접속 기록과 이상 접속 탐지 결과 저장', icon: 'lucide:user' },
+      { type: 'connect', from: 'a', to: 'b' },
+      { type: 'connect', from: 'b', to: 'c' },
+    ])
+    assert.deepEqual(textsOf(s.doc, 'a'), ['입사 등록', '1일차 · 서류 제출·확인'])
+    assert.equal(sizeOf(s.doc.nodes['b']!).w, NODE_W)
+    const [, first, last] = textsOf(s.doc, 'c')
+    assert.ok(textWidth(last!, 1) > textWidth(first!, 1) * 0.5, `${first} / ${last}`)
+    noOverlap(s.doc)
+    // 글자를 줄이면 폭도 돌아온다.
+    s.submit(ai, [{ type: 'update_node', id: 'a', note: null }])
+    assert.equal(s.doc.nodes['a']!.w, undefined)
+  }
+})
+
+test('사람이 옮긴 상자는 글자가 바뀌어도 폭과 자리가 그대로이고, 나머지는 제자리에서 양옆으로 넓어진다', () => {
+  const s = web()
+  s.submit(ai, shop)
+  s.submit(me, [{ type: 'move_node', id: 'api', x: 272, y: -300 }])
+  const before = s.doc.nodes
+  const note = '주문 접수와 결제 요청 처리'
+  s.submit(ai, [{ type: 'update_node', id: 'api', note }, { type: 'update_node', id: 'pg', note, icon: 'logos:postgresql' }])
+  const box = (n: Doc['nodes'][string]) => [n.x, n.y, sizeOf(n).w]
+  assert.deepEqual(box(s.doc.nodes['api']!), box(before['api']!))
+  const [was, now] = [before['pg']!, s.doc.nodes['pg']!]
+  assert.ok(sizeOf(now).w > NODE_W)
+  assert.equal(now.x + sizeOf(now).w / 2, was.x + NODE_W / 2)
+  noOverlap(s.doc)
+})
+
+test('다 그린 뒤 화살표가 테두리에 묻히거나 이름이 상자에 가려지지 않게 간격을 고친다', () => {
+  const s = new Session(emptyDoc({ template: 'cloud' }))
+  s.submit(ai, [
+    { type: 'add_group', id: 'aws', label: 'AWS' },
+    ...['api', 'queue', 'worker', 'db'].map((id): Command => ({ type: 'add_node', id, label: id, group: 'aws' })),
+    { type: 'add_node', id: 'pg', label: '결제사' },
+    ...[['api', 'queue'], ['queue', 'worker'], ['worker', 'db'], ['worker', 'pg']].map(([from, to]): Command => ({ type: 'connect', from: from!, to: to!, label: '결제 요청' })),
+  ])
+  assert.equal(flaws(s.doc), 0)
+
+  const flow = new Session(emptyDoc({ template: 'workflow' }))
+  flow.submit(ai, [
+    ...['actor', 'process', 'output'].flatMap((zone) => [0, 1, 2, 3].map((i): Command => ({ type: 'add_node', id: `${zone}${i}`, label: `${zone} ${i}`, zone }))),
+    ...[0, 1, 2, 3].flatMap((i): Command[] => [
+      { type: 'connect', from: `actor${i}`, to: `process${i}`, label: '장비 지급과 설정 지원' },
+      { type: 'connect', from: `process${i}`, to: `output${i}`, label: '확인 완료' },
+    ]),
+    ...[0, 1, 2].map((i): Command => ({ type: 'connect', from: `process${i}`, to: `process${i + 1}` })),
+  ])
+  assert.equal(flaws(flow.doc), 0)
+  noOverlap(flow.doc)
+})
+
+test('노드를 모두 지워도 배치가 실패하지 않는다', () => {
+  const s = new Session(emptyDoc({ template: 'workflow' }))
+  s.submit(ai, [{ type: 'add_node', id: 'a', label: 'A', zone: 'actor' }])
+  s.submit(ai, [{ type: 'remove', id: 'a' }])
+  assert.deepEqual(s.doc.nodes, {})
 })

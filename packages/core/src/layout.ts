@@ -1,6 +1,7 @@
-import { boxOf } from './geometry.ts'
+import { autoSized, widthFor } from './fit.ts'
+import { boxOf, sizeOf } from './geometry.ts'
 import { NODE_H, NODE_W, type Doc, type Node } from './model.ts'
-import { tangle } from './router.ts'
+import { flaws, tangle } from './router.ts'
 import { templateOf } from './templates.ts'
 
 export interface Cell {
@@ -76,14 +77,55 @@ const withPositions = (doc: Doc, positions: Map<string, Point>): Doc => {
  * ids의 자리를 정한다. 그 밖의 노드는 새 영역이 끼어들 때 필요한 만큼만 밀리고,
  * pinned 노드는 어떤 경우에도 움직이지 않는다.
  */
-export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {}, rewired = false): Doc {
+export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {}, rewired = false, rewritten: string[] = []): Doc {
   const targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
   const { flow } = templateOf(doc.meta.template)
   // 사람이 손댄 곳이 없으면 전체를 다시 배치해 가장 읽기 좋은 모양을 만든다. 손댄 뒤에는 새 노드의 자리만 찾는다.
-  if ((flow === 'layers' || flow === 'lanes') && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)) {
-    return bestDirection(doc, flow === 'layers' ? (down) => layoutGroup(doc, down) : (down) => layoutLanes(doc, down))
+  if (flow !== 'free' && Object.keys(doc.nodes).length && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)) {
+    if (flow === 'columns') return spreadColumns(arrangeColumns(doc, targets))
+    return bestDirection(sized(doc, flow === 'lanes'), flow === 'layers' ? layoutGroups : layoutLanes)
   }
-  if (targets.length === 0) return doc
+  // 자리를 찾을 때는 기본 폭으로 계산하고, 자리가 정해지면 그 자리에서 양옆으로 넓힌다.
+  const bare = { ...doc, nodes: { ...doc.nodes } }
+  for (const id of targets) bare.nodes[id] = withWidth(doc.nodes[id]!, NODE_W)
+  const placed = targets.length ? place(bare, targets, cells) : doc
+  return [...new Set([...targets, ...rewritten])].reduce(widen, placed)
+}
+
+const withWidth = (n: Node, w: number): Node => {
+  if (!autoSized(n) || (n.w ?? NODE_W) === w) return n
+  const { w: _, ...rest } = n
+  return w === NODE_W ? rest : { ...rest, w }
+}
+
+/** 글자에 맞는 폭을 정한다. 열을 맞추는 구조에서는 모든 상자의 폭을 같게 한다. */
+function sized(doc: Doc, even: boolean): Doc {
+  const nodes = Object.values(doc.nodes)
+  const widths = nodes.map((n) => (autoSized(n) ? widthFor(n) : NODE_W))
+  const widest = Math.max(NODE_W, ...widths)
+  return { ...doc, nodes: Object.fromEntries(nodes.map((n, i) => [n.id, withWidth(n, even ? widest : widths[i]!)])) }
+}
+
+/** 이웃과 붙거나 남의 그룹에 닿지 않을 때만 제자리에서 폭을 바꾼다. */
+function widen(doc: Doc, id: string): Doc {
+  const node = doc.nodes[id]
+  if (!node || !autoSized(node)) return doc
+  const { w } = sizeOf(node)
+  const next = withWidth(node, widthFor(node))
+  if (next === node) return doc
+  const wide = { ...next, x: node.x - (sizeOf(next).w - w) / 2 }
+  const { x, y, w: width, h } = boxOf(wide)
+  const room = { x: x - MARGIN, y, w: width + MARGIN * 2, h }
+  const changed = { ...doc, nodes: { ...doc.nodes, [id]: wide } }
+  const clear =
+    width <= w ||
+    (Object.values(doc.nodes).every((n) => n.id === id || apart(room, boxOf(n))) &&
+      [...groupBoxes(changed)].every(([group, box]) => isInside(doc, node, group) ? Object.values(doc.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) : apart(room, box)))
+  return clear ? changed : doc
+}
+
+function place(doc: Doc, targets: string[], cells: Record<string, Cell>): Doc {
+  const { flow } = templateOf(doc.meta.template)
   if (flow === 'layers') return arrangeNear(doc, targets)
   if (flow === 'columns') return arrangeColumns(doc, targets)
   if (flow === 'lanes') return arrangeLanes(doc, targets)
@@ -127,6 +169,27 @@ function arrangeColumns(doc: Doc, targets: string[]): Doc {
     placed.add(id)
   }
   return fresh ? balanceColumns(doc) : doc
+}
+
+/** 열의 순서와 높이는 그대로 두고, 상자의 폭과 화살표 이름에 맞춰 열 사이를 벌린다. */
+function spreadColumns(doc: Doc): Doc {
+  const even = sized(doc, true)
+  const xs = [...new Set(Object.values(even.nodes).map((n) => n.x))].sort((a, b) => a - b)
+  const step = Math.max(NODE_W, ...Object.values(even.nodes).map((n) => sizeOf(n).w)) + STEP_X - NODE_W
+  return roomiest((extra) => withPositions(even, new Map(Object.values(even.nodes).map((n) => [n.id, { x: xs[0]! + xs.indexOf(n.x) * (step + extra), y: n.y }]))))
+}
+
+/** 다 배치한 모양에서 가려진 이름이나 겹친 선이 있으면 간격을 조금씩 넓혀 보고, 가장 잘 보이는 것을 고른다. */
+function roomiest(at: (extra: number) => Doc): Doc {
+  let best = at(0)
+  let least = flaws(best)
+  for (const extra of [24, 48, 72]) {
+    if (!least) break
+    const next = at(extra)
+    const count = flaws(next)
+    if (count < least) [best, least] = [next, count]
+  }
+  return best
 }
 
 /** 처음 그릴 때만 실행한다. 열마다 연결된 순서대로 정렬하고 세로 가운데를 맞춘다. */
@@ -236,13 +299,13 @@ interface Block {
 }
 
 /** 크기가 다른 덩어리들을 열로 나누고, 연결된 것끼리 높이가 비슷해지도록 쌓는다. */
-function stack(input: Block[], links: Link[], down: boolean) {
+function stack(input: Block[], links: Link[], down: boolean, extra: number) {
   // 아래로 흐르는 배치는 가로와 세로를 바꿔 같은 계산을 한 뒤 되돌린다.
   const blocks = down ? input.map((b) => ({ id: b.id, w: b.h, h: b.w })) : input
-  const between = down ? DOWN_GAP : STEP_X - NODE_W
+  const between = down ? DOWN_GAP + extra / 2 : STEP_X - NODE_W + extra
   const rank = columnsOf(blocks.map((b) => b.id), links)
   const columns = [...Map.groupBy(blocks, (b) => rank.get(b.id)!)].sort((a, b) => a[0] - b[0]).map(([, column]) => column)
-  const gap = STEP_Y - NODE_H
+  const gap = STEP_Y - NODE_H + (down ? extra : extra / 2)
   const mid = new Map<string, number>()
   for (const column of columns) {
     let y = -(column.reduce((sum, b) => sum + b.h + gap, -gap) / 2)
@@ -265,6 +328,20 @@ function stack(input: Block[], links: Link[], down: boolean) {
       for (const b of blocks) mid.set(b.id, mid.get(b.id)! + shift)
     }
   }
+  // 조금 어긋난 상자는 앞 상자와 줄을 맞춘다. 화살표가 짧게 꺾이지 않는다. 그러려고 옆 상자와는 조금 더 붙어도 된다.
+  const tight = gap * 0.6
+  columns.forEach((blocks, i) => blocks.forEach((b, k) => {
+    const [above, below] = [blocks[k - 1], blocks[k + 1]]
+    const near = links
+      .flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : []))
+      .filter((id) => column.get(id)! < i)
+      .map((id) => mid.get(id)!)
+      .sort((p, q) => Math.abs(p - mid.get(b.id)!) - Math.abs(q - mid.get(b.id)!))[0]
+    if (near === undefined || Math.abs(near - mid.get(b.id)!) > 32) return
+    if (above && near - mid.get(above.id)! < (above.h + b.h) / 2 + tight) return
+    if (below && mid.get(below.id)! - near < (below.h + b.h) / 2 + tight) return
+    mid.set(b.id, near)
+  }))
   const at = new Map<string, Point>()
   let x = 0
   for (const blocks of columns) {
@@ -285,16 +362,16 @@ const isInside = (doc: Doc, node: Node, group: string) => {
 }
 
 /** 그룹을 안쪽부터 배치해 하나의 덩어리로 만들고, 바깥에서는 그 덩어리를 노드처럼 다룬다. */
-function layoutGroup(doc: Doc, down: boolean, group?: string): Layout {
+function layoutGroup(doc: Doc, down: boolean, extra: number, group?: string): Layout {
   const nodes = Object.values(doc.nodes)
   const inner = new Map(
     Object.values(doc.groups)
       .filter((g) => g.parent === group && nodes.some((n) => isInside(doc, n, g.id)))
-      .map((g) => [g.id, layoutGroup(doc, down, g.id)] as const),
+      .map((g) => [g.id, layoutGroup(doc, down, extra, g.id)] as const),
   )
   const own = nodes.filter((n) => n.group === group)
   const blocks = [
-    ...own.map((n) => ({ id: n.id, w: NODE_W, h: NODE_H })),
+    ...own.map((n) => ({ id: n.id, ...sizeOf(n) })),
     ...[...inner].map(([id, b]) => ({ id, w: b.w + GROUP.pad * 2, h: b.h + GROUP.head + GROUP.pad })),
   ]
   const blockOf = (id: string) => {
@@ -306,21 +383,26 @@ function layoutGroup(doc: Doc, down: boolean, group?: string): Layout {
     return from && to && from !== to ? [[from, to]] : []
   })
   if (!blocks.length) return { at: new Map(), w: 0, h: 0 }
-  const { at, w, h } = stack(blocks, links, down)
+  const { at, w, h } = stack(blocks, links, down, extra)
   const out = new Map<string, Point>()
   for (const [id, p] of at) {
     const block = inner.get(id)
     if (block) for (const [child, q] of block.at) out.set(child, { x: p.x + GROUP.pad + q.x, y: p.y + GROUP.head + q.y })
     else out.set(id, p)
   }
-  // 그룹 안의 한 노드하고만 이어진 바깥 노드는, 그룹의 가운데가 아니라 그 노드와 나란히 놓는다.
-  const side = down ? 'x' : 'y'
+  // 그룹 안의 노드와 이어진 바깥 노드는, 그룹의 가운데가 아니라 그 노드와 나란히 놓는다. 여럿과 이어졌으면 조금만 옮기면 되는 쪽에 맞춘다.
+  const [side, span] = down ? (['x', 'w'] as const) : (['y', 'h'] as const)
   for (const n of own) {
     const partners = [...new Set(neighbours(doc, n.id).before.concat(neighbours(doc, n.id).after))]
-    const target = out.get(partners[0]!)
-    if (partners.length !== 1 || !target || doc.nodes[partners[0]!]!.group === group) continue
-    const want = { ...out.get(n.id)!, [side]: target[side] }
-    const clear = blocks.every((b) => b.id === n.id || apart({ ...want, w: NODE_W, h: NODE_H }, { ...at.get(b.id)!, w: b.w + MARGIN, h: b.h + MARGIN }))
+    if (!partners.length || partners.some((id) => !out.has(id) || doc.nodes[id]!.group === group)) continue
+    const size = sizeOf(n)
+    const now = out.get(n.id)!
+    const spot = partners
+      .map((id) => out.get(id)![side] + (sizeOf(doc.nodes[id]!)[span] - size[span]) / 2)
+      .reduce((a, b) => (Math.abs(b - now[side]) < Math.abs(a - now[side]) ? b : a))
+    if (partners.length > 1 && Math.abs(spot - now[side]) > 64) continue
+    const want = { ...now, [side]: spot }
+    const clear = blocks.every((b) => b.id === n.id || apart({ ...want, ...size }, { ...at.get(b.id)!, w: b.w + MARGIN, h: b.h + MARGIN }))
     if (clear) out.set(n.id, want)
   }
   return { at: out, w, h }
@@ -332,18 +414,23 @@ interface Layout {
   h: number
 }
 
+/** 방향을 정하면, 간격을 얼마나 더 벌릴지에 따라 자리를 계산하는 함수를 돌려준다. */
+type Planner = (doc: Doc, down: boolean) => (extra: number) => Layout
+const layoutGroups: Planner = (doc, down) => (extra) => layoutGroup(doc, down, extra)
+
 /** 오른쪽으로 흐르는 배치와 아래로 흐르는 배치를 모두 구해, 화면에 더 크게 보이는 쪽을 쓴다. */
-function bestDirection(doc: Doc, layout: (down: boolean) => Layout): Doc {
-  const [right, below] = [layout(false), layout(true)]
+function bestDirection(doc: Doc, plan: Planner): Doc {
+  const [right, below] = [plan(doc, false), plan(doc, true)]
   const zoom = (size: Layout) => Math.min(1, SCREEN.w / size.w, SCREEN.h / size.h)
   // 가로 읽기가 더 익숙하므로 차이가 있을 때만 아래로 흐르게 한다.
-  const down = zoom(below) > zoom(right) * 1.05
+  const down = zoom(below(0)) > zoom(right(0)) * 1.05
   const { down: was = false, ...meta } = doc.meta
-  return withPositions(was === down ? doc : { ...doc, meta: down ? { ...meta, down } : meta }, (down ? below : right).at)
+  const turned = was === down ? doc : { ...doc, meta: down ? { ...meta, down } : meta }
+  return roomiest((extra) => withPositions(turned, (down ? below : right)(extra).at))
 }
 
 /** 레인 안에서 순서가 같은 노드는 흐름과 직각으로 쌓는다. */
-function layoutLanes(doc: Doc, down: boolean): Layout {
+function layoutLanes(doc: Doc, down: boolean): (extra: number) => Layout {
   const zones = templateOf(doc.meta.template).zones.map((z) => z.id)
   const nodes = Object.values(doc.nodes)
   const lane = (id: string) => zones.indexOf(doc.nodes[id]!.zone!)
@@ -353,13 +440,16 @@ function layoutLanes(doc: Doc, down: boolean): Layout {
     Math.abs(lane(from) - lane(to)) === 1 && links.filter((l) => l[0] === from && lane(l[1]) === lane(to)).length === 1
   const rank = columnsOf(nodes.map((n) => n.id), links, (l) => (straight(l) ? 0 : 1))
   const first = Math.min(...rank.values())
-  const [step, pile, laneStep] = down ? [NODE_H + DOWN_GAP, NODE_W + 32, LANE_W] : [STEP_X, STEP_Y, LANE_STEP]
+  // 폭은 앞에서 모두 같게 맞췄다.
+  const { w } = sizeOf(nodes[0]!)
+  const steps = (extra: number) => (down ? [NODE_H + DOWN_GAP + extra / 2, w + 32, w + LANE_W - NODE_W + extra] : [w + STEP_X - NODE_W + extra, STEP_Y, LANE_STEP + extra / 2]) as [number, number, number]
   const slot = new Map<string, number>()
   const peers = Map.groupBy(nodes, (n) => `${n.zone}:${rank.get(n.id)}`)
   for (const members of peers.values()) members.forEach((n, i) => slot.set(n.id, i))
   const depth = new Map(zones.map((zone) => [zone, Math.max(0, ...nodes.filter((n) => n.zone === zone).map((n) => slot.get(n.id)! + 1))]))
 
-  const place = () => {
+  const placeAll = (extra = 0) => {
+    const [step, pile, laneStep] = steps(extra)
     const at = new Map<string, Point>()
     let across = 0
     for (const zone of zones) {
@@ -375,7 +465,7 @@ function layoutLanes(doc: Doc, down: boolean): Layout {
   }
   // 레인 안에서 자리를 바꿔 보며 선이 덜 얽히는 순서를 찾는다.
   // ponytail: 모든 자리를 시험하므로 큰 그림에서는 건너뛴다. 필요해지면 바뀐 선만 다시 계산한다.
-  let best = nodes.length <= 24 ? tangle(withPositions(doc, place())) : 0
+  let best = nodes.length <= 24 ? tangle(withPositions(doc, placeAll())) : 0
   for (let pass = 0; best && pass < 2; pass++) {
     for (const n of nodes) {
       for (let to = 0; to < depth.get(n.zone!)!; to++) {
@@ -384,7 +474,7 @@ function layoutLanes(doc: Doc, down: boolean): Layout {
         const other = peers.get(`${n.zone}:${rank.get(n.id)}`)!.find((m) => slot.get(m.id) === to)
         slot.set(n.id, to)
         if (other) slot.set(other.id, from)
-        const next = tangle(withPositions(doc, place()))
+        const next = tangle(withPositions(doc, placeAll()))
         if (next < best) best = next
         else {
           slot.set(n.id, from)
@@ -393,8 +483,10 @@ function layoutLanes(doc: Doc, down: boolean): Layout {
       }
     }
   }
-  const at = place()
-  return { at, w: Math.max(...[...at.values()].map((p) => p.x)) + NODE_W, h: Math.max(...[...at.values()].map((p) => p.y)) + NODE_H }
+  return (extra) => {
+    const at = placeAll(extra)
+    return { at, w: Math.max(...[...at.values()].map((p) => p.x)) + w, h: Math.max(...[...at.values()].map((p) => p.y)) + NODE_H }
+  }
 }
 
 interface Rect extends Point {

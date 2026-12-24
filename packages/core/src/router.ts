@@ -1,6 +1,9 @@
 import { Grid } from './grid.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from './geometry.ts'
+import { labelsOf } from './labels.ts'
+import { groupBoxes, zoneBoxes } from './layout.ts'
 import type { Doc, Edge, Node } from './model.ts'
+import { themes } from './themes.ts'
 
 const GAP = 24
 const PORT_STEP = 18
@@ -51,7 +54,8 @@ function candidates(a: Node, b: Node, around: { top: number; bottom: number; lef
     const e = portOf(b, to, fixed?.offsetB ?? 0)
     out.push({ from, to, points: simplify([s, ...build(s, e), e]) })
   }
-  const fractions = [0.5, 0.35, 0.65, 0.2, 0.8]
+  // 사이가 넓으면 꺾이는 자리를 더 촘촘히 나눠, 여러 선이 한 줄로 겹치지 않게 한다.
+  const turns = (gap: number) => [0.5, 0.35, 0.65, 0.2, 0.8, ...(gap > 100 ? [0.425, 0.575, 0.275, 0.725] : [])]
   const [p, q] = [boxOf(a), boxOf(b)]
   const right = q.x - (p.x + p.w)
   const left = p.x - (q.x + q.w)
@@ -59,11 +63,11 @@ function candidates(a: Node, b: Node, around: { top: number; bottom: number; lef
   const up = p.y - (q.y + q.h)
   if (Math.max(right, left) >= GAP) {
     const [from, to]: PortSide[] = right >= GAP ? ['r', 'l'] : ['l', 'r']
-    for (const f of fractions) add(from!, to!, (s, e) => [[s[0] + (e[0] - s[0]) * f, s[1]], [s[0] + (e[0] - s[0]) * f, e[1]]])
+    for (const f of turns(Math.max(right, left))) add(from!, to!, (s, e) => [[s[0] + (e[0] - s[0]) * f, s[1]], [s[0] + (e[0] - s[0]) * f, e[1]]])
   }
   if (Math.max(down, up) >= GAP) {
     const [from, to]: PortSide[] = down >= GAP ? ['b', 't'] : ['t', 'b']
-    for (const f of fractions) add(from!, to!, (s, e) => [[s[0], s[1] + (e[1] - s[1]) * f], [e[0], s[1] + (e[1] - s[1]) * f]])
+    for (const f of turns(Math.max(down, up))) add(from!, to!, (s, e) => [[s[0], s[1] + (e[1] - s[1]) * f], [e[0], s[1] + (e[1] - s[1]) * f]])
   }
   if (Math.max(right, left) >= GAP && Math.max(down, up) >= GAP) {
     const h: PortSide = right >= GAP ? 'r' : 'l'
@@ -112,10 +116,17 @@ const segments = (points: Pt[]) => points.slice(1).map((p, i) => [points[i]!, p]
 class Surroundings {
   nodes = new Grid<Node>()
   lines = new Grid<readonly [Pt, Pt]>()
+  /** 그룹과 영역의 테두리. 선이 그 위로 지나가면 테두리에 묻혀 보이지 않는다. */
+  borders = new Grid<readonly [Pt, Pt]>()
   private byX: Box[]
   private widest: number
 
-  constructor(nodes: Node[]) {
+  constructor(doc: Doc) {
+    const nodes = Object.values(doc.nodes)
+    for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...zoneBoxes(doc).values()]) {
+      const corners: Pt[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]
+      for (const line of segments(corners)) this.add(this.borders, line)
+    }
     this.byX = nodes.map(boxOf).sort((a, b) => a.x - b.x)
     this.widest = Math.max(0, ...this.byX.map((b) => b.w))
     for (const n of nodes) {
@@ -125,10 +136,12 @@ class Surroundings {
   }
 
   draw(points: Pt[]) {
-    for (const line of segments(points)) {
-      const [p, q] = line
-      this.lines.add(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), line)
-    }
+    for (const line of segments(points)) this.add(this.lines, line)
+  }
+
+  private add(grid: Grid<readonly [Pt, Pt]>, line: readonly [Pt, Pt]) {
+    const [p, q] = line
+    grid.add(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), line)
   }
 
   /** 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이 */
@@ -157,7 +170,7 @@ class Surroundings {
 }
 
 /** 이미 찾은 경로보다 나빠지는 순간 그만 센다. */
-function cost(points: Pt[], a: Node, b: Node, { nodes, lines }: Surroundings, limit = Infinity) {
+function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroundings, limit = Infinity) {
   let total = points.length * 40
   const parts = segments(points)
   for (const [p, q] of parts) total += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
@@ -170,6 +183,10 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines }: Surroundings, li
     })
     lines.near(x0, y0, x1, y1, ([r, s]) => {
       total += overlaps(p, q, r, s) ? 600 : crosses(p, q, r, s) ? 150 : 0
+      return total >= limit
+    })
+    borders.near(x0, y0, x1, y1, ([r, s]) => {
+      if (overlaps(p, q, r, s)) total += 400
       return total >= limit
     })
   }
@@ -193,7 +210,7 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
  * 같은 변을 쓰는 선끼리 포트를 벌린 뒤 최종 경로를 구한다.
  */
 export function routeEdges(doc: Doc): Map<string, Pt[]> {
-  const place = new Surroundings(Object.values(doc.nodes))
+  const place = new Surroundings(doc)
   const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to])
   const sides = new Map<string, Route>()
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
@@ -242,12 +259,32 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
 
 /** 배치가 얼마나 얽혀 있는지 잰다. 선이 서로 만나거나 노드를 지날수록, 길고 많이 꺾일수록 크다. */
 export function tangle(doc: Doc): number {
-  const place = new Surroundings(Object.values(doc.nodes))
+  const place = new Surroundings(doc)
   let total = 0
   for (const [id, points] of routeEdges(doc)) {
     const { from, to } = doc.edges[id]!
     total += cost(points, doc.nodes[from]!, doc.nodes[to]!, place)
     place.draw(points)
   }
+  return total
+}
+
+/** 다 그린 그림에서 읽기 어려운 곳을 센다. 가려진 이름, 상자를 지나는 선, 서로 겹치거나 테두리에 묻힌 선이다. */
+export function flaws(doc: Doc): number {
+  const place = new Surroundings(doc)
+  const routes = routeEdges(doc)
+  let total = 0
+  for (const [id, points] of routes) {
+    const { from, to } = doc.edges[id]!
+    for (const [p, q] of segments(points)) {
+      const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
+      place.nodes.near(x0, y0, x1, y1, (n) => void (n.id !== from && n.id !== to && segmentHitsNode(p, q, boxOf(n)) && (total += 5)))
+      for (const grid of [place.lines, place.borders]) grid.near(x0, y0, x1, y1, ([r, s]) => void (overlaps(p, q, r, s) && (total += 3)))
+    }
+    place.draw(points)
+  }
+  // 글자 폭이 가장 넓은 테마에서도 가려지지 않아야 한다.
+  const theme = Object.values(themes).reduce((a, b) => (b.font.scale * b.font.advance > a.font.scale * a.font.advance ? b : a))
+  for (const label of labelsOf(doc, routes, theme).values()) total += label.hidden
   return total
 }
