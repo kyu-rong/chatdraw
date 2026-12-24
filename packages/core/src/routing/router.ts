@@ -9,6 +9,8 @@ import { labelsOf } from './labels.ts'
 
 const GAP = 24
 const PORT_STEP = 18
+/** 선을 테두리나 다른 선에서 떼는 간격. 도형과 그룹 테두리 사이의 가운데이다. */
+const CLEAR = 12
 /** 다른 도형을 지나는 선의 벌점 */
 const BLOCKED = 5000
 
@@ -170,11 +172,11 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
 const segmentHitsNode = (p: Pt, q: Pt, n: Box, pad = 6) =>
   Math.min(p[0], q[0]) < n.x + n.w + pad && Math.max(p[0], q[0]) > n.x - pad && Math.min(p[1], q[1]) < n.y + n.h + pad && Math.max(p[1], q[1]) > n.y - pad
 
-/** 평행한 두 선분이 겹쳐 하나의 선처럼 보이는지 확인한다. */
-const overlaps = (p: Pt, q: Pt, r: Pt, s: Pt) => {
+/** 평행한 두 선분이 near 안에서 겹쳐 하나의 선처럼 보이는지 확인한다. */
+const overlaps = (p: Pt, q: Pt, r: Pt, s: Pt, near = 6) => {
   for (const axis of [0, 1] as const) {
     const other = axis === 0 ? 1 : 0
-    if (p[axis] !== q[axis] || r[axis] !== s[axis] || Math.abs(p[axis] - r[axis]) > 6) continue
+    if (p[axis] !== q[axis] || r[axis] !== s[axis] || Math.abs(p[axis] - r[axis]) > near) continue
     const start = Math.max(Math.min(p[other], q[other]), Math.min(r[other], s[other]))
     const end = Math.min(Math.max(p[other], q[other]), Math.max(r[other], s[other]))
     if (end - start > 4) return true
@@ -229,6 +231,32 @@ class Surroundings {
     grid.add(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), line)
   }
 
+  /** 테두리나 다른 선에 붙어 가는 구간을 그 양옆으로 옮긴 길들. 도형에 닿는 양 끝 구간은 옮기지 않는다. */
+  apart(points: Pt[], ends: Box[]): Pt[][] {
+    const out: Pt[][] = []
+    const last = points.length - 1
+    for (let i = 2; i < last; i++) {
+      const [p, q] = [points[i - 1]!, points[i]!]
+      const axis = p[0] === q[0] ? 0 : 1
+      const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - CLEAR, Math.min(p[1], q[1]) - CLEAR, Math.max(p[0], q[0]) + CLEAR, Math.max(p[1], q[1]) + CLEAR]
+      for (const grid of [this.borders, this.lines]) {
+        grid.near(x0, y0, x1, y1, ([r, s]) => {
+          if (!overlaps(p, q, r, s, CLEAR - 1)) return
+          for (const by of [-1, 1, -2, 2, -3, 3].map((k) => k * CLEAR)) {
+            const at = r[axis] + by
+            const moved = points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]]))
+            const short = [moved[0]!, moved[last]!].some((end, k) => {
+              const next = moved[k ? last - 1 : 1]!
+              return Math.abs(end[0] - next[0]) + Math.abs(end[1] - next[1]) < CLEAR
+            })
+            if (!short && !crossesOwn(moved, ends)) out.push(moved)
+          }
+        })
+      }
+    }
+    return out
+  }
+
   /** 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이 */
   around(from: Node, to: Node) {
     const [a, b] = [boxOf(from), boxOf(to)]
@@ -267,7 +295,7 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroun
       return total >= limit
     })
     lines.near(x0, y0, x1, y1, ([r, s]) => {
-      total += overlaps(p, q, r, s) ? 600 : crosses(p, q, r, s) ? 150 : 0
+      total += overlaps(p, q, r, s) ? 600 : overlaps(p, q, r, s, CLEAR - 2) ? 60 : crosses(p, q, r, s) ? 150 : 0
       return total >= limit
     })
     borders.near(x0, y0, x1, y1, ([r, s]) => {
@@ -289,6 +317,12 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
   }
   candidates(a, b, around, fixed).forEach(pick)
   if (bestCost >= BLOCKED) detours(a, b, around, fixed).forEach(pick)
+  // 하나를 떼면 다른 것에 붙을 수 있어, 더 나아지지 않을 때까지 되풀이한다.
+  for (let i = 0; i < 4; i++) {
+    const before: Route = best!
+    for (const points of place.apart(before.points, [boxOf(a), boxOf(b)])) pick({ ...before, points })
+    if (best === before) break
+  }
   return best!
 }
 

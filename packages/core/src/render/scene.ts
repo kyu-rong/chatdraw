@@ -6,7 +6,7 @@ import { TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
 import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
 import { sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
-import { fills, scribble, strokes, themeOf, type Theme } from '../model/themes.ts'
+import { fills, scribble, shadeOf, strokes, themeOf, type Theme } from '../model/themes.ts'
 import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
 import { routeEdges } from '../routing/router.ts'
 import { contentsOf, isCard, visible } from './folding.ts'
@@ -180,7 +180,7 @@ const roundedPolyline = (points: Pt[], radius: number) => {
   return `${d}L${points.at(-1)![0]} ${points.at(-1)![1]}`
 }
 
-function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Theme): Shape {
+function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, back: string, theme: Theme): Shape {
   const { color, stroke, font } = theme
   const ink = strokeOf(edge, theme)
   const width = widthOf(edge, theme) * (edge.emphasis ? 1.6 : 1)
@@ -200,7 +200,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   ]
   if (label) {
     const size = LABEL_SIZE * font.scale
-    prims.push({ kind: 'path', d: `M${label.x} ${label.y}h${label.w}v${label.h}h${-label.w}Z`, fill: color.paper })
+    prims.push({ kind: 'path', d: `M${label.x} ${label.y}h${label.w}v${label.h}h${-label.w}Z`, fill: back })
     label.lines.forEach((text, i) =>
       prims.push({
         kind: 'text',
@@ -232,7 +232,34 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   }
 }
 
-function zoneShapes(doc: Doc, theme: Theme): Shape[] {
+/**
+ * 그룹과 영역은 면으로만 그린다. 테두리를 그으면 나란히 가는 연결선과 구분되지 않는다.
+ * 뒤에 있는 것부터 늘어놓는다.
+ */
+interface Frame {
+  id: string
+  box: Box
+  fill: string
+  depth: number
+}
+const frameAt = (frames: Frame[], x: number, y: number) => frames.findLast(({ box: b }) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
+
+function framesOf(doc: Doc, theme: Theme): Frame[] {
+  const frames: Frame[] = []
+  const add = (id: string, box: Box, own?: string) => {
+    const depth = (frameAt(frames, box.x + box.w / 2, box.y + box.h / 2)?.depth ?? 0) + 1
+    frames.push({ id, box, depth, fill: own ?? shadeOf(theme, depth) })
+  }
+  for (const [id, box] of zoneBoxes(doc)) {
+    const fill = doc.zones[id]?.fill
+    if (fill !== 'none') add(`zone:${id}`, box, fill && (fills[fill] ?? fill))
+  }
+  // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 바탕이 있다.
+  for (const [id, box] of groupBoxes(doc)) if (!isCard(doc, id) && !doc.groups[id]!.template) add(id, box)
+  return frames
+}
+
+function zoneShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
   return [...zoneBoxes(doc)].map(([id, box]): Shape => {
     const at = zoneAt(id)
     const { zones } = templateIn(doc, at.section)
@@ -241,7 +268,9 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
     const outline = zone?.corners === 'sharp' ? `M0 0H${w}V${h}H0Z` : roundRect(0, 0, w, h, Math.min(w / 2, h / 2, theme.stroke.radius * 1.5))
     const width = zone?.weight ? widthOf(zone, theme) : 1
     const dash = zone && dashOf(zone, width)
-    const fill = zone?.fill && zone.fill !== 'none' ? (fills[zone.fill] ?? zone.fill) : undefined
+    const fill = frames.find((f) => f.id === `zone:${id}`)?.fill
+    // 사람이 선을 꾸몄거나 바탕을 없앴을 때만 테두리를 긋는다.
+    const lined = zone && (zone.stroke || zone.weight || zone.line || zone.rough || !fill)
     const size = 12 * theme.font.scale
     const [title] = wrap(zone?.title ?? zones.find((z) => z.id === at.zone)!.title[doc.meta.lang], size, Math.max(24, w - 28) / theme.font.advance, 1)
     return {
@@ -252,7 +281,7 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
       bounds: box,
       prims: [
         ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
-        ...traced(theme, outline, seedOf(id), { stroke: zone?.stroke ? strokeOf(zone, theme) : theme.color.line, width, ...(dash && { dash }) }, zone?.rough),
+        ...(lined ? traced(theme, outline, seedOf(id), { stroke: zone.stroke ? strokeOf(zone, theme) : theme.color.muted, width, ...(dash && { dash }) }, zone.rough) : []),
         { kind: 'text', x: 14, y: 17, text: title!, size, weight: 600, color: fill && isDark(fill) ? '#ffffff' : theme.color.muted, align: 'start', part: 'name' },
       ],
       ...(zone?.opacity !== undefined && { opacity: zone.opacity / 100 }),
@@ -276,7 +305,6 @@ function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] 
   let y = (h - icon - title.length * size * 1.3 - lines.length * small * 1.4) / 2
   const prims: Prim[] = [
     { kind: 'path', d: outline, fill: color.surface },
-    { kind: 'path', d: outline, fill: `${color.ink}08` },
     ...traced(theme, outline, seedOf(group.id), { stroke: color.ink, width: stroke.width }),
     ...(group.icon ? [{ kind: 'icon', x: (w - size) / 2, y, size, icon: group.icon } as Prim] : []),
   ]
@@ -299,10 +327,11 @@ function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] 
   return prims
 }
 
-function groupShapes(doc: Doc, theme: Theme): Shape[] {
+function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
   const open = [...groupBoxes(doc)].filter(([id]) => !isCard(doc, id))
   return open.map(([id, box]): Shape => {
     const group = doc.groups[id]!
+    const fill = frames.find((f) => f.id === id)?.fill
     // 벤 다이어그램에서는 그룹의 제목이 곧 그림의 제목이다.
     const figure = Boolean(group.template) || templateIn(doc, sectionOfGroup(doc, id)).flow === 'sets'
     const size = (figure ? 16 : 12.5) * theme.font.scale
@@ -316,13 +345,7 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
       y: box.y,
       bounds: box,
       prims: [
-        // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 테두리가 있어 테두리를 더하면 어수선해진다.
-        ...(group.template
-          ? []
-          : [
-              { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper } as Prim,
-              ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
-            ]),
+        ...(fill ? [{ kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill } as Prim] : []),
         ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
         { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start', part: 'name' },
         ...(group.note
@@ -392,16 +415,19 @@ export function buildScene(whole: Doc): Scene {
   const nodes = cacheFor(nodeCache, theme)
   const edges = cacheFor(edgeCache, theme)
   const routes = routeEdges(doc)
-  const groups = groupShapes(doc, theme)
+  const frames = framesOf(doc, theme)
+  const groups = groupShapes(doc, theme, frames)
   const isSection = (s: Shape) => Boolean(doc.groups[s.id]!.template)
-  const shapes: Shape[] = [...groups.filter(isSection), ...zoneShapes(doc, theme), ...groups.filter((s) => !isSection(s)), ...lifelineShapes(doc, theme)]
+  const shapes: Shape[] = [...groups.filter(isSection), ...zoneShapes(doc, theme, frames), ...groups.filter((s) => !isSection(s)), ...lifelineShapes(doc, theme)]
   const labels = labelsOf(doc, routes, theme)
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
     const label = labels.get(id)
-    const key = `${points.join()}|${label?.x},${label?.y},${label?.w}`
+    // 이름의 바탕은 그 자리의 바탕과 같은 색이어야 눈에 띄지 않는다.
+    const back = (label && frameAt(frames, label.x + label.w / 2, label.y + label.h / 2)?.fill) || theme.color.paper
+    const key = `${points.join()}|${label?.x},${label?.y},${label?.w}|${back}`
     let hit = edges.get(edge)
-    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, theme) }))
+    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, back, theme) }))
     shapes.push(hit!.shape)
   }
   for (const node of stacked(doc)) {

@@ -80,3 +80,40 @@ test('공간 인덱스는 전체를 훑은 것과 같은 것을 한 번씩 찾�
     )
   }
 })
+
+test('돌아가는 선은 겹겹의 그룹 가장자리와 다른 선에서 떨어지고, 자기 도형을 지나지 않는다', () => {
+  const box = (id: string, y: number): Command => ({ type: 'draw_node', id, label: id, x: 0, y })
+  const lines = ['one', 'two', 'three']
+  const drawn = execute(
+    emptyDoc(),
+    [
+      { type: 'add_group', id: 'out', label: '바깥' },
+      { type: 'add_group', id: 'in', label: '안', parent: 'out' },
+      box('a', 0),
+      box('b', 200),
+      box('c', 400),
+      ...lines.map((id): Command => ({ type: 'connect', id, from: 'a', to: 'c' })),
+    ],
+    me,
+  )
+  const doc = { ...drawn, nodes: Object.fromEntries(Object.values(drawn.nodes).map((n) => [n.id, { ...n, group: 'in' }])) }
+  const frames = buildScene(doc).shapes.filter((s) => s.kind === 'group')
+  assert.equal(frames.length, 2)
+  assert.ok(
+    frames.every((f) => f.prims.every((p) => p.kind !== 'path' || !p.stroke)),
+    '테두리는 긋지 않고 면으로만 칠한다',
+  )
+  const sides = frames.flatMap(({ bounds: b }) => [b.x, b.x + b.w])
+  const routes = routeEdges(doc)
+  const seen: number[] = []
+  for (const id of lines) {
+    const points = routes.get(id)!
+    const xs = points.slice(1).flatMap(([x], i) => (x === points[i]![0] && Math.abs(points[i + 1]![1] - points[i]![1]) > 150 ? [x] : []))
+    for (const x of xs) {
+      assert.ok(x < 0 || x > NODE_W, `${id} goes through a box`)
+      for (const other of [...sides, ...seen]) assert.ok(Math.abs(x - other) >= 10, `${id}: ${x} is on ${other}`)
+    }
+    seen.push(...xs)
+  }
+  assert.equal(seen.length, lines.length)
+})
