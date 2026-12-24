@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, groupBoxes, templates, pickLang, routeEdges, sampleDoc, tangle, textWidth, wrap,
+  Grid, NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, groupBoxes, templates, pickLang, routeEdges, sampleDoc, tangle, textWidth, wrap,
   type Actor, type Command, type Doc,
 } from '../src/index.ts'
 
@@ -338,4 +338,20 @@ test('같은 줄에 있는 노드를 건너뛸 때는 옆으로 돌아간다', (
   const doc = execute(emptyDoc(), [at('a', 0), at('b', 200), at('c', 400), { type: 'connect', from: 'a', to: 'c' }], me)
   const points = routeEdges(doc).get('a-c')!
   assert.ok(points.some(([x]) => x < 0 || x > NODE_W))
+})
+
+test('공간 인덱스는 전체를 훑은 것과 같은 것을 한 번씩 찾는다', () => {
+  let seed = 5
+  const random = (max: number) => ((seed = (seed * 48271) % 2147483647) % (max * 2)) - max
+  const boxes = Array.from({ length: 300 }, (_, i) => {
+    const [x, y] = [random(3000), random(3000)]
+    return [x, y, x + Math.abs(random(900)), y + Math.abs(random(400)), i] as const
+  })
+  const grid = new Grid<number>()
+  for (const [x0, y0, x1, y1, i] of boxes) grid.add(x0, y0, x1, y1, i)
+  for (const [x0, y0, x1, y1] of boxes) {
+    const found: number[] = []
+    grid.near(x0, y0, x1, y1, (i) => void found.push(i))
+    assert.deepEqual(found.sort((a, b) => a - b), boxes.filter((b) => b[0] <= x1 && b[2] >= x0 && b[1] <= y1 && b[3] >= y0).map((b) => b[4]))
+  }
 })

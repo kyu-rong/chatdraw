@@ -1,3 +1,4 @@
+import { Grid } from './grid.ts'
 import { groupBoxes } from './layout.ts'
 import { NODE_H, NODE_W, type Doc, type Edge, type Node } from './model.ts'
 import { routeEdges, type Pt } from './router.ts'
@@ -127,7 +128,7 @@ const LABEL_SIZE = 12
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
 /** 이름을 선 위에 덮지 않고 선 옆에 둔다. 노드, 다른 이름, 다른 선을 가리지 않는 자리를 고른다. */
-function placeLabel(text: string, points: Pt[], lines: Segment[], solid: Box[], theme: Theme): Label {
+function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Box>, theme: Theme): Label {
   const size = LABEL_SIZE * theme.font.scale
   const shapes = [170, 84].map((width) => {
     const wrapped = wrap(text, size, width / theme.font.advance, 3)
@@ -144,12 +145,14 @@ function placeLabel(text: string, points: Pt[], lines: Segment[], solid: Box[], 
           const x = a[0] + (b[0] - a[0]) * t + (flat ? 0 : -side * (shape.w / 2 + 5)) - shape.w / 2
           const y = a[1] + (b[1] - a[1]) * t + (flat ? side * (shape.h / 2 + 3) : 0) - shape.h / 2
           const box = { x, y, w: shape.w, h: shape.h }
-          const cost =
-            solid.filter((s) => overlap(box, s)).length * 2000 +
-            lines.filter(([p, q]) => overlap(box, { x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })).length * 500 +
-            Math.max(0, (flat ? shape.w : shape.h) - length) * 4 +
-            Math.abs(t - 0.5) * 60 + shape.lines.length * 12 + (side > 0 ? 4 : 0) - Math.min(length, 200) * 0.2
-          if (cost < bestCost) [best, bestCost] = [{ ...box, lines: shape.lines }, cost]
+          let cost = Math.max(0, (flat ? shape.w : shape.h) - length) * 4 + Math.abs(t - 0.5) * 60 + shape.lines.length * 12 + (side > 0 ? 4 : 0) - Math.min(length, 200) * 0.2
+          const hit = (penalty: number) => (other: Box) => {
+            if (overlap(box, other)) cost += penalty
+            return cost >= bestCost
+          }
+          solid.near(x, y, x + box.w, y + box.h, hit(2000))
+          if (cost < bestCost) lines.near(x, y, x + box.w, y + box.h, hit(500))
+          if (cost < bestCost - 1e-6) [best, bestCost] = [{ ...box, lines: shape.lines }, cost]
         }
       }
     }
@@ -267,14 +270,18 @@ export function buildScene(doc: Doc): Scene {
   const edges = cacheFor(edgeCache, theme)
   const routes = routeEdges(doc)
   const shapes: Shape[] = [...zoneShapes(doc, theme), ...groupShapes(doc, theme)]
-  const lines = new Map([...routes].map(([id, points]) => [id, segmentsOf(points)]))
-  const every = [...lines.values()].flat()
+  const lines = new Grid<Box>()
   // 이름표가 피해야 할 것: 노드와 먼저 놓인 이름표
-  const solid: Box[] = Object.values(doc.nodes).map((n) => ({ x: n.x, y: n.y, w: NODE_W, h: NODE_H }))
+  const solid = new Grid<Box>()
+  const put = (grid: Grid<Box>, box: Box) => grid.add(box.x, box.y, box.x + box.w, box.y + box.h, box)
+  for (const points of routes.values()) {
+    for (const [p, q] of segmentsOf(points)) put(lines, { x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })
+  }
+  for (const n of Object.values(doc.nodes)) put(solid, { x: n.x, y: n.y, w: NODE_W, h: NODE_H })
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
-    const label = edge.label ? placeLabel(edge.label, points, every, solid, theme) : undefined
-    if (label) solid.push(label)
+    const label = edge.label ? placeLabel(edge.label, points, lines, solid, theme) : undefined
+    if (label) put(solid, label)
     const key = `${points.join()}|${label?.x},${label?.y},${label?.w}`
     let hit = edges.get(edge)
     if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, theme) }))

@@ -5,8 +5,8 @@ const make = (count: number): Doc => {
   const doc = emptyDoc()
   const cols = Math.ceil(Math.sqrt(count))
   for (let i = 0; i < count; i++) {
-    doc.nodes[`n${i}`] = { id: `n${i}`, label: `Service ${i}`, x: (i % cols) * 288, y: Math.floor(i / cols) * 112 } as Node
-    if (i % cols) doc.edges[`e${i}`] = { id: `e${i}`, from: `n${i - 1}`, to: `n${i}` } as Edge
+    doc.nodes[`n${i}`] = { id: `n${i}`, label: `Service ${i}`, x: (i % cols) * 288, y: Math.floor(i / cols) * 152 } as Node
+    if (i % cols) doc.edges[`e${i}`] = { id: `e${i}`, from: `n${i - 1}`, to: `n${i}`, ...(i % 2 && { label: `sends event ${i}` }) } as Edge
     if (i >= cols && i % 3 === 0) doc.edges[`v${i}`] = { id: `v${i}`, from: `n${i - cols}`, to: `n${i}` } as Edge
   }
   return doc

@@ -1,3 +1,4 @@
+import { Grid } from './grid.ts'
 import { NODE_H, NODE_W, type Doc, type Edge, type Node } from './model.ts'
 
 export type Pt = [number, number]
@@ -13,6 +14,14 @@ const port = (n: Node, side: PortSide, offset: number): Pt => {
   if (side === 'r') return [n.x + NODE_W, cy + offset]
   if (side === 't') return [cx + offset, n.y]
   return [cx + offset, n.y + NODE_H]
+}
+
+/** 이미 정한 변과 포트 위치 */
+interface Fixed {
+  from: PortSide
+  to: PortSide
+  offsetA: number
+  offsetB: number
 }
 
 interface Route {
@@ -34,11 +43,12 @@ const simplify = (points: Pt[]): Pt[] => {
   return out
 }
 
-function candidates(a: Node, b: Node, offsetA: number, offsetB: number, around: { top: number; bottom: number; left: number; right: number }): Route[] {
+function candidates(a: Node, b: Node, around: { top: number; bottom: number; left: number; right: number }, fixed?: Fixed): Route[] {
   const out: Route[] = []
   const add = (from: PortSide, to: PortSide, build: (s: Pt, e: Pt) => Pt[]) => {
-    const s = port(a, from, offsetA)
-    const e = port(b, to, offsetB)
+    if (fixed && (from !== fixed.from || to !== fixed.to)) return
+    const s = port(a, from, fixed?.offsetA ?? 0)
+    const e = port(b, to, fixed?.offsetB ?? 0)
     out.push({ from, to, points: simplify([s, ...build(s, e), e]) })
   }
   const fractions = [0.5, 0.35, 0.65, 0.2, 0.8]
@@ -97,33 +107,75 @@ const crosses = (p: Pt, q: Pt, r: Pt, s: Pt) => {
 
 const segments = (points: Pt[]) => points.slice(1).map((p, i) => [points[i]!, p] as const)
 
-function cost(route: Route, a: Node, b: Node, nodes: Node[], drawn: Pt[][]) {
-  let total = route.points.length * 40
-  for (const [p, q] of segments(route.points)) {
-    total += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
-    for (const n of nodes) if (n !== a && n !== b && segmentHitsNode(p, q, n)) total += 5000
-    for (const other of drawn) for (const [r, s] of segments(other)) total += overlaps(p, q, r, s) ? 600 : crosses(p, q, r, s) ? 150 : 0
+/** 경로를 정할 때 거듭 찾아보는 것. 선은 그릴 때마다 더한다. */
+class Surroundings {
+  nodes = new Grid<Node>()
+  lines = new Grid<readonly [Pt, Pt]>()
+  private byX: Node[]
+
+  constructor(nodes: Node[]) {
+    this.byX = [...nodes].sort((a, b) => a.x - b.x)
+    for (const n of nodes) this.nodes.add(n.x, n.y, n.x + NODE_W, n.y + NODE_H, n)
+  }
+
+  draw(points: Pt[]) {
+    for (const line of segments(points)) {
+      const [p, q] = line
+      this.lines.add(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), line)
+    }
+  }
+
+  /** 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이 */
+  around(a: Node, b: Node) {
+    const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x, b.x)]
+    const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y, b.y)]
+    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
+    let low = 0
+    for (let high = this.byX.length; low < high; ) {
+      const mid = (low + high) >> 1
+      if (this.byX[mid]!.x > x0 - NODE_W) high = mid
+      else low = mid + 1
+    }
+    for (let i = low; i < this.byX.length && this.byX[i]!.x < x1 + NODE_W; i++) {
+      const n = this.byX[i]!
+      top = Math.min(top, n.y)
+      bottom = Math.max(bottom, n.y)
+      if (n.y >= y1 + NODE_H || n.y + NODE_H <= y0) continue
+      left = Math.min(left, n.x)
+      right = Math.max(right, n.x)
+    }
+    return { left: left - GAP, right: right + NODE_W + GAP, top: top - GAP, bottom: bottom + NODE_H + GAP }
+  }
+}
+
+/** 이미 찾은 경로보다 나빠지는 순간 그만 센다. */
+function cost(points: Pt[], a: Node, b: Node, { nodes, lines }: Surroundings, limit = Infinity) {
+  let total = points.length * 40
+  const parts = segments(points)
+  for (const [p, q] of parts) total += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
+  for (const [p, q] of parts) {
+    if (total >= limit) return total
+    const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
+    nodes.near(x0, y0, x1, y1, (n) => {
+      if (n !== a && n !== b && segmentHitsNode(p, q, n)) total += 5000
+      return total >= limit
+    })
+    lines.near(x0, y0, x1, y1, ([r, s]) => {
+      total += overlaps(p, q, r, s) ? 600 : crosses(p, q, r, s) ? 150 : 0
+      return total >= limit
+    })
   }
   return total
 }
 
-function bestRoute(a: Node, b: Node, nodes: Node[], drawn: Pt[][], fixed?: { from: PortSide; to: PortSide; offsetA: number; offsetB: number }) {
-  // 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이
-  const near = nodes.filter((n) => n.x < Math.max(a.x, b.x) + NODE_W && n.x + NODE_W > Math.min(a.x, b.x))
-  const level = nodes.filter((n) => n.y < Math.max(a.y, b.y) + NODE_H && n.y + NODE_H > Math.min(a.y, b.y) && n.x < Math.max(a.x, b.x) + NODE_W && n.x + NODE_W > Math.min(a.x, b.x))
-  const around = {
-    left: Math.min(...level.map((n) => n.x)) - GAP,
-    right: Math.max(...level.map((n) => n.x)) + NODE_W + GAP,
-    top: Math.min(...near.map((n) => n.y)) - GAP,
-    bottom: Math.max(...near.map((n) => n.y)) + NODE_H + GAP,
-  }
-  let list = candidates(a, b, fixed?.offsetA ?? 0, fixed?.offsetB ?? 0, around)
-  if (fixed) list = list.filter((r) => r.from === fixed.from && r.to === fixed.to)
+function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
+  const list = candidates(a, b, place.around(a, b), fixed)
   let best = list[0]!
   let bestCost = Infinity
   for (const route of list) {
-    const c = cost(route, a, b, nodes, drawn)
-    if (c < bestCost) [best, bestCost] = [route, c]
+    const c = cost(route.points, a, b, place, bestCost)
+    // 길이가 같은 후보의 우열을 소수점 오차가 정하지 않게 한다. 같으면 먼저 적힌 후보를 쓴다.
+    if (c < bestCost - 1e-6) [best, bestCost] = [route, c]
   }
   return best
 }
@@ -133,7 +185,7 @@ function bestRoute(a: Node, b: Node, nodes: Node[], drawn: Pt[][], fixed?: { fro
  * 같은 변을 쓰는 선끼리 포트를 벌린 뒤 최종 경로를 구한다.
  */
 export function routeEdges(doc: Doc): Map<string, Pt[]> {
-  const nodes = Object.values(doc.nodes)
+  const place = new Surroundings(Object.values(doc.nodes))
   const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to])
   const sides = new Map<string, Route>()
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
@@ -141,7 +193,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   for (const edge of edges) {
     const a = doc.nodes[edge.from]!
     const b = doc.nodes[edge.to]!
-    const route = bestRoute(a, b, nodes, [])
+    const route = bestRoute(a, b, place)
     sides.set(edge.id, route)
     for (const [end, self, other] of [['from', a, b], ['to', b, a]] as const) {
       const vertical = route[end] === 'l' || route[end] === 'r'
@@ -160,7 +212,6 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   }
 
   const routes = new Map<string, Pt[]>()
-  const drawn: Pt[][] = []
   for (const edge of edges) {
     const a = doc.nodes[edge.from]!
     const b = doc.nodes[edge.to]!
@@ -174,22 +225,21 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       if (ports.get(`${b.id}:${to}`)!.length === 1) offsetB += gap
       else if (ports.get(`${a.id}:${from}`)!.length === 1) offsetA -= gap
     }
-    const { points } = bestRoute(a, b, nodes, drawn, { from, to, offsetA, offsetB })
+    const { points } = bestRoute(a, b, place, { from, to, offsetA, offsetB })
     routes.set(edge.id, points)
-    drawn.push(points)
+    place.draw(points)
   }
   return routes
 }
 
 /** 배치가 얼마나 얽혀 있는지 잰다. 선이 서로 만나거나 노드를 지날수록, 길고 많이 꺾일수록 크다. */
 export function tangle(doc: Doc): number {
-  const nodes = Object.values(doc.nodes)
-  const drawn: Pt[][] = []
+  const place = new Surroundings(Object.values(doc.nodes))
   let total = 0
   for (const [id, points] of routeEdges(doc)) {
     const { from, to } = doc.edges[id]!
-    total += cost({ from: 'r', to: 'l', points }, doc.nodes[from]!, doc.nodes[to]!, nodes, drawn)
-    drawn.push(points)
+    total += cost(points, doc.nodes[from]!, doc.nodes[to]!, place)
+    place.draw(points)
   }
   return total
 }
