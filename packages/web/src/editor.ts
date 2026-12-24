@@ -1,12 +1,14 @@
-import { GROUP, boxOf, execute, insideNode, sizeOf, stacked, turn, type Box, type Change, type Command, type Doc, type Edge, type Look, type Node, type ShapeName } from '@any-draw/core'
+import { GROUP, boxOf, execute, insideNode, lookSchema, portOf, sizeOf, stacked, turn, type Box, type Change, type Command, type Doc, type Edge, type Look, type Node, type ShapeName } from '@any-draw/core'
 import { pathOf } from './renderer.ts'
 import type { SyncClient } from './sync.ts'
 import { calm, type View } from './view.ts'
 
-export type Tool = 'select' | 'hand' | 'arrow' | ShapeName
+export type Tool = 'select' | 'hand' | 'arrow' | 'eraser' | ShapeName
+export type Boxy = Exclude<ShapeName, 'text'>
 type Point = { x: number; y: number }
 type Edges = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 type Grip = Edges | 'turn'
+type End = 'from' | 'to'
 /** 고른 도형을 감싸는 네모. 하나만 골랐으면 도형과 함께 기울어진다. */
 interface Frame extends Box {
   angle: number
@@ -15,7 +17,10 @@ interface Frame extends Box {
 type Gesture =
   | { kind: 'pan'; last: Point }
   | { kind: 'marquee'; start: Point; at: Point; base: string[]; under?: string }
-  | { kind: 'connect'; from: string; at: Point; over?: string }
+  | { kind: 'connect'; id: string; from: string; at: Point; over?: string }
+  | { kind: 'rewire'; edge: Edge; end: End; at: Point; over?: string }
+  | { kind: 'grow'; from: Node; way: [number, number]; ids: { node: string; edge: string }[] }
+  | { kind: 'erase'; ids: Set<string>; last: Point }
   | { kind: 'draw'; shape: ShapeName; id: string; start: Point; box?: Box }
   | { kind: 'resize'; grip: Edges; nodes: Node[]; frame: Frame; hold: Point; next?: Frame }
   | { kind: 'turn'; node: Node; frame: Frame; angle?: number }
@@ -26,7 +31,10 @@ const FLASH_MS = 1600
 const MIN = 16
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 /** 끌지 않고 누르기만 했을 때의 크기 */
-const PRESET: Record<ShapeName, { w: number; h: number }> = { rect: { w: 176, h: 72 }, ellipse: { w: 176, h: 96 }, diamond: { w: 184, h: 120 } }
+const PRESET: Record<Boxy, { w: number; h: number }> = { rect: { w: 176, h: 72 }, ellipse: { w: 176, h: 96 }, diamond: { w: 184, h: 120 } }
+const boxy = (n: Node): Boxy => (!n.shape || n.shape === 'text' ? 'rect' : n.shape)
+/** 속이 비어 뒤가 보이는 도형. 글자는 테두리가 없어도 속이 빈 것으로 보지 않는다. */
+const hollow = (n: Node) => n.fill === 'none' && n.shape !== 'text'
 const scratch = document.createElement('canvas').getContext('2d')!
 const within = (p: Point, b: Box, pad = 0) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad
 const touching = (a: Box, b: Box, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad
@@ -39,7 +47,7 @@ const around = (boxes: Box[]): Box => {
   const [x, y] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))]
   return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y }
 }
-const LOOK = ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'] as const
+const LOOK = Object.keys(lookSchema.shape) as (keyof Look)[]
 export const lookOf = (item: Look): Look => Object.fromEntries(LOOK.filter((k) => item[k] !== undefined).map((k) => [k, item[k]]))
 
 export interface Clip {
@@ -72,18 +80,20 @@ export class Editor {
   onChange = () => {}
   onEdit = (_id: string) => {}
   /** 그 자리에 이름을 받아 새 도형을 만든다. */
-  onDraw = (_center: Point, _shape: ShapeName, _options: { from?: string; keepEmpty?: boolean }) => {}
+  onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; keepEmpty?: boolean }) => {}
+  /** 그 자리에서 시작하는 테두리 없는 글자를 받는다. */
+  onText = (_at: Point) => {}
   private gesture?: Gesture
   private hover?: string
   private handle?: Point
   private grip?: Grip
+  private end?: End
   private guides: { x?: number; y?: number } = {}
   private space = false
   /** 마지막 마우스 위치(화면 좌표)와 함께 누른 키 */
   private at: Point = { x: 0, y: 0 }
   private pressed: Point = { x: 0, y: 0 }
   private mods = { shift: false, alt: false, cmd: false }
-  private flow?: string
   private flashes = new Map<string, number>()
   private cursors = new Map<string, { name: string } & Point>()
   private view: View
@@ -123,7 +133,7 @@ export class Editor {
       this.read(e)
       const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer)
       if (hit) this.onEdit(hit)
-      else this.onDraw(this.pointer, 'rect', {})
+      else this.onText(this.pointer)
     })
     canvas.addEventListener(
       'wheel',
@@ -139,6 +149,7 @@ export class Editor {
     canvas.addEventListener('keydown', (e) => {
       const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] as [number, number] | undefined
       if (e.key === ' ') this.space = true
+      else if (e.key === 'Escape' && this.gesture?.kind === 'grow') this.cancel()
       else if (way && (isMac ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey) this.grow(way)
       else if (way && e.altKey) this.walk(way)
       else if (way && !e.metaKey && !e.ctrlKey) this.nudge(way[0] * (e.shiftKey ? 1 : 8), way[1] * (e.shiftKey ? 1 : 8))
@@ -149,7 +160,7 @@ export class Editor {
     // 방향키를 누르고 있는 동안의 이동은 손을 뗄 때 한 번에 반영해, 실행 취소도 한 번이면 되게 한다.
     canvas.addEventListener('keyup', (e) => {
       if (e.key === ' ') this.space = false
-      else if (e.key.startsWith('Arrow')) this.settle()
+      else if (e.key.startsWith('Arrow') && this.gesture?.kind !== 'grow') this.settle()
       this.showCursor()
     })
     canvas.addEventListener('blur', () => {
@@ -161,8 +172,8 @@ export class Editor {
       addEventListener(type, (e) => {
         if (!['Shift', 'Alt', 'Meta', 'Control'].includes(e.key)) return
         this.read(e)
-        if (type === 'keyup' && (e.key === 'Meta' || e.key === 'Control')) this.flow = undefined
         if (!this.gesture) return
+        if (this.gesture.kind === 'grow') return void (type === 'keyup' && !this.mods.cmd && this.up())
         if (e.key === 'Alt') e.preventDefault() // Windows에서 메뉴 막대로 초점이 넘어가지 않게 한다.
         this.track()
       })
@@ -208,7 +219,15 @@ export class Editor {
     this.onChange()
     this.view.repaint('overlay')
   }
-  selectAll = () => this.select(...Object.keys(this.sync.doc.nodes))
+  selectAll = () => this.select(...this.withLinks(Object.values(this.sync.doc.nodes)))
+  /** 오른쪽 클릭한 것을 고른다. 이미 고른 것 위라면 선택을 그대로 둔다. */
+  pick(e: MouseEvent) {
+    this.cancel()
+    this.read(e)
+    const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer)
+    if (!hit) this.select()
+    else if (!this.selection.has(hit)) this.select(hit)
+  }
   cancel() {
     this.gesture = undefined
     this.guides = {}
@@ -229,8 +248,10 @@ export class Editor {
     const { doc } = this.sync
     for (const id of this.selection) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id]) this.selection.delete(id)
     const g = this.gesture
-    const used = !g ? [] : g.kind === 'move' || g.kind === 'resize' ? g.nodes.map((n) => n.id) : g.kind === 'turn' ? [g.node.id] : g.kind === 'connect' ? [g.from] : []
-    if (used.some((id) => !doc.nodes[id])) this.gesture = undefined
+    const used = !g ? [] : g.kind === 'move' || g.kind === 'resize' ? g.nodes.map((n) => n.id) : g.kind === 'turn' ? [g.node.id] : g.kind === 'connect' ? [g.from] : g.kind === 'grow' ? [g.from.id] : []
+    if (used.some((id) => !doc.nodes[id]) || (g?.kind === 'rewire' && !doc.edges[g.edge.id])) this.gesture = undefined
+    if (g?.kind === 'erase') for (const id of g.ids) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id]) g.ids.delete(id)
+    if ((g?.kind === 'connect' || g?.kind === 'rewire') && g.over && !doc.nodes[g.over]) g.over = undefined
     this.preview()
     if (change?.actor.kind === 'agent') {
       const until = performance.now() + FLASH_MS
@@ -249,16 +270,16 @@ export class Editor {
   // ─ 무엇을 가리키는지 ─────────────────────────────
 
   /** 선을 잇거나 이름을 고칠 대상. 속이 빈 큰 도형보다 그 안의 도형을 먼저 고른다. */
-  private nodeAt(p: Point): Node | undefined {
-    const under = stacked(this.sync.doc).filter((n) => insideNode(n, [p.x, p.y]))
+  private nodeAt(p: Point, pad = 0): Node | undefined {
+    const under = stacked(this.sync.doc).filter((n) => insideNode(n, [p.x, p.y], pad))
     const area = (n: Node) => sizeOf(n).w * sizeOf(n).h
-    return under.findLast((n) => n.fill !== 'none') ?? under.sort((a, b) => area(a) - area(b))[0]
+    return under.findLast((n) => !hollow(n)) ?? under.sort((a, b) => area(a) - area(b))[0]
   }
   /** 속이 빈 도형은 테두리와 글자를 눌러야 잡힌다. 안쪽을 누르면 뒤에 있는 것이 잡힌다. */
   private grabs(n: Node, p: Point): boolean {
     const at: [number, number] = [p.x, p.y]
     const near = 6 / this.view.camera.zoom
-    if (n.fill !== 'none' || this.selection.has(n.id)) return insideNode(n, at)
+    if (!hollow(n) || this.selection.has(n.id)) return insideNode(n, at)
     if (insideNode(n, at, near) && !insideNode(n, at, -near)) return true
     const { w, h } = sizeOf(n)
     const c = { x: n.x + w / 2, y: n.y + h / 2 }
@@ -274,6 +295,23 @@ export class Editor {
         (s.kind === 'edge' && within(p, s.bounds, reach) && s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), p.x, p.y) : scratch.isPointInPath(pathOf(q), p.x, p.y)))) ||
         (s.kind === 'group' && within(p, { ...s.bounds, h: GROUP.head })),
     )?.id
+  }
+
+  /** 선의 끝이 붙을 도형. 테두리 바로 바깥에서도 붙는다. */
+  private dock(p: Point) {
+    return this.nodeAt(p) ?? this.nodeAt(p, 12 / this.view.camera.zoom)
+  }
+  /** 하나만 고른 화살표의 양 끝. 끌면 다른 도형에 다시 잇는다. */
+  private get ends(): [End, Point][] {
+    const id = this.tool === 'select' ? this.selected : undefined
+    const ends = id && this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.ends
+    return ends ? [['from', { x: ends[0][0], y: ends[0][1] }], ['to', { x: ends[1][0], y: ends[1][1] }]] : []
+  }
+  /** 도형에서 그 점과 가장 가까운 쪽의 테두리 */
+  private portNear(id: string, p: Point): Point {
+    const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.sync.doc.nodes[id]!, side, 0))
+    const [x, y] = ports.reduce((a, b) => (Math.hypot(a[0] - p.x, a[1] - p.y) <= Math.hypot(b[0] - p.x, b[1] - p.y) ? a : b))
+    return { x, y }
   }
 
   /** 박스 둘레의 연결점. 끌면 화살표가 된다. */
@@ -332,15 +370,16 @@ export class Editor {
   private point(p: Point | undefined) {
     const px = 1 / this.view.camera.zoom
     const { doc } = this.sync
-    const was = [this.hover, this.handle?.x, this.handle?.y, this.grip].join()
+    const was = [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end].join()
+    this.end = p && this.ends.find(([, at]) => Math.hypot(at.x - p.x, at.y - p.y) <= 9 * px)?.[0]
     this.grip = p && this.gripAt(p)
     const connects = this.tool === 'select' || this.tool === 'arrow'
     // 연결점은 박스 바깥에 있으므로, 그쪽으로 옮겨 가는 동안에도 박스를 가리킨 것으로 본다.
     const near = p && this.hover && doc.nodes[this.hover] && within(p, boxOf(doc.nodes[this.hover]!), 24 * px) ? this.hover : undefined
-    const over = p && connects && !this.grip ? (this.tool === 'arrow' ? this.nodeAt(p)?.id : this.hit(p)) : undefined
-    this.hover = this.grip ? near : over && doc.nodes[over] ? over : connects ? (near ?? over) : undefined
+    const over = p && connects && !this.grip && !this.end ? (this.tool === 'arrow' ? this.dock(p)?.id : this.hit(p)) : undefined
+    this.hover = this.end ? undefined : this.grip ? near : over && doc.nodes[over] ? over : connects ? (near ?? over) : undefined
     this.handle = p && !this.grip && this.tool === 'select' && this.hover && doc.nodes[this.hover] ? this.handlesOf(this.hover).find((h) => Math.hypot(h.x - p.x, h.y - p.y) < 10 * px) : undefined
-    if (was === [this.hover, this.handle?.x, this.handle?.y, this.grip].join()) return
+    if (was === [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end].join()) return
     this.showCursor()
     this.view.repaint('overlay')
   }
@@ -353,10 +392,11 @@ export class Editor {
     }
     const grip = g?.kind === 'resize' ? g.grip : g ? undefined : this.grip
     this.canvas.style.cursor =
-      g?.kind === 'pan' || g?.kind === 'turn' ? 'grabbing'
+      g?.kind === 'pan' || g?.kind === 'turn' || g?.kind === 'rewire' ? 'grabbing'
       : g?.kind === 'move' ? (g.copy ? 'copy' : 'move')
       : !g && (this.space || this.tool === 'hand') ? 'grab'
-      : grip === 'turn' ? 'grab'
+      : grip === 'turn' || (!g && this.end) ? 'grab'
+      : this.tool === 'text' ? 'text'
       : grip ? sideways(grip, this.frameOf(this.sync.doc)?.angle ?? 0)
       : this.tool !== 'select' || this.handle || g?.kind === 'connect' ? 'crosshair'
       : this.hover ? 'move'
@@ -375,6 +415,7 @@ export class Editor {
       return false
     })
   }
+  private withLinks = (nodes: Node[]) => [...nodes, ...this.linksAmong(nodes)].map((x) => x.id)
   private linksAmong(nodes: Node[]): Edge[] {
     const ids = new Set(nodes.map((n) => n.id))
     return Object.values(this.sync.doc.edges).filter((e) => ids.has(e.from) && ids.has(e.to))
@@ -397,14 +438,20 @@ export class Editor {
     this.point(p)
     const { tool } = this
     if (tool === 'arrow') {
-      const from = this.nodeAt(p)
-      if (from) this.gesture = { kind: 'connect', from: from.id, at: p }
+      const from = this.dock(p)
+      if (from) this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: from.id, at: p }
       return
+    }
+    if (tool === 'eraser') {
+      this.gesture = { kind: 'erase', ids: new Set(), last: this.at }
+      return this.track()
     }
     if (tool !== 'select') return void (this.gesture = { kind: 'draw', shape: tool, id: crypto.randomUUID(), start: this.snap(p) })
 
     const linked = Object.values(this.sync.doc.nodes).find((n) => n.link && within(p, this.badgeOf(n)))
     if (linked) return void window.open(linked.link, '_blank', 'noopener')
+    const end = this.end && this.sync.doc.edges[this.selected!]
+    if (end) return void (this.gesture = { kind: 'rewire', edge: end, end: this.end!, at: p })
     const grip = this.gripAt(p, e.pointerType === 'touch')
     const frame = this.frameOf(this.sync.doc)
     if (grip && frame) {
@@ -417,7 +464,7 @@ export class Editor {
       }
       return
     }
-    if (this.handle) return void (this.gesture = { kind: 'connect', from: this.hover!, at: p })
+    if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, at: p })
     const hit = this.hit(p)
     const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit })
     // 도형이 빽빽한 곳에서도 Cmd(Ctrl)를 누르면 도형을 옮기지 않고 범위를 고른다.
@@ -445,6 +492,21 @@ export class Editor {
     const { shift, alt, cmd } = this.mods
     const moved = Math.hypot(this.at.x - this.pressed.x, this.at.y - this.pressed.y) >= 4
     this.guides = {}
+    if (g.kind === 'grow') return
+    if (g.kind === 'erase') {
+      // 빠르게 문질러도 지나온 자리를 건너뛰지 않는다.
+      const far = Math.hypot(this.at.x - g.last.x, this.at.y - g.last.y)
+      const before = g.ids.size
+      for (let d = Math.min(4, far); ; d += 4) {
+        const k = far ? Math.min(1, d / far) : 1
+        const id = this.hit(this.view.toWorld(g.last.x + (this.at.x - g.last.x) * k, g.last.y + (this.at.y - g.last.y) * k))
+        if (id) g.ids.add(id)
+        if (k === 1) break
+      }
+      g.last = this.at
+      if (g.ids.size !== before) this.preview()
+      return
+    }
     if (g.kind === 'pan') {
       this.view.pan(g.last.x - this.at.x, g.last.y - this.at.y)
       g.last = this.at
@@ -455,18 +517,21 @@ export class Editor {
       const area = { x: Math.min(p.x, g.start.x), y: Math.min(p.y, g.start.y), w: Math.abs(p.x - g.start.x), h: Math.abs(p.y - g.start.y) }
       const caught = Object.values(this.sync.doc.nodes).filter((n) => {
         const b = boxOf(n)
-        // 속이 빈 도형은 다른 것을 감싸는 데 쓰므로, 전부 들어왔을 때만 고른다.
-        return n.fill === 'none' ? b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h : touching(b, area)
+        return b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h
       })
-      return this.select(...g.base, ...caught.map((n) => n.id))
+      return this.select(...g.base, ...this.withLinks(caught))
     }
-    if (g.kind === 'connect') {
+    if (g.kind === 'connect' || g.kind === 'rewire') {
+      const was = g.over
+      const other = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
+      const over = this.dock(p)?.id
       g.at = p
-      const over = this.nodeAt(p)?.id
-      g.over = over === g.from ? undefined : over
-      return this.view.repaint('overlay')
+      g.over = over === other ? undefined : over
+      // 이어질 도형이 바뀔 때만 실제 경로를 다시 계산한다. 떼어 낸 화살표는 원래 자리에서 숨긴다.
+      return g.over !== was || (g.kind === 'rewire' && !g.over && this.view.doc?.edges[g.edge.id]) ? this.preview() : this.view.repaint('overlay')
     }
     if (g.kind === 'draw') {
+      if (g.shape === 'text') return
       if (!moved && !g.box) return
       const q = this.snap(p)
       let [dx, dy] = [q.x - g.start.x, q.y - g.start.y]
@@ -515,6 +580,8 @@ export class Editor {
     const c = middle(f)
     const at = f.angle ? p : this.snap({ x: p.x - g.hold.x, y: p.y - g.hold.y }, g.nodes, grip)
     const q = f.angle ? spin(at, c, -f.angle) : at
+    // 글자는 모서리를 끌면 커지고, 옆을 끌면 줄이 바뀐다.
+    const keep = shift || (g.nodes[0]!.shape === 'text' && g.nodes.length === 1 && grip !== 'e' && grip !== 'w')
     const target = f.angle ? { x: q.x - g.hold.x, y: q.y - g.hold.y } : q
     const [sx, sy] = [grip.includes('e') ? 1 : grip.includes('w') ? -1 : 0, grip.includes('s') ? 1 : grip.includes('n') ? -1 : 0]
     const both = alt ? 2 : 1
@@ -522,7 +589,7 @@ export class Editor {
     let w = sx ? Math.max(MIN, (target.x - fixed.x) * sx * both) : f.w
     let h = sy ? Math.max(MIN, (target.y - fixed.y) * sy * both) : f.h
     // 기울어진 도형이 섞여 있으면 비율을 지켜야 모양이 찌그러지지 않는다.
-    if (shift || (g.nodes.length > 1 && g.nodes.some((n) => (n.angle ?? 0) % 90))) {
+    if (keep || (g.nodes.length > 1 && g.nodes.some((n) => (n.angle ?? 0) % 90))) {
       const k = sx && sy ? Math.max(w / f.w, h / f.h) : sx ? w / f.w : h / f.h
       ;[w, h] = [f.w * k, f.h * k]
     }
@@ -590,6 +657,13 @@ export class Editor {
         return { type: 'resize_node', id: n.id, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w: Math.max(8, Math.round(w)), h: Math.max(8, Math.round(h)) }
       })
     }
+    if (g?.kind === 'connect') return g.over ? [{ type: 'connect', id: g.id, from: g.from, to: g.over }, { type: 'style', id: g.id, ...this.look }] : []
+    if (g?.kind === 'rewire') {
+      if (g.over) return g.over === g.edge[g.end] ? [] : [{ type: 'update_edge', id: g.edge.id, [g.end]: g.over }]
+      return final ? [] : [{ type: 'remove', id: g.edge.id }]
+    }
+    if (g?.kind === 'erase') return final ? this.removal(g.ids) : [...g.ids].flatMap((id): Command[] => (this.sync.doc.groups[id] ? [] : [{ type: 'style', id, opacity: 20 }]))
+    if (g?.kind === 'grow') return this.branches(g, final)
     if (g?.kind !== 'move' || !g.by) return []
     const { by } = g
     if (g.copy) return cloneOf(g, by, g.ids, this.sync.doc)
@@ -621,20 +695,23 @@ export class Editor {
       const center = this.pointer
       if (!this.locked) this.setTool('select')
       if (g.box) this.select(g.id)
-      else this.onDraw(center, g.shape, { keepEmpty: true })
+      else if (g.shape !== 'text') this.onDraw(center, g.shape, { keepEmpty: true })
+      else {
+        // 도형을 누르면 그 도형의 글자를 쓴다.
+        const on = this.nodeAt(center)
+        if (on) this.onEdit(on.id)
+        else this.onText(center)
+      }
     } else if (g.kind === 'move' && g.copy && g.by) this.select(...g.nodes.map((n) => g.ids.get(n.id)!))
     else if (g.kind === 'marquee' && g.under && g.at === g.start) this.select(...g.base, g.under)
     else if (g.kind === 'connect') {
       if (this.tool === 'arrow' && !this.locked) this.setTool('select')
       const from = this.sync.doc.nodes[g.from]!
-      if (g.over) {
-        const id = crypto.randomUUID()
-        const { fill: _f, corners: _c, ...look } = this.look
-        this.run({ type: 'connect', id, from: g.from, to: g.over }, ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : []))
-      }
+      if (g.over) this.select(g.id)
       // 빈 곳에 놓으면 그 자리에 새 박스를 만들어 잇는다.
-      else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, from.shape ?? 'rect', { from: g.from })
-    }
+      else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, boxy(from), { from: g.from })
+    } else if (g.kind === 'grow') this.select(g.ids[0]!.node)
+    else if ((g.kind === 'rewire' || g.kind === 'erase') && !commands.length) this.view.show(this.sync.doc)
     this.point(this.pointer)
     this.showCursor()
     this.onChange()
@@ -650,32 +727,47 @@ export class Editor {
     this.preview()
   }
   private settle() {
-    if (this.gesture?.kind === 'move' && this.gesture.keys) this.up()
+    if (this.gesture?.kind === 'grow' || (this.gesture?.kind === 'move' && this.gesture.keys)) this.up()
+  }
+  /** 도형을 지우면 선도 함께 사라지므로 선부터 지운다. */
+  removal(ids: Iterable<string>): Command[] {
+    const { edges } = this.sync.doc
+    return [...ids].sort((a, b) => Number(Boolean(edges[b])) - Number(Boolean(edges[a]))).map((id) => ({ type: 'remove', id }))
   }
 
-  /** 고른 도형 옆에 같은 모양을 만들어 잇는다. Cmd(Ctrl)를 누른 채 거듭 누르면 가지가 늘어난다. */
-  private grow([dx, dy]: [number, number]) {
-    const { doc } = this.sync
-    const from = doc.nodes[this.flow ?? this.selected ?? '']
-    if (!from) return
-    this.flow = from.id
-    const b = boxOf(from)
-    const size = sizeOf(from)
-    const [stepX, stepY] = [size.w + (dx ? 96 : 32), size.h + (dy ? 64 : 32)]
-    const others = Object.values(doc.nodes).filter((n) => n.fill !== 'none' || !insideNode(n, [b.x + b.w / 2, b.y + b.h / 2]) || n.id === from.id).map(boxOf)
-    let spot = from as Point
-    for (let i = 0; ; i++) {
-      const aside = i % 2 ? (i + 1) / 2 : -i / 2
-      spot = { x: Math.round(from.x + (dx ? dx * stepX : aside * stepX)), y: Math.round(from.y + (dy ? dy * stepY : aside * stepY)) }
-      if (!others.some((o) => touching({ ...spot, ...size }, o, 8))) break
-    }
-    const id = crypto.randomUUID()
-    this.run(
-      { type: 'draw_node', id, label: '', shape: from.shape, ...lookOf(from), ...spot, w: size.w, h: size.h, ...(from.group && { group: from.group }) },
-      { type: 'connect', id: crypto.randomUUID(), from: from.id, to: id },
-    )
-    this.select(id)
-    this.view.reveal(boxOf(this.sync.doc.nodes[id]!))
+  /** Cmd(Ctrl)를 누른 채 방향키를 거듭 누르면 가지가 늘어나고, 손을 떼면 한 번에 반영한다. */
+  private grow(way: [number, number]) {
+    const from = this.sync.doc.nodes[this.selected ?? '']
+    if (!from || (this.gesture && this.gesture.kind !== 'grow')) return
+    const was = this.gesture?.way.join() === way.join() ? this.gesture.ids : []
+    const g: Gesture = { kind: 'grow', from, way, ids: [...was, { node: crypto.randomUUID(), edge: crypto.randomUUID() }] }
+    this.gesture = g
+    this.preview()
+    this.view.reveal(around(g.ids.map(({ node }) => boxOf(this.view.doc!.nodes[node]!))))
+    this.onChange()
+  }
+  /** 고른 도형 옆에 같은 모양을 나란히 만들어 잇는 명령. 다른 도형과 겹치지 않는 자리를 찾는다. */
+  private branches({ from, way: [dx, dy], ids }: Gesture & { kind: 'grow' }, final: boolean): Command[] {
+    const shape = boxy(from)
+    const size = from.shape === 'text' ? PRESET.rect : sizeOf(from)
+    const [b, c] = [boxOf(from), middle(boxOf(from))]
+    const [stepX, stepY] = [size.w + 32, size.h + 32]
+    const others = Object.values(this.sync.doc.nodes).filter((n) => !hollow(n) || !insideNode(n, [c.x, c.y]) || n.id === from.id).map(boxOf)
+    const spots = (shift: number) =>
+      ids.map((_, i) => {
+        const aside = i - (ids.length - 1) / 2 + shift
+        const x = dx ? c.x + dx * (b.w / 2 + 96 + size.w / 2) : c.x + aside * stepX
+        const y = dy ? c.y + dy * (b.h / 2 + 64 + size.h / 2) : c.y + aside * stepY
+        return { x: Math.round(x - size.w / 2), y: Math.round(y - size.h / 2) }
+      })
+    let at = spots(0)
+    for (let i = 1; at.some((p) => others.some((o) => touching({ ...p, ...size }, o, 8))); i++) at = spots(i % 2 ? (i + 1) / 2 : -i / 2)
+    const faint = final ? {} : { opacity: 40 }
+    return ids.flatMap(({ node, edge }, i): Command[] => [
+      { type: 'draw_node', id: node, label: '', shape, ...lookOf(from), ...faint, ...at[i]!, w: size.w, h: size.h, ...(from.group && { group: from.group }) },
+      { type: 'connect', id: edge, from: from.id, to: node },
+      ...(final ? [] : [{ type: 'style', id: edge, ...faint } as Command]),
+    ])
   }
   /** 그 방향에 있는 도형으로 선택을 옮긴다. 선으로 이어진 것을 먼저 고른다. */
   private walk([dx, dy]: [number, number]) {
@@ -699,11 +791,15 @@ export class Editor {
     const nodes = this.nodesIn(this.selection)
     return nodes.length ? { nodes, edges: this.linksAmong(nodes) } : undefined
   }
+  /** 붙여넣을 자리. 마우스가 화면 밖에 있으면 화면 가운데다. */
+  get spot(): Point {
+    return this.view.has(this.at) ? this.pointer : this.view.toWorld(this.view.size.w / 2, this.view.size.h / 2)
+  }
   /** 마우스가 있는 자리에 붙인다. 바로 복제할 때는 옆에 살짝 비켜 놓는다. */
   paste(clip: Clip, beside = false) {
     const ids = new Map<string, string>()
     const c = middle(around(clip.nodes.map(boxOf)))
-    const p = this.view.has(this.at) ? this.pointer : this.view.toWorld(this.view.size.w / 2, this.view.size.h / 2)
+    const p = this.spot
     this.run(...cloneOf(clip, beside ? { x: 24, y: 24 } : { x: p.x - c.x, y: p.y - c.y }, ids, this.sync.doc))
     this.select(...clip.nodes.flatMap((n) => ids.get(n.id) ?? []).filter((id) => this.sync.doc.nodes[id]))
   }
@@ -812,7 +908,8 @@ export class Editor {
         ctx.globalAlpha = 1
       }
     }
-    const frame = this.frameOf(doc, nodes)
+    // 글자를 쓰는 동안에는 입력창이 그 자리를 대신한다.
+    const frame = this.typing && nodes.some((id) => doc.nodes[id]!.shape === 'text') ? undefined : this.frameOf(doc, nodes)
     if (frame) {
       const { dx, dy } = nodes.length === 1 ? shift(nodes[0]!) : { dx: 0, dy: 0 }
       const at = { ...frame, x: frame.x + dx, y: frame.y + dy }
@@ -884,23 +981,34 @@ export class Editor {
       ctx.fill()
       ctx.stroke()
     }
-    if (g?.kind === 'connect') {
-      const from = doc.nodes[g.from]!
-      ctx.strokeStyle = SELECT
-      ctx.lineWidth = 1.5 * px
-      ctx.beginPath()
-      const start = this.handlesOf(g.from).reduce((a, b) => (Math.hypot(a.x - g.at.x, a.y - g.at.y) <= Math.hypot(b.x - g.at.x, b.y - g.at.y) ? a : b))
-      ctx.moveTo(start.x, start.y)
-      ctx.lineTo(g.at.x, g.at.y)
-      ctx.stroke()
+    if (g?.kind === 'connect' || g?.kind === 'rewire') {
+      const fixed = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
+      const from = doc.nodes[fixed]!
+      // 도형 위에서는 실제로 놓일 화살표가 그려져 있으므로 가리키는 도형만 표시한다.
       if (g.over) ringNode(g.over, SELECT, 4, 1.5)
-      else if (!within(g.at, boxOf(from), 40)) {
-        const { w, h } = PRESET[from.shape ?? 'rect']
-        ctx.setLineDash([4 * px, 4 * px])
-        ring({ x: g.at.x - w / 2, y: g.at.y - h / 2, w, h }, SELECT, 0, 1)
-        ctx.setLineDash([])
+      else {
+        const start = this.portNear(fixed, g.at)
+        const [a, b] = g.kind === 'rewire' && g.end === 'from' ? [g.at, start] : [start, g.at]
+        const angle = Math.atan2(b.y - a.y, b.x - a.x)
+        ctx.strokeStyle = SELECT
+        ctx.lineWidth = 1.5 * px
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        for (const side of [-1, 1]) {
+          ctx.moveTo(b.x, b.y)
+          ctx.lineTo(b.x - Math.cos(angle + side * 0.5) * 10 * px, b.y - Math.sin(angle + side * 0.5) * 10 * px)
+        }
+        ctx.stroke()
+        if (g.kind === 'connect' && !within(g.at, boxOf(from), 40)) {
+          const { w, h } = PRESET[boxy(from)]
+          ctx.setLineDash([4 * px, 4 * px])
+          ring({ x: g.at.x - w / 2, y: g.at.y - h / 2, w, h }, SELECT, 0, 1)
+          ctx.setLineDash([])
+        }
       }
     }
+    if (!g && !this.typing) for (const [end, p] of this.ends) dot(p, this.end === end ? 6.5 : 5, this.end === end)
     for (const c of this.cursors.values()) {
       ctx.fillStyle = '#555'
       ctx.beginPath()
@@ -914,7 +1022,7 @@ export class Editor {
     return this.flashes.size > 0
   }
 }
-export const presetOf = (shape: ShapeName, center: Point): Box => {
+export const presetOf = (shape: Boxy, center: Point): Box => {
   const { w, h } = PRESET[shape]
   return { x: Math.round(center.x - w / 2), y: Math.round(center.y - h / 2), w, h }
 }

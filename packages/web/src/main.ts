@@ -1,5 +1,5 @@
 import './style.css'
-import { boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, templateOf, templates, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
+import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
 import { setupChat } from './chat.ts'
 import { Editor, isMac, lookOf, presetOf, type Clip } from './editor.ts'
 import { glyph } from './glyphs.ts'
@@ -119,13 +119,15 @@ function showHint() {
   const { doing, tool } = edit
   const kind =
     doing === 'draw' || doing === 'resize' || doing === 'turn' || doing === 'move' || doing === 'connect' ? doing
-    : tool === 'arrow' ? 'arrow'
+    : doing === 'grow' || doing === 'rewire' ? doing
+    : tool === 'arrow' || tool === 'eraser' || tool === 'text' ? tool
     : tool !== 'select' && tool !== 'hand' ? 'shape'
     : count > 1 ? 'many'
     : nodes.length ? 'one'
+    : edges.length ? 'edge'
     : count ? 'named'
     : 'canvas'
-  $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held).typing
+  $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held)[label.classList.contains('free') ? 'writing' : 'typing']
 }
 
 // 이름 편집: 한글 조합 입력을 브라우저에 맡기기 위해 실제 input을 띄운다.
@@ -138,8 +140,9 @@ function openLabel(at: { x: number; y: number }, value: string, commit: (text: s
   const [width, height] = size ? [Math.min(340, Math.max(150, size.w * zoom)), Math.min(110, Math.max(56, size.h * zoom))] : [160, 30]
   label.hidden = false
   edit.typing = true
-  label.classList.remove('bare')
-  label.style.color = ''
+  label.className = 'floating'
+  label.maxLength = 161
+  label.style.cssText = ''
   label.placeholder = size ? t().nameHint : ''
   showGuide()
   Object.assign(label.style, { left: `${p.x - width / 2}px`, top: `${p.y - height / 2}px`, width: `${width}px`, height: `${height}px`, fontSize: `${Math.min(18, Math.max(13, 14 * zoom))}px` })
@@ -148,6 +151,22 @@ function openLabel(at: { x: number; y: number }, value: string, commit: (text: s
   showHint()
   // 포인터 이벤트가 끝나며 캔버스로 포커스가 돌아가는 것을 피한다.
   setTimeout(() => (label.focus(), label.select()))
+}
+/** 테두리 없는 글자는 캔버스에 놓일 모습 그대로 왼쪽 위에서부터 쓴다. Enter는 줄을 바꾼다. */
+function openText(at: { x: number; y: number }, item: Pick<Node, 'size' | 'stroke' | 'w'>, value: string, commit: (text: string) => void) {
+  openLabel(at, value, commit)
+  const p = view.toScreen(at.x, at.y)
+  const { zoom } = view.camera
+  const { font, color } = themeOf(sync.doc.meta.theme)
+  const size = item.size ?? 20
+  label.className = 'floating bare free'
+  label.maxLength = 5000
+  Object.assign(label.style, {
+    left: `${p.x}px`, top: `${p.y}px`, width: item.w ? `${item.w * zoom}px` : '', height: '', padding: `${TEXT_PAD * zoom}px`,
+    whiteSpace: item.w ? 'pre-wrap' : 'pre', lineHeight: `${size * 1.3 * zoom}px`, fontSize: `${(size / font.advance) * zoom}px`, fontFamily: font.family,
+    color: item.stroke ? (strokes[item.stroke] ?? item.stroke) : color.ink,
+  })
+  showHint()
 }
 /** 도형 위에 바로 쓰는 것처럼 보이도록 입력창의 테두리와 배경을 없앤다. */
 const seeThrough = (fill = '#ffffff') => {
@@ -175,9 +194,11 @@ label.onblur = () => closeLabel(true)
 label.onkeydown = (e) => {
   e.stopPropagation()
   if (e.isComposing) return
-  if ((e.key !== 'Enter' || e.shiftKey) && e.key !== 'Escape') return
+  const free = label.classList.contains('free')
+  const done = e.key === 'Escape' || (e.key === 'Enter' && (free ? e.metaKey || e.ctrlKey : !e.shiftKey))
+  if (!done) return
   e.preventDefault()
-  closeLabel(e.key === 'Enter')
+  closeLabel(true)
 }
 
 const centerOf = (n: Node) => {
@@ -200,8 +221,24 @@ edit.onDraw = (at, shape, { from, keepEmpty }) => {
   seeThrough((source ?? edit.look).fill)
 }
 
+const drawText = (at: { x: number; y: number }, label: string) => {
+  const id = crypto.randomUUID()
+  edit.run({ type: 'draw_node', id, label, shape: 'text', ...edit.look, x: Math.round(at.x), y: Math.round(at.y) })
+  edit.select(id)
+}
+edit.onText = (at) => openText(at, edit.look, '', (text) => text && drawText(at, text))
+
 edit.onEdit = (id) => {
   const node = sync.doc.nodes[id]
+  if (node?.shape === 'text') {
+    // ponytail: 돌린 글자도 고치는 동안에는 반듯하게 보여 준다.
+    openText(node, node, node.label, (text) => {
+      if (!text) edit.run({ type: 'remove', id })
+      else if (text !== node.label) edit.run({ type: 'update_node', id, label: text })
+    })
+    edit.show({ type: 'update_node', id, label: '' })
+    return
+  }
   if (node) {
     openLabel(centerOf(node), [node.label, node.note].filter(Boolean).join('\n'), (text) => {
       const next = nameAndNote(text)
@@ -333,12 +370,14 @@ function showHelp() {
   }
   const m = t()
   const keys = (...names: Exclude<Shortcut, 'cancel'>[]) => names.map((name) => [m[name], shortcuts[name].map((_, i) => keyOf(name, i)).join(' · ')] as const)
-  help.replaceChildren(
-    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'arrow', 'lock')),
+  const columns = document.createElement('div')
+  columns.append(
+    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'arrow', 'text', 'eraser', 'lock')),
     section(m.gestures, m.moves(held)),
-    section(m.edit, [...keys('label', 'icon', 'emphasis', 'link', 'duplicate'), [m.clipboard, `${held.mod} C · X · V`], ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'back', 'down', 'up', 'front', 'undo', 'redo')]),
+    section(m.edit, [...keys('label', 'icon', 'emphasis', 'link', 'duplicate'), [m.clipboard, `${held.mod} C · X · V`], ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'back', 'down', 'up', 'front', 'undo', 'redo')]),
     section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'help')),
   )
+  help.replaceChildren(columns)
   help.showModal()
 }
 for (const dialog of [help, linkDialog]) dialog.addEventListener('click', (e) => e.target === dialog && dialog.close())
@@ -350,6 +389,8 @@ const actions: Record<Action, () => void> = {
   diamond: () => edit.setTool('diamond'),
   ellipse: () => edit.setTool('ellipse'),
   arrow: () => edit.setTool('arrow'),
+  text: () => edit.setTool('text'),
+  eraser: () => edit.setTool('eraser'),
   lock() {
     edit.locked = !edit.locked
     edit.onChange()
@@ -370,10 +411,30 @@ const actions: Record<Action, () => void> = {
     edit.run(...ids.map((id): Command => ({ type: nodes[id] ? 'update_node' : 'update_edge', id, emphasis })))
   },
   remove() {
-    // 박스를 지우면 선도 함께 사라지므로 선부터 지운다.
-    const ids = [...edit.selection].sort((a, b) => Number(Boolean(sync.doc.edges[b])) - Number(Boolean(sync.doc.edges[a])))
-    if (ids.length) edit.run(...ids.map((id): Command => ({ type: 'remove', id })))
+    if (edit.selection.size) edit.run(...edit.removal(edit.selection))
   },
+  /** 고른 도형을 이름 있는 경계로 묶는다. 이미 영역이 있는 구조에서는 묶지 않는다. */
+  group() {
+    const { nodes } = edit.picked
+    if (!nodes.length || templateOf(sync.doc.meta.template).zones.length) return
+    const id = crypto.randomUUID()
+    const [parent] = nodes.every((n) => n.group === nodes[0]!.group) ? [nodes[0]!.group] : []
+    edit.run(
+      { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
+      // 자리를 먼저 고정해, 묶는 순간 배치가 바뀌지 않게 한다.
+      ...nodes.flatMap(({ id: node, x, y }): Command[] => [{ type: 'move_node', id: node, x, y }, { type: 'update_node', id: node, group: id }]),
+    )
+    edit.select(id)
+    edit.onEdit(id)
+  },
+  ungroup() {
+    const { nodes, groups } = edit.picked
+    const ids = new Set([...groups.map((g) => g.id), ...nodes.flatMap((n) => n.group ?? [])])
+    if (ids.size) edit.run(...edit.removal(ids))
+  },
+  cut: () => document.execCommand('cut'),
+  copy: () => document.execCommand('copy'),
+  paste: () => void navigator.clipboard?.readText().then(pasteText, () => {}),
   zoomIn: () => view.zoomTo(view.camera.zoom * 1.25),
   zoomOut: () => view.zoomTo(view.camera.zoom / 1.25),
   zoomReset: () => view.zoomTo(1),
@@ -442,15 +503,55 @@ document.addEventListener('copy', copyOut)
 document.addEventListener('cut', (e) => copyOut(e) && actions.remove())
 document.addEventListener('paste', (e) => {
   if (typing()) return
+  e.preventDefault()
+  pasteText(e.clipboardData?.getData('text/plain') ?? '')
+})
+function pasteText(text: string) {
   try {
-    const clip = JSON.parse(e.clipboardData?.getData('text/plain') ?? '') as Clip & { type: string }
-    if (clip.type !== CLIP || !clip.nodes.length) return
-    e.preventDefault()
-    edit.paste(clip)
+    const clip = JSON.parse(text) as (Clip & { type: string }) | null
+    if (clip?.type === CLIP) return clip.nodes.length ? edit.paste(clip) : undefined
   } catch {
     // 이 앱에서 복사한 것이 아니다.
   }
-})
+  // 다른 곳에서 복사한 글은 글자로 붙인다.
+  if (text.trim()) drawText(edit.spot, text.trim().slice(0, 5000))
+}
+
+/** 오른쪽 클릭 메뉴. 고른 것에 맞는 항목만 보여 준다. */
+const context = $('#context')
+overlay.oncontextmenu = (e) => {
+  e.preventDefault()
+  closeLabel(true)
+  edit.pick(e)
+  const { nodes, edges, groups } = edit.picked
+  const kinds = [nodes.length && 'node', edges.length && 'edge', groups.length && 'group'].filter(Boolean)
+  if (!kinds.length) kinds.push('canvas')
+  const zoned = templateOf(sync.doc.meta.template).zones.length > 0
+  const usable: Partial<Record<Action, boolean>> = { group: !zoned, ungroup: groups.length > 0 || nodes.some((n) => n.group), label: Boolean(edit.selected) }
+  for (const item of context.querySelectorAll<HTMLElement>('[data-for]')) item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || usable[item.dataset['action'] as Action] === false
+  context.showPopover()
+  const { width, height } = context.getBoundingClientRect()
+  Object.assign(context.style, { left: `${Math.max(8, Math.min(e.clientX, innerWidth - width - 8))}px`, top: `${Math.max(8, Math.min(e.clientY, innerHeight - height - 8))}px` })
+  context.focus()
+}
+// macOS는 누르는 순간 메뉴가 열려, 자동으로 닫히는 popover는 손을 떼자마자 사라진다. 그래서 직접 닫는다.
+const closeContext = () => context.matches(':popover-open') && (context.hidePopover(), overlay.focus())
+addEventListener('pointerdown', (e) => !context.contains(e.target as globalThis.Node) && closeContext(), true)
+addEventListener('blur', closeContext)
+for (const button of context.querySelectorAll('button')) {
+  const act = button.onclick!
+  // 메뉴를 먼저 닫아야 이름 입력창이나 대화 상자가 초점을 받는다.
+  button.onclick = (e) => (closeContext(), act.call(button, e))
+}
+context.onkeydown = (e) => {
+  if (e.key === 'Escape' || e.key === 'Tab') closeContext()
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const items = [...context.querySelectorAll('button')].filter((b) => b.offsetParent)
+    const at = items.indexOf(document.activeElement as HTMLButtonElement)
+    items.at(e.key === 'ArrowDown' ? (at + 1) % items.length : at < 0 ? -1 : at - 1)!.focus()
+  } else return
+  e.preventDefault()
+}
 view.onCamera = () => ($('#zoom').textContent = `${Math.round(view.camera.zoom * 100)}%`)
 view.onCamera()
 

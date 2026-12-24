@@ -4,6 +4,7 @@ import { groupBoxes } from './layout.ts'
 import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
 import { routeEdges } from './router.ts'
 import { templateOf } from './templates.ts'
+import { TEXT_PAD, breaksAnywhere, textOf, textWidth, wrap } from './text.ts'
 import { fills, scribble, strokes, themeOf, type Theme } from './themes.ts'
 
 /** 렌더러가 아는 유일한 어휘. Canvas든 SVG든 이 세 가지만 그릴 줄 알면 된다. */
@@ -20,6 +21,8 @@ export interface Shape {
   y: number
   bounds: Box
   prims: Prim[]
+  /** 연결선의 양 끝 */
+  ends?: [Pt, Pt]
   /** 0에서 1. 없으면 1이다. */
   opacity?: number
   /** (cx, cy)를 중심으로 돌린다. 좌표는 x, y와 같은 기준이다. */
@@ -36,33 +39,6 @@ const seedOf = (text: string) => {
   let h = 7
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0
   return (Math.abs(h) % 100000) + 1
-}
-
-/** 서버와 브라우저의 결과가 같아야 하므로 글자 폭은 실측하지 않고 넉넉하게 어림한다. */
-export const textWidth = (text: string, size: number) =>
-  [...text].reduce((w, ch) => w + (/[\u1100-\uffff]/.test(ch) ? 0.95 : /[A-Z@%&MW]/.test(ch) ? 0.7 : 0.56), 0) * size
-
-/** 이모지나 결합 문자를 중간에서 자르지 않도록 사람이 보는 글자 단위로 나눈다. */
-const segmenter = new Intl.Segmenter()
-const graphemes = (text: string) => Array.from(segmenter.segment(text), (s) => s.segment)
-/** 띄어쓰기 없이 쓰는 문자(중국어, 일본어, 태국어 등)는 단어 중간에서 줄을 바꿔도 자연스럽다. */
-const breaksAnywhere = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}]/u
-
-export function wrap(text: string, size: number, width: number, maxLines: number): string[] {
-  const lines = ['']
-  // 띄어쓰기에서 먼저 나누고, 한 단어가 너무 길면 글자에서 나눈다.
-  for (const word of text.split(/\s+/).flatMap((w) => (textWidth(w, size) > width ? graphemes(w).map((c, i) => (i ? `\0${c}` : c)) : [w]))) {
-    const glue = word.startsWith('\0') || lines.at(-1) === '' ? '' : ' '
-    const next = lines.at(-1)! + glue + word.replace('\0', '')
-    if (textWidth(next, size) <= width || lines.at(-1) === '') lines[lines.length - 1] = next
-    else lines.push(word.replace('\0', ''))
-  }
-  if (lines.length <= maxLines) return lines
-  const kept = lines.slice(0, maxLines)
-  let last = kept[maxLines - 1]!
-  while (last && textWidth(`${last}…`, size) > width) last = graphemes(last).slice(0, -1).join('')
-  kept[maxLines - 1] = `${last}…`
-  return kept
 }
 
 const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
@@ -108,6 +84,11 @@ export const isDark = (hex: string) => {
 
 function nodePrims(node: Node, theme: Theme): Prim[] {
   const { color, font } = theme
+  if (node.shape === 'text') {
+    const { size, lines } = textOf(node)
+    // 글꼴마다 다른 글자 폭을 크기로 맞춰, 테마를 바꿔도 차지하는 자리가 같다.
+    return lines.map((text, i) => ({ kind: 'text', text, x: TEXT_PAD, y: TEXT_PAD + (i + 0.5) * size * 1.3, size: size / font.advance, weight: 500, color: strokeOf(node, theme), align: 'start' }))
+  }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
   const fill = node.fill === 'none' ? undefined : node.fill ? (fills[node.fill] ?? node.fill) : color.surface
@@ -212,14 +193,16 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   const dash = dashOf(edge, width)
   // 굵은 선에서는 화살촉도 함께 커져야 방향이 보인다.
   const head = Math.max(1, Math.sqrt(width / stroke.width / (edge.emphasis ? 1.6 : 1)))
-  const [tx, ty] = points.at(-1)!
-  const [px, py] = points.at(-2)!
-  const len = Math.hypot(tx - px, ty - py) || 1
-  const [ux, uy] = [(tx - px) / len, (ty - py) / len]
-  const wing = (side: number) => `${tx - ux * 9 * head + uy * 5 * head * side} ${ty - uy * 9 * head - ux * 5 * head * side}`
+  const headAt = ([tx, ty]: Pt, [px, py]: Pt): Prim => {
+    const len = Math.hypot(tx - px, ty - py) || 1
+    const [ux, uy] = [(tx - px) / len, (ty - py) / len]
+    const wing = (side: number) => `${tx - ux * 9 * head + uy * 5 * head * side} ${ty - uy * 9 * head - ux * 5 * head * side}`
+    return { kind: 'path', d: `M${wing(1)}L${tx} ${ty}L${wing(-1)}`, stroke: ink, width }
+  }
   const prims: Prim[] = [
     ...traced(theme, roundedPolyline(points, stroke.radius), seedOf(edge.id), { stroke: ink, width, ...(dash && { dash }) }, edge.rough),
-    { kind: 'path', d: `M${wing(1)}L${tx} ${ty}L${wing(-1)}`, stroke: ink, width },
+    ...(edge.heads === 'none' ? [] : [headAt(points.at(-1)!, points.at(-2)!)]),
+    ...(edge.heads === 'both' ? [headAt(points[0]!, points[1]!)] : []),
   ]
   if (label) {
     const size = LABEL_SIZE * font.scale
@@ -233,7 +216,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   const pad = 8
   const [x, y] = [Math.min(...xs, label?.x ?? Infinity) - pad, Math.min(...ys, label?.y ?? Infinity) - pad]
   const [right, bottom] = [Math.max(...xs, label ? label.x + label.w : -Infinity) + pad, Math.max(...ys, label ? label.y + label.h : -Infinity) + pad]
-  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, bounds: { x, y, w: right - x, h: bottom - y }, ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }) }
+  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, ends: [points[0]!, points.at(-1)!], bounds: { x, y, w: right - x, h: bottom - y }, ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }) }
 }
 
 const ZONE_PAD = 28

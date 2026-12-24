@@ -51,3 +51,27 @@ test('위험한 링크와 잘못된 색은 받지 않는다', () => {
   }
   assert.ok(commandSchema.safeParse({ type: 'style', id: 'a', link: 'https://example.com' }).success)
 })
+
+test('테두리 없는 글자는 내용에 맞는 크기를 차지하고, 끌면 글자가 커지거나 줄이 바뀐다', () => {
+  let doc = run(emptyDoc(), { type: 'draw_node', id: 't', label: 'hello wide world\nsecond', shape: 'text', x: 0, y: 0, h: 500, fill: 'none' })
+  const at = () => boxOf(doc.nodes['t']!)
+  const { w, h } = at()
+  assert.ok(!('h' in doc.nodes['t']!) && !('fill' in doc.nodes['t']!) && h < 80)
+  // 돌리기만 했을 때는 크기가 그대로다.
+  assert.equal(run(doc, { type: 'resize_node', id: 't', x: 0, y: 0, w, h, angle: 30 }).nodes['t']!.w, undefined)
+  const big = run(doc, { type: 'resize_node', id: 't', x: 0, y: 0, w: w * 2, h: h * 2 })
+  assert.equal(big.nodes['t']!.size, 40)
+  doc = run(doc, { type: 'resize_node', id: 't', x: 0, y: 0, w: 90, h })
+  assert.ok(at().w === 90 && at().h > h)
+  assert.throws(() => run(doc, shape('b', 0, { label: 'x'.repeat(81) })), /80/)
+})
+
+test('화살표를 다른 도형에 다시 잇고, 자기 자신에게는 잇지 못한다', () => {
+  let doc = run(emptyDoc(), shape('a', 0), shape('b', 300), shape('c', 600), { type: 'connect', id: 'e', from: 'a', to: 'b', label: 'x' })
+  doc = run(doc, { type: 'update_edge', id: 'e', to: 'c' }, { type: 'style', id: 'e', heads: 'none', size: 30, fill: 'red' })
+  assert.deepEqual(doc.edges['e'], { id: 'e', from: 'a', to: 'c', label: 'x', heads: 'none' })
+  assert.throws(() => run(doc, { type: 'update_edge', id: 'e', to: 'a' }), /Self/)
+  assert.throws(() => run(doc, { type: 'update_edge', id: 'e', to: 'zz' }), /does not exist/)
+  const edge = (d: Doc) => buildScene(d).shapes.find((s) => s.kind === 'edge')!.prims.filter((p) => p.kind === 'path' && p.stroke).length
+  assert.equal(edge(run(doc, { type: 'style', id: 'e', heads: 'both' })) - edge(doc), 2)
+})

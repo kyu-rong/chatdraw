@@ -1,4 +1,4 @@
-import { fills, strokes, themeOf, type Command, type Edge, type Look, type Node } from '@any-draw/core'
+import { fills, kindOf, lookKeys, strokes, themeOf, type Command, type Edge, type Look, type Node } from '@any-draw/core'
 import { lookOf, type Editor } from './editor.ts'
 import { glyph } from './glyphs.ts'
 import type { SyncClient } from './sync.ts'
@@ -15,7 +15,10 @@ const choices: Partial<Record<Key, [Value, string][]>> = {
   line: [['solid', 'solid'], ['dashed', 'dashed'], ['dotted', 'dotted']],
   rough: [[0, 'neat'], [1, 'loose'], [2, 'messy']],
   corners: [['sharp', 'sharp'], ['round', 'round']],
+  heads: [['none', 'noHead'], ['end', 'endHead'], ['both', 'bothHeads']],
+  size: [[14, 'small'], [20, 'normal'], [28, 'large'], [36, 'huge']],
 }
+const has = (kind: keyof typeof lookKeys, key: Key) => (lookKeys[kind] as Key[]).includes(key)
 const isColor = (key: Key) => key === 'stroke' || key === 'fill'
 
 /** 왼쪽의 꾸미기 패널. 도형을 고르면 그 도형을, 그리기 도구를 고르면 다음에 그릴 도형을 바꾼다. */
@@ -27,7 +30,7 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
 
   const commandsFor = (key: Key, value: Value | null): Command[] => {
     const { nodes, edges } = edit.picked
-    return [...nodes, ...(key === 'fill' || key === 'corners' ? [] : edges)].map(({ id }) => ({ type: 'style', id, [key]: value }) as Command)
+    return [...nodes, ...edges].filter((item) => has(kindOf(item), key)).map(({ id }) => ({ type: 'style', id, [key]: value }) as Command)
   }
   const preview = (key: Key, value: Value) => {
     sliding = true
@@ -70,21 +73,23 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
 
   function render() {
     const { nodes, edges, groups } = edit.picked
-    const drawing = edit.tool !== 'select' && edit.tool !== 'hand'
+    const drawing = edit.tool !== 'select' && edit.tool !== 'hand' && edit.tool !== 'eraser'
+    const looks = drawing ? [edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const : [...nodes, ...edges].map(kindOf)
     const kinds = drawing ? [edit.tool === 'arrow' ? 'edge' : 'node'] : [nodes.length && 'node', edges.length && 'edge', groups.length && 'group'].filter(Boolean)
     panel.hidden = !kinds.length
     if (panel.hidden || sliding) return
     for (const section of panel.querySelectorAll<HTMLElement>('[data-for]')) {
       section.hidden = (drawing && 'picked' in section.dataset) || !section.dataset['for']!.split(' ').some((kind) => kinds.includes(kind))
     }
+    for (const key of Object.keys(choices) as Key[]) $(`[data-look="${key}"]`).closest('section')!.hidden = !looks.some((kind) => has(kind, key))
     const { doc } = sync
     const theme = themeOf(doc.meta.theme)
     const items: (Node | Edge | Look)[] = drawing ? [edit.look] : [...nodes, ...edges]
     const valueOf = (item: Node | Edge | Look, key: Key): Value =>
-      (item as Look)[key] ?? { stroke: '', fill: '', weight: 1, line: 'dashed' in item && item.dashed ? 'dashed' : 'solid', rough: theme.id === 'sketch' ? 1 : 0, corners: 'round', opacity: 100 }[key]
+      (item as Look)[key] ?? { stroke: '', fill: '', weight: 1, line: 'dashed' in item && item.dashed ? 'dashed' : 'solid', rough: theme.id === 'sketch' ? 1 : 0, corners: 'round', opacity: 100, size: 20, heads: 'end' }[key]
     /** 여럿을 골랐는데 값이 서로 다르면 아무것도 누른 것으로 표시하지 않는다. */
     const shared = (key: Key) => {
-      const among = key === 'fill' || key === 'corners' ? items.filter((i) => !('from' in i)) : items
+      const among = drawing ? items : items.filter((item) => has(kindOf(item as Node), key))
       const values = new Set(among.map((item) => valueOf(item, key)))
       return values.size === 1 ? [...values][0] : undefined
     }
@@ -106,12 +111,11 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
       if (now !== undefined) input.value = colorOf(key, now) || '#ffffff'
     }
     // 원에는 모서리가 없다.
-    const shapes = drawing ? [edit.tool] : nodes.map((n) => n.shape ?? 'rect')
-    if (shapes.every((s) => s === 'ellipse')) $('[data-look="corners"]').closest('section')!.hidden = true
+    if (drawing ? edit.tool === 'ellipse' : nodes.every((n) => n.shape === 'ellipse' || n.shape === 'text')) $('[data-look="corners"]').closest('section')!.hidden = true
     const alpha = shared('opacity')
     opacity.value = String(alpha ?? 100)
     $('#opacity-value').textContent = alpha === undefined ? '–' : String(alpha)
-    for (const action of ['label', 'icon'] as const) $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected
+    for (const action of ['label', 'icon'] as const) $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && nodes[0]?.shape === 'text')
     $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges].every((i) => i.emphasis)))
   }
 
@@ -120,14 +124,13 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
     render,
     copyLook() {
       const from = edit.picked.nodes[0] ?? edit.picked.edges[0]
-      if (from) copied = lookOf(from)
+      // 정하지 않은 것도 함께 옮겨야 똑같은 모양이 된다.
+      if (from) copied = { ...(Object.fromEntries(lookKeys[kindOf(from)].map((key) => [key, null])) as Look), ...lookOf(from) }
     },
     pasteLook() {
       if (!copied) return
       const { nodes, edges } = edit.picked
-      const all = { stroke: null, fill: null, weight: null, line: null, rough: null, corners: null, opacity: null, ...copied }
-      const { fill: _f, corners: _c, ...forEdge } = all
-      const commands = [...nodes.map(({ id }) => ({ type: 'style', id, ...all }) as Command), ...edges.map(({ id }) => ({ type: 'style', id, ...forEdge }) as Command)]
+      const commands = [...nodes, ...edges].map(({ id }) => ({ type: 'style', id, ...copied }) as Command)
       if (commands.length) edit.run(...commands)
     },
   }

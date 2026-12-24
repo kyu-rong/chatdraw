@@ -13,7 +13,7 @@ const center = (n: Node): Pt => {
 const portRoom = (n: Node) => {
   const { w, h } = boxOf(n)
   const side = Math.min(w, h)
-  return Math.max(0, n.shape && n.shape !== 'rect' ? side * 0.5 : side - 24)
+  return Math.max(0, n.shape === 'ellipse' || n.shape === 'diamond' ? side * 0.5 : side - 24)
 }
 
 /** 이미 정한 변과 포트 위치 */

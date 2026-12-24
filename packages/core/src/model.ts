@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Lang } from './locale.ts'
 
-export const shapes = ['rect', 'ellipse', 'diamond'] as const
+export const shapes = ['rect', 'ellipse', 'diamond', 'text'] as const
 export type ShapeName = (typeof shapes)[number]
 
 /** 사람이 직접 꾸민 모양. 정하지 않은 것은 테마를 따른다. 색은 이름이나 #rrggbb로 적고, 이름은 테마의 색으로 풀린다. */
@@ -16,6 +16,10 @@ export interface Look {
   corners?: 'sharp' | 'round'
   /** 0에서 100 */
   opacity?: number
+  /** 테두리 없는 글자의 크기 */
+  size?: number
+  /** 화살촉이 있는 쪽 */
+  heads?: 'none' | 'end' | 'both'
 }
 
 const color = z.string().regex(/^([a-z]{3,10}|#[0-9a-f]{6})$/)
@@ -27,7 +31,16 @@ export const lookSchema = z.object({
   rough: z.literal([0, 1, 2]),
   corners: z.enum(['sharp', 'round']),
   opacity: z.number().min(0).max(100),
+  size: z.number().min(6).max(400),
+  heads: z.enum(['none', 'end', 'both']),
 })
+/** 대상마다 꾸밀 수 있는 것이 다르다. */
+export const lookKeys = {
+  shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
+  text: ['stroke', 'size', 'opacity'],
+  edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'opacity'],
+} satisfies Record<string, (keyof Look)[]>
+export const kindOf = (item: { from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** 여는 순간 스크립트가 실행되는 주소를 막는다. */
 export const linkSchema = z.string().max(2000).regex(/^https?:\/\/\S+$/i)
 
@@ -56,7 +69,7 @@ export interface Node extends Look {
   pinned?: boolean
 }
 
-export interface Edge extends Omit<Look, 'fill' | 'corners'> {
+export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   id: string
   from: string
   to: string

@@ -1,4 +1,5 @@
 import { NODE_H, NODE_W, type Node } from './model.ts'
+import { textOf } from './text.ts'
 
 export interface Box {
   x: number
@@ -10,7 +11,13 @@ export type Pt = [number, number]
 export type PortSide = 'l' | 'r' | 't' | 'b'
 
 /** 돌리기 전의 크기. AI가 만든 박스는 크기를 정하지 않으므로 기본값을 쓴다. */
-export const sizeOf = (n: Pick<Node, 'w' | 'h'>) => ({ w: n.w ?? NODE_W, h: n.h ?? NODE_H })
+export const sizeOf = (n: Node) => (n.shape === 'text' ? textSize(n) : { w: n.w ?? NODE_W, h: n.h ?? NODE_H })
+const texts = new WeakMap<Node, { w: number; h: number }>()
+const textSize = (n: Node) => {
+  let size = texts.get(n)
+  if (!size) texts.set(n, (size = textOf(n)))
+  return { w: size.w, h: size.h }
+}
 
 /** 점을 가운데 기준으로 돌린다. 각도는 시계 방향의 도(degree)이다. */
 export const turn = ([x, y]: Pt, [cx, cy]: Pt, degrees: number): Pt => {
@@ -34,8 +41,7 @@ export function boxOf(n: Node): Box {
 }
 
 /** 가운데가 원점인 좌표에서 도형의 어디쯤인지 잰다. 1보다 작으면 안쪽, 1이면 테두리다. */
-const depth = (n: Node, x: number, y: number) => {
-  const { w, h } = sizeOf(n)
+const depth = (n: Node, w: number, h: number, x: number, y: number) => {
   const [u, v] = [Math.abs(x) / (w / 2), Math.abs(y) / (h / 2)]
   return n.shape === 'ellipse' ? Math.hypot(u, v) : n.shape === 'diamond' ? u + v : Math.max(u, v)
 }
@@ -45,8 +51,8 @@ export function insideNode(n: Node, p: Pt, pad = 0): boolean {
   const { w, h } = sizeOf(n)
   const c: Pt = [n.x + w / 2, n.y + h / 2]
   const [x, y] = turn(p, c, -(n.angle ?? 0))
-  const grown = { ...n, w: w + pad * 2, h: h + pad * 2 }
-  return grown.w > 0 && grown.h > 0 && depth(grown, x - c[0], y - c[1]) <= 1
+  const [gw, gh] = [w + pad * 2, h + pad * 2]
+  return gw > 0 && gh > 0 && depth(n, gw, gh, x - c[0], y - c[1]) <= 1
 }
 
 /** 둥근 모서리의 크기. 도형이 크면 모서리도 그만큼 둥글어야 같은 인상을 준다. */
@@ -60,7 +66,7 @@ export function portOf(n: Node, side: PortSide, offset: number): Pt {
   const sign = side === 'l' || side === 't' ? -1 : 1
   const reach = (flat ? box.w : box.h) / 2
   const at = (d: number): Pt => (flat ? [cx + sign * d, cy + offset] : [cx + offset, cy + sign * d])
-  if (!n.angle && (!n.shape || n.shape === 'rect')) return at(reach)
+  if (!n.angle && (!n.shape || n.shape === 'rect' || n.shape === 'text')) return at(reach)
   if (n.shape === 'diamond' && n.corners !== 'sharp' && (n.angle ?? 0) % 90 === 0) {
     // 둥글린 꼭짓점은 뾰족한 꼭짓점보다 안쪽에 있다. 그리는 곡선과 같은 식으로 그만큼 들인다.
     const k = cornerOf(box) / Math.hypot(box.w / 2, box.h / 2)

@@ -41,6 +41,8 @@
         <button data-action="diamond" data-tool data-compact data-t-label="diamond" aria-pressed="false"></button>
         <button data-action="ellipse" data-tool data-compact data-t-label="ellipse" aria-pressed="false"></button>
         <button data-action="arrow" data-tool data-compact data-t-label="arrow" aria-pressed="false"></button>
+        <button data-action="text" data-tool data-compact data-t-label="text" aria-pressed="false"></button>
+        <button data-action="eraser" data-tool data-compact data-t-label="eraser" aria-pressed="false"></button>
       </nav>
       <button data-action="chat" class="card" aria-pressed="false"><span data-t="chat"></span></button>
       <p id="hint"></p>
@@ -57,30 +59,63 @@
       <h2 data-t="language"></h2>
       <select id="language" data-t-label="language"></select>
     </div>
+    <div id="context" class="card" popover="manual" role="group" tabindex="-1" data-t-label="edit">
+      <button data-action="cut" data-for="node group"><span data-t="cut"></span></button>
+      <button data-action="copy" data-for="node group"><span data-t="copy"></span></button>
+      <button data-action="paste"><span data-t="paste"></span></button>
+      <hr />
+      <button data-action="selectAll" data-for="canvas"><span data-t="selectAll"></span></button>
+      <button data-action="fit" data-for="canvas"><span data-t="fit"></span></button>
+      <button data-action="png" data-for="canvas"><span data-t="png"></span></button>
+      <button data-action="svg" data-for="canvas"><span data-t="svg"></span></button>
+      <button data-action="label" data-for="node edge group"><span data-t="label"></span></button>
+      <button data-action="link" data-for="node"><span data-t="link"></span></button>
+      <button data-action="copyLook" data-for="node edge"><span data-t="copyLook"></span></button>
+      <button data-action="pasteLook" data-for="node edge"><span data-t="pasteLook"></span></button>
+      <hr data-for="node" />
+      <button data-action="down" data-for="node"><span data-t="down"></span></button>
+      <button data-action="up" data-for="node"><span data-t="up"></span></button>
+      <button data-action="back" data-for="node"><span data-t="back"></span></button>
+      <button data-action="front" data-for="node"><span data-t="front"></span></button>
+      <hr data-for="node group" />
+      <button data-action="group" data-for="node"><span data-t="group"></span></button>
+      <button data-action="ungroup" data-for="node group"><span data-t="ungroup"></span></button>
+      <button data-action="duplicate" data-for="node group"><span data-t="duplicate"></span></button>
+      <hr data-for="node edge group" />
+      <button data-action="remove" data-for="node edge group"><span data-t="remove"></span></button>
+    </div>
     <aside id="panel" class="card" data-t-label="look" hidden>
-      <section data-for="node edge">
+      <section>
         <h2 data-t="stroke"></h2>
         <div class="row" role="group" data-look="stroke" data-t-label="stroke"></div>
       </section>
-      <section data-for="node">
+      <section>
         <h2 data-t="fill"></h2>
         <div class="row" role="group" data-look="fill" data-t-label="fill"></div>
       </section>
-      <section data-for="node edge">
+      <section>
         <h2 data-t="weight"></h2>
         <div class="row" role="group" data-look="weight" data-t-label="weight"></div>
       </section>
-      <section data-for="node edge">
+      <section>
         <h2 data-t="line"></h2>
         <div class="row" role="group" data-look="line" data-t-label="line"></div>
       </section>
-      <section data-for="node edge">
+      <section>
         <h2 data-t="rough"></h2>
         <div class="row" role="group" data-look="rough" data-t-label="rough"></div>
       </section>
-      <section data-for="node">
+      <section>
         <h2 data-t="corners"></h2>
         <div class="row" role="group" data-look="corners" data-t-label="corners"></div>
+      </section>
+      <section>
+        <h2 data-t="heads"></h2>
+        <div class="row" role="group" data-look="heads" data-t-label="heads"></div>
+      </section>
+      <section>
+        <h2 data-t="size"></h2>
+        <div class="row" role="group" data-look="size" data-t-label="size"></div>
       </section>
       <section data-for="node edge">
         <h2><label for="opacity" data-t="opacity"></label> <output id="opacity-value" for="opacity"></output></h2>

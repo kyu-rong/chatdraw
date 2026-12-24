@@ -13,14 +13,18 @@ export const shortcuts = {
   diamond: ['D', '3'],
   ellipse: ['O', '4'],
   arrow: ['A', '5'],
+  text: ['T', '8'],
+  eraser: ['E', '0'],
   lock: ['Q'],
   label: ['Enter'],
   icon: ['I'],
-  emphasis: ['E'],
+  emphasis: ['Shift+E'],
   link: ['Mod+K'],
   duplicate: ['Mod+D'],
   remove: ['Delete', 'Backspace'],
   selectAll: ['Mod+A'],
+  group: ['Mod+G'],
+  ungroup: ['Mod+Shift+G'],
   copyLook: ['Mod+Alt+[KeyC]'],
   pasteLook: ['Mod+Alt+[KeyV]'],
   back: ['Mod+Shift+[BracketLeft]'],
@@ -29,7 +33,7 @@ export const shortcuts = {
   front: ['Mod+Shift+[BracketRight]'],
   undo: ['Mod+Z'],
   redo: ['Mod+Shift+Z', 'Control+Y'],
-  fit: ['Shift+[Digit1]', '0'],
+  fit: ['Shift+[Digit1]'],
   fitPicked: ['Shift+[Digit2]'],
   zoomIn: ['Mod+='],
   zoomOut: ['Mod+-'],
@@ -43,7 +47,7 @@ export const shortcuts = {
 
 export type Shortcut = keyof typeof shortcuts
 /** 단축키 없이 메뉴에서만 쓰는 동작까지 더한 것 */
-export type Action = Shortcut | 'svg' | 'clear'
+export type Action = Shortcut | 'svg' | 'clear' | 'cut' | 'copy' | 'paste'
 
 export const keyOf = (action: Shortcut, index = 0) => action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!)
 const inText = new Set<Shortcut>(['undo', 'redo', 'selectAll'])

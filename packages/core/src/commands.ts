@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { langs } from './locale.ts'
 import { arrange, besideOf, type Cell } from './layout.ts'
-import { boxOf } from './geometry.ts'
-import { dropDanglingEdges, emptyDoc, linkSchema, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
+import { boxOf, sizeOf } from './geometry.ts'
+import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
 import { templateOf, templates } from './templates.ts'
 import { themes } from './themes.ts'
 
@@ -33,10 +33,16 @@ const note = z.string().trim().min(1).max(80)
 const icon = z.string().max(120).refine((v) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v), 'not an icon id')
 const coord = z.number().finite().min(-1e6).max(1e6)
 const size = z.number().finite().min(8).max(20000)
-/** 사람이 그린 도형은 이름 없이 둘 수 있다. */
-const anyLabel = z.string().trim().max(80)
+/** 사람이 그린 도형은 이름 없이 둘 수 있고, 테두리 없는 글자는 길게 쓸 수 있다. */
+const anyLabel = z.string().trim().max(5000)
+const checkLabel = (text: string | undefined, kind: string | undefined) => {
+  if (kind !== 'text' && (text?.length ?? 0) > 80) throw new CommandError('A label has at most 80 characters')
+}
 const shape = z.enum(shapes)
 const look = lookSchema.partial().shape
+/** 그 대상에 해당하지 않는 꾸밈은 버린다. */
+const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
+  Object.fromEntries(Object.entries(fields).filter(([key]) => !(key in look) || (lookKeys[kind] as string[]).includes(key))) as T
 
 const nodeOf = (doc: Doc, nodeId: string): Node => {
   const node = Object.hasOwn(doc.nodes, nodeId) ? doc.nodes[nodeId] : undefined
@@ -104,10 +110,11 @@ export const commands = {
     input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), ...look }),
     run(doc, input) {
       requireNew(doc, input.id)
+      checkLabel(input.label, input.shape)
       if (input.group) groupOf(doc, input.group)
       // 순서를 바꾼 적이 있는 그림에서도 새로 그린 것이 맨 위에 온다.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
-      return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...input, z: z || undefined }))
+      return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...fitting(kindOf(input), input), z: z || undefined, ...(input.shape === 'text' && { h: undefined }) }))
     },
   }),
 
@@ -117,6 +124,7 @@ export const commands = {
     input: z.object({ id, label: anyLabel.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional() }),
     run(doc, { id: nodeId, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
+      checkLabel(fields.label, node.shape)
       if (fields.zone !== undefined) {
         checkZone(doc, fields.zone)
         if (fields.zone !== node.zone) ctx.arrange(nodeId)
@@ -141,7 +149,14 @@ export const commands = {
     run: (doc, { id: nodeId, angle, ...box }) => {
       const { angle: was, ...node } = nodeOf(doc, nodeId)
       const turned = (((angle ?? was ?? 0) % 360) + 360) % 360
-      return putNode(doc, { ...node, ...box, pinned: true, ...(turned && { angle: turned }) })
+      const next = { ...node, x: box.x, y: box.y, pinned: true, ...(turned && { angle: turned }) }
+      if (node.shape !== 'text') return putNode(doc, { ...next, w: box.w, h: box.h })
+      // 글자는 높이가 바뀌면 글자 크기를, 폭만 바뀌면 줄을 바꾸는 자리를 고친다.
+      const { w, h } = sizeOf(nodeOf(doc, nodeId))
+      const k = box.h / h
+      if (k === 1) return putNode(doc, box.w === w ? next : { ...next, w: box.w })
+      const size = Math.min(400, Math.max(6, Math.round((node.size ?? 20) * k * 10) / 10))
+      return putNode(doc, { ...next, size, ...(node.w && { w: Math.round(node.w * k) }) })
     },
   }),
 
@@ -151,10 +166,11 @@ export const commands = {
     input: z.object({ id, shape: shape.nullish(), link: linkSchema.nullish(), ...Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> } }),
     run(doc, { id: target, ...fields }) {
       if (Object.hasOwn(doc.edges, target)) {
-        const { shape: _s, link: _l, fill: _f, corners: _c, ...rest } = fields
-        return putEdge(doc, patched(edgeOf(doc, target), rest))
+        const { shape: _s, link: _l, ...rest } = fields
+        return putEdge(doc, patched(edgeOf(doc, target), fitting('edge', rest)))
       }
-      return putNode(doc, patched(nodeOf(doc, target), fields))
+      const node = nodeOf(doc, target)
+      return putNode(doc, patched(node, fitting(kindOf(node), fields)))
     },
   }),
 
@@ -238,10 +254,19 @@ export const commands = {
   }),
 
   update_edge: define({
-    description: 'Change an arrow. Pass null to clear the label.',
+    description: 'Change an arrow, or connect it to other boxes with from and to. Pass null to clear the label.',
     audience: 'everyone',
-    input: z.object({ id, label: label.nullish(), dashed: z.boolean().optional(), emphasis: z.boolean().optional() }),
-    run: (doc, { id: edgeId, ...fields }) => putEdge(doc, patched(edgeOf(doc, edgeId), fields)),
+    input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), dashed: z.boolean().optional(), emphasis: z.boolean().optional() }),
+    run(doc, { id: edgeId, ...fields }, ctx) {
+      const edge = patched(edgeOf(doc, edgeId), fields)
+      if (fields.from || fields.to) {
+        nodeOf(doc, edge.from)
+        nodeOf(doc, edge.to)
+        if (edge.from === edge.to) throw new CommandError('Self connections are not supported')
+        ctx.rewire()
+      }
+      return putEdge(doc, edge)
+    },
   }),
 
   add_group: define({
