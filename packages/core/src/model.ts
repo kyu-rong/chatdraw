@@ -97,6 +97,8 @@ export interface Group {
   parent?: string
   /** 구조를 가진 그룹은 한 장 안에서 따로 배치되는 구역이다. */
   template?: string
+  /** 접어서 카드 한 장으로 보인다. */
+  folded?: boolean
   /** 구역의 흐름이 아래로 간다. */
   down?: boolean
 }

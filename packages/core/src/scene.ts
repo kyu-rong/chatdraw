@@ -1,9 +1,10 @@
+import { contentsOf, isCard, visible } from './folding.ts'
 import { ICON, ICON_GAP, fitText } from './fit.ts'
 import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from './geometry.ts'
 import { LABEL_SIZE, labelsOf, type Label } from './labels.ts'
 import { groupBoxes, zoneBoxes } from './layout.ts'
 import { areaOf } from './sets.ts'
-import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
+import { stacked, type Doc, type Edge, type Group, type Look, type Node } from './model.ts'
 import { routeEdges } from './router.ts'
 import { sectionOfGroup, templateIn, zoneAt } from './sections.ts'
 import { lifelines } from './sequence.ts'
@@ -241,8 +242,38 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
   })
 }
 
+/** 접은 그룹. 멀리서도 읽히게 이름을 자리에 맞춰 크게 쓰고, 그 아래에 무엇이 들었는지 적는다. */
+function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] {
+  const { color, font, stroke } = theme
+  const size = Math.min(24, Math.max(14, Math.min(w / 12, h / 5))) * font.scale
+  const small = Math.max(12 * font.scale, size * 0.55)
+  const room = (w - 40) / font.advance
+  const { count, names } = contentsOf(doc, group.id)
+  const title = wrap(group.label, size, room, 2)
+  const icon = group.icon ? size * 1.4 : 0
+  const left = Math.max(0, Math.floor((h - 32 - icon - title.length * size * 1.3) / (small * 1.4)))
+  const about = `${doc.meta.lang === 'ko' ? `${count}개` : `${count} items`} · ${names.join(', ')}`
+  const lines = left ? wrap(about, small, room, Math.min(3, left)) : []
+  const outline = roundRect(0, 0, w, h, stroke.radius * 1.5)
+  let y = (h - icon - title.length * size * 1.3 - lines.length * small * 1.4) / 2
+  const prims: Prim[] = [
+    { kind: 'path', d: outline, fill: color.surface },
+    { kind: 'path', d: outline, fill: `${color.ink}08` },
+    ...traced(theme, outline, seedOf(group.id), { stroke: color.ink, width: stroke.width }),
+    ...(group.icon ? [{ kind: 'icon', x: (w - size) / 2, y, size, icon: group.icon } as Prim] : []),
+  ]
+  y += icon
+  for (const [text, big] of [...title.map((l) => [l, true] as const), ...lines.map((l) => [l, false] as const)]) {
+    const line = big ? size * 1.3 : small * 1.4
+    prims.push({ kind: 'text', text, x: w / 2, y: y + line / 2, size: big ? size : small, weight: big ? font.weight : 400, color: big ? color.ink : color.muted, align: 'middle' })
+    y += line
+  }
+  return prims
+}
+
 function groupShapes(doc: Doc, theme: Theme): Shape[] {
-  return [...groupBoxes(doc)].map(([id, box]): Shape => {
+  const open = [...groupBoxes(doc)].filter(([id]) => !isCard(doc, id))
+  return open.map(([id, box]): Shape => {
     const group = doc.groups[id]!
     // 벤 다이어그램에서는 그룹의 제목이 곧 그림의 제목이다.
     const figure = Boolean(group.template) || templateIn(doc, sectionOfGroup(doc, id)).flow === 'sets'
@@ -326,7 +357,8 @@ function areaShapes(doc: Doc, theme: Theme): Shape[] {
   })
 }
 
-export function buildScene(doc: Doc): Scene {
+export function buildScene(whole: Doc): Scene {
+  const doc = visible(whole)
   const theme = themeOf(doc.meta.theme)
   const nodes = cacheFor(nodeCache, theme)
   const edges = cacheFor(edgeCache, theme)
@@ -344,6 +376,11 @@ export function buildScene(doc: Doc): Scene {
     shapes.push(hit!.shape)
   }
   for (const node of stacked(doc)) {
+    if (isCard(doc, node.id)) {
+      const box = boxOf(node)
+      shapes.push({ id: node.id, kind: 'group', x: box.x, y: box.y, bounds: box, prims: cardPrims(whole, doc.groups[node.id]!, box, theme) })
+      continue
+    }
     let prims = nodes.get(node)
     if (!prims) nodes.set(node, (prims = nodePrims(node, theme)))
     const { w, h } = sizeOf(node)

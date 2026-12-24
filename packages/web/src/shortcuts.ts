@@ -26,6 +26,8 @@ export const shortcuts = {
   selectAll: ['Mod+A'],
   group: ['Mod+G'],
   ungroup: ['Mod+Shift+G'],
+  // 코드 편집기에서 접는 키와 같다.
+  fold: ['Mod+Alt+[BracketLeft]'],
   copyLook: ['Mod+Alt+[KeyC]'],
   pasteLook: ['Mod+Alt+[KeyV]'],
   back: ['Mod+Shift+[BracketLeft]'],

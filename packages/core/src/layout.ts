@@ -592,6 +592,13 @@ export function groupBoxes(doc: Doc): Map<string, Rect> {
       .map((n): Rect => boxOf(n))
     for (const g of Object.values(doc.groups)) {
       if (g.parent !== group) continue
+      // 접은 그룹을 대신하는 카드는 그룹이 차지하던 자리를 그대로 쓴다.
+      const card = doc.nodes[g.id]
+      if (card) {
+        out.set(g.id, boxOf(card))
+        own.push(boxOf(card))
+        continue
+      }
       const slot = { x: 0, y: 0, w: 0, h: 0 }
       out.set(g.id, slot)
       const inside = visit(g.id)

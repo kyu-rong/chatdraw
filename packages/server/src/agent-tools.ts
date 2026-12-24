@@ -50,7 +50,9 @@ export const describe = ({ meta: { chosen, down: _down, ...meta }, ...doc }: Doc
 const style = `Style rules:
 - Describe meaning (zones and connections). The engine handles coordinates; never try to control pixels.
 - One diagram holds as many figures as the user wants, each with its own structure. When the diagram already has content and the request is about something else or needs another structure, keep what is there and use add_section. When the user wants cases drawn separately, draw them all here. Never ask the user to create another diagram, and never delete a figure to make room.
-- 5 to 14 boxes. One main flow, written as arrows in the order things happen. Drop connections that do not help the reader.
+- People hold about four things in mind at once, so a big subject needs layers. Up to about 14 boxes, draw them plainly. Beyond that, first divide the subject into 4 to 7 parts that a reader can name, make each part a group with at most 7 boxes, and put details only inside. Divide a part that needs more into inner groups. Connect parts through the few boxes that really talk to each other. Then, as the last commands, fold each part with update_group folded: true, so the reader sees the whole first and opens what they need. Do not fold if the user wants everything visible or the template has zones.
+- A group with folded: true shows as one card. Leave it folded when you edit inside it, unless the user asks to open it.
+- One main flow, written as arrows in the order things happen. Drop connections that do not help the reader.
 - Never express categories with color. "emphasis" marks at most one or two things that matter most (in venn it shades areas instead).
 - label is the name alone (1-3 words). Put the role, technology or detail in note. Keep it under 20 characters. Never join them in one label.
 - Labels and notes are in the user's language. Keep product names as they are. Arrow labels have at most 4 words, only where the meaning is not obvious.
@@ -69,7 +71,7 @@ How to work:
 3. Call edit_diagram with all changes in ONE call. Change only what was asked. The user watches each change appear in the order you write it: groups first, then boxes from the start of the flow to the end, each arrow right after the second of its two boxes.
 When details are missing, make a sensible choice and draw instead of asking.
 
-Reply in the user's language with one or two plain sentences, no markdown, saying what changed. Do not repeat the contents of the diagram.
+Reply in the user's language with one or two plain sentences, no markdown, saying what changed. If you folded parts, say that + on a card opens it. Do not repeat the contents of the diagram.
 
 ${style}`
 

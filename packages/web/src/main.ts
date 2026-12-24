@@ -8,6 +8,7 @@ import {
   isDark,
   linkSchema,
   sampleDoc,
+  standIn,
   strokes,
   templateIn,
   templateOf,
@@ -17,6 +18,7 @@ import {
   themes,
   titleOf,
   toSvg,
+  visible,
   type Command,
   type Doc,
   type Node,
@@ -45,7 +47,8 @@ const label = $<HTMLTextAreaElement>('#label')
 let editor: Editor | undefined
 /** 진행 기록에서 누른 것을 고르고 보이는 곳으로 옮긴다. 그 뒤에 지워졌으면 아무것도 하지 않는다. */
 const goTo = (id: string) => {
-  const shape = view.scene.shapes.find((s) => s.id === id)
+  const shown = standIn(sync.doc, id)
+  const shape = view.scene.shapes.find((s) => s.id === shown)
   if (!shape) return
   edit.select(id)
   view.reveal(shape.bounds)
@@ -89,7 +92,9 @@ const sync = new SyncClient(room, userId, {
     renderChrome(sync.doc)
     const touched = new Set(change?.actor.kind === 'agent' ? change.patches.flatMap((p) => ('id' in p ? [p.id] : [])) : [])
     const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && touched.has(s.id) && !view.contains(s.bounds))
-    if (!opened || (wasEmpty && touched.size) || (offscreen && !(chat.busy && view.steered))) view.fit()
+    // AI가 접으면 그림이 작아지므로 화면을 다시 맞춘다.
+    const folded = [...touched].some((id) => sync.doc.groups[id]?.folded)
+    if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(chat.busy && view.steered))) view.fit()
     opened = true
   },
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
@@ -195,7 +200,9 @@ function showHint() {
                   : zones.length
                     ? 'zone'
                     : count
-                      ? 'named'
+                      ? groups[0]?.folded
+                        ? 'card'
+                        : 'named'
                       : 'canvas'
   $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held)[label.classList.contains('free') ? 'writing' : 'typing']
 }
@@ -311,7 +318,7 @@ const drawText = (at: { x: number; y: number }, label: string) => {
 edit.onText = (at) => openText(at, edit.look, '', (text) => text && drawText(at, text))
 
 edit.onEdit = (id) => {
-  const node = sync.doc.nodes[id]
+  const node = visible(sync.doc).nodes[id] && !sync.doc.groups[id] ? visible(sync.doc).nodes[id] : undefined
   if (node?.shape === 'text') {
     // ponytail: 돌린 글자도 고치는 동안에는 반듯하게 보여 준다.
     openText(node, node, node.label, (text) => {
@@ -357,7 +364,7 @@ edit.onEdit = (id) => {
   const group = sync.doc.groups[id]
   const box = view.scene.shapes.find((s) => s.kind === 'group' && s.id === id)?.bounds
   if (group && box) {
-    openLabel({ x: box.x + 14 + 80 / view.camera.zoom, y: box.y + 20 }, group.label, (text) => {
+    openLabel(group.folded ? { x: box.x + box.w / 2, y: box.y + box.h / 2 } : { x: box.x + 14 + 80 / view.camera.zoom, y: box.y + 20 }, group.label, (text) => {
       const { label: name } = nameAndNote(text)
       if (name && name !== group.label) edit.run({ type: 'update_group', id, label: name })
     })
@@ -445,7 +452,8 @@ function seek(step: number) {
   $('#find-count').textContent = wanted ? `${found.length ? findAt + 1 : 0} / ${found.length}` : ''
   const hit = found[findAt]
   edit.select(...(hit ? [hit.id] : []))
-  if (hit) view.reveal(boxOf(hit))
+  // 접은 그룹 안에 있으면 그 카드를 보여 준다.
+  if (hit) view.reveal(boxOf(visible(sync.doc).nodes[standIn(sync.doc, hit.id)]!))
 }
 findQuery.oninput = () => seek(0)
 find.onsubmit = (e) => e.preventDefault()
@@ -483,7 +491,7 @@ function showHelp() {
     section(m.edit, [
       ...keys('label', 'icon', 'emphasis', 'link', 'duplicate'),
       [m.clipboard, `${held.mod} C · X · V`],
-      ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'back', 'down', 'up', 'front', 'undo', 'redo'),
+      ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'fold', 'back', 'down', 'up', 'front', 'undo', 'redo'),
     ]),
     section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'effort', 'help')),
   )
@@ -544,8 +552,9 @@ const actions: Record<Action, () => void> = {
   ungroup() {
     const { nodes, groups } = edit.picked
     const ids = new Set([...groups.map((g) => g.id), ...nodes.flatMap((n) => n.group ?? [])])
-    if (ids.size) edit.run(...edit.removal(ids))
+    if (ids.size) edit.run(...[...ids].map((id): Command => ({ type: 'remove', id })))
   },
+  fold: () => edit.fold(),
   cut: () => document.execCommand('cut'),
   copy: () => document.execCommand('copy'),
   paste: () => void navigator.clipboard?.readText().then(pasteText, () => {}),
@@ -642,7 +651,12 @@ overlay.oncontextmenu = (e) => {
   const kinds = [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
   if (!kinds.length) kinds.push('canvas')
   const zoned = templateOf(sync.doc.meta.template).zones.length > 0
-  const usable: Partial<Record<Action, boolean>> = { group: !zoned, ungroup: groups.length > 0 || nodes.some((n) => n.group), label: Boolean(edit.selected) }
+  const usable: Partial<Record<Action, boolean>> = {
+    group: !zoned,
+    ungroup: groups.length > 0 || nodes.some((n) => n.group),
+    fold: groups.some((g) => edit.foldable(g.id)) || nodes.some((n) => n.group && edit.foldable(n.group)),
+    label: Boolean(edit.selected),
+  }
   for (const item of context.querySelectorAll<HTMLElement>('[data-for]'))
     item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || usable[item.dataset['action'] as Action] === false
   context.showPopover()

@@ -2,7 +2,9 @@ import {
   GROUP,
   boxOf,
   execute,
+  foldingOf,
   insideNode,
+  isCard,
   lookSchema,
   messagesWith,
   portOf,
@@ -10,8 +12,11 @@ import {
   sectionOfGroup,
   sizeOf,
   stacked,
+  standIn,
   templateIn,
   turn,
+  unfoldedMoves,
+  visible,
   zoneBoxes,
   type Box,
   type Change,
@@ -107,9 +112,11 @@ function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map<string
   // 영역은 새 구역 안에서만 뜻이 있다.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
   return [
-    ...groups.flatMap(({ id, label, template, parent, icon, note }): Command[] => [
-      template ? { type: 'add_section', id: idOf(id), label, template } : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: idOf(parent) }), ...(note && { note }) },
-      ...(icon ? [{ type: 'update_group', id: idOf(id), icon } as Command] : []),
+    ...groups.flatMap(({ id, label, template, parent, icon, note, folded }): Command[] => [
+      template
+        ? { type: 'add_section', id: idOf(id), label, template }
+        : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }) },
+      ...(icon || folded ? [{ type: 'update_group', id: idOf(id), icon, folded } as Command] : []),
     ]),
     ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
       ...n,
@@ -150,6 +157,8 @@ export class Editor {
   onText = (_at: Point) => {}
   private gesture?: Gesture
   private hover?: string
+  /** 마우스 아래에 있는 접기 단추의 그룹 */
+  private toggle?: string
   private handle?: Point
   private grip?: Grip
   private end?: End
@@ -196,7 +205,9 @@ export class Editor {
     canvas.addEventListener('dblclick', (e) => {
       if (this.tool !== 'select') return
       this.read(e)
+      if (this.toggleAt(this.pointer)) return
       const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer, false)
+      if (hit && isCard(this.shown, hit)) return this.fold(hit)
       if (hit) this.onEdit(hit)
       else this.onText(this.pointer)
     })
@@ -258,7 +269,8 @@ export class Editor {
     return this.selection.size === 1 ? [...this.selection][0] : undefined
   }
   get picked() {
-    const { nodes, edges, groups, zones } = this.sync.doc
+    const { edges, groups, zones } = this.sync.doc
+    const { nodes } = foldingOf(this.sync.doc)
     const ids = [...this.selection]
     return {
       nodes: ids.flatMap((id) => nodes[id] ?? []),
@@ -285,10 +297,46 @@ export class Editor {
     this.view.repaint('overlay')
   }
   select(...ids: string[]) {
-    this.selection = new Set(ids)
+    this.selection = new Set(this.seen(ids))
     this.onChange()
     this.view.repaint('overlay')
   }
+  /** 접은 그룹 안에 있는 것은 그 카드로 바꾼다. 보이지 않는 것을 고른 채로 두면 모르는 사이에 지워질 수 있다. */
+  private seen(ids: Iterable<string>) {
+    const { doc } = this.sync
+    return [...ids].map((id) => standIn(doc, id)).filter((id) => !doc.edges[id] || this.shown.edges[id])
+  }
+  /** 접은 그룹을 카드로 바꾼, 화면에 보이는 문서. 가리키고 고르는 일은 모두 이 문서를 따른다. */
+  private get shown() {
+    return visible(this.sync.doc)
+  }
+  /** 고른 그룹이나 고른 도형을 감싼 그룹을 접거나 편다. */
+  fold(...picked: string[]) {
+    const { nodes, groups } = this.sync.doc
+    const ids = new Set((picked.length ? picked : [...this.selection]).flatMap((id) => (groups[id] ? id : (nodes[id]?.group ?? []))).filter(this.foldable))
+    const folded = [...ids].some((id) => !groups[id]!.folded)
+    if (ids.size) this.run(...[...ids].map((id): Command => ({ type: 'update_group', id, folded })))
+    this.point(undefined)
+  }
+  /** 시퀀스 안의 묶음은 메시지의 자리를 정하므로 따로 접지 않는다. */
+  foldable = (id: string) => {
+    const { doc } = this.sync
+    return Boolean(doc.groups[id] && (doc.groups[id].template || templateIn(doc, sectionOfGroup(doc, id)).flow !== 'sequence'))
+  }
+  /** 그룹의 왼쪽 위 모서리에 다는 접기 단추. 접어도 이 모서리는 움직이지 않아 같은 자리를 눌러 다시 펼 수 있다. 멀리서 보아도 누를 수 있는 크기를 지킨다. */
+  private get toggles() {
+    const r = Math.max(9, 7 / this.view.camera.zoom)
+    return this.view.scene.shapes.flatMap((s) => {
+      if (s.kind !== 'group' || !this.foldable(s.id) || s.bounds.w < r * 4) return []
+      // 구역은 테두리가 없으므로 제목 바로 앞에 둔다.
+      const inset = this.sync.doc.groups[s.id]!.template ? { x: 10, y: 24 } : { x: 0, y: 0 }
+      return [{ id: s.id, r, x: s.bounds.x + inset.x, y: s.bounds.y + inset.y }]
+    })
+  }
+  private toggleAt(p: Point) {
+    return this.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
+  }
+
   selectAll = () => this.select(...this.withLinks(Object.values(this.sync.doc.nodes)), ...this.zones.map((z) => z.id))
   /** 오른쪽 클릭한 것을 고른다. 이미 고른 것 위라면 선택을 그대로 둔다. */
   pick(e: MouseEvent) {
@@ -318,6 +366,7 @@ export class Editor {
     const { doc } = this.sync
     const zones = zoneBoxes(doc)
     for (const id of this.selection) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id] && !zones.has(zoneOf(id) ?? '')) this.selection.delete(id)
+    this.selection = new Set(this.seen(this.selection))
     const g = this.gesture
     const used = !g
       ? []
@@ -337,7 +386,7 @@ export class Editor {
     if (change?.actor.kind === 'agent') {
       const until = performance.now() + FLASH_MS
       // 자리만 밀린 것까지 강조하면 무엇이 새로 생겼는지 알 수 없다.
-      for (const p of change.patches) if (p.op === 'put' || (p.op === 'merge' && Object.keys(p.value).some((key) => key !== 'x' && key !== 'y'))) this.flashes.set(p.id, until)
+      for (const p of change.patches) if (p.op === 'put' || (p.op === 'merge' && Object.keys(p.value).some((key) => key !== 'x' && key !== 'y'))) this.flashes.set(standIn(doc, p.id), until)
     }
     this.onChange()
     this.view.repaint('overlay')
@@ -353,7 +402,7 @@ export class Editor {
 
   /** 선을 잇거나 이름을 고칠 대상. 속이 빈 큰 도형보다 그 안의 도형을 먼저 고른다. */
   private nodeAt(p: Point, pad = 0): Node | undefined {
-    const under = stacked(this.sync.doc).filter((n) => insideNode(n, [p.x, p.y], pad))
+    const under = stacked(this.shown).filter((n) => insideNode(n, [p.x, p.y], pad))
     const area = (n: Node) => sizeOf(n).w * sizeOf(n).h
     return under.findLast((n) => !hollow(n)) ?? under.sort((a, b) => area(a) - area(b))[0]
   }
@@ -376,13 +425,15 @@ export class Editor {
   }
   /** 영역과 그룹은 제목 줄과 테두리로 잡는다. 이미 골랐으면 안쪽을 끌어도 움직인다. */
   private hit(p: Point, inside = true): string | undefined {
-    const node = stacked(this.sync.doc).findLast((n) => this.grabs(n, p))
+    const node = stacked(this.shown).findLast((n) => this.grabs(n, p))
     if (node) return node.id
     const reach = 6 / this.view.camera.zoom
     scratch.lineWidth = reach * 2
     return this.view.scene.shapes.findLast(
       (s) =>
         (s.kind === 'edge' &&
+          // 여러 선을 합친 굵은 선은 저장된 선이 아니므로 고르지 않는다.
+          this.sync.doc.edges[s.id] &&
           within(p, s.bounds, reach) &&
           s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), p.x, p.y) : scratch.isPointInPath(pathOf(q), p.x, p.y)))) ||
         ((s.kind === 'group' || s.kind === 'zone') &&
@@ -393,12 +444,15 @@ export class Editor {
 
   /** 선의 끝이 붙을 도형. 테두리 바로 바깥에서도 붙는다. */
   private dock(p: Point) {
-    return this.nodeAt(p) ?? this.nodeAt(p, 12 / this.view.camera.zoom)
+    const node = this.nodeAt(p) ?? this.nodeAt(p, 12 / this.view.camera.zoom)
+    // 접은 그룹에는 선을 이을 도형이 보이지 않는다.
+    return node && isCard(this.shown, node.id) ? undefined : node
   }
   /** 하나만 고른 화살표의 양 끝. 끌면 다른 도형에 다시 잇는다. */
   private get ends(): [End, Point][] {
     const id = this.tool === 'select' ? this.selected : undefined
-    const ends = id && this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.ends
+    const edge = id ? this.sync.doc.edges[id] : undefined
+    const ends = edge && [edge.from, edge.to].every((v) => standIn(this.sync.doc, v) === v) && this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.ends
     return ends
       ? [
           ['from', { x: ends[0][0], y: ends[0][1] }],
@@ -408,14 +462,14 @@ export class Editor {
   }
   /** 도형에서 그 점과 가장 가까운 쪽의 테두리 */
   private portNear(id: string, p: Point): Point {
-    const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.sync.doc.nodes[id]!, side, 0))
+    const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.shown.nodes[id]!, side, 0))
     const [x, y] = ports.reduce((a, b) => (Math.hypot(a[0] - p.x, a[1] - p.y) <= Math.hypot(b[0] - p.x, b[1] - p.y) ? a : b))
     return { x, y }
   }
 
   /** 박스 둘레의 연결점. 끌면 화살표가 된다. */
   private handlesOf(id: string): Point[] {
-    const { x, y, w, h } = boxOf(this.sync.doc.nodes[id]!)
+    const { x, y, w, h } = boxOf(this.shown.nodes[id]!)
     const out = 14 / this.view.camera.zoom
     return [
       { x: x - out, y: y + h / 2 },
@@ -453,7 +507,7 @@ export class Editor {
   }
   private gripAt(p: Point, touch = false): Grip | undefined {
     if (this.tool !== 'select' || this.picked.groups.length || (this.picked.zones.length && this.selection.size > 1)) return
-    const f = this.frameOf(this.sync.doc)
+    const f = this.frameOf(this.shown)
     if (!f) return
     const px = 1 / this.view.camera.zoom
     const spot = this.gripsOf(f).find(([, g]) => Math.hypot(g.x - p.x, g.y - p.y) <= (touch ? 16 : 8) * px)
@@ -484,16 +538,17 @@ export class Editor {
   private point(p: Point | undefined) {
     const px = 1 / this.view.camera.zoom
     const { doc } = this.sync
-    const was = [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end].join()
+    const was = [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle].join()
+    this.toggle = p && this.toggleAt(p)
     this.end = p && this.ends.find(([, at]) => Math.hypot(at.x - p.x, at.y - p.y) <= 9 * px)?.[0]
     this.grip = p && this.gripAt(p)
     const connects = this.tool === 'select' || this.tool === 'arrow'
     // 연결점은 박스 바깥에 있으므로, 그쪽으로 옮겨 가는 동안에도 박스를 가리킨 것으로 본다.
-    const near = p && this.hover && doc.nodes[this.hover] && within(p, boxOf(doc.nodes[this.hover]!), 24 * px) ? this.hover : undefined
+    const near = p && this.hover && doc.nodes[this.hover] && within(p, boxOf(this.shown.nodes[this.hover]!), 24 * px) ? this.hover : undefined
     const over = p && connects && !this.grip && !this.end ? (this.tool === 'arrow' ? this.dock(p)?.id : this.hit(p)) : undefined
     this.hover = this.end ? undefined : this.grip ? near : over && doc.nodes[over] ? over : connects ? (near ?? over) : undefined
     this.handle = p && !this.grip && this.tool === 'select' && this.hover && doc.nodes[this.hover] ? this.handlesOf(this.hover).find((h) => Math.hypot(h.x - p.x, h.y - p.y) < 10 * px) : undefined
-    if (was === [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end].join()) return
+    if (was === [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle].join()) return
     this.showCursor()
     this.view.repaint('overlay')
   }
@@ -516,15 +571,17 @@ export class Editor {
             ? 'grab'
             : grip === 'turn' || (!g && this.end)
               ? 'grab'
-              : this.tool === 'text'
-                ? 'text'
-                : grip
-                  ? sideways(grip, this.frameOf(this.sync.doc)?.angle ?? 0)
-                  : this.tool !== 'select' || this.handle || g?.kind === 'connect'
-                    ? 'crosshair'
-                    : this.hover
-                      ? 'move'
-                      : 'default'
+              : !g && this.toggle
+                ? 'pointer'
+                : this.tool === 'text'
+                  ? 'text'
+                  : grip
+                    ? sideways(grip, this.frameOf(this.shown)?.angle ?? 0)
+                    : this.tool !== 'select' || this.handle || g?.kind === 'connect'
+                      ? 'crosshair'
+                      : this.hover
+                        ? 'move'
+                        : 'default'
   }
 
   // ─ 누르고, 끌고, 놓기 ─────────────────────────────
@@ -534,7 +591,7 @@ export class Editor {
     const { groups } = this.sync.doc
     const wanted = new Set(ids)
     const areas = [...wanted].some(zoneOf) ? this.zones.filter((z) => wanted.has(z.id)) : []
-    return stacked(this.sync.doc).filter((n) => {
+    return stacked({ ...this.sync.doc, nodes: foldingOf(this.sync.doc).nodes }).filter((n) => {
       if (wanted.has(n.id) || (n.in?.length && n.in.every((id) => wanted.has(id))) || areas.some((z) => within(middle(boxOf(n)), z.bounds))) return true
       for (let g = n.group; g; g = groups[g]?.parent) if (wanted.has(g)) return true
       return false
@@ -555,14 +612,15 @@ export class Editor {
         .map((n) => sectionOf(doc, n)),
     )
     const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
-    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)))
+    // 카드를 복사하면 카드가 하나 더 생겨야 한다. 안의 것만 복사하면 원래 카드 속에 숨는다.
+    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.selection.has(standIn(doc, g.id)))
   }
 
   private startMove(start: Point, keys = false): Gesture | undefined {
     const nodes = this.nodesIn(this.selection)
     const zones = this.zones.filter((z) => this.selection.has(z.id)).map(({ id, bounds: box }) => ({ id, box }))
     if (!nodes.length && !zones.length) return
-    const boxes = this.view.scene.shapes.filter((s) => s.kind === 'group').map(({ id, bounds }) => ({ id, bounds }))
+    const boxes = this.view.scene.shapes.filter((s) => s.kind === 'group' && !isCard(this.shown, s.id)).map(({ id, bounds }) => ({ id, bounds }))
     return {
       kind: 'move',
       nodes,
@@ -598,12 +656,14 @@ export class Editor {
     }
     if (tool !== 'select') return void (this.gesture = { kind: 'draw', shape: tool, id: crypto.randomUUID(), start: this.snap(p) })
 
-    const linked = Object.values(this.sync.doc.nodes).find((n) => n.link && within(p, this.badgeOf(n)))
+    const toggle = this.toggleAt(p)
+    if (toggle) return this.fold(toggle)
+    const linked = Object.values(this.shown.nodes).find((n) => n.link && within(p, this.badgeOf(n)))
     if (linked) return void window.open(linked.link, '_blank', 'noopener')
     const end = this.end && this.sync.doc.edges[this.selected!]
     if (end) return void (this.gesture = { kind: 'rewire', edge: end, end: this.end!, at: p })
     const grip = this.gripAt(p, e.pointerType === 'touch')
-    const frame = this.frameOf(this.sync.doc)
+    const frame = this.frameOf(this.shown)
     if (grip && frame) {
       const { nodes } = this.picked
       if (grip === 'turn') this.gesture = { kind: 'turn', node: nodes[0]!, frame }
@@ -631,7 +691,7 @@ export class Editor {
     }
     if (!this.selection.has(hit)) this.select(hit)
     const message = this.sync.doc.edges[hit]
-    if (message && this.selection.size === 1 && messagesWith(this.sync.doc, message)) return void (this.gesture = { kind: 'order', edge: message })
+    if (message && this.selection.size === 1 && messagesWith(this.shown, message)) return void (this.gesture = { kind: 'order', edge: message })
     this.gesture = this.startMove(p)
   }
 
@@ -646,7 +706,7 @@ export class Editor {
     this.guides = {}
     if (g.kind === 'grow') return
     if (g.kind === 'order') {
-      const all = messagesWith(this.sync.doc, g.edge)!
+      const all = messagesWith(this.shown, g.edge)!
       const others = all.filter((m) => m.edge.id !== g.edge.id)
       const now = all[all.findIndex((m) => m.edge.id === g.edge.id) - 1]?.edge.id ?? null
       const after = moved || g.after !== undefined ? (others.findLast((m) => m.y < p.y)?.edge.id ?? null) : now
@@ -680,7 +740,7 @@ export class Editor {
     if (g.kind === 'marquee') {
       g.at = p
       const area = { x: Math.min(p.x, g.start.x), y: Math.min(p.y, g.start.y), w: Math.abs(p.x - g.start.x), h: Math.abs(p.y - g.start.y) }
-      const caught = Object.values(this.sync.doc.nodes).filter((n) => {
+      const caught = Object.values(this.shown.nodes).filter((n) => {
         const b = boxOf(n)
         return b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h
       })
@@ -768,8 +828,8 @@ export class Editor {
 
   /** 다른 도형의 변이나 가운데와 거의 맞으면 정확히 맞춘다. Cmd(Ctrl)를 누르면 끈다. */
   private lines(axis: 'x' | 'y', skip: Node[]) {
-    const ids = new Set(skip.map((n) => n.id))
-    return Object.values(this.sync.doc.nodes).flatMap((n) => {
+    const ids = new Set(skip.map((n) => standIn(this.sync.doc, n.id)))
+    return Object.values(this.shown.nodes).flatMap((n) => {
       if (ids.has(n.id)) return []
       const b = boxOf(n)
       return axis === 'x' ? [b.x + b.w / 2, b.x, b.x + b.w] : [b.y + b.h / 2, b.y, b.y + b.h]
@@ -861,7 +921,10 @@ export class Editor {
   }
   /** 저장하지 않고 화면에만 보여 준다. 색을 고르거나 불투명도를 끄는 동안 쓴다. */
   show(...commands: Command[]) {
-    this.view.show(execute(this.sync.doc, commands, this.sync.self))
+    const { doc, self } = this.sync
+    const next = execute(doc, unfoldedMoves(doc, commands), self)
+    foldingOf(next, doc)
+    this.view.show(next)
   }
 
   private up() {
@@ -886,7 +949,7 @@ export class Editor {
     else if (g.kind === 'marquee' && g.under && Math.hypot(this.at.x - this.pressed.x, this.at.y - this.pressed.y) < 4) this.select(...g.base, g.under)
     else if (g.kind === 'connect') {
       if (this.tool === 'arrow' && !this.locked) this.setTool('select')
-      const from = this.sync.doc.nodes[g.from]!
+      const from = this.shown.nodes[g.from]!
       if (g.over) this.select(g.id)
       // 빈 곳에 놓으면 그 자리에 새 박스를 만들어 잇는다.
       else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, boxy(from), { from: g.from })
@@ -909,21 +972,24 @@ export class Editor {
   private settle() {
     if (this.gesture?.kind === 'grow' || (this.gesture?.kind === 'move' && this.gesture.keys)) this.up()
   }
-  /** 도형을 지우면 선도 함께 사라지므로 선부터 지운다. */
-  removal(ids: Iterable<string>): Command[] {
-    const { edges } = this.sync.doc
-    return [...ids].sort((a, b) => Number(Boolean(edges[b])) - Number(Boolean(edges[a]))).map((id) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)!, hidden: true } : { type: 'remove', id }))
+  /** 도형을 지우면 선도 함께 사라지므로 선부터 지운다. 카드는 한 덩어리로 보이므로 안에 든 것까지 지운다. */
+  removal(picked: Iterable<string>): Command[] {
+    const { edges, groups } = this.sync.doc
+    const ids = [...picked].flatMap((id) =>
+      groups[id]?.folded ? [...this.nodesIn([id]).map((n) => n.id), ...Object.keys(groups).filter((g) => g !== id && standIn(this.sync.doc, g) === id), id] : [id],
+    )
+    return ids.sort((a, b) => Number(Boolean(edges[b])) - Number(Boolean(edges[a]))).map((id) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)!, hidden: true } : { type: 'remove', id }))
   }
 
   /** Cmd(Ctrl)를 누른 채 방향키를 거듭 누르면 가지가 늘어나고, 손을 떼면 한 번에 반영한다. */
   private grow(way: [number, number]) {
-    const from = this.sync.doc.nodes[this.selected ?? '']
+    const from = this.shown.nodes[this.selected ?? '']
     if (!from || (this.gesture && this.gesture.kind !== 'grow')) return
     const was = this.gesture?.way.join() === way.join() ? this.gesture.ids : []
     const g: Gesture = { kind: 'grow', from, way, ids: [...was, { node: crypto.randomUUID(), edge: crypto.randomUUID() }] }
     this.gesture = g
     this.preview()
-    this.view.reveal(around(g.ids.map(({ node }) => boxOf(this.view.doc!.nodes[node]!))))
+    this.view.reveal(around(g.ids.map(({ node }) => boxOf(visible(this.view.doc!).nodes[node]!))))
     this.onChange()
   }
   /** 고른 도형 옆에 같은 모양을 나란히 만들어 잇는 명령. 다른 도형과 겹치지 않는 자리를 찾는다. */
@@ -932,7 +998,7 @@ export class Editor {
     const size = from.shape === 'text' ? PRESET.rect : sizeOf(from)
     const [b, c] = [boxOf(from), middle(boxOf(from))]
     const [stepX, stepY] = [size.w + 32, size.h + 32]
-    const others = Object.values(this.sync.doc.nodes)
+    const others = Object.values(this.shown.nodes)
       .filter((n) => !hollow(n) || !insideNode(n, [c.x, c.y]) || n.id === from.id)
       .map(boxOf)
     const spots = (shift: number) =>
@@ -953,7 +1019,7 @@ export class Editor {
   }
   /** 그 방향에 있는 도형으로 선택을 옮긴다. 선으로 이어진 것을 먼저 고른다. */
   private walk([dx, dy]: [number, number]) {
-    const { nodes, edges } = this.sync.doc
+    const { nodes, edges } = this.shown
     const from = nodes[this.selected ?? '']
     if (!from) return
     const linked = new Set(Object.values(edges).flatMap((e) => (e.from === from.id ? [e.to] : e.to === from.id ? [e.from] : [])))
@@ -988,7 +1054,7 @@ export class Editor {
 
   run(...commands: Command[]) {
     try {
-      this.sync.submit(...commands)
+      this.sync.submit(...unfoldedMoves(this.sync.doc, commands))
     } catch (error) {
       console.warn(error)
       this.view.show(this.sync.doc)
@@ -998,7 +1064,8 @@ export class Editor {
   // ─ 선택 표시 그리기 ─────────────────────────────
 
   paint = (ctx: CanvasRenderingContext2D): boolean => {
-    const doc = this.view.doc!
+    const doc = visible(this.view.doc!)
+    const isNode = (id: string) => Boolean(doc.nodes[id]) && !isCard(doc, id)
     const px = 1 / this.view.camera.zoom
     const now = performance.now()
     const g = this.gesture
@@ -1050,7 +1117,8 @@ export class Editor {
         continue
       }
       ctx.globalAlpha = calm.matches ? 0.6 : left
-      if (doc.nodes[id]) ringNode(id, this.view.scene.theme.color.accent, 5, 2.5)
+      if (isNode(id)) ringNode(id, this.view.scene.theme.color.accent, 5, 2.5)
+      else if (isCard(doc, id)) ring(groupBox(id)!, this.view.scene.theme.color.accent, 5, 2.5)
       else if (doc.edges[id]) trace(id, this.view.scene.theme.color.accent)
     }
     ctx.globalAlpha = 1
@@ -1072,17 +1140,17 @@ export class Editor {
     if (this.hover && !g && !this.selection.has(this.hover)) {
       ctx.globalAlpha = 0.45
       const box = groupBox(this.hover)
-      if (doc.nodes[this.hover]) ringNode(this.hover, SELECT, 3, 1)
+      if (isNode(this.hover)) ringNode(this.hover, SELECT, 3, 1)
       else if (box) ring(box, SELECT, 3, 1)
       else if (doc.edges[this.hover]) trace(this.hover, SELECT)
       ctx.globalAlpha = 1
     }
 
     const chosen = g?.kind === 'move' && g.copy ? g.nodes.map((n) => g.ids.get(n.id)!) : g?.kind === 'draw' ? [g.id] : [...this.selection]
-    const nodes = chosen.filter((id) => doc.nodes[id])
+    const nodes = chosen.filter(isNode)
     for (const id of chosen) {
-      const box = doc.nodes[id] ? undefined : groupBox(id)
-      if (nodes.length > 1 && doc.nodes[id]) ringNode(id, SELECT, 2, 1)
+      const box = isNode(id) ? undefined : groupBox(id)
+      if (nodes.length > 1 && isNode(id)) ringNode(id, SELECT, 2, 1)
       else if (box) (zoneOf(id) && this.selected) || ring(box, SELECT, 4, 1.5)
       else if (doc.edges[id]) {
         ctx.globalAlpha = 0.35
@@ -1137,8 +1205,28 @@ export class Editor {
     }
 
     const dotted = this.tool === 'select' && !g && !this.typing ? this.hover : undefined
-    if (dotted && doc.nodes[dotted]) for (const h of this.handlesOf(dotted)) dot(h, this.handle?.x === h.x && this.handle.y === h.y ? 6 : 3.5, this.handle?.x === h.x && this.handle.y === h.y)
+    if (dotted && isNode(dotted)) for (const h of this.handlesOf(dotted)) dot(h, this.handle?.x === h.x && this.handle.y === h.y ? 6 : 3.5, this.handle?.x === h.x && this.handle.y === h.y)
 
+    // 접기 단추는 그림의 내용이 아니므로 내보낸 이미지에는 넣지 않는다.
+    if (!g && !this.typing)
+      for (const { id, x, y, r } of this.toggles) {
+        const { color } = this.view.scene.theme
+        const active = this.toggle === id
+        ctx.beginPath()
+        ctx.arc(x, y, r, 0, Math.PI * 2)
+        ctx.fillStyle = color.paper
+        ctx.strokeStyle = active ? SELECT : color.line
+        ctx.lineWidth = r / 7
+        ctx.fill()
+        ctx.stroke()
+        ctx.strokeStyle = active ? SELECT : color.muted
+        ctx.lineWidth = r / 5
+        ctx.beginPath()
+        ctx.moveTo(x - r * 0.45, y)
+        ctx.lineTo(x + r * 0.45, y)
+        if (isCard(doc, id)) (ctx.moveTo(x, y - r * 0.45), ctx.lineTo(x, y + r * 0.45))
+        ctx.stroke()
+      }
     if (g?.kind === 'move' && g.by) {
       const into = g.boxes.find((b) => b.id === g.into)
       if (into && g.nodes.some((n) => n.group !== g.into)) ring(into.bounds, SELECT, 0, 2)

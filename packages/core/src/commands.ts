@@ -472,11 +472,13 @@ export const commands = {
   }),
 
   update_group: define({
-    description: 'Rename a group or change its icon. Pass null to clear the icon.',
+    description:
+      'Rename a group or section, change its icon, or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
     audience: 'everyone',
-    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish() }),
+    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish(), folded: z.boolean().optional() }),
     run(doc, { id: groupId, ...fields }, ctx) {
       const key = sectionOfGroup(doc, groupId)
+      if (fields.folded && key !== groupId && templateIn(doc, key).flow === 'sequence') throw new CommandError('A group inside a sequence cannot fold. Fold the whole section instead.')
       if (fields.note && !drawsSets(doc, key)) throw new CommandError('"note" on a group is only for the venn template')
       if (fields.note !== undefined) ctx.rewire(key)
       return putGroup(doc, patched(groupOf(doc, groupId), fields))

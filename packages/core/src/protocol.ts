@@ -91,7 +91,9 @@ export const docSchema: z.ZodType<Doc, unknown> = z
       }),
     ),
     edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag, step: z.number().optional(), ...look })),
-    groups: z.record(id, z.object({ id, label: z.string(), note: z.string().optional(), icon: z.string().optional(), parent: id.optional(), template: z.string().optional(), down: flag })).default({}),
+    groups: z
+      .record(id, z.object({ id, label: z.string(), note: z.string().optional(), icon: z.string().optional(), parent: id.optional(), template: z.string().optional(), down: flag, folded: flag }))
+      .default({}),
     zones: z.record(id, z.object({ id, title: z.string().optional(), x: z.number().optional(), y: z.number().optional(), w: length, h: length, hidden: flag, ...look })).default({}),
   })
   .refine((d) => Object.values(d.edges).every((e) => d.nodes[e.from] && d.nodes[e.to]), 'edge points to a missing node')

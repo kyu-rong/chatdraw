@@ -13,7 +13,8 @@ export function sectionOfGroup(doc: Doc, group: string | undefined): SectionKey 
   return undefined
 }
 export const sectionOf = (doc: Doc, node: Node): SectionKey => sectionOfGroup(doc, node.group)
-export const sectionsOf = (doc: Doc): Group[] => Object.values(doc.groups).filter((g) => g.template)
+/** 접은 구역을 대신하는 카드(folding.ts)는 안에 배치할 것이 없으므로 빼고 센다. */
+export const sectionsOf = (doc: Doc): Group[] => Object.values(doc.groups).filter((g) => g.template && !doc.nodes[g.id])
 export const templateIn = (doc: Doc, key: SectionKey): Template => templateOf((key && doc.groups[key]?.template) || doc.meta.template)
 
 /** 구역마다 같은 이름의 영역이 있을 수 있어, 저장하고 화면에 쓸 때는 구역의 id를 앞에 붙인다. */
@@ -37,7 +38,7 @@ const looseOf = (n: Node, key: SectionKey): Node => {
 
 /** 구역 하나만 담은 문서 */
 export function slice(doc: Doc, key: SectionKey): Doc {
-  if (!sectionsOf(doc).length) return doc
+  if (!Object.values(doc.groups).some((g) => g.template)) return doc
   const nodes = Object.fromEntries(
     Object.values(doc.nodes)
       .filter((n) => sectionOf(doc, n) === key)
