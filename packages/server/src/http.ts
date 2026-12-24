@@ -147,7 +147,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       }
       if (message.type === 'undo') session.undo(actor)
       else if (message.type === 'redo') session.redo(actor)
-      else if (message.type === 'chat') void chat.send(message.text, message.model, message.selected)
+      else if (message.type === 'chat') void chat.send(message.text, message.model, message.effort, message.selected)
       else if (message.type === 'chat_stop') chat.stop()
       else if (message.type === 'chat_reset') chat.reset()
       else if (message.type === 'cursor') toPeers({ type: 'cursor', actor, x: message.x, y: message.y })

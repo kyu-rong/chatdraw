@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { createModels, type Credential, type CredentialStore, type Models } from '@earendil-works/pi-ai'
+import { createModels, getSupportedThinkingLevels, type Credential, type CredentialStore, type Models } from '@earendil-works/pi-ai'
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic'
 import { googleProvider } from '@earendil-works/pi-ai/providers/google'
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
-import type { AiStatus } from '@any-draw/core'
+import { efforts, type AiStatus } from '@any-draw/core'
 import { claudeCodeProvider } from './claude-code.ts'
 
 export interface Ai {
@@ -15,6 +15,8 @@ export interface Ai {
   credentials: CredentialStore
   /** 화면에 보여 줄 모델. 회사마다 첫 번째가 기본값이다. */
   offered: Record<string, string[]>
+  /** ChatGPT로 로그인한 계정이 쓸 수 있는 모델. 요금제마다 달라서 OpenAI에 물어본 결과를 둔다. */
+  chatgpt?: string[]
   /** 제공사의 로그인을 시작하고 브라우저에서 열 주소를 돌려준다. done은 로그인이 끝나면 완료된다. */
   login(provider: string): Promise<string>
   loggingIn: Map<string, { stop: AbortController; done: Promise<unknown> }>
@@ -130,7 +132,23 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
   return { models, credentials, offered, login, loggingIn }
 }
 
-export async function aiStatus({ models, offered }: Ai): Promise<AiStatus> {
+/** 목록을 받지 못했을 때 보여 줄 모델 */
+const CHATGPT_MODELS = ['gpt-6-sol', 'gpt-6-astra', 'gpt-6-luna']
+
+async function chatgptModels({ models }: Ai): Promise<string[]> {
+  try {
+    const key = (await models.getAuth('openai'))?.auth.apiKey
+    const response = await fetch('https://api.openai.com/v1/models', { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) })
+    const { models: listed } = (await response.json()) as { models: { slug: string; visibility: string }[] }
+    const usable = listed.filter((m) => m.visibility === 'list' && models.getModel('openai', m.slug)).map((m) => m.slug)
+    return usable.length ? usable : CHATGPT_MODELS
+  } catch {
+    return CHATGPT_MODELS
+  }
+}
+
+export async function aiStatus(ai: Ai): Promise<AiStatus> {
+  const { models, offered } = ai
   const providers = await Promise.all(
     Object.keys(offered).map(async (id) => {
       const auth = await models.checkAuth(id)
@@ -142,18 +160,29 @@ export async function aiStatus({ models, offered }: Ai): Promise<AiStatus> {
       }
     }),
   )
+  const chatgpt = providers.some((p) => p.id === 'openai' && p.connected === 'login')
+  ai.chatgpt = chatgpt ? await chatgptModels(ai) : undefined
   return {
     providers,
     models: providers
       .filter((p) => p.connected)
-      .flatMap((p) => offered[p.id]!.flatMap((id) => (models.getModel(p.id, id) ? [{ id: `${p.id}/${id}`, name: models.getModel(p.id, id)!.name, provider: p.name }] : []))),
+      .flatMap((p) => ((p.id === 'openai' && ai.chatgpt) || offered[p.id]!).flatMap((id) => {
+        const model = models.getModel(p.id, id)
+        if (!model) return []
+        const levels = getSupportedThinkingLevels(model)
+        return [{ id: `${p.id}/${id}`, name: model.name, provider: p.id, efforts: efforts.filter((e) => levels.includes(e)) }]
+      })),
   }
 }
 
 /** 화면에 내놓은 모델 가운데 키가 있는 것만 돌려준다. */
-export async function findModel({ models, offered }: Ai, id: string) {
+export async function findModel(ai: Ai, id: string) {
+  const { models, offered } = ai
   const [provider = '', ...rest] = id.split('/')
   const name = rest.join('/')
-  if (!offered[provider]?.includes(name) || !(await models.checkAuth(provider))) return
+  const auth = Object.hasOwn(offered, provider) && (await models.checkAuth(provider))
+  if (!auth) return
+  const usable = provider === 'openai' && auth.type === 'oauth' ? (ai.chatgpt ??= await chatgptModels(ai)) : offered[provider]!
+  if (!usable.includes(name)) return
   return models.getModel(provider, name)
 }

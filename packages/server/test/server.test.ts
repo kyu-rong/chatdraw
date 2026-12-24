@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from '@earendil-works/pi-ai'
-import { applyPatches, type ChatItem, type Doc, type ServerMessage } from '@any-draw/core'
+import { applyPatches, type ChatItem, type Doc, type Effort, type ServerMessage } from '@any-draw/core'
 import { IconLibrary } from '@any-draw/icons'
 import { WebSocket } from 'ws'
 import { MAX_TURNS, createAi, startServer } from '../src/index.ts'
@@ -324,20 +324,20 @@ test('키는 본인만 읽는 파일에 저장하고, 응답에 담지 않는다
 test('Claude Code도 다른 제공사처럼 그리고, 도구는 any-draw가 실행한다', { timeout: 8000 }, async () => {
   const me = browser('claude-code', 'user-aaaa')
   const model = 'claude-code/claude-opus-5-6'
-  const ask = async (text: string) => {
+  const ask = async (text: string, effort?: Effort) => {
     await me.until(() => !me.state.busy)
-    me.send({ type: 'chat', text, model })
+    me.send({ type: 'chat', text, model, effort })
     await me.until(() => me.state.busy)
     await me.until(() => !me.state.busy)
     return me.state.chat.at(-1)!
   }
   await me.until(() => me.state.doc)
-  assert.deepEqual(await ask('그려줘'), { role: 'assistant', text: '{"tools":4,"remembers":false,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('그려줘'), { role: 'assistant', text: '{"effort":"low","tools":4,"remembers":false,"nodes":[1,2]}' })
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
   me.send({ type: 'undo' })
   await me.until(() => !Object.keys(me.state.doc!.nodes).length)
 
-  assert.deepEqual(await ask('또 그려줘'), { role: 'assistant', text: '{"tools":4,"remembers":true,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('또 그려줘', 'max'), { role: 'assistant', text: '{"effort":"max","tools":4,"remembers":true,"nodes":[1,2]}' })
   assert.deepEqual(await ask('실패'), { role: 'error', code: 'provider', text: 'usage limit reached' })
   assert.deepEqual(await ask('반복'), { role: 'error', code: 'limit' })
   await new Promise((r) => setTimeout(r, 200))

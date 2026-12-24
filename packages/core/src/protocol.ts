@@ -4,9 +4,13 @@ import { langs } from './locale.ts'
 import { linkSchema, lookSchema, shapes, type Actor, type Doc } from './model.ts'
 import type { Change } from './session.ts'
 
+/** AI가 답하기 전에 생각하는 정도. 모델마다 고를 수 있는 단계가 다르다. */
+export const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export type Effort = (typeof efforts)[number]
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(2000) }),
-  z.object({ type: z.literal('chat'), text: z.string().trim().min(1).max(4000), model: z.string().max(200), selected: z.string().max(64).optional() }),
+  z.object({ type: z.literal('chat'), text: z.string().trim().min(1).max(4000), model: z.string().max(200), effort: z.enum(efforts).default('low'), selected: z.string().max(64).optional() }),
   z.object({ type: z.literal('chat_stop') }),
   z.object({ type: z.literal('chat_reset') }),
   z.object({ type: z.literal('undo') }),
@@ -32,11 +36,11 @@ export type ChatItem =
 export interface AiStatus {
   /** app은 이 컴퓨터에 설치된 프로그램의 로그인이다. login은 브라우저 로그인을 제공하는 서비스의 이름이다. */
   providers: { id: string; name: string; connected?: 'app' | 'login' | 'key'; login?: string }[]
-  models: { id: string; name: string; provider: string }[]
+  models: { id: string; name: string; provider: string; efforts: Effort[] }[]
 }
 
 export type ClientMessage =
-  | { type: 'chat'; text: string; model: string; selected?: string }
+  | { type: 'chat'; text: string; model: string; effort: Effort; selected?: string }
   | { type: 'chat_stop' }
   | { type: 'chat_reset' }
   | { type: 'submit'; txId: string; commands: Command[] }

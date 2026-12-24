@@ -148,10 +148,22 @@
       </section>
     </aside>
     <aside id="chat" data-t-label="chat" hidden>
+      <header>
+        <strong data-t="chat"></strong>
+        <button id="chat-new" data-glyph="compose" data-compact data-t-label="newChat"></button>
+        <button id="chat-close" data-glyph="close" data-compact data-t-label="close"></button>
+      </header>
+      <div id="chat-start">
+        <strong id="chat-hello"></strong>
+        <div id="chat-ideas" role="group" data-t-label="ideas"></div>
+      </div>
       <div id="chat-log" role="log" tabindex="0" data-t-label="chatLog"></div>
+      <button id="chat-down" data-glyph="down" data-compact data-t-label="toLatest" hidden></button>
+      <p id="chat-wait" hidden></p>
       <form id="chat-keys" hidden>
         <p data-t="keyIntro"></p>
-        <select id="chat-provider" data-t-label="provider"></select>
+        <div id="chat-providers" role="group" data-t-label="provider"></div>
+        <div id="chat-connect" hidden>
         <p id="chat-way"></p>
         <button id="chat-login" class="primary" type="button"></button>
         <a id="chat-login-link" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
@@ -162,19 +174,23 @@
           <button id="chat-key-save" data-t="saveKey"></button>
           <button id="chat-disconnect" type="button" data-t="disconnect" hidden></button>
         </div>
+        </div>
         <p data-t="keyStorage"></p>
+        <button id="chat-keys-close" type="button" data-t="close"></button>
       </form>
       <form id="chat-form">
-        <textarea id="chat-input" rows="3" maxlength="4000" data-t-label="chatInput"></textarea>
-        <button id="chat-send" class="primary" data-t="sendChat"></button>
-        <button id="chat-stop" class="primary" type="button" data-t="stopChat" hidden></button>
+        <p id="chat-target" hidden></p>
+        <textarea id="chat-input" rows="2" maxlength="4000" data-t-label="chatInput"></textarea>
+        <div>
+          <button id="chat-model" type="button" popovertarget="chat-models" aria-haspopup="menu"></button>
+          <button id="chat-effort" type="button" popovertarget="chat-efforts" aria-haspopup="menu"></button>
+          <button id="chat-send" class="primary" data-glyph="send" data-compact data-t-label="sendChat"></button>
+          <button id="chat-stop" class="primary" type="button" data-glyph="stop" data-compact data-t-label="stopChat" hidden></button>
+        </div>
       </form>
       <p id="chat-plan" hidden><span data-t="usingPlan"></span> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer" data-t="manageUsage"></a></p>
-      <footer>
-        <select id="chat-model" data-t-label="model"></select>
-        <button id="chat-keys-open" data-t="keySettings"></button>
-        <button id="chat-new" data-t="newChat"></button>
-      </footer>
+      <div id="chat-models" class="card choices" popover role="menu" data-t-label="model"></div>
+      <div id="chat-efforts" class="card choices" popover role="menu" data-t-label="effort"></div>
     </aside>
     <div id="view-tools" class="card" role="group" data-t-label="viewTools">
       <button data-action="zoomOut" data-compact data-t-label="zoomOut"></button>

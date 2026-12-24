@@ -69,6 +69,9 @@ web ──→ core ←── server ──→ icons
   - **ChatGPT, OpenRouter:** pi의 브라우저 로그인을 그대로 쓴다. ChatGPT 요금제 연동은 오픈소스와 로컬에서 실행하는 앱에 열려 있고, 유료 제품이나 원격 서비스는 OpenAI에 신청해야 한다.
   - **Claude 구독:** Anthropic이 다른 제품의 Claude 로그인을 허용하지 않으므로, 사용자가 설치하고 로그인한 Claude Code를 수정 없이 실행한다. 로그인 정보는 읽지 않는다. 판매하려면 상용 약관에 동의해야 하고 사용량을 되팔 수 없다.
 
+- 추론 강도는 모델마다 고를 수 있는 단계가 달라, `aiStatus`가 pi의 모델 정보에서 단계를 읽어 화면에 알려 준다. 보내는 말마다 모델과 강도를 함께 보내므로 대화 도중에 바꿀 수 있다.
+- ChatGPT로 로그인하면 요금제마다 쓸 수 있는 모델이 달라 OpenAI에 목록을 물어본다. 받지 못하면 `CHATGPT_MODELS`를 보여 준다.
+
 ### Claude Code도 제공사 하나로 다룬다
 
 `claude-code.ts`는 `claude -p`를 pi의 제공사로 감싼다. Claude Code는 스스로 도구를 부르며 반복하지만, any-draw에서는 pi가 반복을 맡아야 실시간 그리기, 횟수 제한, 실행 취소가 다른 모델과 똑같이 동작한다.

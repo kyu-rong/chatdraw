@@ -17,6 +17,8 @@ claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Co
 | OpenRouter | OpenRouter 계정으로 로그인하거나 API 키를 넣는다. |
 | Google, Anthropic | API 키를 넣는다. |
 
+모델과 추론 강도는 입력창 아래에서 바로 고른다. 추론 강도는 글을 쓰는 중에도 `Cmd+Shift+.`로 연다.
+
 그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.any-draw/icons`에 SVG 파일로 넣는다.
 
 `R`, `D`, `O`를 누르고 끌면 네모, 마름모, 원을 원하는 크기로 그린다. 빈 곳을 두 번 클릭하면 글자를 쓰고, 화살표를 고른 뒤 끝을 끌면 다른 도형에 다시 이어진다. 모든 단축키와 Shift, Alt, Cmd(Ctrl) 조작은 화면에서 `?`를 누르면 나온다.

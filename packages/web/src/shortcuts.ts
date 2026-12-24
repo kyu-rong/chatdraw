@@ -41,6 +41,7 @@ export const shortcuts = {
   find: ['Mod+F'],
   png: ['Mod+Shift+E'],
   chat: ['C'],
+  effort: ['Mod+Shift+[Period]'],
   help: ['Shift+[Slash]'],
   cancel: ['Escape'],
 } satisfies Record<string, [RegisterableHotkey, ...RegisterableHotkey[]]>

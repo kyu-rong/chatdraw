@@ -51,7 +51,7 @@ event({ type: 'message_stop' })
 
 const results = []
 for (const { id, ...call } of calls) results.push(await rpc('tools/call', { ...call, _meta: { 'claudecode/toolUseId': id } }))
-const answer = JSON.stringify({ tools: tools.length, remembers: prompt.includes('<conversation>'), nodes: results.map((r) => !r.isError && JSON.parse(r.content[0].text).nodes.length) })
+const answer = JSON.stringify({ effort: args[args.indexOf('--effort') + 1], tools: tools.length, remembers: prompt.includes('<conversation>'), nodes: results.map((r) => !r.isError && JSON.parse(r.content[0].text).nodes.length) })
 event({ type: 'message_start' })
 event({ type: 'content_block_start', index: 0, content_block: { type: 'text' } })
 event({ type: 'content_block_delta', index: 0, delta: { text: answer } })

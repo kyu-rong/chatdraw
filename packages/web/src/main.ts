@@ -29,12 +29,29 @@ const goTo = (id: string) => {
   edit.select(id)
   view.reveal(shape.bounds)
 }
+/** AI에게 함께 보낼, 캔버스에서 고른 것의 이름 */
+function target() {
+  const id = editor?.selected
+  if (!id) return
+  const { nodes, edges, groups } = sync.doc
+  const edge = edges[id]
+  if (edge) return `${nameOf(nodes[edge.from]!)} → ${nameOf(nodes[edge.to]!)}`
+  return nodes[id] ? nameOf(nodes[id]) : groups[id] && (groups[id].label || t().unnamed)
+}
+/** 빈 대화에서 바로 눌러 보낼 수 있는 말 */
+function ideas() {
+  if (!editor) return { drawn: false, ideas: [] }
+  const { nodes, meta } = sync.doc
+  if (Object.keys(nodes).length) return { drawn: true, ideas: t().changes }
+  const usable = meta.chosen ? [templateOf(meta.template)] : Object.values(templates)
+  return { drawn: false, ideas: usable.map((template) => template.example[lang()]) }
+}
 let opened = false
 // 캔버스 크기를 재기 전에 패널의 자리를 먼저 잡는다.
 const chat = setupChat({ send(message) {
   if (message.type === 'chat') view.steered = false
   sync.send(message)
-}, selected: () => editor?.selected, example: () => editor && sync.doc.meta.chosen ? templateOf(sync.doc.meta.template).example[lang()] : undefined, leave: () => overlay.focus(), find: goTo })
+}, selected: () => editor?.selected, target, ideas, icon: (id) => `/icons/${room}/${encodeURIComponent(id)}`, leave: () => overlay.focus(), find: goTo })
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
   doc(change) {
@@ -112,6 +129,7 @@ function renderChrome(doc: Doc) {
 }
 
 edit.onChange = () => {
+  chat.guide()
   for (const b of document.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset['action'] === edit.tool))
   showGuide()
   const lock = $('[data-action="lock"]')
@@ -398,7 +416,7 @@ function showHelp() {
     section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'arrow', 'text', 'eraser', 'lock')),
     section(m.gestures, m.moves(held)),
     section(m.edit, [...keys('label', 'icon', 'emphasis', 'link', 'duplicate'), [m.clipboard, `${held.mod} C · X · V`], ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'back', 'down', 'up', 'front', 'undo', 'redo')]),
-    section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'help')),
+    section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'effort', 'help')),
   )
   help.replaceChildren(columns)
   help.showModal()
@@ -492,6 +510,7 @@ const actions: Record<Action, () => void> = {
   clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
   help: showHelp,
   chat: () => chat.toggle(),
+  effort: () => chat.pickEffort(),
   cancel: () => edit.escape(),
   undo: sync.undo,
   redo: sync.redo,

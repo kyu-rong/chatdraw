@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
-import { cleanupSessionResources } from '@earendil-works/pi-ai'
-import type { ChatItem, ServerMessage, Session } from '@any-draw/core'
+import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
+import type { ChatItem, Effort, ServerMessage, Session } from '@any-draw/core'
 import { z } from 'zod'
 import { agentTools, chatInstructions, describe, type AgentContext, type AgentTool } from './agent-tools.ts'
 import { findModel, type Ai } from './ai.ts'
@@ -68,7 +68,7 @@ export class Chat {
     this.emit(this.items.length - 1)
   }
 
-  async send(text: string, modelId: string, selected?: string) {
+  async send(text: string, modelId: string, effort: Effort, selected?: string) {
     if (this.busy) return
     this.busy = true
     this.request = randomUUID()
@@ -81,6 +81,7 @@ export class Chat {
       if (!model) return this.push({ role: 'error', code: 'key' })
       agent = this.agent ??= this.create(model, room)
       agent.state.model = model
+      agent.state.thinkingLevel = clampThinkingLevel(model, effort)
       const target = selected && (room.doc.nodes[selected] || room.doc.edges[selected] || room.doc.groups[selected]) ? `<selected>${selected}</selected>\n` : ''
       await agent.prompt(`<diagram>${JSON.stringify(describe(room.doc))}</diagram>\n${target}\n${text}`)
     } catch (error) {
@@ -146,7 +147,7 @@ export class Chat {
       return { ...base, draft: drawing }
     }
     const agent = new Agent({
-      initialState: { systemPrompt: chatInstructions, model, thinkingLevel: 'low', tools: agentTools.map((tool) => toPi(tool, this.diagram, context)) },
+      initialState: { systemPrompt: chatInstructions, model, tools: agentTools.map((tool) => toPi(tool, this.diagram, context)) },
       streamFn: this.ai.models.streamSimple.bind(this.ai.models),
       identity: { attribution: null },
       sessionId: randomUUID(),
