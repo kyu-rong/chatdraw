@@ -46,7 +46,15 @@ export const templates: Record<string, Template> = {
     useFor: 'Cloud or network infrastructure (AWS, GCP, Kubernetes) where boundaries such as region, VPC or cluster matter. Declare boundaries with add_group',
     flow: 'layers',
     zones: [],
-    sample: { groups: [['cloud'], ['net', 'cloud']], nodes: [['user'], ['lb', 'cloud'], ['app', 'net'], ['db', 'net']], links: [['user', 'lb'], ['lb', 'app'], ['app', 'db']] },
+    sample: {
+      groups: [['cloud'], ['net', 'cloud']],
+      nodes: [['user'], ['lb', 'cloud'], ['app', 'net'], ['db', 'net']],
+      links: [
+        ['user', 'lb'],
+        ['lb', 'app'],
+        ['app', 'db'],
+      ],
+    },
   },
   'web-service': {
     id: 'web-service',
@@ -62,7 +70,21 @@ export const templates: Record<string, Template> = {
       { id: 'data', title: { en: 'Data', ko: '데이터' }, hint: 'databases, caches, queues, object storage' },
       { id: 'external', title: { en: 'External', ko: '외부' }, hint: 'third-party APIs and SaaS' },
     ],
-    sample: { nodes: [['web', 'client'], ['app', 'client'], ['api', 'service'], ['job', 'service'], ['db', 'data']], links: [['web', 'api'], ['app', 'api'], ['api', 'db'], ['job', 'db']] },
+    sample: {
+      nodes: [
+        ['web', 'client'],
+        ['app', 'client'],
+        ['api', 'service'],
+        ['job', 'service'],
+        ['db', 'data'],
+      ],
+      links: [
+        ['web', 'api'],
+        ['app', 'api'],
+        ['api', 'db'],
+        ['job', 'db'],
+      ],
+    },
   },
   'event-pipeline': {
     id: 'event-pipeline',
@@ -78,7 +100,21 @@ export const templates: Record<string, Template> = {
       { id: 'store', title: { en: 'Store', ko: '저장' }, hint: 'warehouses, lakes, databases' },
       { id: 'consume', title: { en: 'Consume', ko: '활용' }, hint: 'dashboards, alerts, downstream apps' },
     ],
-    sample: { nodes: [['a', 'source'], ['b', 'source'], ['q', 'broker'], ['p', 'process'], ['s', 'store']], links: [['a', 'q'], ['b', 'q'], ['q', 'p'], ['p', 's']] },
+    sample: {
+      nodes: [
+        ['a', 'source'],
+        ['b', 'source'],
+        ['q', 'broker'],
+        ['p', 'process'],
+        ['s', 'store'],
+      ],
+      links: [
+        ['a', 'q'],
+        ['b', 'q'],
+        ['q', 'p'],
+        ['p', 's'],
+      ],
+    },
   },
   workflow: {
     id: 'workflow',
@@ -92,35 +128,65 @@ export const templates: Record<string, Template> = {
       { id: 'process', title: { en: 'Process', ko: '과정' }, hint: 'steps and decisions, in order' },
       { id: 'output', title: { en: 'Outputs', ko: '결과물' }, hint: 'objects and artifacts that are used or produced' },
     ],
-    sample: { nodes: [['who', 'actor'], ['ask', 'process'], ['check', 'process'], ['done', 'output']], links: [['who', 'ask'], ['ask', 'check'], ['check', 'done']] },
+    sample: {
+      nodes: [
+        ['who', 'actor'],
+        ['ask', 'process'],
+        ['check', 'process'],
+        ['done', 'output'],
+      ],
+      links: [
+        ['who', 'ask'],
+        ['ask', 'check'],
+        ['check', 'done'],
+      ],
+    },
   },
   flowchart: {
     id: 'flowchart',
     title: { en: 'Flowchart', ko: '플로우 차트' },
     about: { en: 'Steps and yes/no decisions', ko: '단계와 갈림길을 순서대로' },
     example: { en: 'Draw a flowchart of logging in with a password reset', ko: '비밀번호 찾기가 있는 로그인 과정을 플로우 차트로 그려줘' },
-    useFor: 'Step-by-step logic with decisions and branches: algorithms, user flows, troubleshooting. Shapes: "pill" for the start and each end, "diamond" for a decision phrased as a short question, a plain box for a step. Label every arrow that leaves a decision (Yes/No in the user\'s language). Usually no icons and no groups',
+    useFor:
+      'Step-by-step logic with decisions and branches: algorithms, user flows, troubleshooting. Shapes: "pill" for the start and each end, "diamond" for a decision phrased as a short question, a plain box for a step. Label every arrow that leaves a decision (Yes/No in the user\'s language). Usually no icons and no groups',
     flow: 'layers',
     down: true,
     zones: [],
-    sample: { nodes: [['start', undefined, 'pill'], ['ask', undefined, 'diamond'], ['yes'], ['no']], links: [['start', 'ask'], ['ask', 'yes'], ['ask', 'no']] },
+    sample: {
+      nodes: [['start', undefined, 'pill'], ['ask', undefined, 'diamond'], ['yes'], ['no']],
+      links: [
+        ['start', 'ask'],
+        ['ask', 'yes'],
+        ['ask', 'no'],
+      ],
+    },
   },
   sequence: {
     id: 'sequence',
     title: { en: 'Sequence', ko: '시퀀스 다이어그램' },
     about: { en: 'Who calls whom, in order', ko: '누가 누구를 부르는지 순서대로' },
     example: { en: 'Draw the sequence of a card payment', ko: '카드 결제가 승인되는 과정을 시퀀스 다이어그램으로 그려줘' },
-    useFor: 'Messages between participants in time order: API calls, login handshakes, payments. add_node for each participant from left to right (3 to 6), then connect for every message in the order it happens. Every message has a label of 1-5 words. A reply is dashed: true. A participant can message itself (from and to are the same)',
+    useFor:
+      'Messages between participants in time order: API calls, login handshakes, payments. add_node for each participant from left to right (3 to 6), then connect for every message in the order it happens. Every message has a label of 1-5 words. A reply is dashed: true. A participant can message itself (from and to are the same)',
     flow: 'sequence',
     zones: [],
-    sample: { nodes: [['a'], ['b'], ['c']], links: [['a', 'b'], ['b', 'c'], ['c', 'b'], ['b', 'a']] },
+    sample: {
+      nodes: [['a'], ['b'], ['c']],
+      links: [
+        ['a', 'b'],
+        ['b', 'c'],
+        ['c', 'b'],
+        ['b', 'a'],
+      ],
+    },
   },
   venn: {
     id: 'venn',
     title: { en: 'Venn diagram', ko: '벤 다이어그램' },
     about: { en: 'What overlaps and what does not', ko: '겹치는 것과 다른 것을 한눈에' },
     example: { en: 'Compare product managers and designers in a Venn diagram', ko: '기획자와 디자이너가 하는 일을 벤 다이어그램으로 비교해줘' },
-    useFor: 'What 2 or 3 things share and how they differ, or set operations such as SQL joins. First add_set for each circle, then add_node for each item with "in" listing every circle it belongs to. Items are plain text of 1-4 words, 1-4 per area: no notes, icons or arrows. "emphasis" on an item shades its whole area: use it on every area that is the answer (LEFT JOIN: left-only and shared), and on none when just comparing. To show several cases, draw one figure per case side by side: add_group with a title and a note for each, then its own circles (unique ids) with that group',
+    useFor:
+      'What 2 or 3 things share and how they differ, or set operations such as SQL joins. First add_set for each circle, then add_node for each item with "in" listing every circle it belongs to. Items are plain text of 1-4 words, 1-4 per area: no notes, icons or arrows. "emphasis" on an item shades its whole area: use it on every area that is the answer (LEFT JOIN: left-only and shared), and on none when just comparing. To show several cases, draw one figure per case side by side: add_group with a title and a note for each, then its own circles (unique ids) with that group',
     flow: 'sets',
     zones: [],
     sample: { groups: [['a'], ['b'], ['c']], nodes: [], links: [] },
@@ -133,7 +199,14 @@ export const templates: Record<string, Template> = {
     useFor: 'Anything the other templates do not fit. Give each node a rough cell {col,row}',
     flow: 'free',
     zones: [],
-    sample: { nodes: [['a'], ['b'], ['c'], ['d']], links: [['a', 'b'], ['a', 'c'], ['c', 'd']] },
+    sample: {
+      nodes: [['a'], ['b'], ['c'], ['d']],
+      links: [
+        ['a', 'b'],
+        ['a', 'c'],
+        ['c', 'd'],
+      ],
+    },
   },
 }
 

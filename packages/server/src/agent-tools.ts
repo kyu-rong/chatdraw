@@ -34,7 +34,9 @@ export const describe = ({ meta: { chosen, down: _down, ...meta }, ...doc }: Doc
   templateChosenByUser: chosen ?? false,
   zones: templateOf(meta.template).zones.map(({ id, hint }) => ({ id, ...(doc.zones[id]?.title && { title: doc.zones[id].title }), hint })),
   nodes: Object.values(doc.nodes).map(({ x: _x, y: _y, w: _w, h: _h, z: _z, angle: _angle, size: _size, ...rest }) => rest),
-  edges: Object.values(doc.edges).sort((a, b) => (a.step ?? 0) - (b.step ?? 0)).map(({ step: _step, ...rest }) => rest),
+  edges: Object.values(doc.edges)
+    .sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
+    .map(({ step: _step, ...rest }) => rest),
   groups: Object.values(doc.groups).filter((g) => !g.template),
   sections: sectionsOf({ meta: { chosen, ...meta }, ...doc } as Doc).map(({ down: _d, ...section }) => ({
     ...section,
@@ -114,7 +116,8 @@ export const agentTools: AgentTool[] = [
   }),
   tool({
     name: 'search_icons',
-    description: 'Find icon ids for products (AWS services, databases, frameworks) and generic concepts (user, mail, clock) in English. Ids starting with "mine:" are icons the user added; prefer them when they match.',
+    description:
+      'Find icon ids for products (AWS services, databases, frameworks) and generic concepts (user, mail, clock) in English. Ids starting with "mine:" are icons the user added; prefer them when they match.',
     input: z.object({ queries: z.array(z.string().max(60)).min(1).max(30) }),
     readOnly: true,
     run: async ({ queries }, { rooms }) => Object.fromEntries(queries.map((q) => [q, rooms.library.search(q)])),

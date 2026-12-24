@@ -33,10 +33,16 @@ interface CommandSpec<S extends z.ZodObject> {
 
 const define = <S extends z.ZodObject>(spec: CommandSpec<S>) => spec
 
-const id = z.string().regex(/^[\w-]{1,64}$/).refine((v) => v !== '__proto__', 'reserved id')
+const id = z
+  .string()
+  .regex(/^[\w-]{1,64}$/)
+  .refine((v) => v !== '__proto__', 'reserved id')
 const label = z.string().trim().min(1).max(80)
 const note = z.string().trim().min(1).max(80)
-const icon = z.string().max(120).refine((v) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v), 'not an icon id')
+const icon = z
+  .string()
+  .max(120)
+  .refine((v) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v), 'not an icon id')
 const coord = z.number().finite().min(-1e6).max(1e6)
 const size = z.number().finite().min(8).max(20000)
 /** 사람이 그린 도형은 이름 없이 둘 수 있고, 테두리 없는 글자는 길게 쓸 수 있다. */
@@ -82,7 +88,9 @@ const checkZone = (doc: Doc, zone: string | undefined, key: SectionKey) => {
 const drawsSets = (doc: Doc, key: SectionKey) => templateIn(doc, key).flow === 'sets'
 const checkSets = (doc: Doc, ids: string[] | undefined, key: SectionKey) => {
   if (!ids && !drawsSets(doc, key)) return
-  const sets = Object.values(doc.nodes).filter((n) => n.set).map((n) => n.id)
+  const sets = Object.values(doc.nodes)
+    .filter((n) => n.set)
+    .map((n) => n.id)
   if (ids && new Set(ids.map((v) => doc.nodes[v]?.group)).size > 1) throw new CommandError('Circles in "in" must belong to the same group')
   if (!ids || ids.some((v) => !sets.includes(v))) throw new CommandError(`Every item needs "in" with the circles it belongs to. Circles: ${sets.join(', ') || '(none, use add_set first)'}`)
 }
@@ -105,7 +113,9 @@ const after = id.nullish().describe('Sequence template only. Id of the message t
 function stepFor(doc: Doc, edge: { id?: string; from: string; to: string }, prev: string | null | undefined): number | undefined {
   nodeOf(doc, edge.from)
   nodeOf(doc, edge.to)
-  const messages = messagesWith(doc, edge)?.map((m) => m.edge).filter((e) => e.id !== edge.id)
+  const messages = messagesWith(doc, edge)
+    ?.map((m) => m.edge)
+    .filter((e) => e.id !== edge.id)
   if (!messages) {
     if (edge.from === edge.to) throw new CommandError('Self connections are only for the sequence template')
     if (prev !== undefined) throw new CommandError('"after" is only for messages of the sequence template')
@@ -131,7 +141,10 @@ export const commands = {
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
       shape: flowShape,
       in: members,
-      cell: z.object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) }).optional().describe('Rough grid cell. Free template only.'),
+      cell: z
+        .object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) })
+        .optional()
+        .describe('Rough grid cell. Free template only.'),
     }),
     run(doc, { cell, ...input }, ctx) {
       requireNew(doc, input.id)
@@ -142,7 +155,18 @@ export const commands = {
       checkShape(doc, input.shape, key)
       ctx.arrange(input.id, cell)
       const figure = input.in && doc.nodes[input.in[0]!]!.group
-      if (input.in) return putNode(doc, { id: input.id, label: input.label, x: 0, y: 0, ...(figure && { group: figure }), shape: 'text', size: 14, in: [...new Set(input.in)], ...(input.emphasis && { emphasis: true }) })
+      if (input.in)
+        return putNode(doc, {
+          id: input.id,
+          label: input.label,
+          x: 0,
+          y: 0,
+          ...(figure && { group: figure }),
+          shape: 'text',
+          size: 14,
+          in: [...new Set(input.in)],
+          ...(input.emphasis && { emphasis: true }),
+        })
       // 내용까지 모두 지운 영역에 다시 그리면 영역도 처음 상태로 돌아온다.
       const frame = zoneKey(key, input.zone ?? '')
       if (doc.zones[frame]?.hidden && !Object.values(doc.nodes).some((n) => n.zone === input.zone && sectionOf(doc, n) === key)) {
@@ -161,7 +185,8 @@ export const commands = {
       requireNew(doc, input.id)
       if (input.group) groupOf(doc, input.group)
       if (!drawsSets(doc, sectionOfGroup(doc, input.group))) throw new CommandError('Circles are only for the venn template')
-      if (Object.values(doc.nodes).filter((n) => n.set && n.group === input.group).length >= 3) throw new CommandError('One Venn diagram has at most 3 circles. Put another one in its own group (add_group).')
+      if (Object.values(doc.nodes).filter((n) => n.set && n.group === input.group).length >= 3)
+        throw new CommandError('One Venn diagram has at most 3 circles. Put another one in its own group (add_group).')
       ctx.arrange(input.id)
       return putNode(doc, { ...input, x: 0, y: 0, shape: 'ellipse', set: 'top', z: -1 })
     },
@@ -170,7 +195,25 @@ export const commands = {
   draw_node: define({
     description: 'Draw a shape at an exact point.',
     audience: 'human',
-    input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), set: z.enum(['top', 'bottom']).optional(), in: z.array(id).optional(), zone: z.string().optional(), ...look }),
+    input: z.object({
+      id,
+      label: anyLabel,
+      x: coord,
+      y: coord,
+      w: size.optional(),
+      h: size.optional(),
+      shape: shape.optional(),
+      angle: z.number().optional(),
+      note: note.optional(),
+      icon: icon.optional(),
+      emphasis: z.boolean().optional(),
+      link: linkSchema.optional(),
+      group: id.optional(),
+      set: z.enum(['top', 'bottom']).optional(),
+      in: z.array(id).optional(),
+      zone: z.string().optional(),
+      ...look,
+    }),
     run(doc, input) {
       requireNew(doc, input.id)
       checkLabel(input.label, input.shape)
@@ -180,14 +223,31 @@ export const commands = {
       if (drawsSets(doc, sectionOfGroup(doc, input.group)) && input.shape === 'ellipse' && !input.set) input = { ...input, set: 'top', fill: input.fill === 'none' ? undefined : input.fill }
       // 순서를 바꾼 적이 있는 그림에서도 새로 그린 것이 맨 위에 온다.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
-      return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...fitting(kindOf(input), input), z: input.set ? -1 : z || undefined, ...(input.shape === 'text' && { h: undefined }) }))
+      return putNode(
+        doc,
+        patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, {
+          ...fitting(kindOf(input), input),
+          z: input.set ? -1 : z || undefined,
+          ...(input.shape === 'text' && { h: undefined }),
+        }),
+      )
     },
   }),
 
   update_node: define({
     description: 'Change a box. Pass null to clear note, icon or group.',
     audience: 'everyone',
-    input: z.object({ id, label: anyLabel.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional(), shape: flowShape, in: members }),
+    input: z.object({
+      id,
+      label: anyLabel.optional(),
+      note: note.nullish(),
+      zone: z.string().optional(),
+      group: id.nullish(),
+      icon: icon.nullish(),
+      emphasis: z.boolean().optional(),
+      shape: flowShape,
+      in: members,
+    }),
     run(doc, { id: nodeId, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       checkLabel(fields.label, node.shape)
@@ -266,10 +326,11 @@ export const commands = {
       let at = to === 'front' ? rest.length : 0
       if (to === 'up' || to === 'down') {
         // 겹치지 않은 것과 순서를 바꾸면 아무 변화도 보이지 않으므로, 실제로 겹친 다음 도형을 넘어간다.
-        const touches = (n: Node) => mine.some((m) => {
-          const [a, b] = [boxOf(m), boxOf(n)]
-          return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-        })
+        const touches = (n: Node) =>
+          mine.some((m) => {
+            const [a, b] = [boxOf(m), boxOf(n)]
+            return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+          })
         const place = (n: Node) => order.indexOf(n)
         const next = to === 'up' ? rest.find((n) => place(n) > place(mine[0]!) && touches(n)) : rest.findLast((n) => place(n) < place(mine.at(-1)!) && touches(n))
         if (!next) return doc
@@ -286,7 +347,13 @@ export const commands = {
   set_zone: define({
     description: 'Move, resize, rename, style or hide a zone. null goes back to the default.',
     audience: 'human',
-    input: z.object({ id: z.string().regex(/^[\w-]{1,80}$/), title: label.nullish(), box: z.object({ x: coord, y: coord, w: size, h: size }).optional(), hidden: z.boolean().optional(), ...nullableLook }),
+    input: z.object({
+      id: z.string().regex(/^[\w-]{1,80}$/),
+      title: label.nullish(),
+      box: z.object({ x: coord, y: coord, w: size, h: size }).optional(),
+      hidden: z.boolean().optional(),
+      ...nullableLook,
+    }),
     run(doc, { id: frame, box, ...fields }) {
       const { section, zone } = zoneAt(frame)
       if (!templateIn(doc, section).zones.some((z) => z.id === zone)) throw new CommandError(`Zone "${frame}" does not exist`)
@@ -371,7 +438,8 @@ export const commands = {
   }),
 
   add_section: define({
-    description: 'Add another figure with its own structure to a diagram that already has content, e.g. a flowchart next to a venn diagram. Then pass its id as "group" when adding boxes, circles or groups to it. Arrows may connect boxes of different sections.',
+    description:
+      'Add another figure with its own structure to a diagram that already has content, e.g. a flowchart next to a venn diagram. Then pass its id as "group" when adding boxes, circles or groups to it. Arrows may connect boxes of different sections.',
     audience: 'everyone',
     input: z.object({
       id: z.string().regex(/^[\w-]{1,40}$/),
@@ -387,7 +455,8 @@ export const commands = {
   }),
 
   add_group: define({
-    description: 'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group". Inside a section, set "parent" to the section.',
+    description:
+      'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group". Inside a section, set "parent" to the section.',
     audience: 'everyone',
     input: z.object({ id, label, note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'), icon: icon.optional(), parent: id.optional() }),
     run(doc, input) {
@@ -435,7 +504,9 @@ export const commands = {
           }
           // 사람은 묶음만 푼다. 풀린 것이 다른 것과 섞여 다시 배치되지 않게 그 자리에 둔다.
           const up = gone!.parent ?? null
-          const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([k, n]) => [k, inside(n.group) ? patched(n, { ...(n.group === target && { group: up }), ...(gone!.template && { zone: null }), pinned: true }) : n]))
+          const nodes = Object.fromEntries(
+            Object.entries(doc.nodes).map(([k, n]) => [k, inside(n.group) ? patched(n, { ...(n.group === target && { group: up }), ...(gone!.template && { zone: null }), pinned: true }) : n]),
+          )
           const freed = Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.parent === target ? patched(g, { parent: up }) : g]))
           return { ...doc, nodes, groups: freed, zones: Object.fromEntries(Object.entries(doc.zones).filter(([k]) => zoneAt(k).section !== target)) }
         }
@@ -476,9 +547,7 @@ export type CommandName = keyof typeof commands
 export type Command = { [K in CommandName]: { type: K } & z.input<(typeof commands)[K]['input']> }[CommandName]
 
 const schemaFor = (names: CommandName[]) => {
-  const options = names.map((name) =>
-    z.object({ type: z.literal(name).describe(commands[name].description), ...commands[name].input.shape }),
-  )
+  const options = names.map((name) => z.object({ type: z.literal(name).describe(commands[name].description), ...commands[name].input.shape }))
   return z.discriminatedUnion('type', options as unknown as [z.ZodObject<{ type: z.ZodLiteral<CommandName> }>])
 }
 const names = Object.keys(commands) as CommandName[]
@@ -532,7 +601,14 @@ export function sampleDoc(template: string): Doc {
     { ...emptyDoc({ template }) },
     [
       ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: enclose, id, label: ' - ', ...(parent && { parent }) })),
-      ...sample.nodes.map(([id, at, shape], i): Command => ({ type: 'add_node', id, label: '-', ...(shape && { shape }), ...where(at), ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }) })),
+      ...sample.nodes.map(([id, at, shape], i): Command => ({
+        type: 'add_node',
+        id,
+        label: '-',
+        ...(shape && { shape }),
+        ...where(at),
+        ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }),
+      })),
       ...sample.links.map(([from, to]): Command => ({ type: 'connect', from, to })),
     ],
     { kind: 'agent', id: 'sample', name: '' },

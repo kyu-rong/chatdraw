@@ -79,7 +79,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
         if (!Object.hasOwn(ai.offered, provider)) return send(404, 'text/plain', 'Not found')
         if (req.method === 'DELETE') await ai.credentials.delete(provider)
         else if (req.method === 'PUT') {
-          const key = (await readJson(req) as { key?: unknown } | undefined)?.key
+          const key = ((await readJson(req)) as { key?: unknown } | undefined)?.key
           // sk-ant-oat는 Claude 구독의 로그인 토큰이다. 다른 제품에서 쓰는 것이 허용되지 않아 받지 않는다.
           if (typeof key !== 'string' || !/^[\x21-\x7e]{8,500}$/.test(key) || key.startsWith('sk-ant-oat')) return send(400, 'text/plain', 'Invalid key')
           await ai.credentials.modify(provider, async () => ({ type: 'api_key', key }))

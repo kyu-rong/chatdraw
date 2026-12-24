@@ -2,12 +2,10 @@
   "name": "any-draw-workspace",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=24"
-  },
   "scripts": {
     "dev": "pnpm build && node packages/server/src/main.ts",
     "verify": "vp run -v ci",
+    "format": "vp fmt --check",
     "lint": "vp lint --deny-warnings",
     "types": "vp lint --type-check -A all",
     "test": "node --test 'packages/*/test/*.test.ts'",
@@ -17,6 +15,9 @@
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "vite-plus": "1.11.1"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "packageManager": "pnpm@10.34.1"
 }

@@ -7,7 +7,13 @@ export const MAX_SVG = 200_000
 /** XML 선언, 주석, DOCTYPE 뒤에 svg 요소가 오는지만 본다. 화면에는 항상 이미지로 넣으므로 안의 스크립트는 실행되지 않는다. */
 const isSvg = (text: string) => text.length <= MAX_SVG && /^\uFEFF?\s*(<\?xml[^>]*>\s*|<!--[\s\S]*?-->\s*|<!DOCTYPE[^>[]*(\[[^\]]*\])?[^>]*>\s*)*<svg[\s>]/i.test(text)
 const slug = (name: string) =>
-  name.normalize('NFC').toLowerCase().replace(/\.svg$/, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').slice(0, 40).replace(/^-|-$/g, '') || 'icon'
+  name
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/\.svg$/, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .slice(0, 40)
+    .replace(/^-|-$/g, '') || 'icon'
 
 /** 사용자의 SVG 파일이 든 폴더. 화면에서 올리거나 폴더에 직접 넣는다. */
 export class Folder implements IconSource {
@@ -23,7 +29,9 @@ export class Folder implements IconSource {
   private files() {
     let names: string[] = []
     try {
-      names = readdirSync(this.dir).filter((f) => /\.svg$/i.test(f)).sort()
+      names = readdirSync(this.dir)
+        .filter((f) => /\.svg$/i.test(f))
+        .sort()
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error('Cannot read icons:', error)
     }

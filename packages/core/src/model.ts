@@ -42,7 +42,10 @@ export const lookKeys = {
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** 여는 순간 스크립트가 실행되는 주소를 막는다. */
-export const linkSchema = z.string().max(2000).regex(/^https?:\/\/\S+$/i)
+export const linkSchema = z
+  .string()
+  .max(2000)
+  .regex(/^https?:\/\/\S+$/i)
 
 /** 문서는 불변이다. 바뀌지 않은 노드는 객체 동일성이 유지되므로 diff와 렌더 캐시가 이를 이용한다. */
 export interface Node extends Look {
@@ -245,9 +248,7 @@ const dropDanglingGroups = (doc: Doc): Doc => {
 
 export const dropDanglingEdges = (doc: Doc): Doc => {
   const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to])
-  return edges.length === Object.keys(doc.edges).length
-    ? doc
-    : { ...doc, edges: Object.fromEntries(edges.map((e) => [e.id, e])) }
+  return edges.length === Object.keys(doc.edges).length ? doc : { ...doc, edges: Object.fromEntries(edges.map((e) => [e.id, e])) }
 }
 
 /**
@@ -264,9 +265,7 @@ export function revert(current: Doc, before: Doc, after: Doc): Doc {
     const now = patch.op === 'meta' ? current.meta : current[patch.table][patch.id]
     const then = patch.op === 'meta' ? after.meta : after[patch.table][patch.id]
     if (!now) continue
-    const value = Object.fromEntries(
-      Object.entries(patch.value).filter(([key]) => (now as unknown as Fields)[key] === (then as unknown as Fields)[key]),
-    )
+    const value = Object.fromEntries(Object.entries(patch.value).filter(([key]) => (now as unknown as Fields)[key] === (then as unknown as Fields)[key]))
     if (Object.keys(value).length) patches.push({ ...patch, value } as Patch)
   }
   return repair(applyPatches(current, patches))

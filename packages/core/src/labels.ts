@@ -67,7 +67,14 @@ export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map
   for (const points of routes.values()) for (const line of segmentsOf(points)) put(lines, thin(line))
   const borders = new Grid<Box>()
   for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...zoneBoxes(doc).values()]) {
-    for (const line of segmentsOf([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]])) put(borders, thin(line))
+    for (const line of segmentsOf([
+      [x, y],
+      [x + w, y],
+      [x + w, y + h],
+      [x, y + h],
+      [x, y],
+    ]))
+      put(borders, thin(line))
   }
   for (const n of Object.values(doc.nodes)) put(solid, boxOf(n))
   const labels = new Map<string, Label>()

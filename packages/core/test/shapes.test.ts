@@ -5,7 +5,10 @@ import { boxOf, buildScene, commandSchema, docSchema, emptyDoc, execute, insideN
 const me = { kind: 'human', id: 'u', name: '' } as const
 const run = (doc: Doc, ...commands: Command[]) => execute(doc, commands, me)
 const shape = (id: string, x: number, more = {}): Command => ({ type: 'draw_node', id, label: '', x, y: 0, w: 100, h: 60, ...more })
-const order = (doc: Doc) => stacked(doc).map((n) => n.id).join('')
+const order = (doc: Doc) =>
+  stacked(doc)
+    .map((n) => n.id)
+    .join('')
 
 test('돌린 도형은 모서리까지 감싸는 네모를 차지한다', () => {
   const doc = run(emptyDoc(), shape('a', 0, { angle: 90 }))
@@ -72,15 +75,25 @@ test('화살표를 다른 도형에 다시 잇고, 자기 자신에게는 잇지
   assert.deepEqual(doc.edges['e'], { id: 'e', from: 'a', to: 'c', label: 'x', heads: 'none' })
   assert.throws(() => run(doc, { type: 'update_edge', id: 'e', to: 'a' }), /Self/)
   assert.throws(() => run(doc, { type: 'update_edge', id: 'e', to: 'zz' }), /does not exist/)
-  const edge = (d: Doc) => buildScene(d).shapes.find((s) => s.kind === 'edge')!.prims.filter((p) => p.kind === 'path' && p.stroke).length
+  const edge = (d: Doc) =>
+    buildScene(d)
+      .shapes.find((s) => s.kind === 'edge')!
+      .prims.filter((p) => p.kind === 'path' && p.stroke).length
   assert.equal(edge(run(doc, { type: 'style', id: 'e', heads: 'both' })) - edge(doc), 2)
 })
 
 test('영역을 옮기거나 지워도 다른 영역은 그 자리에 있고, 한 번에 되돌아온다', () => {
-  let doc = execute(emptyDoc({ template: 'workflow' }), [
-    { type: 'add_node', id: 'a', label: 'A', zone: 'actor' }, { type: 'add_node', id: 'b', label: 'B', zone: 'process' }, { type: 'add_node', id: 'c', label: 'C', zone: 'output' },
-    { type: 'connect', from: 'a', to: 'b' }, { type: 'connect', from: 'b', to: 'c' },
-  ], { kind: 'agent', id: 'x', name: '' })
+  let doc = execute(
+    emptyDoc({ template: 'workflow' }),
+    [
+      { type: 'add_node', id: 'a', label: 'A', zone: 'actor' },
+      { type: 'add_node', id: 'b', label: 'B', zone: 'process' },
+      { type: 'add_node', id: 'c', label: 'C', zone: 'output' },
+      { type: 'connect', from: 'a', to: 'b' },
+      { type: 'connect', from: 'b', to: 'c' },
+    ],
+    { kind: 'agent', id: 'x', name: '' },
+  )
   const before = doc
   const was = zoneBoxes(doc)
   const box = { x: 3000, y: 900, w: 260, h: 200 }

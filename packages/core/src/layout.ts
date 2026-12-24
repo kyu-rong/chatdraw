@@ -25,10 +25,7 @@ const LANE_W = NODE_W + 72
 /** 노트북에서 그림이 보이는 넓이. 배치 방향을 고르는 기준으로만 쓴다. */
 const SCREEN = { w: 1080, h: 640 }
 
-const collides = (p: Point, others: Node[], { w, h } = { w: NODE_W, h: NODE_H }) =>
-  others.some(
-    (n) => !apart({ x: p.x - MARGIN, y: p.y - MARGIN, w: w + MARGIN * 2, h: h + MARGIN * 2 }, boxOf(n)),
-  )
+const collides = (p: Point, others: Node[], { w, h } = { w: NODE_W, h: NODE_H }) => others.some((n) => !apart({ x: p.x - MARGIN, y: p.y - MARGIN, w: w + MARGIN * 2, h: h + MARGIN * 2 }, boxOf(n)))
 
 /** 원하는 자리에서 가까운 순서로 빈자리를 찾는다. 캔버스가 무한하므로 반드시 끝난다. */
 export function nearestFree(want: Point, axis: 'x' | 'y', others: Node[], forwardOnly = false): Point {
@@ -114,7 +111,9 @@ function settle(doc: Doc, before: Doc, touched: Set<SectionKey>, sides: Request[
   const mainBoxes = [...Object.values(main.nodes).map(boxOf), ...groupBoxes(main).values(), ...zoneBoxes(main).values(), ...sequenceBoxes(main)]
   const settled = mainBoxes.length ? [around(mainBoxes)] : []
   const [boxes, was] = [groupBoxes(doc), groupBoxes(before)]
-  const keys = sectionsOf(doc).map((g) => g.id).filter((key) => boxes.has(key))
+  const keys = sectionsOf(doc)
+    .map((g) => g.id)
+    .filter((key) => boxes.has(key))
   const fixed = (key: string) => {
     const part = slice(doc, key)
     return Object.values(part.nodes).some((n) => n.pinned) || Object.values(part.zones).some((z) => z.x !== undefined)
@@ -139,18 +138,13 @@ function settle(doc: Doc, before: Doc, touched: Set<SectionKey>, sides: Request[
 function placeSection({ w, h }: Box, settled: Box[], side?: 'right' | 'below'): Point {
   if (!settled.length) return { x: 0, y: 0 }
   const all = around(settled)
-  const spots = [all, ...settled].flatMap((b) => [
-    ...(side === 'below' ? [] : [{ x: b.x + b.w + SECTION_GAP, y: b.y }]),
-    ...(side === 'right' ? [] : [{ x: b.x, y: b.y + b.h + SECTION_GAP }]),
-  ])
+  const spots = [all, ...settled].flatMap((b) => [...(side === 'below' ? [] : [{ x: b.x + b.w + SECTION_GAP, y: b.y }]), ...(side === 'right' ? [] : [{ x: b.x, y: b.y + b.h + SECTION_GAP }])])
   const zoom = (p: Point) => {
     const whole = around([all, { ...p, w, h }])
     return Math.min(SCREEN.w / whole.w, SCREEN.h / whole.h)
   }
   const pad = SECTION_GAP - 1
-  return spots
-    .filter((p) => settled.every((b) => apart({ x: p.x - pad, y: p.y - pad, w: w + pad * 2, h: h + pad * 2 }, b)))
-    .reduce((a, b) => (zoom(b) > zoom(a) + 1e-6 ? b : a))
+  return spots.filter((p) => settled.every((b) => apart({ x: p.x - pad, y: p.y - pad, w: w + pad * 2, h: h + pad * 2 }, b))).reduce((a, b) => (zoom(b) > zoom(a) + 1e-6 ? b : a))
 }
 
 /**
@@ -206,7 +200,7 @@ function widen(doc: Doc, id: string): Doc {
   const clear =
     width <= w ||
     (Object.values(doc.nodes).every((n) => n.id === id || apart(room, boxOf(n))) &&
-      [...groupBoxes(changed)].every(([group, box]) => isInside(doc, node, group) ? Object.values(doc.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) : apart(room, box)))
+      [...groupBoxes(changed)].every(([group, box]) => (isInside(doc, node, group) ? Object.values(doc.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) : apart(room, box))))
   return clear ? changed : doc
 }
 
@@ -250,7 +244,11 @@ function arrangeColumns(doc: Doc, targets: string[]): Doc {
     // 같은 열에서는 간격이 일정하도록 첫 노드 기준의 눈금에 맞춘다.
     const origin = column[0]?.y ?? want
     const y = origin + Math.round((want - origin) / STEP_Y) * STEP_Y
-    const p = nearestFree({ x: track.at, y }, 'y', [...placed].map((n) => doc.nodes[n]!))
+    const p = nearestFree(
+      { x: track.at, y },
+      'y',
+      [...placed].map((n) => doc.nodes[n]!),
+    )
     doc = withPositions(doc, new Map([[id, p]]))
     placed.add(id)
   }
@@ -290,9 +288,7 @@ function balanceColumns(doc: Doc): Doc {
         const linked = [...before, ...after].filter((id) => doc.nodes[id]!.x !== x).map((id) => y.get(id)!)
         return { id: n.id, score: linked.length ? mean(linked) : y.get(n.id)! }
       })
-      scored
-        .sort((a, b) => a.score - b.score)
-        .forEach(({ id }, i) => y.set(id, (i - (scored.length - 1) / 2) * STEP_Y))
+      scored.sort((a, b) => a.score - b.score).forEach(({ id }, i) => y.set(id, (i - (scored.length - 1) / 2) * STEP_Y))
     }
   }
   return withPositions(doc, new Map(Object.values(doc.nodes).map((n) => [n.id, { x: n.x, y: y.get(n.id)! }])))
@@ -313,13 +309,14 @@ function arrangeLanes(doc: Doc, targets: string[]): Doc {
     const offset = (other: Node) => (Math.abs(lane(other) - lane(node)) === 1 ? 0 : step)
     const from = before.filter((n) => placed.has(n)).map((n) => doc.nodes[n]!)
     const to = after.filter((n) => placed.has(n)).map((n) => doc.nodes[n]!)
-    const at = from.length
-      ? Math.max(...from.map((n) => n[along] + offset(n)))
-      : to.length
-        ? Math.min(...to.map((n) => n[along] - offset(n)))
-        : 0
+    const at = from.length ? Math.max(...from.map((n) => n[along] + offset(n))) : to.length ? Math.min(...to.map((n) => n[along] - offset(n))) : 0
     const want = doc.meta.down ? { x: track.at, y: at } : { x: at, y: track.at }
-    const p = nearestFree(want, along, [...placed].map((n) => doc.nodes[n]!), true)
+    const p = nearestFree(
+      want,
+      along,
+      [...placed].map((n) => doc.nodes[n]!),
+      true,
+    )
     doc = withPositions(doc, new Map([[id, p]]))
     placed.add(id)
   }
@@ -352,8 +349,7 @@ type Link = [from: string, to: string]
 /** 되돌아가는 연결을 뺀다. 순환이 생기면 먼저 적힌 연결이 흐름을 정하고, 나중 것을 응답으로 본다. */
 function forward(all: Link[]): Link[] {
   const next = new Map<string, string[]>()
-  const reaches = (from: string, to: string, seen = new Set<string>()): boolean =>
-    from === to || (next.get(from) ?? []).some((id) => !seen.has(id) && (seen.add(id), reaches(id, to, seen)))
+  const reaches = (from: string, to: string, seen = new Set<string>()): boolean => from === to || (next.get(from) ?? []).some((id) => !seen.has(id) && (seen.add(id), reaches(id, to, seen)))
   return all.filter(([from, to]) => {
     if (reaches(to, from)) return false
     next.set(from, [...(next.get(from) ?? []), to])
@@ -389,7 +385,10 @@ function stack(input: Block[], links: Link[], down: boolean, extra: number) {
   // 아래로 흐르는 배치는 가로와 세로를 바꿔 같은 계산을 한 뒤 되돌린다.
   const blocks = down ? input.map((b) => ({ id: b.id, w: b.h, h: b.w })) : input
   const between = down ? DOWN_GAP + extra / 2 : STEP_X - NODE_W + extra
-  const rank = columnsOf(blocks.map((b) => b.id), links)
+  const rank = columnsOf(
+    blocks.map((b) => b.id),
+    links,
+  )
   const columns = [...Map.groupBy(blocks, (b) => rank.get(b.id)!)].sort((a, b) => a[0] - b[0]).map(([, column]) => column)
   const gap = STEP_Y - NODE_H + (down ? extra : extra / 2)
   const mid = new Map<string, number>()
@@ -400,10 +399,12 @@ function stack(input: Block[], links: Link[], down: boolean, extra: number) {
   const column = new Map(columns.flatMap((c, i) => c.map((b) => [b.id, i] as const)))
   for (let sweep = 0; sweep < 8; sweep++) {
     for (const blocks of sweep % 2 ? columns.toReversed() : columns) {
-      const want = new Map(blocks.map((b) => {
-        const linked = links.flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : [])).filter((id) => column.get(id) !== column.get(b.id))
-        return [b.id, linked.length ? mean(linked.map((id) => mid.get(id)!)) : mid.get(b.id)!]
-      }))
+      const want = new Map(
+        blocks.map((b) => {
+          const linked = links.flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : [])).filter((id) => column.get(id) !== column.get(b.id))
+          return [b.id, linked.length ? mean(linked.map((id) => mid.get(id)!)) : mid.get(b.id)!]
+        }),
+      )
       blocks.sort((a, b) => want.get(a.id)! - want.get(b.id)!)
       let floor = -Infinity
       for (const b of blocks) {
@@ -416,18 +417,20 @@ function stack(input: Block[], links: Link[], down: boolean, extra: number) {
   }
   // 조금 어긋난 상자는 앞 상자와 줄을 맞춘다. 화살표가 짧게 꺾이지 않는다. 그러려고 옆 상자와는 조금 더 붙어도 된다.
   const tight = gap * 0.6
-  columns.forEach((blocks, i) => blocks.forEach((b, k) => {
-    const [above, below] = [blocks[k - 1], blocks[k + 1]]
-    const near = links
-      .flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : []))
-      .filter((id) => column.get(id)! < i)
-      .map((id) => mid.get(id)!)
-      .sort((p, q) => Math.abs(p - mid.get(b.id)!) - Math.abs(q - mid.get(b.id)!))[0]
-    if (near === undefined || Math.abs(near - mid.get(b.id)!) > 32) return
-    if (above && near - mid.get(above.id)! < (above.h + b.h) / 2 + tight) return
-    if (below && mid.get(below.id)! - near < (below.h + b.h) / 2 + tight) return
-    mid.set(b.id, near)
-  }))
+  columns.forEach((blocks, i) =>
+    blocks.forEach((b, k) => {
+      const [above, below] = [blocks[k - 1], blocks[k + 1]]
+      const near = links
+        .flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : []))
+        .filter((id) => column.get(id)! < i)
+        .map((id) => mid.get(id)!)
+        .sort((p, q) => Math.abs(p - mid.get(b.id)!) - Math.abs(q - mid.get(b.id)!))[0]
+      if (near === undefined || Math.abs(near - mid.get(b.id)!) > 32) return
+      if (above && near - mid.get(above.id)! < (above.h + b.h) / 2 + tight) return
+      if (below && mid.get(below.id)! - near < (below.h + b.h) / 2 + tight) return
+      mid.set(b.id, near)
+    }),
+  )
   const at = new Map<string, Point>()
   let x = 0
   for (const blocks of columns) {
@@ -456,10 +459,7 @@ function layoutGroup(doc: Doc, down: boolean, extra: number, group?: string): La
       .map((g) => [g.id, layoutGroup(doc, down, extra, g.id)] as const),
   )
   const own = nodes.filter((n) => n.group === group)
-  const blocks = [
-    ...own.map((n) => ({ id: n.id, ...sizeOf(n) })),
-    ...[...inner].map(([id, b]) => ({ id, w: b.w + GROUP.pad * 2, h: b.h + GROUP.head + GROUP.pad })),
-  ]
+  const blocks = [...own.map((n) => ({ id: n.id, ...sizeOf(n) })), ...[...inner].map(([id, b]) => ({ id, w: b.w + GROUP.pad * 2, h: b.h + GROUP.head + GROUP.pad }))]
   const blockOf = (id: string) => {
     const node = doc.nodes[id]!
     return node.group === group ? id : [...inner.keys()].find((g) => isInside(doc, node, g))
@@ -483,9 +483,7 @@ function layoutGroup(doc: Doc, down: boolean, extra: number, group?: string): La
     if (!partners.length || partners.some((id) => !out.has(id) || doc.nodes[id]!.group === group)) continue
     const size = sizeOf(n)
     const now = out.get(n.id)!
-    const spot = partners
-      .map((id) => out.get(id)![side] + (sizeOf(doc.nodes[id]!)[span] - size[span]) / 2)
-      .reduce((a, b) => (Math.abs(b - now[side]) < Math.abs(a - now[side]) ? b : a))
+    const spot = partners.map((id) => out.get(id)![side] + (sizeOf(doc.nodes[id]!)[span] - size[span]) / 2).reduce((a, b) => (Math.abs(b - now[side]) < Math.abs(a - now[side]) ? b : a))
     if (partners.length > 1 && Math.abs(spot - now[side]) > 64) continue
     const want = { ...now, [side]: spot }
     const clear = blocks.every((b) => b.id === n.id || apart({ ...want, ...size }, { ...at.get(b.id)!, w: b.w + MARGIN, h: b.h + MARGIN }))
@@ -522,13 +520,17 @@ function layoutLanes(doc: Doc, down: boolean): (extra: number) => Layout {
   const lane = (id: string) => zones.indexOf(doc.nodes[id]!.zone!)
   const links = Object.values(doc.edges).map((e): Link => [e.from, e.to])
   // 옆 레인으로 하나만 이어지면 같은 순서에 두어 화살표가 곧게 가게 한다.
-  const straight = ([from, to]: Link) =>
-    Math.abs(lane(from) - lane(to)) === 1 && links.filter((l) => l[0] === from && lane(l[1]) === lane(to)).length === 1
-  const rank = columnsOf(nodes.map((n) => n.id), links, (l) => (straight(l) ? 0 : 1))
+  const straight = ([from, to]: Link) => Math.abs(lane(from) - lane(to)) === 1 && links.filter((l) => l[0] === from && lane(l[1]) === lane(to)).length === 1
+  const rank = columnsOf(
+    nodes.map((n) => n.id),
+    links,
+    (l) => (straight(l) ? 0 : 1),
+  )
   const first = Math.min(...rank.values())
   // 폭은 앞에서 모두 같게 맞췄다.
   const { w } = sizeOf(nodes[0]!)
-  const steps = (extra: number) => (down ? [NODE_H + DOWN_GAP + extra / 2, w + 32, w + LANE_W - NODE_W + extra] : [w + STEP_X - NODE_W + extra, STEP_Y, LANE_STEP + extra / 2]) as [number, number, number]
+  const steps = (extra: number) =>
+    (down ? [NODE_H + DOWN_GAP + extra / 2, w + 32, w + LANE_W - NODE_W + extra] : [w + STEP_X - NODE_W + extra, STEP_Y, LANE_STEP + extra / 2]) as [number, number, number]
   const slot = new Map<string, number>()
   const peers = Map.groupBy(nodes, (n) => `${n.zone}:${rank.get(n.id)}`)
   for (const members of peers.values()) members.forEach((n, i) => slot.set(n.id, i))
@@ -585,7 +587,9 @@ const apart = (a: Rect, b: Rect) => a.x >= b.x + b.w || b.x >= a.x + a.w || a.y 
 export function groupBoxes(doc: Doc): Map<string, Rect> {
   const out = new Map<string, Rect>()
   const visit = (group?: string): Rect[] => {
-    const own = Object.values(doc.nodes).filter((n) => n.group === group).map((n): Rect => boxOf(n))
+    const own = Object.values(doc.nodes)
+      .filter((n) => n.group === group)
+      .map((n): Rect => boxOf(n))
     for (const g of Object.values(doc.groups)) {
       if (g.parent !== group) continue
       const slot = { x: 0, y: 0, w: 0, h: 0 }
@@ -630,7 +634,9 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
     const near = prev ?? after.find((n) => placed.has(n)) ?? others.find((n) => n.group === node.group)?.id ?? others[0]?.id
     const anchor = near ? boxOf(doc.nodes[near]!) : { x: 0, y: 0, w: NODE_W, h: NODE_H }
     const ahead = !near ? 0 : near === prev || !after.includes(near) ? 1 : -1
-    const origin = doc.meta.down ? { x: anchor.x + (anchor.w - w) / 2, y: ahead > 0 ? anchor.y + anchor.h + DOWN_GAP : anchor.y + ahead * (h + DOWN_GAP) } : { x: ahead > 0 ? anchor.x + anchor.w + STEP_X - NODE_W : anchor.x + ahead * STEP_X, y: anchor.y + (anchor.h - h) / 2 }
+    const origin = doc.meta.down
+      ? { x: anchor.x + (anchor.w - w) / 2, y: ahead > 0 ? anchor.y + anchor.h + DOWN_GAP : anchor.y + ahead * (h + DOWN_GAP) }
+      : { x: ahead > 0 ? anchor.x + anchor.w + STEP_X - NODE_W : anchor.x + ahead * STEP_X, y: anchor.y + (anchor.h - h) / 2 }
     const spots = steps.flatMap((i) => steps.map((j) => ({ x: origin.x + i * STEP_X, y: origin.y + j * STEP_Y, far: Math.abs(i) * 1.5 + Math.abs(j) }))).sort((a, b) => a.far - b.far)
     const fits = (p: Point, rest = settled.nodes) => {
       if (collides(p, Object.values(rest), { w, h })) return false
@@ -640,14 +646,19 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
         for (let g: string | undefined = a; g; g = doc.groups[g]?.parent) if (g === b) return true
         return false
       }
-      return [...boxes].every(([group, box]) =>
-        Object.values(next.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) &&
-        [...boxes].every(([g, b]) => related(g, group) || related(group, g) || apart(b, box)))
+      return [...boxes].every(
+        ([group, box]) =>
+          Object.values(next.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) && [...boxes].every(([g, b]) => related(g, group) || related(group, g) || apart(b, box)),
+      )
     }
-    const following = prev && after.map((n) => doc.nodes[n]!).find((n) => {
-      const gap = n[along] - anchor[along] - (doc.meta.down ? anchor.h : anchor.w)
-      return placed.has(n.id) && !n.pinned && !pushed.has(n.id) && gap >= 0 && gap < step + MARGIN * 2
-    })
+    const following =
+      prev &&
+      after
+        .map((n) => doc.nodes[n]!)
+        .find((n) => {
+          const gap = n[along] - anchor[along] - (doc.meta.down ? anchor.h : anchor.w)
+          return placed.has(n.id) && !n.pinned && !pushed.has(n.id) && gap >= 0 && gap < step + MARGIN * 2
+        })
     if (following) {
       const { [following.id]: _, ...rest } = settled.nodes
       const was = boxOf(following)
@@ -663,7 +674,12 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
     }
     // 밀려난 노드는 원래 있던 선과 얽히기 쉬우므로, 가까운 자리 몇 곳을 견줘 본다.
     const mess = (p: Point) => tangle(withPositions(doc, new Map([[node.id, p]])))
-    const options = pushed.has(id) ? spots.filter((p) => fits(p)).slice(0, 4).map((p) => ({ p, mess: mess(p) })) : []
+    const options = pushed.has(id)
+      ? spots
+          .filter((p) => fits(p))
+          .slice(0, 4)
+          .map((p) => ({ p, mess: mess(p) }))
+      : []
     const { x, y } = options.sort((a, b) => a.mess - b.mess)[0]?.p ?? spots.find((p) => fits(p)) ?? nearestFree(origin, 'y', others)
     doc = withPositions(doc, new Map([[id, { x, y }]]))
     placed.add(id)

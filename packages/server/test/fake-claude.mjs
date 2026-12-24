@@ -15,7 +15,11 @@ if (prompt.endsWith('실패')) {
 }
 const { url } = JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers['any-draw']
 const rpc = async (method, params) => {
-  const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  })
   return (await response.json()).result
 }
 const event = (event) => out({ type: 'stream_event', event })
@@ -51,7 +55,12 @@ event({ type: 'message_stop' })
 
 const results = []
 for (const { id, ...call } of calls) results.push(await rpc('tools/call', { ...call, _meta: { 'claudecode/toolUseId': id } }))
-const answer = JSON.stringify({ effort: args[args.indexOf('--effort') + 1], tools: tools.length, remembers: prompt.includes('<conversation>'), nodes: results.map((r) => !r.isError && JSON.parse(r.content[0].text).nodes.length) })
+const answer = JSON.stringify({
+  effort: args[args.indexOf('--effort') + 1],
+  tools: tools.length,
+  remembers: prompt.includes('<conversation>'),
+  nodes: results.map((r) => !r.isError && JSON.parse(r.content[0].text).nodes.length),
+})
 event({ type: 'message_start' })
 event({ type: 'content_block_start', index: 0, content_block: { type: 'text' } })
 event({ type: 'content_block_delta', index: 0, delta: { text: answer } })

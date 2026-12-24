@@ -26,10 +26,10 @@ export function parse(source: string): Block[] {
   for (const line of source.split('\n')) {
     const item = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)/.exec(line)
     const title = /^#{1,6}\s+(.*)/.exec(line)
-    if (/^\s*```/.test(line)) (fenced = !fenced), (open = undefined)
+    if (/^\s*```/.test(line)) ((fenced = !fenced), (open = undefined))
     else if (fenced) add('pre', [{ text: line }])
     else if (!line.trim()) open = undefined
-    else if (title) (open = undefined), add('h3', inline(title[1]!)), (open = undefined)
+    else if (title) ((open = undefined), add('h3', inline(title[1]!)), (open = undefined))
     else if (item) add(item[1] ? 'ol' : 'ul', inline(item[2]!), item[1] ? Number(item[1]) : undefined)
     else add('p', inline(line))
   }

@@ -51,7 +51,7 @@ export type Shortcut = keyof typeof shortcuts
 /** 단축키 없이 메뉴에서만 쓰는 동작까지 더한 것 */
 export type Action = Shortcut | 'svg' | 'clear' | 'cut' | 'copy' | 'paste'
 
-export const keyOf = (action: Shortcut, index = 0) => action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!)
+export const keyOf = (action: Shortcut, index = 0) => (action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!))
 const inText = new Set<Shortcut>(['undo', 'redo', 'selectAll'])
 
 export function bindShortcuts(actions: Record<Action, () => void>, enabled: () => boolean) {

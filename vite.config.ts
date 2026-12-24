@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite-plus'
 
 export default defineConfig({
+  fmt: { semi: false, singleQuote: true, printWidth: 200, ignorePatterns: ['**/*.md', 'pnpm-lock.yaml'] },
   lint: {
     options: { typeAware: true },
     rules: {
@@ -21,7 +22,7 @@ export default defineConfig({
     cache: { scripts: true },
     // 하나가 실패해도 나머지를 끝까지 돌려 무엇이 실패했는지 한 번에 보여 준다.
     bail: false,
-    // 넷을 동시에 돌리고, 바뀐 파일이 없는 단계는 지난 결과를 그대로 쓴다.
-    tasks: { ci: { command: [], dependsOn: ['lint', 'types', 'test', 'build'] } },
+    // 모두 동시에 돌리고, 바뀐 파일이 없는 단계는 지난 결과를 그대로 쓴다.
+    tasks: { ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build'] } },
   },
 })

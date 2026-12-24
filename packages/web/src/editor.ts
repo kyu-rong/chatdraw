@@ -1,4 +1,28 @@
-import { GROUP, boxOf, execute, insideNode, lookSchema, messagesWith, portOf, sectionOf, sectionOfGroup, sizeOf, stacked, templateIn, turn, zoneBoxes, type Box, type Change, type Command, type Doc, type Edge, type Group, type Look, type Node, type ShapeName } from '@any-draw/core'
+import {
+  GROUP,
+  boxOf,
+  execute,
+  insideNode,
+  lookSchema,
+  messagesWith,
+  portOf,
+  sectionOf,
+  sectionOfGroup,
+  sizeOf,
+  stacked,
+  templateIn,
+  turn,
+  zoneBoxes,
+  type Box,
+  type Change,
+  type Command,
+  type Doc,
+  type Edge,
+  type Group,
+  type Look,
+  type Node,
+  type ShapeName,
+} from '@any-draw/core'
 import { pathOf } from './renderer.ts'
 import type { SyncClient } from './sync.ts'
 import { calm, type View } from './view.ts'
@@ -26,7 +50,21 @@ type Gesture =
   | { kind: 'draw'; shape: ShapeName; id: string; start: Point; box?: Box }
   | { kind: 'resize'; grip: Edges; nodes: Node[]; zone?: string; frame: Frame; hold: Point; next?: Frame }
   | { kind: 'turn'; node: Node; frame: Frame; angle?: number }
-  | { kind: 'move'; nodes: Node[]; zones: { id: string; box: Box }[]; edges: Edge[]; groups: Group[]; start: Point; by?: Point; boxes: { id: string; bounds: Box }[]; into?: string; whole: boolean; keys: boolean; copy: boolean; ids: Map<string, string> }
+  | {
+      kind: 'move'
+      nodes: Node[]
+      zones: { id: string; box: Box }[]
+      edges: Edge[]
+      groups: Group[]
+      start: Point
+      by?: Point
+      boxes: { id: string; bounds: Box }[]
+      into?: string
+      whole: boolean
+      keys: boolean
+      copy: boolean
+      ids: Map<string, string>
+    }
 
 const SELECT = '#2f5fe0'
 const FLASH_MS = 1600
@@ -73,7 +111,16 @@ function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map<string
       template ? { type: 'add_section', id: idOf(id), label, template } : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: idOf(parent) }), ...(note && { note }) },
       ...(icon ? [{ type: 'update_group', id: idOf(id), icon } as Command] : []),
     ]),
-    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({ ...n, ...zoneIn({ ...n, zone: _zone, group }), ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }), type: 'draw_node', id: idOf(n.id), x: Math.round(n.x + by.x), y: Math.round(n.y + by.y), ...home(group) })),
+    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
+      ...n,
+      ...zoneIn({ ...n, zone: _zone, group }),
+      ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }),
+      type: 'draw_node',
+      id: idOf(n.id),
+      x: Math.round(n.x + by.x),
+      y: Math.round(n.y + by.y),
+      ...home(group),
+    })),
     ...edges.flatMap(({ from, to, label, dashed, emphasis, ...e }): Command[] => {
       // 자신에게 보내는 메시지는 시퀀스 안에서만 뜻이 있다.
       const group = nodes.find((n) => n.id === from)?.group
@@ -213,7 +260,12 @@ export class Editor {
   get picked() {
     const { nodes, edges, groups, zones } = this.sync.doc
     const ids = [...this.selection]
-    return { nodes: ids.flatMap((id) => nodes[id] ?? []), edges: ids.flatMap((id) => edges[id] ?? []), groups: ids.flatMap((id) => groups[id] ?? []), zones: ids.flatMap((id) => (zoneOf(id) ? [{ ...zones[zoneOf(id)!], id }] : [])) }
+    return {
+      nodes: ids.flatMap((id) => nodes[id] ?? []),
+      edges: ids.flatMap((id) => edges[id] ?? []),
+      groups: ids.flatMap((id) => groups[id] ?? []),
+      zones: ids.flatMap((id) => (zoneOf(id) ? [{ ...zones[zoneOf(id)!], id }] : [])),
+    }
   }
   get bounds(): Box | undefined {
     const nodes = this.nodesIn(this.selection)
@@ -267,7 +319,17 @@ export class Editor {
     const zones = zoneBoxes(doc)
     for (const id of this.selection) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id] && !zones.has(zoneOf(id) ?? '')) this.selection.delete(id)
     const g = this.gesture
-    const used = !g ? [] : g.kind === 'move' || g.kind === 'resize' ? g.nodes.map((n) => n.id) : g.kind === 'turn' ? [g.node.id] : g.kind === 'connect' ? [g.from] : g.kind === 'grow' ? [g.from.id] : []
+    const used = !g
+      ? []
+      : g.kind === 'move' || g.kind === 'resize'
+        ? g.nodes.map((n) => n.id)
+        : g.kind === 'turn'
+          ? [g.node.id]
+          : g.kind === 'connect'
+            ? [g.from]
+            : g.kind === 'grow'
+              ? [g.from.id]
+              : []
     if (used.some((id) => !doc.nodes[id]) || (g?.kind === 'rewire' && !doc.edges[g.edge.id])) this.gesture = undefined
     if (g?.kind === 'erase') for (const id of g.ids) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id]) g.ids.delete(id)
     if ((g?.kind === 'connect' || g?.kind === 'rewire') && g.over && !doc.nodes[g.over]) g.over = undefined
@@ -320,8 +382,12 @@ export class Editor {
     scratch.lineWidth = reach * 2
     return this.view.scene.shapes.findLast(
       (s) =>
-        (s.kind === 'edge' && within(p, s.bounds, reach) && s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), p.x, p.y) : scratch.isPointInPath(pathOf(q), p.x, p.y)))) ||
-        ((s.kind === 'group' || s.kind === 'zone') && within(p, s.bounds, reach) && (p.y < s.bounds.y + (s.kind === 'zone' ? 28 : GROUP.head) || !within(p, s.bounds, -reach) || (inside && this.selection.has(s.id)))),
+        (s.kind === 'edge' &&
+          within(p, s.bounds, reach) &&
+          s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), p.x, p.y) : scratch.isPointInPath(pathOf(q), p.x, p.y)))) ||
+        ((s.kind === 'group' || s.kind === 'zone') &&
+          within(p, s.bounds, reach) &&
+          (p.y < s.bounds.y + (s.kind === 'zone' ? 28 : GROUP.head) || !within(p, s.bounds, -reach) || (inside && this.selection.has(s.id)))),
     )?.id
   }
 
@@ -333,7 +399,12 @@ export class Editor {
   private get ends(): [End, Point][] {
     const id = this.tool === 'select' ? this.selected : undefined
     const ends = id && this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.ends
-    return ends ? [['from', { x: ends[0][0], y: ends[0][1] }], ['to', { x: ends[1][0], y: ends[1][1] }]] : []
+    return ends
+      ? [
+          ['from', { x: ends[0][0], y: ends[0][1] }],
+          ['to', { x: ends[1][0], y: ends[1][1] }],
+        ]
+      : []
   }
   /** 도형에서 그 점과 가장 가까운 쪽의 테두리 */
   private portNear(id: string, p: Point): Point {
@@ -346,7 +417,12 @@ export class Editor {
   private handlesOf(id: string): Point[] {
     const { x, y, w, h } = boxOf(this.sync.doc.nodes[id]!)
     const out = 14 / this.view.camera.zoom
-    return [{ x: x - out, y: y + h / 2 }, { x: x + w + out, y: y + h / 2 }, { x: x + w / 2, y: y - out }, { x: x + w / 2, y: y + h + out }]
+    return [
+      { x: x - out, y: y + h / 2 },
+      { x: x + w + out, y: y + h / 2 },
+      { x: x + w / 2, y: y - out },
+      { x: x + w / 2, y: y + h + out },
+    ]
   }
 
   private frameOf(doc: Doc, ids: Iterable<string> = this.selection): Frame | undefined {
@@ -366,7 +442,12 @@ export class Editor {
     const pad = 5 * px
     const c = middle(f)
     const [l, r, t, b] = [f.x - pad, f.x + f.w + pad, f.y - pad, f.y + f.h + pad]
-    const spots: [Grip, Point][] = [['nw', { x: l, y: t }], ['ne', { x: r, y: t }], ['se', { x: r, y: b }], ['sw', { x: l, y: b }]]
+    const spots: [Grip, Point][] = [
+      ['nw', { x: l, y: t }],
+      ['ne', { x: r, y: t }],
+      ['se', { x: r, y: b }],
+      ['sw', { x: l, y: b }],
+    ]
     if (this.picked.nodes.length === 1) spots.push(['turn', { x: c.x, y: t - 28 * px }])
     return spots.map(([g, p]) => [g, spin(p, c, f.angle)])
   }
@@ -425,15 +506,25 @@ export class Editor {
     }
     const grip = g?.kind === 'resize' ? g.grip : g ? undefined : this.grip
     this.canvas.style.cursor =
-      g?.kind === 'pan' || g?.kind === 'turn' || g?.kind === 'rewire' ? 'grabbing'
-      : g?.kind === 'move' ? (g.copy ? 'copy' : 'move')
-      : !g && (this.space || this.tool === 'hand') ? 'grab'
-      : grip === 'turn' || (!g && this.end) ? 'grab'
-      : this.tool === 'text' ? 'text'
-      : grip ? sideways(grip, this.frameOf(this.sync.doc)?.angle ?? 0)
-      : this.tool !== 'select' || this.handle || g?.kind === 'connect' ? 'crosshair'
-      : this.hover ? 'move'
-      : 'default'
+      g?.kind === 'pan' || g?.kind === 'turn' || g?.kind === 'rewire'
+        ? 'grabbing'
+        : g?.kind === 'move'
+          ? g.copy
+            ? 'copy'
+            : 'move'
+          : !g && (this.space || this.tool === 'hand')
+            ? 'grab'
+            : grip === 'turn' || (!g && this.end)
+              ? 'grab'
+              : this.tool === 'text'
+                ? 'text'
+                : grip
+                  ? sideways(grip, this.frameOf(this.sync.doc)?.angle ?? 0)
+                  : this.tool !== 'select' || this.handle || g?.kind === 'connect'
+                    ? 'crosshair'
+                    : this.hover
+                      ? 'move'
+                      : 'default'
   }
 
   // ─ 누르고, 끌고, 놓기 ─────────────────────────────
@@ -452,11 +543,17 @@ export class Editor {
   private withLinks = (nodes: Node[]) => [...nodes, ...this.linksAmong(nodes)].map((x) => x.id)
   private linksAmong(nodes: Node[]): Edge[] {
     const ids = new Set(nodes.map((n) => n.id))
-    return Object.values(this.sync.doc.edges).filter((e) => ids.has(e.from) && ids.has(e.to)).sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
+    return Object.values(this.sync.doc.edges)
+      .filter((e) => ids.has(e.from) && ids.has(e.to))
+      .sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
   }
   private sectionsAmong(nodes: Node[]): Group[] {
     const { doc } = this.sync
-    const left = new Set(Object.values(doc.nodes).filter((n) => !nodes.includes(n)).map((n) => sectionOf(doc, n)))
+    const left = new Set(
+      Object.values(doc.nodes)
+        .filter((n) => !nodes.includes(n))
+        .map((n) => sectionOf(doc, n)),
+    )
     const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
     return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)))
   }
@@ -466,7 +563,19 @@ export class Editor {
     const zones = this.zones.filter((z) => this.selection.has(z.id)).map(({ id, bounds: box }) => ({ id, box }))
     if (!nodes.length && !zones.length) return
     const boxes = this.view.scene.shapes.filter((s) => s.kind === 'group').map(({ id, bounds }) => ({ id, bounds }))
-    return { kind: 'move', nodes, zones, edges: this.linksAmong(nodes), groups: this.sectionsAmong(nodes), start, boxes, whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]), keys, copy: false, ids: new Map() }
+    return {
+      kind: 'move',
+      nodes,
+      zones,
+      edges: this.linksAmong(nodes),
+      groups: this.sectionsAmong(nodes),
+      start,
+      boxes,
+      whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]),
+      keys,
+      copy: false,
+      ids: new Map(),
+    }
   }
 
   private down(e: PointerEvent) {
@@ -716,7 +825,13 @@ export class Editor {
         return { type: 'resize_node', id: n.id, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w: Math.max(8, Math.round(w)), h: Math.max(8, Math.round(h)) }
       })
     }
-    if (g?.kind === 'connect') return g.over ? [{ type: 'connect', id: g.id, from: g.from, to: g.over }, { type: 'style', id: g.id, ...this.look }] : []
+    if (g?.kind === 'connect')
+      return g.over
+        ? [
+            { type: 'connect', id: g.id, from: g.from, to: g.over },
+            { type: 'style', id: g.id, ...this.look },
+          ]
+        : []
     if (g?.kind === 'rewire') {
       if (g.over) return g.over === g.edge[g.end] ? [] : [{ type: 'update_edge', id: g.edge.id, [g.end]: g.over }]
       return final ? [] : [{ type: 'remove', id: g.edge.id }]
@@ -730,11 +845,13 @@ export class Editor {
     const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: { ...box, x: Math.round(box.x + by.x), y: Math.round(box.y + by.y) } }))
     // 구역에 속한 것은 빈 곳에 놓아도 그 구역에 남는다. 그래야 옮긴 뒤에도 같은 그림으로 배치된다.
     const homeOf = (n: Node) => g.into ?? sectionOf(this.sync.doc, n)
-    return zones.concat(g.nodes.flatMap((n): Command[] => [
-      { type: 'move_node', id: n.id, x: Math.round(n.x + by.x), y: Math.round(n.y + by.y) },
-      // 끄는 동안에는 소속을 바꾸지 않는다. 테두리가 마우스를 따라 출렁이지 않게 하기 위해서다.
-      ...(final && g.boxes.length && !g.whole && n.group !== homeOf(n) ? [{ type: 'update_node', id: n.id, group: homeOf(n) ?? null } as Command] : []),
-    ]))
+    return zones.concat(
+      g.nodes.flatMap((n): Command[] => [
+        { type: 'move_node', id: n.id, x: Math.round(n.x + by.x), y: Math.round(n.y + by.y) },
+        // 끄는 동안에는 소속을 바꾸지 않는다. 테두리가 마우스를 따라 출렁이지 않게 하기 위해서다.
+        ...(final && g.boxes.length && !g.whole && n.group !== homeOf(n) ? [{ type: 'update_node', id: n.id, group: homeOf(n) ?? null } as Command] : []),
+      ]),
+    )
   }
   private preview() {
     const commands = this.commandsFor(this.gesture, false)
@@ -815,7 +932,9 @@ export class Editor {
     const size = from.shape === 'text' ? PRESET.rect : sizeOf(from)
     const [b, c] = [boxOf(from), middle(boxOf(from))]
     const [stepX, stepY] = [size.w + 32, size.h + 32]
-    const others = Object.values(this.sync.doc.nodes).filter((n) => !hollow(n) || !insideNode(n, [c.x, c.y]) || n.id === from.id).map(boxOf)
+    const others = Object.values(this.sync.doc.nodes)
+      .filter((n) => !hollow(n) || !insideNode(n, [c.x, c.y]) || n.id === from.id)
+      .map(boxOf)
     const spots = (shift: number) =>
       ids.map((_, i) => {
         const aside = i - (ids.length - 1) / 2 + shift

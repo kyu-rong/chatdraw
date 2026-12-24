@@ -80,16 +80,38 @@ function detours(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
   const { right, left, down, up } = gaps(a, b)
   if (Math.max(down, up) >= GAP) {
     const [ahead, sign]: [PortSide, number] = down >= GAP ? ['b', 1] : ['t', -1]
-    for (const [side, x] of [['l', around.left], ['r', around.right]] as const) {
-      add(ahead, side, (s, e) => [[s[0], s[1] + sign * GAP], [x, s[1] + sign * GAP], [x, e[1]]])
-      add(side, ahead === 'b' ? 't' : 'b', (s, e) => [[x, s[1]], [x, e[1] - sign * GAP], [e[0], e[1] - sign * GAP]])
+    for (const [side, x] of [
+      ['l', around.left],
+      ['r', around.right],
+    ] as const) {
+      add(ahead, side, (s, e) => [
+        [s[0], s[1] + sign * GAP],
+        [x, s[1] + sign * GAP],
+        [x, e[1]],
+      ])
+      add(side, ahead === 'b' ? 't' : 'b', (s, e) => [
+        [x, s[1]],
+        [x, e[1] - sign * GAP],
+        [e[0], e[1] - sign * GAP],
+      ])
     }
   }
   if (Math.max(right, left) >= GAP) {
     const [ahead, sign]: [PortSide, number] = right >= GAP ? ['r', 1] : ['l', -1]
-    for (const [side, y] of [['t', around.top], ['b', around.bottom]] as const) {
-      add(ahead, side, (s, e) => [[s[0] + sign * GAP, s[1]], [s[0] + sign * GAP, y], [e[0], y]])
-      add(side, ahead === 'r' ? 'l' : 'r', (s, e) => [[s[0], y], [e[0] - sign * GAP, y], [e[0] - sign * GAP, e[1]]])
+    for (const [side, y] of [
+      ['t', around.top],
+      ['b', around.bottom],
+    ] as const) {
+      add(ahead, side, (s, e) => [
+        [s[0] + sign * GAP, s[1]],
+        [s[0] + sign * GAP, y],
+        [e[0], y],
+      ])
+      add(side, ahead === 'r' ? 'l' : 'r', (s, e) => [
+        [s[0], y],
+        [e[0] - sign * GAP, y],
+        [e[0] - sign * GAP, e[1]],
+      ])
     }
   }
   return out
@@ -102,11 +124,19 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
   const { right, left, down, up } = gaps(a, b)
   if (Math.max(right, left) >= GAP) {
     const [from, to]: PortSide[] = right >= GAP ? ['r', 'l'] : ['l', 'r']
-    for (const f of turns(Math.max(right, left))) add(from!, to!, (s, e) => [[s[0] + (e[0] - s[0]) * f, s[1]], [s[0] + (e[0] - s[0]) * f, e[1]]])
+    for (const f of turns(Math.max(right, left)))
+      add(from!, to!, (s, e) => [
+        [s[0] + (e[0] - s[0]) * f, s[1]],
+        [s[0] + (e[0] - s[0]) * f, e[1]],
+      ])
   }
   if (Math.max(down, up) >= GAP) {
     const [from, to]: PortSide[] = down >= GAP ? ['b', 't'] : ['t', 'b']
-    for (const f of turns(Math.max(down, up))) add(from!, to!, (s, e) => [[s[0], s[1] + (e[1] - s[1]) * f], [e[0], s[1] + (e[1] - s[1]) * f]])
+    for (const f of turns(Math.max(down, up)))
+      add(from!, to!, (s, e) => [
+        [s[0], s[1] + (e[1] - s[1]) * f],
+        [e[0], s[1] + (e[1] - s[1]) * f],
+      ])
   }
   if (Math.max(right, left) >= GAP && Math.max(down, up) >= GAP) {
     const h: PortSide = right >= GAP ? 'r' : 'l'
@@ -116,19 +146,28 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
   }
   // 여러 선이 같은 쪽으로 돌아갈 때 겹치지 않도록 높이를 몇 가지 준비한다.
   for (const extra of [0, 14, 28]) {
-    add('t', 't', (s, e) => [[s[0], around.top - extra], [e[0], around.top - extra]])
-    add('b', 'b', (s, e) => [[s[0], around.bottom + extra], [e[0], around.bottom + extra]])
-    add('l', 'l', (s, e) => [[around.left - extra, s[1]], [around.left - extra, e[1]]])
-    add('r', 'r', (s, e) => [[around.right + extra, s[1]], [around.right + extra, e[1]]])
+    add('t', 't', (s, e) => [
+      [s[0], around.top - extra],
+      [e[0], around.top - extra],
+    ])
+    add('b', 'b', (s, e) => [
+      [s[0], around.bottom + extra],
+      [e[0], around.bottom + extra],
+    ])
+    add('l', 'l', (s, e) => [
+      [around.left - extra, s[1]],
+      [around.left - extra, e[1]],
+    ])
+    add('r', 'r', (s, e) => [
+      [around.right + extra, s[1]],
+      [around.right + extra, e[1]],
+    ])
   }
   return out
 }
 
 const segmentHitsNode = (p: Pt, q: Pt, n: Box, pad = 6) =>
-  Math.min(p[0], q[0]) < n.x + n.w + pad &&
-  Math.max(p[0], q[0]) > n.x - pad &&
-  Math.min(p[1], q[1]) < n.y + n.h + pad &&
-  Math.max(p[1], q[1]) > n.y - pad
+  Math.min(p[0], q[0]) < n.x + n.w + pad && Math.max(p[0], q[0]) > n.x - pad && Math.min(p[1], q[1]) < n.y + n.h + pad && Math.max(p[1], q[1]) > n.y - pad
 
 /** 평행한 두 선분이 겹쳐 하나의 선처럼 보이는지 확인한다. */
 const overlaps = (p: Pt, q: Pt, r: Pt, s: Pt) => {
@@ -163,7 +202,13 @@ class Surroundings {
   constructor(doc: Doc) {
     const nodes = Object.values(doc.nodes)
     for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...zoneBoxes(doc).values()]) {
-      const corners: Pt[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]
+      const corners: Pt[] = [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+        [x, y],
+      ]
       for (const line of segments(corners)) this.add(this.borders, line)
     }
     this.byX = nodes.map(boxOf).sort((a, b) => a.x - b.x)
@@ -190,7 +235,7 @@ class Surroundings {
     const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y + a.h, b.y + b.h)]
     let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
     let low = 0
-    for (let high = this.byX.length; low < high; ) {
+    for (let high = this.byX.length; low < high;) {
       const mid = (low + high) >> 1
       if (this.byX[mid]!.x > x0 - this.widest) high = mid
       else low = mid + 1
@@ -262,7 +307,10 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
     const b = doc.nodes[edge.to]!
     const route = bestRoute(a, b, place)
     sides.set(edge.id, route)
-    for (const [end, self, other] of [['from', a, b], ['to', b, a]] as const) {
+    for (const [end, self, other] of [
+      ['from', a, b],
+      ['to', b, a],
+    ] as const) {
       const vertical = route[end] === 'l' || route[end] === 'r'
       const key = `${self.id}:${route[end]}`
       const list = ports.get(key) ?? []

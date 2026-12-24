@@ -1,5 +1,26 @@
 import './style.css'
-import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateIn, templateOf, templates, zoneAt, themeOf, themes, titleOf, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
+import {
+  TEXT_PAD,
+  boxOf,
+  buildScene,
+  fills,
+  iconsOf,
+  isDark,
+  linkSchema,
+  sampleDoc,
+  strokes,
+  templateIn,
+  templateOf,
+  templates,
+  zoneAt,
+  themeOf,
+  themes,
+  titleOf,
+  toSvg,
+  type Command,
+  type Doc,
+  type Node,
+} from '@any-draw/core'
 import { setupChat } from './chat.ts'
 import { Editor, isMac, lookOf, presetOf, zoneOf, type Clip } from './editor.ts'
 import { glyph } from './glyphs.ts'
@@ -48,10 +69,18 @@ function ideas() {
 }
 let opened = false
 // 캔버스 크기를 재기 전에 패널의 자리를 먼저 잡는다.
-const chat = setupChat({ send(message) {
-  if (message.type === 'chat') view.steered = false
-  sync.send(message)
-}, selected: () => editor?.selected, target, ideas, icon: (id) => `/icons/${room}/${encodeURIComponent(id)}`, leave: () => overlay.focus(), find: goTo })
+const chat = setupChat({
+  send(message) {
+    if (message.type === 'chat') view.steered = false
+    sync.send(message)
+  },
+  selected: () => editor?.selected,
+  target,
+  ideas,
+  icon: (id) => `/icons/${room}/${encodeURIComponent(id)}`,
+  leave: () => overlay.focus(),
+  find: goTo,
+})
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
   doc(change) {
@@ -120,7 +149,9 @@ function renderChrome(doc: Doc) {
   chat.guide()
   $('#summary').textContent =
     `${t().summary(nodes.length, nodes.map(nameOf).join(', '))} ` +
-    Object.values(doc.edges).map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label)).join(', ')
+    Object.values(doc.edges)
+      .map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label))
+      .join(', ')
   for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
     b.title = b.ariaLabel = themes[b.dataset['theme']!]!.title[lang()]
     b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
@@ -147,16 +178,25 @@ function showHint() {
   const count = nodes.length + edges.length + groups.length + zones.length
   const { doing, tool } = edit
   const kind =
-    doing === 'draw' || doing === 'resize' || doing === 'turn' || doing === 'move' || doing === 'connect' ? doing
-    : doing === 'grow' || doing === 'rewire' ? doing
-    : tool === 'arrow' || tool === 'eraser' || tool === 'text' ? tool
-    : tool !== 'select' && tool !== 'hand' ? 'shape'
-    : count > 1 ? 'many'
-    : nodes.length ? 'one'
-    : edges.length ? 'edge'
-    : zones.length ? 'zone'
-    : count ? 'named'
-    : 'canvas'
+    doing === 'draw' || doing === 'resize' || doing === 'turn' || doing === 'move' || doing === 'connect'
+      ? doing
+      : doing === 'grow' || doing === 'rewire'
+        ? doing
+        : tool === 'arrow' || tool === 'eraser' || tool === 'text'
+          ? tool
+          : tool !== 'select' && tool !== 'hand'
+            ? 'shape'
+            : count > 1
+              ? 'many'
+              : nodes.length
+                ? 'one'
+                : edges.length
+                  ? 'edge'
+                  : zones.length
+                    ? 'zone'
+                    : count
+                      ? 'named'
+                      : 'canvas'
   $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held)[label.classList.contains('free') ? 'writing' : 'typing']
 }
 
@@ -192,8 +232,15 @@ function openText(at: { x: number; y: number }, item: Pick<Node, 'size' | 'strok
   label.className = 'floating bare free'
   label.maxLength = 5000
   Object.assign(label.style, {
-    left: `${p.x}px`, top: `${p.y}px`, width: item.w ? `${item.w * zoom}px` : '', height: '', padding: `${TEXT_PAD * zoom}px`,
-    whiteSpace: item.w ? 'pre-wrap' : 'pre', lineHeight: `${size * 1.3 * zoom}px`, fontSize: `${(size / font.advance) * zoom}px`, fontFamily: font.family,
+    left: `${p.x}px`,
+    top: `${p.y}px`,
+    width: item.w ? `${item.w * zoom}px` : '',
+    height: '',
+    padding: `${TEXT_PAD * zoom}px`,
+    whiteSpace: item.w ? 'pre-wrap' : 'pre',
+    lineHeight: `${size * 1.3 * zoom}px`,
+    fontSize: `${(size / font.advance) * zoom}px`,
+    fontFamily: font.family,
     color: item.stroke ? (strokes[item.stroke] ?? item.stroke) : color.ink,
   })
   showHint()
@@ -240,12 +287,17 @@ edit.onDraw = (at, shape, { from, keepEmpty }) => {
   const source = from ? sync.doc.nodes[from] : undefined
   const box = presetOf(shape, at)
   const draw = (label: string, note: string | null): Command => ({ type: 'draw_node', id, label, ...(note && { note }), shape, ...(source ? lookOf(source) : edit.look), ...box })
-  openLabel(at, '', (text) => {
-    const { label: name, note } = nameAndNote(text)
-    if (!name && !keepEmpty) return
-    edit.run(draw(name, note), ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []))
-    edit.select(id)
-  }, box)
+  openLabel(
+    at,
+    '',
+    (text) => {
+      const { label: name, note } = nameAndNote(text)
+      if (!name && !keepEmpty) return
+      edit.run(draw(name, note), ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []))
+      edit.select(id)
+    },
+    box,
+  )
   // 이름을 쓰는 동안에도 어떤 도형이 생길지 보이게 한다.
   edit.show(draw('', null))
   seeThrough((source ?? edit.look).fill)
@@ -278,10 +330,15 @@ edit.onEdit = (id) => {
     return
   }
   if (node) {
-    openLabel(centerOf(node), [node.label, node.note].filter(Boolean).join('\n'), (text) => {
-      const next = nameAndNote(text)
-      if (next.label !== node.label || next.note !== (node.note ?? null)) edit.run({ type: 'update_node', id, ...next })
-    }, boxOf(node))
+    openLabel(
+      centerOf(node),
+      [node.label, node.note].filter(Boolean).join('\n'),
+      (text) => {
+        const next = nameAndNote(text)
+        if (next.label !== node.label || next.note !== (node.note ?? null)) edit.run({ type: 'update_node', id, ...next })
+      },
+      boxOf(node),
+    )
     edit.show({ type: 'update_node', id, label: '', note: null, icon: null })
     seeThrough(node.fill)
     return
@@ -423,7 +480,11 @@ function showHelp() {
   columns.append(
     section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'lock')),
     section(m.gestures, m.moves(held)),
-    section(m.edit, [...keys('label', 'icon', 'emphasis', 'link', 'duplicate'), [m.clipboard, `${held.mod} C · X · V`], ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'back', 'down', 'up', 'front', 'undo', 'redo')]),
+    section(m.edit, [
+      ...keys('label', 'icon', 'emphasis', 'link', 'duplicate'),
+      [m.clipboard, `${held.mod} C · X · V`],
+      ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'back', 'down', 'up', 'front', 'undo', 'redo'),
+    ]),
     section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'effort', 'help')),
   )
   help.replaceChildren(columns)
@@ -472,7 +533,10 @@ const actions: Record<Action, () => void> = {
     edit.run(
       { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
       // 자리를 먼저 고정해, 묶는 순간 배치가 바뀌지 않게 한다.
-      ...nodes.flatMap(({ id: node, x, y }): Command[] => [{ type: 'move_node', id: node, x, y }, { type: 'update_node', id: node, group: id }]),
+      ...nodes.flatMap(({ id: node, x, y }): Command[] => [
+        { type: 'move_node', id: node, x, y },
+        { type: 'update_node', id: node, group: id },
+      ]),
     )
     edit.select(id)
     edit.onEdit(id)
@@ -579,7 +643,8 @@ overlay.oncontextmenu = (e) => {
   if (!kinds.length) kinds.push('canvas')
   const zoned = templateOf(sync.doc.meta.template).zones.length > 0
   const usable: Partial<Record<Action, boolean>> = { group: !zoned, ungroup: groups.length > 0 || nodes.some((n) => n.group), label: Boolean(edit.selected) }
-  for (const item of context.querySelectorAll<HTMLElement>('[data-for]')) item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || usable[item.dataset['action'] as Action] === false
+  for (const item of context.querySelectorAll<HTMLElement>('[data-for]'))
+    item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || usable[item.dataset['action'] as Action] === false
   context.showPopover()
   const { width, height } = context.getBoundingClientRect()
   Object.assign(context.style, { left: `${Math.max(8, Math.min(e.clientX, innerWidth - width - 8))}px`, top: `${Math.max(8, Math.min(e.clientY, innerHeight - height - 8))}px` })
@@ -643,8 +708,6 @@ function savePng() {
 }
 async function saveSvg() {
   const used = [...iconsOf(sync.doc)]
-  const data = new Map(
-    await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)),
-  )
+  const data = new Map(await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)))
   download(new Blob([toSvg(buildScene(sync.doc), (id) => data.get(id))], { type: 'image/svg+xml' }), 'svg')
 }

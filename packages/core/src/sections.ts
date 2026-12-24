@@ -38,7 +38,11 @@ const looseOf = (n: Node, key: SectionKey): Node => {
 /** 구역 하나만 담은 문서 */
 export function slice(doc: Doc, key: SectionKey): Doc {
   if (!sectionsOf(doc).length) return doc
-  const nodes = Object.fromEntries(Object.values(doc.nodes).filter((n) => sectionOf(doc, n) === key).map((n) => [n.id, looseOf(n, key)]))
+  const nodes = Object.fromEntries(
+    Object.values(doc.nodes)
+      .filter((n) => sectionOf(doc, n) === key)
+      .map((n) => [n.id, looseOf(n, key)]),
+  )
   const groups = Object.fromEntries(
     Object.values(doc.groups)
       .filter((g) => !g.template && sectionOfGroup(doc, g.id) === key)

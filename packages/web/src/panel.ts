@@ -9,14 +9,51 @@ type Key = keyof Look
 
 /** 고를 수 있는 값과 그 이름(i18n 열쇠). 빈 문자열은 테마의 색을 그대로 쓴다는 뜻이다. */
 const choices: Partial<Record<Key, [Value, string][]>> = {
-  stroke: [['', 'inkColor'], ['red', 'red'], ['green', 'green'], ['blue', 'blue'], ['orange', 'orange']],
-  fill: [['none', 'noFill'], ['', 'paper'], ['red', 'red'], ['green', 'green'], ['blue', 'blue'], ['yellow', 'yellow']],
-  weight: [[1, 'thin'], [2, 'medium'], [3, 'bold']],
-  line: [['solid', 'solid'], ['dashed', 'dashed'], ['dotted', 'dotted']],
-  rough: [[0, 'neat'], [1, 'loose'], [2, 'messy']],
-  corners: [['sharp', 'sharp'], ['round', 'round']],
-  heads: [['none', 'noHead'], ['end', 'endHead'], ['both', 'bothHeads']],
-  size: [[14, 'small'], [20, 'normal'], [28, 'large'], [36, 'huge']],
+  stroke: [
+    ['', 'inkColor'],
+    ['red', 'red'],
+    ['green', 'green'],
+    ['blue', 'blue'],
+    ['orange', 'orange'],
+  ],
+  fill: [
+    ['none', 'noFill'],
+    ['', 'paper'],
+    ['red', 'red'],
+    ['green', 'green'],
+    ['blue', 'blue'],
+    ['yellow', 'yellow'],
+  ],
+  weight: [
+    [1, 'thin'],
+    [2, 'medium'],
+    [3, 'bold'],
+  ],
+  line: [
+    ['solid', 'solid'],
+    ['dashed', 'dashed'],
+    ['dotted', 'dotted'],
+  ],
+  rough: [
+    [0, 'neat'],
+    [1, 'loose'],
+    [2, 'messy'],
+  ],
+  corners: [
+    ['sharp', 'sharp'],
+    ['round', 'round'],
+  ],
+  heads: [
+    ['none', 'noHead'],
+    ['end', 'endHead'],
+    ['both', 'bothHeads'],
+  ],
+  size: [
+    [14, 'small'],
+    [20, 'normal'],
+    [28, 'large'],
+    [36, 'huge'],
+  ],
 }
 const has = (kind: keyof typeof lookKeys, key: Key) => (lookKeys[kind] as Key[]).includes(key)
 const target = (id: string) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)! } : { type: 'style', id })
@@ -75,7 +112,7 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
   function render() {
     const { nodes, edges, groups, zones } = edit.picked
     const drawing = edit.tool !== 'select' && edit.tool !== 'hand' && edit.tool !== 'eraser'
-    const looks = drawing ? [edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const : [...nodes, ...edges, ...zones].map(kindOf)
+    const looks = drawing ? ([edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const) : [...nodes, ...edges, ...zones].map(kindOf)
     const kinds = drawing ? [edit.tool === 'arrow' ? 'edge' : 'node'] : [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
     panel.hidden = !kinds.length
     if (panel.hidden || sliding) return
@@ -87,7 +124,9 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
     const theme = themeOf(doc.meta.theme)
     const items: (Node | Edge | Look)[] = drawing ? [edit.look] : [...nodes, ...edges, ...zones]
     const valueOf = (item: Node | Edge | Look, key: Key): Value =>
-      (item as Look)[key] ?? ('id' in item && zoneOf(item.id) && key === 'fill' ? 'none' : undefined) ?? { stroke: '', fill: '', weight: 1, line: 'dashed' in item && item.dashed ? 'dashed' : 'solid', rough: theme.id === 'sketch' ? 1 : 0, corners: 'round', opacity: 100, size: 20, heads: 'end' }[key]
+      (item as Look)[key] ??
+      ('id' in item && zoneOf(item.id) && key === 'fill' ? 'none' : undefined) ??
+      { stroke: '', fill: '', weight: 1, line: 'dashed' in item && item.dashed ? 'dashed' : 'solid', rough: theme.id === 'sketch' ? 1 : 0, corners: 'round', opacity: 100, size: 20, heads: 'end' }[key]
     /** 여럿을 골랐는데 값이 서로 다르면 아무것도 누른 것으로 표시하지 않는다. */
     const shared = (key: Key) => {
       const among = drawing ? items : items.filter((item) => has(kindOf(item as Node), key))
@@ -112,11 +151,13 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
       if (now !== undefined) input.value = colorOf(key, now) || '#ffffff'
     }
     // 원에는 모서리가 없다.
-    if (drawing ? edit.tool === 'ellipse' || edit.tool === 'pill' : !zones.length && nodes.every((n) => n.shape === 'ellipse' || n.shape === 'pill' || n.shape === 'text')) $('[data-look="corners"]').closest('section')!.hidden = true
+    if (drawing ? edit.tool === 'ellipse' || edit.tool === 'pill' : !zones.length && nodes.every((n) => n.shape === 'ellipse' || n.shape === 'pill' || n.shape === 'text'))
+      $('[data-look="corners"]').closest('section')!.hidden = true
     const alpha = shared('opacity')
     opacity.value = String(alpha ?? 100)
     $('#opacity-value').textContent = alpha === undefined ? '–' : String(alpha)
-    for (const action of ['label', 'icon'] as const) $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && (nodes[0]?.shape === 'text' || nodes[0]?.set !== undefined))
+    for (const action of ['label', 'icon'] as const)
+      $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && (nodes[0]?.shape === 'text' || nodes[0]?.set !== undefined))
     $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges].every((i) => i.emphasis)))
   }
 

@@ -34,7 +34,10 @@ test('AI가 그리고, 사람이 옮기고, AI가 추가하고, 사람이 한 �
   const second = await call('edit_diagram', {
     diagram: 'checkout',
     request: 'Redis 추가해줘',
-    changes: [{ type: 'add_node', id: 'redis', label: 'Redis', zone: 'data', icon: 'logos:redis' }, { type: 'connect', from: 'api', to: 'redis' }],
+    changes: [
+      { type: 'add_node', id: 'redis', label: 'Redis', zone: 'data', icon: 'logos:redis' },
+      { type: 'connect', from: 'api', to: 'redis' },
+    ],
   })
   assert.match(second.text, /"pinned":true/)
   await me.until(() => me.state.doc!.nodes['redis'])
@@ -60,8 +63,7 @@ test('잘못된 변경은 AI가 고칠 수 있는 설명과 함께 거절한다'
 })
 
 test('다른 사이트에서 온 요청은 거절한다', async () => {
-  const status = (headers: Record<string, string>) =>
-    new Promise((resolve) => request(`${server.origin}/api/icons?q=redis`, { headers }, (res) => resolve(res.resume().statusCode)).end())
+  const status = (headers: Record<string, string>) => new Promise((resolve) => request(`${server.origin}/api/icons?q=redis`, { headers }, (res) => resolve(res.resume().statusCode)).end())
   assert.equal(await status({ origin: 'https://evil.example' }), 403)
   assert.equal(await status({ host: 'evil.example' }), 403)
   assert.equal(await status({}), 200)
@@ -91,7 +93,10 @@ test('그림에 쓴 아이콘은 보관함에서 사라져도 그림에 남는�
   const rooms = new Rooms(own, library)
   const session = await rooms.open('a')
   const me = { kind: 'human', id: 'me', name: '' } as const
-  session.submit(me, [{ type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 }, { type: 'update_node', id: 'a', icon: logo }])
+  session.submit(me, [
+    { type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 },
+    { type: 'update_node', id: 'a', icon: logo },
+  ])
   await rm(icons, { recursive: true })
   session.submit(me, [{ type: 'update_node', id: 'a', icon: null }])
   session.undo(me)

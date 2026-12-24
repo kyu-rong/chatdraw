@@ -50,7 +50,13 @@ export function boxOf(n: Node): Box {
     const { w, h } = sizeOf(n)
     const a = ((n.angle ?? 0) * Math.PI) / 180
     const [sin, cos] = [Math.abs(Math.sin(a)), Math.abs(Math.cos(a))]
-    const [bw, bh] = !n.angle ? [w, h] : n.shape === 'ellipse' ? [Math.hypot(w * cos, h * sin), Math.hypot(w * sin, h * cos)] : n.shape === 'diamond' ? [Math.max(w * cos, h * sin), Math.max(w * sin, h * cos)] : [w * cos + h * sin, w * sin + h * cos]
+    const [bw, bh] = !n.angle
+      ? [w, h]
+      : n.shape === 'ellipse'
+        ? [Math.hypot(w * cos, h * sin), Math.hypot(w * sin, h * cos)]
+        : n.shape === 'diamond'
+          ? [Math.max(w * cos, h * sin), Math.max(w * sin, h * cos)]
+          : [w * cos + h * sin, w * sin + h * cos]
     boxes.set(n, (box = { x: n.x + (w - bw) / 2, y: n.y + (h - bh) / 2, w: bw, h: bh }))
   }
   return box

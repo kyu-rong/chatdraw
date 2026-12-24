@@ -2,8 +2,19 @@ import logos from '@iconify-json/logos/icons.json' with { type: 'json' }
 import lucide from '@iconify-json/lucide/icons.json' with { type: 'json' }
 import type { IconSource } from './index.ts'
 
-interface IconData { body: string; width?: number; height?: number; left?: number; top?: number }
-interface IconSet { prefix: string; icons: Record<string, IconData>; width?: number; height?: number }
+interface IconData {
+  body: string
+  width?: number
+  height?: number
+  left?: number
+  top?: number
+}
+interface IconSet {
+  prefix: string
+  icons: Record<string, IconData>
+  width?: number
+  height?: number
+}
 
 const INK = '#1c1c1c'
 

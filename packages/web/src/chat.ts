@@ -6,7 +6,13 @@ import { keyOf } from './shortcuts.ts'
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 
-const LOGOS: Record<string, string> = { 'claude-code': 'logos:claude-icon', anthropic: 'logos:anthropic-icon', openai: 'logos:openai-icon', google: 'logos:google-gemini-icon', openrouter: 'logos:openrouter-icon' }
+const LOGOS: Record<string, string> = {
+  'claude-code': 'logos:claude-icon',
+  anthropic: 'logos:anthropic-icon',
+  openai: 'logos:openai-icon',
+  google: 'logos:google-gemini-icon',
+  openrouter: 'logos:openrouter-icon',
+}
 
 /** 버튼 바로 위에 열리는 선택 메뉴. 열고 닫기와 Esc는 브라우저가 맡는다. */
 function setupMenu(panel: HTMLElement, button: HTMLElement) {
@@ -29,7 +35,15 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTML
 const choice = (label: string, checked: boolean, pick: () => void) => make('button', { role: 'menuitemradio', ariaChecked: String(checked), textContent: label, onclick: pick })
 
 /** 채팅 패널. 대화의 상태는 서버가 갖고, 여기서는 보여 주기만 한다. */
-export function setupChat(on: { send(message: ClientMessage): void; selected(): string | undefined; target(): string | undefined; ideas(): { drawn: boolean; ideas: string[] }; icon(id: string): string; leave(): void; find(id: string): void }) {
+export function setupChat(on: {
+  send(message: ClientMessage): void
+  selected(): string | undefined
+  target(): string | undefined
+  ideas(): { drawn: boolean; ideas: string[] }
+  icon(id: string): string
+  leave(): void
+  find(id: string): void
+}) {
   const log = $('#chat-log')
   const input = $<HTMLTextAreaElement>('#chat-input')
   const modelButton = $('#chat-model')
@@ -182,11 +196,13 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
     }
     models.replaceChildren(
       ...ai.providers.flatMap((p) => {
-        const own = ai.models.filter((m) => m.provider === p.id).map((m) => {
-          const item = choice(m.name, m === now, pick('model', m.id, models))
-          item.prepend(logo(p.id))
-          return item
-        })
+        const own = ai.models
+          .filter((m) => m.provider === p.id)
+          .map((m) => {
+            const item = choice(m.name, m === now, pick('model', m.id, models))
+            item.prepend(logo(p.id))
+            return item
+          })
         return own.length ? [make('h2', { textContent: p.name }), ...own] : []
       }),
       make('hr', {}),
@@ -199,18 +215,20 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
   /** 제공사 목록. 누른 제공사 바로 아래에 연결 방법을 펼친다. */
   function listProviders() {
     const focused = ai.providers.findIndex((p) => document.activeElement === rows.get(p.id))
-    rows = new Map(ai.providers.map((p) => {
-      const button = make('button', { type: 'button', ariaExpanded: String(p.id === opened) })
-      if (p.connected) button.dataset['on'] = ''
-      button.append(logo(p.id), p.name, make('small', { textContent: p.connected ? t().connectedBy[p.connected] : t().notConnected }))
-      button.onclick = () => {
-        opened = opened === p.id ? '' : p.id
-        key.value = ''
-        say('')
-        listProviders()
-      }
-      return [p.id, button]
-    }))
+    rows = new Map(
+      ai.providers.map((p) => {
+        const button = make('button', { type: 'button', ariaExpanded: String(p.id === opened) })
+        if (p.connected) button.dataset['on'] = ''
+        button.append(logo(p.id), p.name, make('small', { textContent: p.connected ? t().connectedBy[p.connected] : t().notConnected }))
+        button.onclick = () => {
+          opened = opened === p.id ? '' : p.id
+          key.value = ''
+          say('')
+          listProviders()
+        }
+        return [p.id, button]
+      }),
+    )
     providers.replaceChildren(...[...rows].flatMap(([id, button]) => (id === opened ? [button, connect] : [button])))
     if (!opened) keys.append(connect)
     if (focused >= 0) [...rows.values()][focused]?.focus()

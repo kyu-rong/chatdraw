@@ -36,7 +36,11 @@ function spotIn(circles: Node[], ids: string[], size: { w: number; h: number }, 
 /** 원이 하나면 그대로, 둘이면 나란히, 셋이면 세모꼴로 놓는다. */
 function circlesAt(circles: Node[], r: number): Node[] {
   const d = r * SPREAD
-  const spots: Pt[] = [[0, 0], [d, 0], [d / 2, (d * Math.sqrt(3)) / 2]]
+  const spots: Pt[] = [
+    [0, 0],
+    [d, 0],
+    [d / 2, (d * Math.sqrt(3)) / 2],
+  ]
   return circles.map((c, i) => {
     const [x, y] = spots[i % 3]!
     return { ...c, x: Math.round(x), y: Math.round(y), w: r * 2, h: r * 2, set: i % 3 === 2 ? 'bottom' : 'top' }
@@ -48,7 +52,12 @@ function fill(circles: Node[], items: Node[], force: boolean): Node[] | undefine
   const titles = circles.map(titleOf)
   if (!force && !circles.every((c, i) => fits(circles, [c.id], titles[i]!, []))) return undefined
   const out: Node[] = []
-  for (const [key, group] of Map.groupBy(items, (n) => circles.filter((c) => n.in?.includes(c.id)).map((c) => c.id).join())) {
+  for (const [key, group] of Map.groupBy(items, (n) =>
+    circles
+      .filter((c) => n.in?.includes(c.id))
+      .map((c) => c.id)
+      .join(),
+  )) {
     const sizes = group.map(sizeOf)
     const size = { w: Math.max(...sizes.map((s) => s.w)), h: sizes.reduce((sum, s) => sum + s.h, 0) }
     const ids = key.split(',')
@@ -67,12 +76,15 @@ function fill(circles: Node[], items: Node[], force: boolean): Node[] | undefine
 
 /** 항목은 자신이 속한 원과 같은 그림에 들어간다. */
 export const joinFigures = (doc: Doc): Doc =>
-  put(doc, Object.values(doc.nodes).flatMap((n) => {
-    const first = n.in?.map((id) => doc.nodes[id]).find(Boolean)
-    if (!first || first.group === n.group) return []
-    const { group: _, ...rest } = n
-    return [first.group ? { ...rest, group: first.group } : rest]
-  }))
+  put(
+    doc,
+    Object.values(doc.nodes).flatMap((n) => {
+      const first = n.in?.map((id) => doc.nodes[id]).find(Boolean)
+      if (!first || first.group === n.group) return []
+      const { group: _, ...rest } = n
+      return [first.group ? { ...rest, group: first.group } : rest]
+    }),
+  )
 
 type Figure = { circles: Node[]; items: Node[]; group?: string }
 /** 그룹 하나가 벤 다이어그램 하나이다. 그룹이 없는 원과 항목도 하나로 본다. */
@@ -120,7 +132,13 @@ export function areaOf(circles: Node[], ids: string[]): Pt[][] {
     const { w, h } = sizeOf(c)
     const center: Pt = [c.x + w / 2, c.y + h / 2]
     const at = (i: number): Pt => turn([center[0] + (w / 2) * Math.cos((i / STEPS) * Math.PI * 2), center[1] + (h / 2) * Math.sin((i / STEPS) * Math.PI * 2)], center, c.angle ?? 0)
-    const on = (i: number) => only(circles.filter((o) => o !== c), ids, at(i), 0)
+    const on = (i: number) =>
+      only(
+        circles.filter((o) => o !== c),
+        ids,
+        at(i),
+        0,
+      )
     /** 닿는 곳과 닿지 않는 곳의 경계를 좁혀 간다. */
     const edge = (yes: number, no: number) => {
       for (let k = 0; k < 14; k++) on((yes + no) / 2) ? (yes = (yes + no) / 2) : (no = (yes + no) / 2)
@@ -129,12 +147,13 @@ export function areaOf(circles: Node[], ids: string[]): Pt[][] {
     const steps = Array.from({ length: STEPS }, (_, i) => i)
     const add = (arc: Pt[]) => arcs.push(ids.includes(c.id) ? arc : arc.reverse())
     if (steps.every(on)) add([...steps.map(at), at(0)])
-    else for (const i of steps) {
-      if (!on(i) || on(i - 1)) continue
-      let end = i
-      while (on(end + 1)) end++
-      add([edge(i, i - 1), ...Array.from({ length: end - i + 1 }, (_, k) => at(i + k)), edge(end, end + 1)])
-    }
+    else
+      for (const i of steps) {
+        if (!on(i) || on(i - 1)) continue
+        let end = i
+        while (on(end + 1)) end++
+        add([edge(i, i - 1), ...Array.from({ length: end - i + 1 }, (_, k) => at(i + k)), edge(end, end + 1)])
+      }
   }
   const loops: Pt[][] = []
   const far = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1])
@@ -160,7 +179,9 @@ export const layoutSets = (doc: Doc): Doc => put(doc, layoutFigures(doc, figures
 export function placeInSets(doc: Doc, targets: string[]): Doc {
   const fresh = figuresOf(Object.values(doc.nodes)).filter((f) => f.circles.length && f.circles.every((c) => targets.includes(c.id)))
   const isFresh = (n: Node) => fresh.some((f) => f.group === n.group)
-  const rest = Object.values(doc.nodes).filter((n) => !isFresh(n)).map(boxOf)
+  const rest = Object.values(doc.nodes)
+    .filter((n) => !isFresh(n))
+    .map(boxOf)
   if (fresh.length) {
     // 그룹의 테두리와 제목이 차지하는 만큼 더 띄운다.
     const origin = rest.length ? { x: Math.max(...rest.map((b) => b.x + b.w)) + GROUP.pad + BETWEEN, y: Math.min(...rest.map((b) => b.y)) - GROUP.head } : { x: 0, y: 0 }
@@ -184,7 +205,12 @@ export function placeInSets(doc: Doc, targets: string[]): Doc {
     const all = mine.filter((n) => n.set)
     const ids = all.filter((c) => item.in?.includes(c.id)).map((c) => c.id)
     if (!ids.length) continue
-    const avoid = [...all.map(titleOf), ...Object.values(doc.nodes).filter((n) => !n.set && n.id !== id && !(targets.includes(n.id) && targets.indexOf(n.id) > targets.indexOf(id))).map(boxOf)]
+    const avoid = [
+      ...all.map(titleOf),
+      ...Object.values(doc.nodes)
+        .filter((n) => !n.set && n.id !== id && !(targets.includes(n.id) && targets.indexOf(n.id) > targets.indexOf(id)))
+        .map(boxOf),
+    ]
     const { x, y } = spotIn(all, ids, sizeOf(item), avoid) ?? centered(mean(all.filter((c) => ids.includes(c.id)).map((c) => middle(boxOf(c)))), sizeOf(item))
     doc = put(doc, [{ ...item, x: Math.round(x), y: Math.round(y) }])
   }

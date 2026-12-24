@@ -57,16 +57,18 @@ export class FileCredentials implements CredentialStore {
 
   // ponytail: 한 프로세스 안에서만 순서를 지킨다. 여러 서버를 동시에 띄우게 되면 파일 잠금을 쓴다.
   private write<T>(change: (all: Record<string, Credential>) => Promise<T>): Promise<T> {
-    const next = this.last.catch(() => {}).then(async () => {
-      const all = await this.load()
-      const result = await change(all)
-      await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
-      const temp = `${this.path}.${randomUUID()}.tmp`
-      await writeFile(temp, JSON.stringify(all, null, 2), { mode: 0o600 })
-      await chmod(temp, 0o600)
-      await rename(temp, this.path)
-      return result
-    })
+    const next = this.last
+      .catch(() => {})
+      .then(async () => {
+        const all = await this.load()
+        const result = await change(all)
+        await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
+        const temp = `${this.path}.${randomUUID()}.tmp`
+        await writeFile(temp, JSON.stringify(all, null, 2), { mode: 0o600 })
+        await chmod(temp, 0o600)
+        await rename(temp, this.path)
+        return result
+      })
     this.last = next
     return next
   }
@@ -104,7 +106,12 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
   })
   const anthropic = anthropicProvider()
   for (const provider of [anthropic, openaiProvider(), googleProvider(), openrouterProvider()]) models.setProvider(provider)
-  models.setProvider(claudeCodeProvider(anthropic.getModels().filter((m) => offered['claude-code'].includes(m.id)), claude))
+  models.setProvider(
+    claudeCodeProvider(
+      anthropic.getModels().filter((m) => offered['claude-code'].includes(m.id)),
+      claude,
+    ),
+  )
 
   const loggingIn: Ai['loggingIn'] = new Map()
   async function login(id: string) {
@@ -155,7 +162,7 @@ export async function aiStatus(ai: Ai): Promise<AiStatus> {
       return {
         id,
         name: models.getProvider(id)?.name ?? id,
-        connected: !auth ? undefined : id === 'claude-code' ? 'app' as const : auth.type === 'oauth' ? 'login' as const : 'key' as const,
+        connected: !auth ? undefined : id === 'claude-code' ? ('app' as const) : auth.type === 'oauth' ? ('login' as const) : ('key' as const),
         ...(logins[id] && { login: logins[id] }),
       }
     }),
@@ -166,12 +173,14 @@ export async function aiStatus(ai: Ai): Promise<AiStatus> {
     providers,
     models: providers
       .filter((p) => p.connected)
-      .flatMap((p) => ((p.id === 'openai' && ai.chatgpt) || offered[p.id]!).flatMap((id) => {
-        const model = models.getModel(p.id, id)
-        if (!model) return []
-        const levels = getSupportedThinkingLevels(model)
-        return [{ id: `${p.id}/${id}`, name: model.name, provider: p.id, efforts: efforts.filter((e) => levels.includes(e)) }]
-      })),
+      .flatMap((p) =>
+        ((p.id === 'openai' && ai.chatgpt) || offered[p.id]!).flatMap((id) => {
+          const model = models.getModel(p.id, id)
+          if (!model) return []
+          const levels = getSupportedThinkingLevels(model)
+          return [{ id: `${p.id}/${id}`, name: model.name, provider: p.id, efforts: efforts.filter((e) => levels.includes(e)) }]
+        }),
+      ),
   }
 }
 

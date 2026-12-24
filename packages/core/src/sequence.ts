@@ -45,7 +45,17 @@ function messagesOf(part: Doc): Message[] {
 
 const pointsOf = (part: Doc, { edge, y }: Message): Pt[] => {
   const [a, b] = [middle(part.nodes[edge.from]!), middle(part.nodes[edge.to]!)]
-  return edge.from === edge.to ? [[a, y], [a + LOOP.w, y], [a + LOOP.w, y + LOOP.h], [a, y + LOOP.h]] : [[a, y], [b, y]]
+  return edge.from === edge.to
+    ? [
+        [a, y],
+        [a + LOOP.w, y],
+        [a + LOOP.w, y + LOOP.h],
+        [a, y + LOOP.h],
+      ]
+    : [
+        [a, y],
+        [b, y],
+      ]
 }
 /** 이름은 화살표 바로 위에, 자신에게 보내는 메시지는 고리 옆에 쓴다. */
 const labelOf = (part: Doc, m: Message): Box => {
@@ -56,7 +66,10 @@ const labelOf = (part: Doc, m: Message): Box => {
 const isSequence = (doc: Doc, key: SectionKey) => templateIn(doc, key).flow === 'sequence'
 /** 시퀀스로 그린 구역들 */
 const sequencesIn = (doc: Doc): { part: Doc; messages: Message[] }[] =>
-  [undefined, ...sectionsOf(doc).map((g) => g.id)].filter((key) => isSequence(doc, key)).map((key) => slice(doc, key)).map((part) => ({ part, messages: messagesOf(part) }))
+  [undefined, ...sectionsOf(doc).map((g) => g.id)]
+    .filter((key) => isSequence(doc, key))
+    .map((key) => slice(doc, key))
+    .map((part) => ({ part, messages: messagesOf(part) }))
 
 export interface Drawn {
   points: Pt[]
@@ -64,7 +77,11 @@ export interface Drawn {
 }
 /** 모든 메시지의 선과 이름의 자리. 일반 연결선과 달리 순서가 자리를 정한다. */
 export function drawnMessages(doc: Doc): Map<string, Drawn> {
-  return new Map(sequencesIn(doc).flatMap(({ part, messages }) => messages.map((m) => [m.edge.id, { points: pointsOf(part, m), ...(m.lines.length && { label: { ...labelOf(part, m), lines: m.lines, hidden: 0 } }) }] as const)))
+  return new Map(
+    sequencesIn(doc).flatMap(({ part, messages }) =>
+      messages.map((m) => [m.edge.id, { points: pointsOf(part, m), ...(m.lines.length && { label: { ...labelOf(part, m), lines: m.lines, hidden: 0 } }) }] as const),
+    ),
+  )
 }
 
 const bottomOf = (part: Doc, messages: Message[]) => {

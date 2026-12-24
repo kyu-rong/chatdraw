@@ -76,13 +76,21 @@ function outlineOf(node: Node, theme: Theme) {
   }
   const sharp = node.corners === 'sharp'
   const radius = sharp ? 0 : cornerOf({ w, h }, theme.stroke.radius)
-  if (node.shape === 'diamond') return polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]], radius)
+  if (node.shape === 'diamond')
+    return polygon(
+      [
+        [w / 2, 0],
+        [w, h / 2],
+        [w / 2, h],
+        [0, h / 2],
+      ],
+      radius,
+    )
   return sharp ? `M0 0H${w}V${h}H0Z` : roundRect(0, 0, w, h, radius)
 }
 
 const strokeOf = (item: Look & { emphasis?: boolean }, theme: Theme) => (item.stroke ? (strokes[item.stroke] ?? item.stroke) : item.emphasis ? theme.color.accent : theme.color.ink)
-const dashOf = ({ line, dashed }: Look & { dashed?: boolean }, width: number) =>
-  line === 'dotted' ? [0.5, width * 2 + 3] : line === 'dashed' || (dashed && !line) ? [6, 5] : undefined
+const dashOf = ({ line, dashed }: Look & { dashed?: boolean }, width: number) => (line === 'dotted' ? [0.5, width * 2 + 3] : line === 'dashed' || (dashed && !line) ? [6, 5] : undefined)
 const widthOf = (item: Look, theme: Theme) => theme.stroke.width * [1, 2, 3.5][(item.weight ?? 1) - 1]!
 /** 어두운 배경 위의 글자는 밝게 쓴다. */
 export const isDark = (hex: string) => {
@@ -95,7 +103,16 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   if (node.shape === 'text') {
     const { size, lines, w } = textOf(node)
     // 글꼴마다 다른 글자 폭을 크기로 맞춰, 테마를 바꿔도 차지하는 자리가 같다.
-    return lines.map((text, i) => ({ kind: 'text', text, x: node.in ? w / 2 : TEXT_PAD, y: TEXT_PAD + (i + 0.5) * size * 1.3, size: size / font.advance, weight: node.in && node.emphasis ? 700 : 500, color: strokeOf(node.in ? { ...node, emphasis: false } : node, theme), align: node.in ? 'middle' : 'start' }))
+    return lines.map((text, i) => ({
+      kind: 'text',
+      text,
+      x: node.in ? w / 2 : TEXT_PAD,
+      y: TEXT_PAD + (i + 0.5) * size * 1.3,
+      size: size / font.advance,
+      weight: node.in && node.emphasis ? 700 : 500,
+      color: strokeOf(node.in ? { ...node, emphasis: false } : node, theme),
+      align: node.in ? 'middle' : 'start',
+    }))
   }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
@@ -111,13 +128,22 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   const [ink, muted] = fill && isDark(fill) ? ['#ffffff', '#ffffffcc'] : [color.ink, color.muted]
   if (node.set) {
     const { lines, y } = titleOf(node)
-    return [...body, ...lines.map((text, i): Prim => ({ kind: 'text', text, x: w / 2, y: y - node.y + (i + 0.5) * TITLE_SIZE * 1.3, size: TITLE_SIZE / font.advance, weight: font.weight, color: ink, align: 'middle' }))]
+    return [
+      ...body,
+      ...lines.map((text, i): Prim => ({
+        kind: 'text',
+        text,
+        x: w / 2,
+        y: y - node.y + (i + 0.5) * TITLE_SIZE * 1.3,
+        size: TITLE_SIZE / font.advance,
+        weight: font.weight,
+        color: ink,
+        align: 'middle',
+      })),
+    ]
   }
   const { room, title, note, size, small } = fitText(node, w, font)
-  const lines = [
-    ...title.map((text) => ({ text, size, weight: font.weight, color: ink })),
-    ...note.map((text) => ({ text, size: small, weight: 400, color: muted })),
-  ]
+  const lines = [...title.map((text) => ({ text, size, weight: font.weight, color: ink })), ...note.map((text) => ({ text, size: small, weight: 400, color: muted }))]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
   const left = (w - textW - (node.icon ? ICON + ICON_GAP : 0)) / 2
   let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
@@ -175,7 +201,16 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   const pad = 8
   const [x, y] = [Math.min(...xs, label?.x ?? Infinity) - pad, Math.min(...ys, label?.y ?? Infinity) - pad]
   const [right, bottom] = [Math.max(...xs, label ? label.x + label.w : -Infinity) + pad, Math.max(...ys, label ? label.y + label.h : -Infinity) + pad]
-  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, ends: [points[0]!, points.at(-1)!], bounds: { x, y, w: right - x, h: bottom - y }, ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }) }
+  return {
+    id: edge.id,
+    kind: 'edge',
+    x: 0,
+    y: 0,
+    prims,
+    ends: [points[0]!, points.at(-1)!],
+    bounds: { x, y, w: right - x, h: bottom - y },
+    ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }),
+  }
 }
 
 function zoneShapes(doc: Doc, theme: Theme): Shape[] {
@@ -223,13 +258,28 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
       bounds: box,
       prims: [
         // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 테두리가 있어 테두리를 더하면 어수선해진다.
-        ...(group.template ? [] : [
-          { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper } as Prim,
-          ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
-        ]),
+        ...(group.template
+          ? []
+          : [
+              { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper } as Prim,
+              ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
+            ]),
         ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
         { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start' },
-        ...(group.note ? [{ kind: 'text', x: left, y: 46, text: wrap(group.note, small, (box.w - left - 14) / theme.font.advance, 1)[0]!, size: small, weight: 400, color: theme.color.muted, align: 'start' } as Prim] : []),
+        ...(group.note
+          ? [
+              {
+                kind: 'text',
+                x: left,
+                y: 46,
+                text: wrap(group.note, small, (box.w - left - 14) / theme.font.advance, 1)[0]!,
+                size: small,
+                weight: 400,
+                color: theme.color.muted,
+                align: 'start',
+              } as Prim,
+            ]
+          : []),
       ],
     }
   })
@@ -257,7 +307,14 @@ const lifelineShapes = (doc: Doc, theme: Theme): Shape[] =>
 function areaShapes(doc: Doc, theme: Theme): Shape[] {
   const circles = Object.values(doc.nodes).filter((n) => n.set)
   const marked = Object.values(doc.nodes).filter((n) => n.in?.length && n.emphasis)
-  return [...Map.groupBy(marked, (n) => circles.filter((c) => n.in!.includes(c.id)).map((c) => c.id).join())].flatMap(([key]): Shape[] => {
+  return [
+    ...Map.groupBy(marked, (n) =>
+      circles
+        .filter((c) => n.in!.includes(c.id))
+        .map((c) => c.id)
+        .join(),
+    ),
+  ].flatMap(([key]): Shape[] => {
     const ids = key.split(',')
     const own = circles.filter((c) => c.group === doc.nodes[ids[0]!]?.group)
     const loops = key ? areaOf(own, ids) : []

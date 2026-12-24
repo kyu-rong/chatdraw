@@ -94,6 +94,9 @@ test('AI 오류를 알리고, 그다음 요청은 정상으로 처리한다', { 
   await settled(me, 1)
   me.send({ type: 'chat', text: 'f', model })
   await settled(me, 3)
-  assert.deepEqual(me.state.chat.map((i) => ('text' in i ? i.text : i.role)), ['e', 'f', 'next'])
+  assert.deepEqual(
+    me.state.chat.map((i) => ('text' in i ? i.text : i.role)),
+    ['e', 'f', 'next'],
+  )
   me.ws.close()
 })

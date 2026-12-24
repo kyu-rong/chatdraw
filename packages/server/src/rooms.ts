@@ -65,22 +65,27 @@ export class Rooms {
     session.subscribe(() => {
       keep()
       clearTimeout(this.timers.get(id))
-      this.timers.set(id, setTimeout(() => void this.save(id, session).catch((e) => console.error('Failed to save:', e)), 200))
+      this.timers.set(
+        id,
+        setTimeout(() => void this.save(id, session).catch((e) => console.error('Failed to save:', e)), 200),
+      )
     })
     return session
   }
 
   private save(id: string, session: Session) {
     this.timers.delete(id)
-    const write = (this.writes.get(id) ?? Promise.resolve()).catch(() => {}).then(async () => {
-      await mkdir(this.dir, { recursive: true })
-      // 쓰는 도중 종료되어도 기존 파일이 깨지지 않도록 임시 파일을 거친다.
-      const temp = `${this.path(id)}.tmp`
-      const used = iconsOf(session.doc)
-      const icons = Object.fromEntries([...this.icons.get(id)!].filter(([icon]) => used.has(icon)))
-      await writeFile(temp, `${JSON.stringify({ ...session.doc, icons }, null, 2)}\n`)
-      await rename(temp, this.path(id))
-    })
+    const write = (this.writes.get(id) ?? Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        await mkdir(this.dir, { recursive: true })
+        // 쓰는 도중 종료되어도 기존 파일이 깨지지 않도록 임시 파일을 거친다.
+        const temp = `${this.path(id)}.tmp`
+        const used = iconsOf(session.doc)
+        const icons = Object.fromEntries([...this.icons.get(id)!].filter(([icon]) => used.has(icon)))
+        await writeFile(temp, `${JSON.stringify({ ...session.doc, icons }, null, 2)}\n`)
+        await rename(temp, this.path(id))
+      })
     this.writes.set(id, write)
     return write
   }

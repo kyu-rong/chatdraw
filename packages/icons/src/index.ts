@@ -37,8 +37,16 @@ export class IconLibrary {
 
   /** 검색어가 없으면 직접 넣은 아이콘을 보여 준다. */
   search(query: string, limit = 6): string[] {
-    const words = query.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
-    if (words.length === 0) return this.own.list().slice(0, limit).map((icon) => icon.id)
+    const words = query
+      .normalize('NFC')
+      .toLowerCase()
+      .split(/[^\p{L}\p{M}\p{N}]+/u)
+      .filter(Boolean)
+    if (words.length === 0)
+      return this.own
+        .list()
+        .slice(0, limit)
+        .map((icon) => icon.id)
     const joined = words.join('')
     return this.sources
       .flatMap(({ rank, list }) =>

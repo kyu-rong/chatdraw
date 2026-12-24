@@ -22,10 +22,13 @@ test('AI가 쓰는 대로 하나씩 그리고, 실패하면 그리던 것만 지
   me.send({ type: 'submit', txId: 'h', commands: [{ type: 'draw_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
   await me.until(() => !me.state.busy && me.state.chat.at(-1)?.role === 'assistant')
 
-  assert.deepEqual(me.state.chat.flatMap((i) => (i.role === 'tool' ? [[i.state, i.steps?.map((s) => s.text)]] : [])), [
-    ['failed', ['A', 'B', 'A → B']],
-    ['done', ['A', 'B', 'C', 'A → B']],
-  ])
+  assert.deepEqual(
+    me.state.chat.flatMap((i) => (i.role === 'tool' ? [[i.state, i.steps?.map((s) => s.text)]] : [])),
+    [
+      ['failed', ['A', 'B', 'A → B']],
+      ['done', ['A', 'B', 'C', 'A → B']],
+    ],
+  )
   assert.deepEqual(nodes(me).sort(), ['a', 'b', 'c', 'mine'])
   me.send({ type: 'undo' }) // 가장 최근 것부터: AI의 요청 전체
   await me.until(() => nodes(me).length === 1)

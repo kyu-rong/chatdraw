@@ -87,8 +87,7 @@ export class Session {
   private record(actor: Actor, before: Doc, after: Doc, request?: string): Entry {
     const last = this.done.at(-1)
     // AI가 요청 하나를 여러 번에 나눠 처리해도 실행 취소는 한 번이면 되도록 합친다.
-    const continues =
-      request !== undefined && last?.request === request && last.actor.id === actor.id && last.after === before
+    const continues = request !== undefined && last?.request === request && last.actor.id === actor.id && last.after === before
     const entry = continues ? last : { actor, request, before, after }
     entry.after = after
     if (!continues) this.done.push(entry)
@@ -121,5 +120,4 @@ export class Session {
   }
 }
 
-const owns = (actor: Actor, { actor: author }: Entry) =>
-  author.id === actor.id || (author.kind === 'agent' && (!author.onBehalfOf || author.onBehalfOf === actor.id))
+const owns = (actor: Actor, { actor: author }: Entry) => author.id === actor.id || (author.kind === 'agent' && (!author.onBehalfOf || author.onBehalfOf === actor.id))

@@ -5,5 +5,4 @@ export type Localized = Record<Lang, string>
 export const langs = Object.keys(languages) as [Lang, ...Lang[]]
 
 /** 선호 언어 목록(BCP 47)에서 지원하는 첫 언어를 고른다. 없으면 영어다. */
-export const pickLang = (preferred: readonly string[]): Lang =>
-  preferred.map((tag) => tag.toLowerCase().split('-')[0] as Lang).find((lang) => langs.includes(lang)) ?? 'en'
+export const pickLang = (preferred: readonly string[]): Lang => preferred.map((tag) => tag.toLowerCase().split('-')[0] as Lang).find((lang) => langs.includes(lang)) ?? 'en'

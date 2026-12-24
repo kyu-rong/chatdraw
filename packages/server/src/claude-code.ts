@@ -5,8 +5,22 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
 import {
-  contentText, createAssistantMessageEventStream, createProvider, getCurrentTools, getInitialSystemMessage, getSystemMessageText, parseStreamingJson, registerSessionResourceCleanup,
-  type Api, type AssistantMessage, type AssistantMessageEventStream, type Model, type SimpleStreamOptions, type ToolCall, type ToolResultMessage, type TranscriptContext,
+  contentText,
+  createAssistantMessageEventStream,
+  createProvider,
+  getCurrentTools,
+  getInitialSystemMessage,
+  getSystemMessageText,
+  parseStreamingJson,
+  registerSessionResourceCleanup,
+  type Api,
+  type AssistantMessage,
+  type AssistantMessageEventStream,
+  type Model,
+  type SimpleStreamOptions,
+  type ToolCall,
+  type ToolResultMessage,
+  type TranscriptContext,
 } from '@earendil-works/pi-ai'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
@@ -31,7 +45,10 @@ const PREFIX = `mcp__${SERVER}__`
 
 /** 이전 대화는 글로 옮겨 함께 보낸다. 그래서 도중에 다른 회사의 모델로 바꿔도 이어진다. */
 function promptOf({ messages }: TranscriptContext) {
-  const talk = messages.filter((m) => m.role === 'user' || m.role === 'assistant').map((m) => ({ role: m.role, text: contentText(m.content) })).filter((m) => m.text)
+  const talk = messages
+    .filter((m) => m.role === 'user' || m.role === 'assistant')
+    .map((m) => ({ role: m.role, text: contentText(m.content) }))
+    .filter((m) => m.text)
   const last = talk.pop()?.text ?? ''
   return talk.length ? `<conversation>\n${talk.map((m) => `${m.role}: ${m.text}`).join('\n\n')}\n</conversation>\n\n${last}` : last
 }
@@ -74,11 +91,34 @@ class Run {
     const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}${path}`
     const system = getInitialSystemMessage(context.messages)
     // 파일과 명령을 다루는 기본 도구를 모두 끄고, 사용자의 다른 MCP와 훅도 불러오지 않는다.
-    const child = spawn(command, [
-      '-p', '--model', model.id, '--effort', options?.reasoning ?? 'low', '--system-prompt', system ? getSystemMessageText(system) : '',
-      '--tools', '', '--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: { [SERVER]: { type: 'http', url } } }), '--allowedTools', `mcp__${SERVER}`,
-      '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'stream-json', '--include-partial-messages', '--verbose',
-    ], { cwd: tmpdir(), stdio: 'pipe' })
+    const child = spawn(
+      command,
+      [
+        '-p',
+        '--model',
+        model.id,
+        '--effort',
+        options?.reasoning ?? 'low',
+        '--system-prompt',
+        system ? getSystemMessageText(system) : '',
+        '--tools',
+        '',
+        '--strict-mcp-config',
+        '--mcp-config',
+        JSON.stringify({ mcpServers: { [SERVER]: { type: 'http', url } } }),
+        '--allowedTools',
+        `mcp__${SERVER}`,
+        '--setting-sources',
+        '',
+        '--disable-slash-commands',
+        '--no-session-persistence',
+        '--output-format',
+        'stream-json',
+        '--include-partial-messages',
+        '--verbose',
+      ],
+      { cwd: tmpdir(), stdio: 'pipe' },
+    )
     run = new Run(child, http, model, onClose)
     child.stdin.on('error', () => {}) // 바로 종료된 경우이며, 이유는 close에서 알린다.
     child.stdin.end(promptOf(context))
@@ -176,7 +216,13 @@ class Run {
 }
 
 const emptyMessage = ({ api, provider, id }: Model<Api>): AssistantMessage => ({
-  role: 'assistant', content: [], api, provider, model: id, stopReason: 'stop', timestamp: Date.now(),
+  role: 'assistant',
+  content: [],
+  api,
+  provider,
+  model: id,
+  stopReason: 'stop',
+  timestamp: Date.now(),
   usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
 })
 

@@ -82,7 +82,16 @@ export interface Pose {
 }
 
 /** 화면에 보이는 도형만 그린다. 그린 개수를 돌려준다. */
-export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, camera: Camera, size: { w: number; h: number }, scale: number, onLoad: () => void, poseOf?: (shape: Shape) => Pose | undefined, leaving: { shape: Shape; alpha: number }[] = []) {
+export function drawScene(
+  ctx: CanvasRenderingContext2D,
+  scene: Scene,
+  camera: Camera,
+  size: { w: number; h: number },
+  scale: number,
+  onLoad: () => void,
+  poseOf?: (shape: Shape) => Pose | undefined,
+  leaving: { shape: Shape; alpha: number }[] = [],
+) {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.fillStyle = scene.theme.color.paper
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)

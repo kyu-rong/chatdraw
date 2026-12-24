@@ -11,8 +11,17 @@ const svg = (size: number) => `<?xml version="1.0"?>\n<!-- 로고 -->\n<svg xmln
 
 test('개발에 자주 쓰는 아이콘을 첫 번째 결과로 찾는다', () => {
   const expected: Record<string, string> = {
-    redis: 'logos:redis', postgresql: 'logos:postgresql', kafka: 'logos:kafka-icon', docker: 'logos:docker-icon', kubernetes: 'logos:kubernetes',
-    'aws s3': 'logos:aws-s3', 'aws lambda': 'logos:aws-lambda', cloudfront: 'logos:aws-cloudfront', mongodb: 'logos:mongodb-icon', 'next.js': 'logos:nextjs-icon', user: 'lucide:user',
+    redis: 'logos:redis',
+    postgresql: 'logos:postgresql',
+    kafka: 'logos:kafka-icon',
+    docker: 'logos:docker-icon',
+    kubernetes: 'logos:kubernetes',
+    'aws s3': 'logos:aws-s3',
+    'aws lambda': 'logos:aws-lambda',
+    cloudfront: 'logos:aws-cloudfront',
+    mongodb: 'logos:mongodb-icon',
+    'next.js': 'logos:nextjs-icon',
+    user: 'lucide:user',
   }
   for (const [query, id] of Object.entries(expected)) {
     assert.equal(library.search(query)[0], id, query)

@@ -7,7 +7,10 @@ const { faux, browser, model } = await start()
 
 test('그리는 도중 멈추면 그린 데까지 남고, 취소하면 지우고 멈춘다', { timeout: 8000 }, async () => {
   const many = Array.from({ length: 12 }, (_, i) => box(`n${i}`))
-  for (const [room, how] of [['live-stop', 'chat_stop'], ['live-undo', 'undo']] as const) {
+  for (const [room, how] of [
+    ['live-stop', 'chat_stop'],
+    ['live-undo', 'undo'],
+  ] as const) {
     const me = browser(room, 'user-gggg')
     await me.until(() => me.state.doc)
     me.send({ type: 'submit', txId: 't', commands: [{ type: 'set_template', template: 'web-service' }] })
