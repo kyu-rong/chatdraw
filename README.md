@@ -8,7 +8,7 @@ pnpm dev     # http://localhost:4747
 claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Code로 그릴 때
 ```
 
-화면의 AI 패널(`/`)에서 이미 쓰는 AI를 연결한다.
+화면 오른쪽 위의 AI 패널에서 이미 쓰는 AI를 연결한다.
 
 | 연결 | 방법 |
 |---|---|
@@ -19,7 +19,9 @@ claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Co
 
 모델과 추론 강도는 입력창 아래에서 바로 고른다. 추론 강도는 글을 쓰는 중에도 `Cmd+Shift+.`로 연다.
 
-그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.any-draw/icons`에 SVG 파일로 넣는다.
+첫 화면에 모든 그림이 모이고, `N`을 누르면 새 그림을 연다. 편집 화면에서 `/`를 누르면 할 수 있는 일이 나오며, 맞는 기능이 없으면 쓴 말을 AI에게 보낸다.
+
+그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다. 메뉴의 작업 기록에서 지난 그림을 보고 되돌릴 수 있으며, 기록은 `diagrams/.history`에 있다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.any-draw/icons`에 SVG 파일로 넣는다.
 
 `R`, `D`, `O`를 누르고 끌면 네모, 마름모, 원을 원하는 크기로 그린다. 빈 곳을 두 번 클릭하면 글자를 쓰고, 화살표를 고른 뒤 끝을 끌면 다른 도형에 다시 이어진다. 화살표의 가운데나 이름을 끌면 그 자리에 고정된다. 모든 단축키와 Shift, Alt, Cmd(Ctrl) 조작은 화면에서 `?`를 누르면 나온다.
 

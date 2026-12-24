@@ -8,6 +8,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { aiStatus, logins, type Ai } from '../ai/ai.ts'
 import { Chat } from '../ai/chat.ts'
 import { ROOM_ID, Rooms } from '../rooms/rooms.ts'
+import { USER_ID, handleDiagrams } from './diagrams.ts'
 import { handleMcp } from './mcp.ts'
 
 const TYPES: Record<string, string> = {
@@ -91,8 +92,9 @@ export async function startServer(options: { dir: string; webRoot: string; port:
         const svg = ROOM_ID.test(icon[1]!) ? await rooms.icon(icon[1]!, decodeURIComponent(icon[2]!)) : undefined
         return svg ? send(200, 'image/svg+xml', svg, { 'cache-control': 'max-age=86400', 'content-security-policy': ICON_POLICY }) : send(404, 'text/plain', 'Not found')
       }
-      if (url.pathname === '/') return res.writeHead(302, { location: '/d/untitled' }).end()
-      const file = url.pathname.startsWith('/d/') ? 'index.html' : normalize(decodeURIComponent(url.pathname))
+      const reply = await handleDiagrams(rooms, req.method ?? 'GET', url, () => readJson(req), ICON_POLICY)
+      if (reply) return send(reply.status ?? 200, reply.type ?? 'text/plain', reply.body ?? '', reply.headers)
+      const file = url.pathname === '/' ? 'home.html' : url.pathname.startsWith('/d/') ? 'index.html' : normalize(decodeURIComponent(url.pathname))
       const path = join(options.webRoot, file)
       if (!path.startsWith(options.webRoot + sep)) return send(404, 'text/plain', 'Not found')
       return send(200, TYPES[extname(path)] ?? 'application/octet-stream', await readFile(path))
@@ -112,7 +114,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     const id = url.pathname.match(/^\/ws\/(.+)$/)?.[1] ?? ''
     // ponytail: 클라이언트가 자기 id를 정한다. 로컬 전용이라 충분하며, 외부에 열 때는 인증으로 바꾼다.
     const user = url.searchParams.get('user') ?? ''
-    if (!isLocal(req) || !ROOM_ID.test(id) || !/^[\w-]{8,64}$/.test(user)) return void socket.destroy()
+    if (!isLocal(req) || !ROOM_ID.test(id) || !USER_ID.test(user)) return void socket.destroy()
     sockets.handleUpgrade(req, socket, head, (ws) => {
       const actor: Actor = { kind: 'human', id: user, name: user.slice(0, 4) }
       join_(id, ws, actor).catch((error: Error) => ws.close(1011, error.message.slice(0, 120)))

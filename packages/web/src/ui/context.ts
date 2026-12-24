@@ -4,6 +4,23 @@ import { $ } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import type { Action } from './shortcuts.ts'
 
+/** 지금 고른 것에 쓸 수 있는 기능인지 알려 준다. 고른 것과 관계없는 기능은 언제나 쓸 수 있다. */
+export function usableNow(edit: Editor, sync: SyncClient) {
+  const { nodes, edges, groups, zones } = edit.picked
+  const kinds = [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
+  const rules: Partial<Record<Action, boolean>> = {
+    group: nodes.length > 0 && !templateOf(sync.doc.meta.template).zones.length,
+    ungroup: groups.length > 0 || nodes.some((n) => n.group),
+    fold: groups.some((g) => edit.foldable(g.id)) || nodes.some((n) => n.group && edit.foldable(n.group)),
+    label: Boolean(edit.selected),
+    icon: Boolean(edit.selected) && nodes.length + groups.length > 0,
+    emphasis: nodes.length + edges.length > 0,
+    fitPicked: Boolean(edit.bounds),
+    autoRoute: edges.some((e) => e.route || e.labelAt),
+  }
+  return { kinds, can: (action: Action) => rules[action] !== false }
+}
+
 /** 오른쪽 클릭 메뉴. 고른 것에 맞는 항목만 보여 준다. 버튼에 동작을 붙인 뒤에 불러야 한다. */
 export function setupContext(edit: Editor, sync: SyncClient, closeLabel: (save: boolean) => void) {
   const overlay = $('#overlay')
@@ -12,19 +29,9 @@ export function setupContext(edit: Editor, sync: SyncClient, closeLabel: (save: 
     e.preventDefault()
     closeLabel(true)
     edit.pick(e)
-    const { nodes, edges, groups, zones } = edit.picked
-    const kinds = [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
+    const { kinds, can } = usableNow(edit, sync)
     if (!kinds.length) kinds.push('canvas')
-    const zoned = templateOf(sync.doc.meta.template).zones.length > 0
-    const usable: Partial<Record<Action, boolean>> = {
-      group: !zoned,
-      ungroup: groups.length > 0 || nodes.some((n) => n.group),
-      fold: groups.some((g) => edit.foldable(g.id)) || nodes.some((n) => n.group && edit.foldable(n.group)),
-      label: Boolean(edit.selected),
-      autoRoute: edges.some((e) => e.route || e.labelAt),
-    }
-    for (const item of context.querySelectorAll<HTMLElement>('[data-for]'))
-      item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || usable[item.dataset['action'] as Action] === false
+    for (const item of context.querySelectorAll<HTMLElement>('[data-for]')) item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || !can(item.dataset['action'] as Action)
     context.showPopover()
     const { width, height } = context.getBoundingClientRect()
     Object.assign(context.style, { left: `${Math.max(8, Math.min(e.clientX, innerWidth - width - 8))}px`, top: `${Math.max(8, Math.min(e.clientY, innerHeight - height - 8))}px` })

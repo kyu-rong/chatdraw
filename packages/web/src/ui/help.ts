@@ -23,6 +23,7 @@ export function showHelp() {
   const keys = (...names: Exclude<Shortcut, 'cancel'>[]) => names.map((name) => [m[name], shortcuts[name].map((_, i) => keyOf(name, i)).join(' · ')] as const)
   const columns = document.createElement('div')
   columns.append(
+    section(m.start, keys('command', 'newDiagram')),
     section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'lock')),
     section(m.gestures, m.moves(held)),
     section(m.edit, [
@@ -30,7 +31,7 @@ export function showHelp() {
       [m.clipboard, `${held.mod} C · X · V`],
       ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'fold', 'back', 'down', 'up', 'front', 'undo', 'redo'),
     ]),
-    section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'effort', 'help')),
+    section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'effort', 'help')),
   )
   help.replaceChildren(columns)
   help.showModal()

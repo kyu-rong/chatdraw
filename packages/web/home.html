@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>any-draw</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="/src/home.ts"></script>
+  </head>
+  <body class="home">
+    <header>
+      <h1>any-draw</h1>
+      <input id="search" type="search" data-t-label="findDiagram" autocomplete="off" />
+      <a id="new" class="primary" href="/new"><span data-t="newDiagram"></span><kbd>N</kbd></a>
+    </header>
+    <main id="diagrams"></main>
+    <p id="note" role="status"></p>
+    <footer><select id="language" data-t-label="language"></select></footer>
+  </body>
+</html>

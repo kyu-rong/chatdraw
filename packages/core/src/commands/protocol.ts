@@ -39,6 +39,20 @@ export interface AiStatus {
   models: { id: string; name: string; provider: string; efforts: Effort[] }[]
 }
 
+/** GET /api/diagrams의 한 줄. words는 그림 속 글자로 찾을 때 쓴다. */
+export interface DiagramInfo {
+  id: string
+  title: string
+  updated: number
+  words: string[]
+}
+/** GET /api/diagrams/<id>/versions의 한 줄. why는 보관한 까닭이다. */
+export interface VersionInfo {
+  at: number
+  why: 'pause' | 'ai' | 'restore' | 'named'
+  name?: string
+}
+
 export type ClientMessage =
   | { type: 'chat'; text: string; model: string; effort: Effort; selected?: string }
   | { type: 'chat_stop' }

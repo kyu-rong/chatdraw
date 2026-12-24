@@ -390,5 +390,11 @@ export function setupChat(on: {
       if (keys.hidden && !effortButton.hidden) efforts.showPopover()
     },
     toggle,
+    /** 밖에서 받은 말을 보낸다. 바로 보낼 수 없으면 입력창에 남겨 둔다. */
+    ask(message: string) {
+      toggle(true)
+      if (!send(message)) input.value = message
+      controls()
+    },
   }
 }

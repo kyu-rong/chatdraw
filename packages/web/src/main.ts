@@ -6,15 +6,17 @@ import { setupChat } from './chat/chat.ts'
 import { Editor } from './editor/editor.ts'
 import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
-import { lang, setupLanguage, t } from './shared/i18n.ts'
+import { lang, setupLanguage, t, titleOf } from './shared/i18n.ts'
 import { SyncClient } from './shared/sync.ts'
 import { setupBundle } from './ui/bundle.ts'
 import { setupClipboard } from './ui/clipboard.ts'
+import { setupCommand } from './ui/command.ts'
 import { setupContext } from './ui/context.ts'
 import { savePng, saveSvg } from './ui/export.ts'
 import { setupFind } from './ui/find.ts'
 import { showHelp } from './ui/help.ts'
 import { showHint } from './ui/hint.ts'
+import { setupHistory } from './ui/history.ts'
 import { setupIcons } from './ui/icons.ts'
 import { setupLabel } from './ui/label.ts'
 import { setupLink } from './ui/link.ts'
@@ -125,10 +127,14 @@ const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'sele
 
 const nameOf = (n: Node) => n.label || t().unnamed
 
+/** 이름을 붙이지 않은 그림은 칸을 비워, 바로 이름을 쓸 수 있게 한다. */
+const titled = (doc: Doc) => (titleOf(doc.meta.title) === t().untitled ? '' : doc.meta.title)
+
 function renderChrome(doc: Doc) {
   const nodes = Object.values(doc.nodes)
-  document.title = `${doc.meta.title} · any-draw`
-  if (document.activeElement !== title) title.value = doc.meta.title
+  document.title = `${titleOf(doc.meta.title)} · any-draw`
+  title.placeholder = t().untitled
+  if (document.activeElement !== title) title.value = titled(doc)
   showGuide()
   for (const b of document.querySelectorAll<HTMLElement>('[data-structure]')) {
     const template = templates[b.dataset['structure']!]!
@@ -169,6 +175,7 @@ const reorder = (to: 'front' | 'back' | 'up' | 'down') => {
   if (ids.length) edit.run({ type: 'reorder', ids, to })
 }
 
+const openHistory = setupHistory(userId)
 const actions: Record<Action, () => void> = {
   select: () => edit.setTool('select'),
   hand: () => edit.setTool('hand'),
@@ -244,8 +251,16 @@ const actions: Record<Action, () => void> = {
   svg: () => void saveSvg(sync.doc),
   clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
   help: showHelp,
-  // 이미 열려 있으면 입력창으로 간다. 닫을 때는 어디서든 Esc를 쓴다.
-  chat: () => chat.toggle(true),
+  chat: () => chat.toggle(),
+  command: setupCommand(
+    edit,
+    sync,
+    () => actions,
+    (text) => chat.ask(text),
+  ),
+  newDiagram: () => location.assign('/new'),
+  home: () => location.assign('/'),
+  history: () => void openHistory(),
   effort: () => chat.pickEffort(),
   /** 가장 나중에 연 것부터 하나씩 물러난다. */
   cancel() {
@@ -292,7 +307,7 @@ showHint(edit)
 title.onchange = () => {
   const text = title.value.trim()
   if (text) edit.run({ type: 'set_meta', title: text })
-  else title.value = sync.doc.meta.title
+  else title.value = titled(sync.doc)
 }
 title.onkeydown = (e) => {
   if (e.key !== 'Enter' || e.isComposing) return

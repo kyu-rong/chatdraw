@@ -29,6 +29,7 @@
     <header>
       <div id="file">
         <button id="menu-open" class="card" popovertarget="menu" data-compact data-t-label="menu"></button>
+        <button class="card" data-action="home" data-compact data-t-label="home"></button>
         <input id="title" data-t-label="title" maxlength="80" spellcheck="false" />
         <span id="status" role="status"></span>
       </div>
@@ -49,6 +50,10 @@
       <p id="hint"></p>
     </header>
     <div id="menu" class="card" popover data-t-label="menu">
+      <button data-action="newDiagram"><span data-t="newDiagram"></span></button>
+      <button data-action="history"><span data-t="history"></span></button>
+      <button data-action="command"><span data-t="command"></span></button>
+      <hr />
       <button data-action="png"><span data-t="png"></span></button>
       <button data-action="svg"><span data-t="svg"></span></button>
       <button data-action="find"><span data-t="find"></span></button>
@@ -228,6 +233,39 @@
       <button id="icon-add" data-t="addIcon"></button>
       <button id="icon-clear" data-t="clearIcon"></button>
       <input id="icon-file" type="file" accept=".svg,image/svg+xml" hidden />
+    </dialog>
+    <dialog id="command" data-t-label="command">
+      <input
+        id="command-query"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="command-list"
+        aria-autocomplete="list"
+        data-t-label="commandHint"
+        maxlength="4000"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <div id="command-list" role="listbox" data-t-label="command"></div>
+    </dialog>
+    <dialog id="history" data-t-label="history">
+      <header>
+        <h1 data-t="history"></h1>
+        <button id="history-close" data-glyph="close" data-t-label="close"></button>
+      </header>
+      <section>
+        <form id="history-keep">
+          <input id="history-name" autofocus data-t-label="versionName" maxlength="80" required autocomplete="off" />
+          <button data-t="keepVersion"></button>
+        </form>
+        <div id="history-list"></div>
+        <p data-t="historyAbout"></p>
+      </section>
+      <figure>
+        <img id="history-view" alt="" />
+        <p id="history-note" role="status"></p>
+        <button id="history-restore" class="primary" data-t="restoreVersion"></button>
+      </figure>
     </dialog>
     <dialog id="help" data-t-label="help"></dialog>
     <dialog id="link" data-t-label="link">

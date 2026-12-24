@@ -1,10 +1,11 @@
 import { buildScene, iconsOf, toSvg, type Doc } from '@any-draw/core'
-import { drawScene, iconUrl, room } from '../canvas/renderer.ts'
+import { drawScene, iconUrl } from '../canvas/renderer.ts'
+import { titleOf } from '../shared/i18n.ts'
 
-function download(blob: Blob, extension: string) {
+function download(blob: Blob, title: string, extension: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `${room}.${extension}`
+  a.download = `${title}.${extension}`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -16,10 +17,10 @@ export function savePng(doc: Doc) {
   canvas.width = size.w * scale
   canvas.height = size.h * scale
   drawScene(canvas.getContext('2d')!, scene, { x: b.x - pad, y: b.y - pad, zoom: 1 }, size, scale, () => {})
-  canvas.toBlob((blob) => blob && download(blob, 'png'))
+  canvas.toBlob((blob) => blob && download(blob, titleOf(doc.meta.title), 'png'))
 }
 export async function saveSvg(doc: Doc) {
   const used = [...iconsOf(doc)]
   const data = new Map(await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)))
-  download(new Blob([toSvg(buildScene(doc), (id) => data.get(id))], { type: 'image/svg+xml' }), 'svg')
+  download(new Blob([toSvg(buildScene(doc), (id) => data.get(id))], { type: 'image/svg+xml' }), titleOf(doc.meta.title), 'svg')
 }

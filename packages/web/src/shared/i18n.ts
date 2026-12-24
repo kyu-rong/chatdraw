@@ -1,4 +1,4 @@
-import { langs, languages, pickLang, type CommandName, type Effort, type Lang, type ToolState } from '@any-draw/core'
+import { emptyDoc, langs, languages, pickLang, type CommandName, type Effort, type Lang, type ToolState } from '@any-draw/core'
 
 export interface Held {
   mod: string
@@ -14,6 +14,26 @@ const en = {
   language: 'Language',
   tools: 'Tools',
   menu: 'Menu',
+  start: 'Start',
+  command: 'What can I do?',
+  commandHint: 'Find an action, or tell AI what to do',
+  askAi: (text: string) => `Ask AI: ${text}`,
+  openChat: 'Open the AI chat',
+  home: 'All diagrams',
+  newDiagram: 'New diagram',
+  untitled: 'Untitled',
+  findDiagram: 'Search titles and what is inside',
+  inside: (word: string) => `Contains “${word}”`,
+  noDiagram: 'No diagram matches.',
+  firstDiagram: 'Diagrams you draw appear here.',
+  loadFailed: 'Could not load. Check that any-draw is running, then reload.',
+  history: 'Version history',
+  historyAbout: 'A version is kept when you pause for 3 minutes, when you start again, and right before AI changes the diagram.',
+  noHistory: 'Nothing kept yet.',
+  why: { pause: 'Kept automatically', ai: 'Before AI changed it', restore: 'Before going back', named: '' },
+  versionName: 'Name for the current version',
+  keepVersion: 'Keep',
+  restoreVersion: 'Go back to this version',
   png: 'Export PNG',
   svg: 'Export SVG',
   clear: 'Clear the canvas',
@@ -102,7 +122,7 @@ const en = {
   gestures: 'Mouse and keyboard',
   unnamed: 'unnamed shape',
   hints: (k: Held) => ({
-    canvas: `Drag to select. Scroll, or hold Space and drag, to move the canvas. Double-click to add text.`,
+    canvas: `Drag to select. Scroll, or hold Space and drag, to move the canvas. Double-click to add text. /: see what you can do.`,
     shape: `Drag to set the size, or click for the default size.`,
     draw: `${k.shift}: equal sides   ${k.alt}: from the center   ${k.mod}: no snapping`,
     resize: `${k.shift}: keep proportions   ${k.alt}: from the center   ${k.mod}: no snapping`,
@@ -252,6 +272,26 @@ const messages: Record<Lang, Messages> = {
     language: '언어',
     tools: '도구',
     menu: '메뉴',
+    start: '시작',
+    command: '할 수 있는 일 보기',
+    commandHint: '기능을 찾거나, AI에게 시킬 일을 쓰세요',
+    askAi: (text) => `AI에게 요청: ${text}`,
+    openChat: 'AI 대화 열기',
+    home: '모든 그림',
+    newDiagram: '새 그림',
+    untitled: '제목 없음',
+    findDiagram: '제목이나 그림 속 글자로 찾기',
+    inside: (word) => `“${word}” 포함`,
+    noDiagram: '찾는 그림이 없습니다.',
+    firstDiagram: '그린 그림이 여기에 모입니다.',
+    loadFailed: '불러오지 못했습니다. any-draw가 켜져 있는지 확인하고 새로 고치세요.',
+    history: '작업 기록',
+    historyAbout: '3분 동안 손을 떼었을 때, 다시 고치기 시작할 때, AI가 고치기 직전에 자동으로 남깁니다.',
+    noHistory: '아직 남긴 기록이 없습니다.',
+    why: { pause: '자동으로 남김', ai: 'AI가 고치기 전', restore: '되돌리기 전', named: '' },
+    versionName: '지금 그림에 붙일 이름',
+    keepVersion: '남기기',
+    restoreVersion: '이 그림으로 되돌리기',
     png: 'PNG로 내보내기',
     svg: 'SVG로 내보내기',
     clear: '캔버스 비우기',
@@ -340,7 +380,7 @@ const messages: Record<Lang, Messages> = {
     gestures: '마우스와 키보드',
     unnamed: '이름 없는 도형',
     hints: (k) => ({
-      canvas: `끌어서 선택하세요. 휠을 굴리거나 스페이스를 누른 채 끌면 화면이 움직이고, 두 번 클릭하면 글자를 씁니다.`,
+      canvas: `끌어서 선택하세요. 휠을 굴리거나 스페이스를 누른 채 끌면 화면이 움직이고, 두 번 클릭하면 글자를 씁니다. /를 누르면 할 수 있는 일이 나옵니다.`,
       shape: `끌어서 크기를 정하거나, 클릭해서 기본 크기로 그리세요.`,
       draw: `${k.shift} 가로세로 같게   ${k.alt} 가운데부터   ${k.mod} 맞춤 끄기`,
       resize: `${k.shift} 비율 유지   ${k.alt} 가운데 기준   ${k.mod} 맞춤 끄기`,
@@ -484,6 +524,8 @@ let current: Lang = pickLang(saved ? [saved] : navigator.languages)
 
 export const lang = () => current
 export const t = () => messages[current]
+/** 화면의 언어와 관계없이 찾을 수 있도록 모은, 기능의 모든 이름 */
+export const namesOf = (key: keyof Messages) => Object.values(messages).map((m) => String(m[key]))
 
 /** 버튼에 붙은 단축키 표시를 지우지 않도록 글자만 있는 요소를 바꾼다. */
 function translatePage() {
@@ -493,6 +535,22 @@ function translatePage() {
     el.ariaLabel = String(t()[el.dataset['tLabel'] as keyof Messages])
     if ('compact' in el.dataset) el.title = `${el.ariaLabel} ${el.dataset['key'] ?? ''}`.trim()
   }
+}
+
+/** 이름을 붙이지 않은 그림은 화면의 언어로 부른다. */
+export const titleOf = (title: string) => (title === emptyDoc().meta.title ? t().untitled : title)
+/** "3시간 전"처럼 지금부터 얼마나 지났는지 */
+export function ago(at: number) {
+  const seconds = (at - Date.now()) / 1000
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 31536000],
+    ['month', 2592000],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ]
+  const [unit, size] = units.find(([, s]) => -seconds >= s) ?? ['second', 1]
+  return new Intl.RelativeTimeFormat(current, { numeric: 'auto' }).format(size === 1 ? 0 : Math.trunc(seconds / size), unit)
 }
 
 export function setupLanguage(select: HTMLSelectElement, onChange: () => void) {

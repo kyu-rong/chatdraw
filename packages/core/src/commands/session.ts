@@ -84,6 +84,12 @@ export class Session {
     }
   }
 
+  /** 보관해 둔 그림으로 통째로 바꾼다. 다른 변경처럼 한 번에 취소할 수 있다. */
+  restore(actor: Actor, doc: Doc) {
+    this.record(actor, this.doc, doc)
+    this.commit(actor, doc)
+  }
+
   private record(actor: Actor, before: Doc, after: Doc, request?: string): Entry {
     const last = this.done.at(-1)
     // AI가 요청 하나를 여러 번에 나눠 처리해도 실행 취소는 한 번이면 되도록 합친다.

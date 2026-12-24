@@ -138,3 +138,50 @@ test('브라우저 로그인은 허용된 제공사에만 열고, 다시 시작�
   await start()
   assert.equal((await first).status, 400)
 })
+
+test('작업을 다시 시작할 때와 AI가 고치기 전의 그림을 남기고, 되돌린 것도 한 번에 취소한다', { timeout: 5000 }, async () => {
+  const at = (path: string) => `${server.origin}/api/diagrams/${path}`
+  const versions = async () => (await (await fetch(at('past/versions'))).json()) as { at: number; why: string; name?: string }[]
+  const post = (path: string, body: object) => fetch(at(path), { method: 'POST', body: JSON.stringify(body) })
+  const me = browser('past', 'user-past')
+  await me.until(() => me.state.doc)
+  me.send({ type: 'submit', txId: 'p1', commands: [{ type: 'draw_node', id: 'mine', label: '내 박스', x: 0, y: 0 }] })
+  await me.until(() => me.state.doc!.nodes['mine'])
+  assert.deepEqual(await versions(), [], '빈 그림은 남기지 않는다')
+  const mine = me.state.doc!
+
+  await call('edit_diagram', { diagram: 'past', request: '추가', changes: [{ type: 'add_node', id: 'redis', label: 'Redis' }] })
+  await me.until(() => me.state.doc!.nodes['redis'])
+  await post('past/versions', { name: '초안 확정' })
+  const both = me.state.doc!
+  const [named, before] = await versions()
+  assert.deepEqual([named!.why, named!.name, before!.why], ['named', '초안 확정', 'ai'])
+
+  assert.equal((await post(`past/versions/${before!.at}/restore`, { user: 'user-past' })).status, 200)
+  await me.until(() => !me.state.doc!.nodes['redis'])
+  assert.deepEqual(me.state.doc, mine)
+  me.send({ type: 'undo' })
+  await me.until(() => me.state.doc!.nodes['redis'])
+  assert.deepEqual(me.state.doc, both)
+  assert.equal((await versions()).length, 2, '마지막 기록과 같으면 다시 남기지 않는다')
+  assert.equal((await post(`past/versions/${before!.at}/restore`, { user: '../x' })).status, 400)
+  assert.equal((await fetch(at('..%2Fkeys/versions'))).status, 404)
+
+  const list = (await (await fetch(`${server.origin}/api/diagrams`)).json()) as { id: string; words: string[] }[]
+  const mineIn = list.find((d) => d.id === 'past')
+  assert.deepEqual(mineIn, { ...mineIn, id: 'past', title: 'past', words: ['내 박스', 'Redis'] })
+  assert.match(await (await fetch(`${server.origin}/thumbs/past.svg`)).text(), /Redis/)
+  assert.doesNotMatch(await (await fetch(`${server.origin}/thumbs/past/${before!.at}.svg`)).text(), /Redis/)
+  me.ws.close()
+})
+
+test('새 그림은 서로 다른 주소로 열리고 주소를 제목으로 쓰지 않는다', async () => {
+  const open = async () => (await fetch(`${server.origin}/new`, { redirect: 'manual' })).headers.get('location')!
+  const [a, b] = [await open(), await open()]
+  assert.match(a, /^\/d\/d-[0-9a-f]{8}$/)
+  assert.notEqual(a, b)
+  const me = browser(a.slice(3), 'user-news')
+  await me.until(() => me.state.doc)
+  assert.equal(me.state.doc!.meta.title, 'Untitled')
+  me.ws.close()
+})
