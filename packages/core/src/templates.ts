@@ -109,7 +109,7 @@ export const templates: Record<string, Template> = {
     title: { en: 'Venn diagram', ko: '벤 다이어그램' },
     about: { en: 'What overlaps and what does not', ko: '겹치는 것과 다른 것을 한눈에' },
     example: { en: 'Compare product managers and designers in a Venn diagram', ko: '기획자와 디자이너가 하는 일을 벤 다이어그램으로 비교해줘' },
-    useFor: 'What 2 or 3 things share and how they differ. First add_set for each circle, then add_node for each item with "in" listing every circle it belongs to. Items are plain text of 1-4 words, 1-4 per area: no notes, icons, groups or arrows',
+    useFor: 'What 2 or 3 things share and how they differ, or set operations such as SQL joins. First add_set for each circle, then add_node for each item with "in" listing every circle it belongs to. Items are plain text of 1-4 words, 1-4 per area: no notes, icons or arrows. "emphasis" on an item shades its whole area: use it on every area that is the answer (LEFT JOIN: left-only and shared), and on none when just comparing. To show several cases, draw one figure per case side by side: add_group with a title and a note for each, then its own circles (unique ids) with that group',
     flow: 'sets',
     zones: [],
     sample: { groups: [['a'], ['b'], ['c']], nodes: [], links: [] },

@@ -1,4 +1,5 @@
-import { boxOf, insideNode, sizeOf, titleOf, type Box, type Pt } from './geometry.ts'
+import { boxOf, insideNode, sizeOf, titleOf, turn, type Box, type Pt } from './geometry.ts'
+import { headOf, GROUP } from './layout.ts'
 import type { Doc, Node } from './model.ts'
 
 /** 글자와 원의 테두리 사이의 간격 */
@@ -64,25 +65,112 @@ function fill(circles: Node[], items: Node[], force: boolean): Node[] | undefine
   return out
 }
 
+/** 항목은 자신이 속한 원과 같은 그림에 들어간다. */
+export const joinFigures = (doc: Doc): Doc =>
+  put(doc, Object.values(doc.nodes).flatMap((n) => {
+    const first = n.in?.map((id) => doc.nodes[id]).find(Boolean)
+    if (!first || first.group === n.group) return []
+    const { group: _, ...rest } = n
+    return [first.group ? { ...rest, group: first.group } : rest]
+  }))
+
+type Figure = { circles: Node[]; items: Node[]; group?: string }
+/** 그룹 하나가 벤 다이어그램 하나이다. 그룹이 없는 원과 항목도 하나로 본다. */
+const figuresOf = (nodes: Node[]): Figure[] =>
+  [...Map.groupBy(nodes, (n) => n.group)].map(([group, all]) => ({ ...(group && { group }), circles: all.filter((n) => n.set), items: all.filter((n) => !n.set).map(narrowed) }))
+
+/** 여러 그림을 나란히 놓을 때 한눈에 보이는 화면의 비율 */
+const SCREEN = 1080 / 640
+const BETWEEN = 40
+
+/** 모든 그림의 원을 같은 크기로 맞추고 바둑판처럼 늘어놓는다. */
+function layoutFigures(doc: Doc, figures: Figure[], origin: { x: number; y: number }): Node[] {
+  let drawn: { nodes: Node[]; pad: number; head: number }[] = []
+  for (let r = 150; ; r += 15) {
+    const all = figures.map(({ circles, items, group }) => {
+      const placed = circlesAt(circles, r)
+      const filled = fill(placed, items, r >= 600)
+      return filled && { nodes: [...placed, ...filled], pad: group ? GROUP.pad : 0, head: group ? headOf(doc.groups[group]!) : 0 }
+    })
+    if (all.every((f) => f !== undefined)) {
+      drawn = all
+      break
+    }
+  }
+  const cells = drawn.map(({ nodes, pad, head }) => {
+    const boxes = nodes.map(boxOf)
+    const [x, y] = [Math.min(...boxes.map((b) => b.x)) - pad, Math.min(...boxes.map((b) => b.y)) - head]
+    return { nodes, x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) + pad - x, h: Math.max(...boxes.map((b) => b.y + b.h)) + pad - y }
+  })
+  const [w, h] = [Math.max(...cells.map((c) => c.w)) + BETWEEN, Math.max(...cells.map((c) => c.h)) + BETWEEN]
+  // 화면에 가장 크게 보이는 열의 수를 고른다.
+  const size = (columns: number) => Math.max(columns * w, Math.ceil(cells.length / columns) * h * SCREEN)
+  const columns = cells.map((_, i) => i + 1).reduce((a, b) => (size(b) < size(a) ? b : a))
+  return cells.flatMap(({ nodes, x, y }, i) => {
+    const [dx, dy] = [origin.x + (i % columns) * w - x, origin.y + Math.floor(i / columns) * h - y]
+    return nodes.map((n) => ({ ...n, x: Math.round(n.x + dx), y: Math.round(n.y + dy) }))
+  })
+}
+
+/** 속한 원에만 들고 나머지 원에는 들지 않는 부분의 윤곽. 원마다 그 부분에 닿은 호를 찾아 끝과 끝을 잇는다. */
+export function areaOf(circles: Node[], ids: string[]): Pt[][] {
+  const STEPS = 180
+  const arcs: Pt[][] = []
+  for (const c of circles) {
+    const { w, h } = sizeOf(c)
+    const center: Pt = [c.x + w / 2, c.y + h / 2]
+    const at = (i: number): Pt => turn([center[0] + (w / 2) * Math.cos((i / STEPS) * Math.PI * 2), center[1] + (h / 2) * Math.sin((i / STEPS) * Math.PI * 2)], center, c.angle ?? 0)
+    const on = (i: number) => only(circles.filter((o) => o !== c), ids, at(i), 0)
+    /** 닿는 곳과 닿지 않는 곳의 경계를 좁혀 간다. */
+    const edge = (yes: number, no: number) => {
+      for (let k = 0; k < 14; k++) on((yes + no) / 2) ? (yes = (yes + no) / 2) : (no = (yes + no) / 2)
+      return at(yes)
+    }
+    const steps = Array.from({ length: STEPS }, (_, i) => i)
+    const add = (arc: Pt[]) => arcs.push(ids.includes(c.id) ? arc : arc.reverse())
+    if (steps.every(on)) add([...steps.map(at), at(0)])
+    else for (const i of steps) {
+      if (!on(i) || on(i - 1)) continue
+      let end = i
+      while (on(end + 1)) end++
+      add([edge(i, i - 1), ...Array.from({ length: end - i + 1 }, (_, k) => at(i + k)), edge(end, end + 1)])
+    }
+  }
+  const loops: Pt[][] = []
+  const far = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1])
+  for (let loop = arcs.shift(); loop; loop = arcs.shift()) {
+    for (;;) {
+      const end = loop.at(-1)!
+      const next = arcs.reduce<Pt[] | undefined>((a, b) => (far(b[0]!, end) < far((a ?? loop!)[0]!, end) ? b : a), undefined)
+      if (!next) break
+      loop.push(...arcs.splice(arcs.indexOf(next), 1)[0]!)
+    }
+    loops.push(loop)
+  }
+  return loops
+}
+
 const put = (doc: Doc, nodes: Node[]): Doc => ({ ...doc, nodes: { ...doc.nodes, ...Object.fromEntries(nodes.map((n) => [n.id, n])) } })
 const narrowed = ({ w: _, ...n }: Node): Node => (sizeOf(n).w > WIDEST ? { ...n, w: WIDEST } : n)
 
 /** 벤 다이어그램 전체를 배치한다. 모든 글자가 제자리에 들어갈 때까지 원을 키운다. */
-export function layoutSets(doc: Doc): Doc {
-  const nodes = Object.values(doc.nodes)
-  const [circles, items] = [nodes.filter((n) => n.set), nodes.filter((n) => !n.set).map(narrowed)]
-  for (let r = 150; ; r += 15) {
-    const placed = circlesAt(circles, r)
-    const filled = fill(placed, items, r >= 600)
-    if (filled) return put(doc, [...placed, ...filled])
-  }
-}
+export const layoutSets = (doc: Doc): Doc => put(doc, layoutFigures(doc, figuresOf(Object.values(doc.nodes)), { x: 0, y: 0 }))
 
-/** 사람이 손댄 벤 다이어그램에서는 새로 넣은 것의 자리만 찾는다. */
+/** 사람이 손댄 벤 다이어그램에서는 새로 넣은 것의 자리만 찾는다. 통째로 새로 그린 그림은 오른쪽 빈 곳에 놓는다. */
 export function placeInSets(doc: Doc, targets: string[]): Doc {
+  const fresh = figuresOf(Object.values(doc.nodes)).filter((f) => f.circles.length && f.circles.every((c) => targets.includes(c.id)))
+  const isFresh = (n: Node) => fresh.some((f) => f.group === n.group)
+  const rest = Object.values(doc.nodes).filter((n) => !isFresh(n)).map(boxOf)
+  if (fresh.length) {
+    // 그룹의 테두리와 제목이 차지하는 만큼 더 띄운다.
+    const origin = rest.length ? { x: Math.max(...rest.map((b) => b.x + b.w)) + GROUP.pad + BETWEEN, y: Math.min(...rest.map((b) => b.y)) - GROUP.head } : { x: 0, y: 0 }
+    doc = put(doc, layoutFigures(doc, fresh, origin))
+    targets = targets.filter((id) => !isFresh(doc.nodes[id]!))
+  }
   for (const id of targets.toSorted((a, b) => Number(!doc.nodes[a]!.set) - Number(!doc.nodes[b]!.set))) {
     const node = doc.nodes[id]!
-    const others = Object.values(doc.nodes).filter((n) => !targets.includes(n.id) || (n !== node && n.w !== undefined))
+    const mine = Object.values(doc.nodes).filter((n) => n.group === node.group)
+    const others = mine.filter((n) => !targets.includes(n.id) || (n !== node && n.w !== undefined))
     const circles = others.filter((n) => n.set)
     if (node.set) {
       const [a, b] = circles
@@ -93,7 +181,7 @@ export function placeInSets(doc: Doc, targets: string[]): Doc {
       continue
     }
     const item = narrowed(node)
-    const all = Object.values(doc.nodes).filter((n) => n.set)
+    const all = mine.filter((n) => n.set)
     const ids = all.filter((c) => item.in?.includes(c.id)).map((c) => c.id)
     if (!ids.length) continue
     const avoid = [...all.map(titleOf), ...Object.values(doc.nodes).filter((n) => !n.set && n.id !== id && !(targets.includes(n.id) && targets.indexOf(n.id) > targets.indexOf(id))).map(boxOf)]

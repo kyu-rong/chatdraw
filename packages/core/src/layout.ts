@@ -1,8 +1,8 @@
 import { autoSized, widthFor } from './fit.ts'
 import { baseOf, boxOf, sizeOf } from './geometry.ts'
-import { NODE_H, NODE_W, type Doc, type Node } from './model.ts'
+import { NODE_H, NODE_W, type Doc, type Group, type Node } from './model.ts'
 import { flaws, tangle } from './router.ts'
-import { layoutSets, placeInSets } from './sets.ts'
+import { joinFigures, layoutSets, placeInSets } from './sets.ts'
 import { templateOf } from './templates.ts'
 
 export interface Cell {
@@ -16,6 +16,7 @@ const STEP_Y = NODE_H + 40
 const LANE_STEP = NODE_H + 88
 /** 그룹 테두리와 안쪽 내용 사이의 간격. head는 제목이 들어갈 위쪽 간격이다. */
 export const GROUP = { pad: 24, head: 40 }
+export const headOf = (group: Group) => GROUP.head + (group.note ? 20 : 0)
 const MARGIN = 16
 const DOWN_GAP = 64
 const LANE_W = NODE_W + 72
@@ -81,6 +82,7 @@ const withPositions = (doc: Doc, positions: Map<string, Point>): Doc => {
 export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {}, rewired = false, rewritten: string[] = []): Doc {
   const targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
   const { flow } = templateOf(doc.meta.template)
+  if (flow === 'sets' && (targets.length || rewired)) doc = joinFigures(doc)
   // 사람이 손댄 곳이 없으면 전체를 다시 배치해 가장 읽기 좋은 모양을 만든다. 손댄 뒤에는 새 노드의 자리만 찾는다.
   if (flow !== 'free' && Object.keys(doc.nodes).length && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)) {
     if (flow === 'sets') return layoutSets(doc)
@@ -513,7 +515,7 @@ export function groupBoxes(doc: Doc): Map<string, Rect> {
         out.delete(g.id)
         continue
       }
-      const [x, y] = [Math.min(...inside.map((r) => r.x)) - GROUP.pad, Math.min(...inside.map((r) => r.y)) - GROUP.head]
+      const [x, y] = [Math.min(...inside.map((r) => r.x)) - GROUP.pad, Math.min(...inside.map((r) => r.y)) - headOf(g)]
       Object.assign(slot, { x, y, w: Math.max(...inside.map((r) => r.x + r.w)) + GROUP.pad - x, h: Math.max(...inside.map((r) => r.y + r.h)) + GROUP.pad - y })
       own.push(slot)
     }

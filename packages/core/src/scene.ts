@@ -2,6 +2,7 @@ import { ICON, ICON_GAP, fitText } from './fit.ts'
 import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from './geometry.ts'
 import { LABEL_SIZE, labelsOf, type Label } from './labels.ts'
 import { groupBoxes, zoneBoxes } from './layout.ts'
+import { areaOf } from './sets.ts'
 import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
 import { routeEdges } from './router.ts'
 import { templateOf } from './templates.ts'
@@ -17,7 +18,8 @@ export type Prim =
 /** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
 export interface Shape {
   id: string
-  kind: 'zone' | 'group' | 'edge' | 'node'
+  /** area는 벤 다이어그램에서 색칠한 부분이다. 고르거나 옮길 수 없다. */
+  kind: 'zone' | 'group' | 'edge' | 'node' | 'area'
   x: number
   y: number
   bounds: Box
@@ -92,7 +94,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   if (node.shape === 'text') {
     const { size, lines, w } = textOf(node)
     // 글꼴마다 다른 글자 폭을 크기로 맞춰, 테마를 바꿔도 차지하는 자리가 같다.
-    return lines.map((text, i) => ({ kind: 'text', text, x: node.in ? w / 2 : TEXT_PAD, y: TEXT_PAD + (i + 0.5) * size * 1.3, size: size / font.advance, weight: 500, color: strokeOf(node, theme), align: node.in ? 'middle' : 'start' }))
+    return lines.map((text, i) => ({ kind: 'text', text, x: node.in ? w / 2 : TEXT_PAD, y: TEXT_PAD + (i + 0.5) * size * 1.3, size: size / font.advance, weight: node.in && node.emphasis ? 700 : 500, color: strokeOf(node.in ? { ...node, emphasis: false } : node, theme), align: node.in ? 'middle' : 'start' }))
   }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
@@ -205,7 +207,10 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
 function groupShapes(doc: Doc, theme: Theme): Shape[] {
   return [...groupBoxes(doc)].map(([id, box]): Shape => {
     const group = doc.groups[id]!
-    const size = 12.5 * theme.font.scale
+    // 벤 다이어그램에서는 그룹의 제목이 곧 그림의 제목이다.
+    const figure = templateOf(doc.meta.template).flow === 'sets'
+    const size = (figure ? 16 : 12.5) * theme.font.scale
+    const small = 13 * theme.font.scale
     const left = group.icon ? 40 : 14
     const [title] = wrap(group.label, size, (box.w - left - 14) / theme.font.advance, 1)
     return {
@@ -218,7 +223,8 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
         { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper },
         ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
         ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
-        { kind: 'text', x: left, y: 20, text: title!, size, weight: 600, color: theme.color.muted, align: 'start' },
+        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start' },
+        ...(group.note ? [{ kind: 'text', x: left, y: 46, text: wrap(group.note, small, (box.w - left - 14) / theme.font.advance, 1)[0]!, size: small, weight: 400, color: theme.color.muted, align: 'start' } as Prim] : []),
       ],
     }
   })
@@ -230,6 +236,22 @@ const cacheFor = <K extends object, V>(root: WeakMap<Theme, WeakMap<K, V>>, them
   let cache = root.get(theme)
   if (!cache) root.set(theme, (cache = new WeakMap()))
   return cache
+}
+
+/** 벤 다이어그램에서 강조한 항목이 있는 부분을 색칠한다. */
+function areaShapes(doc: Doc, theme: Theme): Shape[] {
+  const circles = Object.values(doc.nodes).filter((n) => n.set)
+  const marked = Object.values(doc.nodes).filter((n) => n.in?.length && n.emphasis)
+  return [...Map.groupBy(marked, (n) => circles.filter((c) => n.in!.includes(c.id)).map((c) => c.id).join())].flatMap(([key]): Shape[] => {
+    const ids = key.split(',')
+    const own = circles.filter((c) => c.group === doc.nodes[ids[0]!]?.group)
+    const loops = key ? areaOf(own, ids) : []
+    if (!loops.length) return []
+    const [xs, ys] = [loops.flat().map((p) => p[0]), loops.flat().map((p) => p[1])]
+    const [x, y] = [Math.min(...xs), Math.min(...ys)]
+    const d = loops.map((loop) => `M${loop.map((p) => `${(p[0] - x).toFixed(1)} ${(p[1] - y).toFixed(1)}`).join('L')}Z`).join('')
+    return [{ id: `area:${key}`, kind: 'area', x, y, bounds: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, prims: [{ kind: 'path', d, fill: `${theme.color.accent}40` }] }]
+  })
 }
 
 export function buildScene(doc: Doc): Scene {
@@ -262,6 +284,8 @@ export function buildScene(doc: Doc): Scene {
       ...(node.angle && { turned: { angle: node.angle, cx: node.x + w / 2, cy: node.y + h / 2 } }),
     })
   }
+  const top = shapes.findLastIndex((s) => s.kind === 'node' && doc.nodes[s.id]!.set)
+  if (top >= 0) shapes.splice(top + 1, 0, ...areaShapes(doc, theme))
   return { theme, shapes, bounds: unionOf(shapes) }
 }
 

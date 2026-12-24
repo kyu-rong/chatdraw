@@ -86,6 +86,8 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
 export interface Group {
   id: string
   label: string
+  /** 제목 아래의 설명. 벤 다이어그램에서만 쓴다. */
+  note?: string
   icon?: string
   parent?: string
 }

@@ -40,8 +40,9 @@ export const describe = ({ meta: { chosen, down: _down, ...meta }, ...doc }: Doc
 
 const style = `Style rules:
 - Describe meaning (zones and connections). The engine handles coordinates; never try to control pixels.
+- One diagram can hold several separate figures. When the user wants cases drawn separately, draw them all here; never ask them to create another diagram.
 - 5 to 14 boxes. One main flow, written as arrows in the order things happen. Drop connections that do not help the reader.
-- Never express categories with color. "emphasis" marks at most one or two things that matter most.
+- Never express categories with color. "emphasis" marks at most one or two things that matter most (in venn it shades areas instead).
 - label is the name alone (1-3 words). Put the role, technology or detail in note. Keep it under 20 characters. Never join them in one label.
 - Labels and notes are in the user's language. Keep product names as they are. Arrow labels have at most 4 words, only where the meaning is not obvious.
 - In the cloud and free templates, declare real boundaries (cloud, region, VPC, cluster, team) with add_group before the boxes, and nest them. When most boxes run inside one cloud or region, draw that boundary. Do not wrap a single box.

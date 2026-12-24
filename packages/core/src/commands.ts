@@ -82,6 +82,7 @@ const checkSets = (doc: Doc, ids: string[] | undefined) => {
     return
   }
   const sets = Object.values(doc.nodes).filter((n) => n.set).map((n) => n.id)
+  if (ids && new Set(ids.map((v) => doc.nodes[v]?.group)).size > 1) throw new CommandError('Circles in "in" must belong to the same group')
   if (!ids || ids.some((v) => !sets.includes(v))) throw new CommandError(`Every item needs "in" with the circles it belongs to. Circles: ${sets.join(', ') || '(none, use add_set first)'}`)
 }
 const checkShape = (doc: Doc, wanted: string | undefined) => {
@@ -132,13 +133,14 @@ export const commands = {
   }),
 
   add_set: define({
-    description: 'Add a circle to a Venn diagram, 3 at most. Add circles before the items inside them. Only for the venn template.',
+    description: 'Add a circle to a Venn diagram, 3 at most in each group. Add circles before the items inside them. Only for the venn template.',
     audience: 'everyone',
-    input: z.object({ id, label: label.describe('Name of the circle, 1-3 words') }),
+    input: z.object({ id, label: label.describe('Name of the circle, 1-3 words'), group: id.optional().describe('The figure this circle belongs to, when the diagram shows several') }),
     run(doc, input, ctx) {
       requireNew(doc, input.id)
       if (!drawsSets(doc)) throw new CommandError('Circles are only for the venn template')
-      if (Object.values(doc.nodes).filter((n) => n.set).length >= 3) throw new CommandError('A Venn diagram has at most 3 circles')
+      if (input.group) groupOf(doc, input.group)
+      if (Object.values(doc.nodes).filter((n) => n.set && n.group === input.group).length >= 3) throw new CommandError('One Venn diagram has at most 3 circles. Put another one in its own group (add_group).')
       ctx.arrange(input.id)
       return putNode(doc, { ...input, x: 0, y: 0, shape: 'ellipse', set: 'top', z: -1 })
     },
@@ -338,12 +340,12 @@ export const commands = {
   }),
 
   add_group: define({
-    description: 'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones.',
+    description: 'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group".',
     audience: 'everyone',
-    input: z.object({ id, label, icon: icon.optional(), parent: id.optional() }),
+    input: z.object({ id, label, note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'), icon: icon.optional(), parent: id.optional() }),
     run(doc, input) {
       requireNew(doc, input.id)
-      if (drawsSets(doc)) throw new CommandError('Use add_set for the circles of a Venn diagram')
+      if (drawsSets(doc) ? input.parent : input.note) throw new CommandError(input.parent ? 'Figures of a Venn diagram cannot nest' : '"note" on a group is only for the venn template')
       if (templateOf(doc.meta.template).zones.length) throw new CommandError(`Template "${doc.meta.template}" already has zones. Use "zone" on boxes instead of groups.`)
       if (input.parent) groupOf(doc, input.parent)
       return putGroup(doc, patched({ id: input.id, label: input.label } as Group, input))
@@ -353,12 +355,16 @@ export const commands = {
   update_group: define({
     description: 'Rename a group or change its icon. Pass null to clear the icon.',
     audience: 'everyone',
-    input: z.object({ id, label: label.optional(), icon: icon.nullish() }),
-    run: (doc, { id: groupId, ...fields }) => putGroup(doc, patched(groupOf(doc, groupId), fields)),
+    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish() }),
+    run(doc, { id: groupId, ...fields }, ctx) {
+      if (fields.note && !drawsSets(doc)) throw new CommandError('"note" on a group is only for the venn template')
+      if (fields.note !== undefined) ctx.rewire()
+      return putGroup(doc, patched(groupOf(doc, groupId), fields))
+    },
   }),
 
   remove: define({
-    description: 'Remove a box (with its arrows), a single arrow, or a group. Removing a group keeps the boxes inside it.',
+    description: 'Remove a box (with its arrows), a single arrow, or a group. Removing a group keeps the boxes inside it, except in the venn template, where the whole figure is removed.',
     audience: 'everyone',
     input: z.object({ id }),
     run(doc, { id: target }, ctx) {
@@ -368,6 +374,13 @@ export const commands = {
       }
       if (Object.hasOwn(doc.groups, target)) {
         const { [target]: gone, ...groups } = doc.groups
+        if (drawsSets(doc)) {
+          // 사람은 묶음만 풀고, AI는 그림을 통째로 지운다. 풀린 원은 다른 원과 섞여 다시 배치되지 않게 그 자리에 둔다.
+          const human = ctx.actor.kind === 'human'
+          const nodes = Object.fromEntries(Object.entries(doc.nodes).flatMap(([k, n]) => (n.group !== target ? [[k, n]] : human ? [[k, patched(n, { group: null, pinned: true })]] : [])))
+          ctx.rewire()
+          return dropDanglingEdges({ ...doc, groups, nodes })
+        }
         const lift = <T extends object>(items: Record<string, T>, key: 'group' | 'parent') =>
           Object.fromEntries(Object.entries(items).map(([k, v]) => [k, (v as Record<string, unknown>)[key] === target ? patched(v, { [key]: gone!.parent ?? null }) : v]))
         return { ...doc, nodes: lift(doc.nodes, 'group'), groups: lift(groups, 'parent') }
