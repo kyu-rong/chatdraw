@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { langs } from './locale.ts'
-import { arrange, besideOf, zoneBoxes, type Cell } from './layout.ts'
+import { arrange, besideOf, zoneBoxes, type Cell, type Request } from './layout.ts'
+import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey } from './sections.ts'
+import { messagesWith } from './sequence.ts'
 import { boxOf, sizeOf } from './geometry.ts'
 import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
 import { templateOf, templates } from './templates.ts'
@@ -15,8 +17,10 @@ interface Context {
   arrange(id: string, cell?: Cell): void
   /** 글자가 바뀌어 상자의 폭을 다시 정해야 한다. */
   rewrite(id: string): void
-  /** AI가 연결만 바꿨을 때도 흐름에 맞게 다시 배치하도록 알린다. */
-  rewire(): void
+  /** AI가 연결만 바꿨을 때도 그 구역을 흐름에 맞게 다시 배치하도록 알린다. */
+  rewire(section: SectionKey): void
+  /** 새 구역을 어느 쪽에 놓을지 */
+  beside(id: string, side: 'right' | 'below'): void
 }
 
 interface CommandSpec<S extends z.ZodObject> {
@@ -70,23 +74,20 @@ const putEdge = (doc: Doc, edge: Edge): Doc => ({ ...doc, edges: { ...doc.edges,
 const requireNew = (doc: Doc, newId: string) => {
   if (Object.hasOwn(doc.nodes, newId) || Object.hasOwn(doc.edges, newId) || Object.hasOwn(doc.groups, newId)) throw new CommandError(`"${newId}" is already used`)
 }
-const checkZone = (doc: Doc, zone: string | undefined) => {
-  const zones = templateOf(doc.meta.template).zones
+const checkZone = (doc: Doc, zone: string | undefined, key: SectionKey) => {
+  const { zones, id: name } = templateIn(doc, key)
   if (zones.length === 0 || zones.some((z) => z.id === zone)) return
-  throw new CommandError(`Template "${doc.meta.template}" needs a zone, one of: ${zones.map((z) => z.id).join(', ')}`)
+  throw new CommandError(`Template "${name}" needs a zone, one of: ${zones.map((z) => z.id).join(', ')}`)
 }
-const drawsSets = (doc: Doc) => templateOf(doc.meta.template).flow === 'sets'
-const checkSets = (doc: Doc, ids: string[] | undefined) => {
-  if (!drawsSets(doc)) {
-    if (ids) throw new CommandError('"in" is only for the venn template')
-    return
-  }
+const drawsSets = (doc: Doc, key: SectionKey) => templateIn(doc, key).flow === 'sets'
+const checkSets = (doc: Doc, ids: string[] | undefined, key: SectionKey) => {
+  if (!ids && !drawsSets(doc, key)) return
   const sets = Object.values(doc.nodes).filter((n) => n.set).map((n) => n.id)
   if (ids && new Set(ids.map((v) => doc.nodes[v]?.group)).size > 1) throw new CommandError('Circles in "in" must belong to the same group')
   if (!ids || ids.some((v) => !sets.includes(v))) throw new CommandError(`Every item needs "in" with the circles it belongs to. Circles: ${sets.join(', ') || '(none, use add_set first)'}`)
 }
-const checkShape = (doc: Doc, wanted: string | undefined) => {
-  if (wanted && wanted !== 'rect' && doc.meta.template !== 'flowchart') throw new CommandError(`"${wanted}" is only for the flowchart template`)
+const checkShape = (doc: Doc, wanted: string | undefined, key: SectionKey) => {
+  if (wanted && wanted !== 'rect' && templateIn(doc, key).id !== 'flowchart') throw new CommandError(`"${wanted}" is only for the flowchart template`)
 }
 /** undefined는 "그대로", null은 "지우기" */
 const patched = <T extends object>(target: T, fields: Record<string, unknown>): T => {
@@ -99,6 +100,23 @@ const patched = <T extends object>(target: T, fields: Record<string, unknown>): 
   return next as T
 }
 
+const after = id.nullish().describe('Sequence template only. Id of the message this one comes right after; null for the very first. Omit to put it last')
+/** 양 끝을 확인하고, 시퀀스의 메시지이면 순서를 정한다. prev가 없으면 맨 뒤이다. */
+function stepFor(doc: Doc, edge: { id?: string; from: string; to: string }, prev: string | null | undefined): number | undefined {
+  nodeOf(doc, edge.from)
+  nodeOf(doc, edge.to)
+  const messages = messagesWith(doc, edge)?.map((m) => m.edge).filter((e) => e.id !== edge.id)
+  if (!messages) {
+    if (edge.from === edge.to) throw new CommandError('Self connections are only for the sequence template')
+    if (prev !== undefined) throw new CommandError('"after" is only for messages of the sequence template')
+    return undefined
+  }
+  const at = prev === undefined ? messages.length - 1 : prev === null ? -1 : messages.findIndex((e) => e.id === prev)
+  if (prev && at < 0) throw new CommandError(`Message "${prev}" does not exist in this sequence. Existing: ${messages.map((e) => e.id).join(', ') || '(none)'}`)
+  const [low, high] = [messages[at]?.step, messages[at + 1]?.step]
+  return low === undefined ? (high === undefined ? 0 : high - 1) : high === undefined ? low + 1 : (low + high) / 2
+}
+
 export const commands = {
   add_node: define({
     description: 'Add a box. The engine decides the exact position from zone and connections.',
@@ -108,7 +126,7 @@ export const commands = {
       label: label.describe('Name only, 1-3 words, e.g. "ElastiCache"'),
       note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
       zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
-      group: id.optional().describe('Innermost group that contains this box'),
+      group: id.optional().describe('Innermost group or section that contains this box'),
       icon: icon.optional().describe('Icon id returned by search_icons, e.g. logos:redis'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
       shape: flowShape,
@@ -117,15 +135,18 @@ export const commands = {
     }),
     run(doc, { cell, ...input }, ctx) {
       requireNew(doc, input.id)
-      checkZone(doc, input.zone)
-      checkSets(doc, input.in)
-      checkShape(doc, input.shape)
       if (input.group) groupOf(doc, input.group)
+      const key = sectionOfGroup(doc, input.group)
+      checkSets(doc, input.in, key)
+      if (!input.in) checkZone(doc, input.zone, key)
+      checkShape(doc, input.shape, key)
       ctx.arrange(input.id, cell)
-      if (input.in) return putNode(doc, { id: input.id, label: input.label, x: 0, y: 0, shape: 'text', size: 14, in: [...new Set(input.in)], ...(input.emphasis && { emphasis: true }) })
+      const figure = input.in && doc.nodes[input.in[0]!]!.group
+      if (input.in) return putNode(doc, { id: input.id, label: input.label, x: 0, y: 0, ...(figure && { group: figure }), shape: 'text', size: 14, in: [...new Set(input.in)], ...(input.emphasis && { emphasis: true }) })
       // 내용까지 모두 지운 영역에 다시 그리면 영역도 처음 상태로 돌아온다.
-      if (doc.zones[input.zone!]?.hidden && !Object.values(doc.nodes).some((n) => n.zone === input.zone)) {
-        const { [input.zone!]: _gone, ...zones } = doc.zones
+      const frame = zoneKey(key, input.zone ?? '')
+      if (doc.zones[frame]?.hidden && !Object.values(doc.nodes).some((n) => n.zone === input.zone && sectionOf(doc, n) === key)) {
+        const { [frame]: _gone, ...zones } = doc.zones
         doc = { ...doc, zones }
       }
       return putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
@@ -135,11 +156,11 @@ export const commands = {
   add_set: define({
     description: 'Add a circle to a Venn diagram, 3 at most in each group. Add circles before the items inside them. Only for the venn template.',
     audience: 'everyone',
-    input: z.object({ id, label: label.describe('Name of the circle, 1-3 words'), group: id.optional().describe('The figure this circle belongs to, when the diagram shows several') }),
+    input: z.object({ id, label: label.describe('Name of the circle, 1-3 words'), group: id.optional().describe('The figure or venn section this circle belongs to') }),
     run(doc, input, ctx) {
       requireNew(doc, input.id)
-      if (!drawsSets(doc)) throw new CommandError('Circles are only for the venn template')
       if (input.group) groupOf(doc, input.group)
+      if (!drawsSets(doc, sectionOfGroup(doc, input.group))) throw new CommandError('Circles are only for the venn template')
       if (Object.values(doc.nodes).filter((n) => n.set && n.group === input.group).length >= 3) throw new CommandError('One Venn diagram has at most 3 circles. Put another one in its own group (add_group).')
       ctx.arrange(input.id)
       return putNode(doc, { ...input, x: 0, y: 0, shape: 'ellipse', set: 'top', z: -1 })
@@ -149,13 +170,14 @@ export const commands = {
   draw_node: define({
     description: 'Draw a shape at an exact point.',
     audience: 'human',
-    input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), set: z.enum(['top', 'bottom']).optional(), in: z.array(id).optional(), ...look }),
+    input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), set: z.enum(['top', 'bottom']).optional(), in: z.array(id).optional(), zone: z.string().optional(), ...look }),
     run(doc, input) {
       requireNew(doc, input.id)
       checkLabel(input.label, input.shape)
       if (input.group) groupOf(doc, input.group)
+      if (input.zone) checkZone(doc, input.zone, sectionOfGroup(doc, input.group))
       // 벤 다이어그램에서는 손으로 그린 원도 비쳐 보이고 글자 아래에 놓인다.
-      if (drawsSets(doc) && input.shape === 'ellipse' && !input.set) input = { ...input, set: 'top', fill: input.fill === 'none' ? undefined : input.fill }
+      if (drawsSets(doc, sectionOfGroup(doc, input.group)) && input.shape === 'ellipse' && !input.set) input = { ...input, set: 'top', fill: input.fill === 'none' ? undefined : input.fill }
       // 순서를 바꾼 적이 있는 그림에서도 새로 그린 것이 맨 위에 온다.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
       return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...fitting(kindOf(input), input), z: input.set ? -1 : z || undefined, ...(input.shape === 'text' && { h: undefined }) }))
@@ -169,21 +191,26 @@ export const commands = {
     run(doc, { id: nodeId, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       checkLabel(fields.label, node.shape)
-      checkShape(doc, fields.shape)
+      if (fields.group) groupOf(doc, fields.group)
+      const was = sectionOf(doc, node)
+      const key = fields.group === undefined ? was : sectionOfGroup(doc, fields.group ?? undefined)
+      checkShape(doc, fields.shape, key)
       if (fields.in) {
-        checkSets(doc, fields.in)
+        checkSets(doc, fields.in, key)
         if (node.set) throw new CommandError(`"${nodeId}" is a circle, not an item`)
         ctx.arrange(nodeId)
       }
       if (fields.shape && fields.shape !== (node.shape ?? 'rect')) ctx.arrange(nodeId)
       if (fields.zone !== undefined) {
-        checkZone(doc, fields.zone)
+        checkZone(doc, fields.zone, key)
         if (fields.zone !== node.zone) ctx.arrange(nodeId)
       }
-      if (fields.group) groupOf(doc, fields.group)
+      // 다른 구역으로 옮기면 그 구역에 없는 영역은 뗀다.
+      const strange = key !== was && !fields.zone && !templateIn(doc, key).zones.some((z) => z.id === node.zone)
+      if (strange && ctx.actor.kind === 'agent') checkZone(doc, undefined, key)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
       if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined) ctx.rewrite(nodeId)
-      return putNode(doc, patched(node, fields))
+      return putNode(doc, patched(node, strange ? { ...fields, zone: null } : fields))
     },
   }),
 
@@ -259,17 +286,18 @@ export const commands = {
   set_zone: define({
     description: 'Move, resize, rename, style or hide a zone. null goes back to the default.',
     audience: 'human',
-    input: z.object({ id, title: label.nullish(), box: z.object({ x: coord, y: coord, w: size, h: size }).optional(), hidden: z.boolean().optional(), ...nullableLook }),
-    run(doc, { id: zoneId, box, ...fields }) {
-      if (!templateOf(doc.meta.template).zones.some((z) => z.id === zoneId)) throw new CommandError(`Zone "${zoneId}" does not exist`)
+    input: z.object({ id: z.string().regex(/^[\w-]{1,80}$/), title: label.nullish(), box: z.object({ x: coord, y: coord, w: size, h: size }).optional(), hidden: z.boolean().optional(), ...nullableLook }),
+    run(doc, { id: frame, box, ...fields }) {
+      const { section, zone } = zoneAt(frame)
+      if (!templateIn(doc, section).zones.some((z) => z.id === zone)) throw new CommandError(`Zone "${frame}" does not exist`)
       const zones = { ...doc.zones }
       const nodes = { ...doc.nodes }
       if (box || fields.hidden) {
         // 영역들은 서로 맞춰 크기를 정하므로, 하나를 옮길 때 나머지가 따라 움직이지 않게 지금 자리에 고정한다.
-        for (const [other, now] of zoneBoxes(doc)) zones[other] = { ...zones[other], id: other, ...now }
-        for (const n of Object.values(nodes)) if (n.zone === zoneId) nodes[n.id] = { ...n, pinned: true }
+        for (const [other, now] of zoneBoxes(doc)) if (zoneAt(other).section === section) zones[other] = { ...zones[other], id: other, ...now }
+        for (const n of Object.values(nodes)) if (n.zone === zone && sectionOf(doc, n) === section) nodes[n.id] = { ...n, pinned: true }
       }
-      zones[zoneId] = patched({ ...zones[zoneId], id: zoneId, ...box }, fitting('shape', fields))
+      zones[frame] = patched({ ...zones[frame], id: frame, ...box }, fitting('shape', fields))
       return { ...doc, nodes, zones }
     },
   }),
@@ -311,43 +339,65 @@ export const commands = {
       label: label.optional().describe('Short. Omit if both ends already make it obvious.'),
       dashed: z.boolean().optional().describe('Asynchronous or optional relation'),
       emphasis: z.boolean().optional(),
+      after,
     }),
-    run(doc, input, ctx) {
-      ctx.rewire()
-      nodeOf(doc, input.from)
-      nodeOf(doc, input.to)
-      if (input.from === input.to) throw new CommandError('Self connections are not supported')
-      const edgeId = input.id ?? `${input.from}-${input.to}`
+    run(doc, { after: prev, ...input }, ctx) {
+      const step = stepFor(doc, input, prev)
+      const base = `${input.from}-${input.to}`
+      // 시퀀스에서는 같은 두 참여자가 여러 번 주고받는다.
+      let edgeId = input.id ?? base
+      for (let i = 2; !input.id && step !== undefined && Object.hasOwn(doc.edges, edgeId); i++) edgeId = `${base}-${i}`
       requireNew(doc, edgeId)
-      return putEdge(doc, patched({ id: edgeId, from: input.from, to: input.to } as Edge, { ...input, id: edgeId }))
+      ctx.rewire(sectionOf(doc, doc.nodes[input.from]!))
+      return putEdge(doc, patched({ id: edgeId, from: input.from, to: input.to } as Edge, { ...input, id: edgeId, step }))
     },
   }),
 
   update_edge: define({
     description: 'Change an arrow, or connect it to other boxes with from and to. Pass null to clear the label.',
     audience: 'everyone',
-    input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), dashed: z.boolean().optional(), emphasis: z.boolean().optional() }),
-    run(doc, { id: edgeId, ...fields }, ctx) {
-      const edge = patched(edgeOf(doc, edgeId), fields)
-      if (fields.from || fields.to) {
-        nodeOf(doc, edge.from)
-        nodeOf(doc, edge.to)
-        if (edge.from === edge.to) throw new CommandError('Self connections are not supported')
-        ctx.rewire()
+    input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), dashed: z.boolean().optional(), emphasis: z.boolean().optional(), after }),
+    run(doc, { id: edgeId, after: prev, ...fields }, ctx) {
+      const was = edgeOf(doc, edgeId)
+      const edge = patched(was, fields)
+      if (!fields.from && !fields.to && prev === undefined) {
+        if (fields.label !== undefined && was.step !== undefined) ctx.rewire(sectionOf(doc, doc.nodes[was.from]!))
+        return putEdge(doc, edge)
       }
-      return putEdge(doc, edge)
+      const step = stepFor(doc, edge, prev)
+      ctx.rewire(sectionOf(doc, doc.nodes[edge.from]!))
+      return putEdge(doc, patched(edge, { step: step === undefined ? null : prev === undefined ? (was.step ?? step) : step }))
+    },
+  }),
+
+  add_section: define({
+    description: 'Add another figure with its own structure to a diagram that already has content, e.g. a flowchart next to a venn diagram. Then pass its id as "group" when adding boxes, circles or groups to it. Arrows may connect boxes of different sections.',
+    audience: 'everyone',
+    input: z.object({
+      id: z.string().regex(/^[\w-]{1,40}$/),
+      label: label.describe('Title of the figure'),
+      template: z.enum(Object.keys(templates) as [string, ...string[]]),
+      side: z.enum(['right', 'below']).optional().describe('Only if the user said where to put it'),
+    }),
+    run(doc, { side, ...input }, ctx) {
+      requireNew(doc, input.id)
+      if (side) ctx.beside(input.id, side)
+      return putGroup(doc, input)
     },
   }),
 
   add_group: define({
-    description: 'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group".',
+    description: 'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group". Inside a section, set "parent" to the section.',
     audience: 'everyone',
     input: z.object({ id, label, note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'), icon: icon.optional(), parent: id.optional() }),
     run(doc, input) {
       requireNew(doc, input.id)
-      if (drawsSets(doc) ? input.parent : input.note) throw new CommandError(input.parent ? 'Figures of a Venn diagram cannot nest' : '"note" on a group is only for the venn template')
-      if (templateOf(doc.meta.template).zones.length) throw new CommandError(`Template "${doc.meta.template}" already has zones. Use "zone" on boxes instead of groups.`)
-      if (input.parent) groupOf(doc, input.parent)
+      const parent = input.parent ? groupOf(doc, input.parent) : undefined
+      const key = sectionOfGroup(doc, input.parent)
+      const { zones, id: name } = templateIn(doc, key)
+      if (drawsSets(doc, key) && parent && !parent.template) throw new CommandError('Figures of a Venn diagram cannot nest')
+      if (!drawsSets(doc, key) && input.note) throw new CommandError('"note" on a group is only for the venn template')
+      if (zones.length) throw new CommandError(`Template "${name}" already has zones. Use "zone" on boxes instead of groups.`)
       return putGroup(doc, patched({ id: input.id, label: input.label } as Group, input))
     },
   }),
@@ -357,14 +407,15 @@ export const commands = {
     audience: 'everyone',
     input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish() }),
     run(doc, { id: groupId, ...fields }, ctx) {
-      if (fields.note && !drawsSets(doc)) throw new CommandError('"note" on a group is only for the venn template')
-      if (fields.note !== undefined) ctx.rewire()
+      const key = sectionOfGroup(doc, groupId)
+      if (fields.note && !drawsSets(doc, key)) throw new CommandError('"note" on a group is only for the venn template')
+      if (fields.note !== undefined) ctx.rewire(key)
       return putGroup(doc, patched(groupOf(doc, groupId), fields))
     },
   }),
 
   remove: define({
-    description: 'Remove a box (with its arrows), a single arrow, or a group. Removing a group keeps the boxes inside it, except in the venn template, where the whole figure is removed.',
+    description: 'Remove a box (with its arrows), a single arrow, or a group. Removing a group keeps the boxes inside it, except that a section or a venn figure is removed with everything in it.',
     audience: 'everyone',
     input: z.object({ id }),
     run(doc, { id: target }, ctx) {
@@ -374,21 +425,29 @@ export const commands = {
       }
       if (Object.hasOwn(doc.groups, target)) {
         const { [target]: gone, ...groups } = doc.groups
-        if (drawsSets(doc)) {
-          // 사람은 묶음만 풀고, AI는 그림을 통째로 지운다. 풀린 원은 다른 원과 섞여 다시 배치되지 않게 그 자리에 둔다.
-          const human = ctx.actor.kind === 'human'
-          const nodes = Object.fromEntries(Object.entries(doc.nodes).flatMap(([k, n]) => (n.group !== target ? [[k, n]] : human ? [[k, patched(n, { group: null, pinned: true })]] : [])))
-          ctx.rewire()
-          return dropDanglingEdges({ ...doc, groups, nodes })
+        const key = sectionOfGroup(doc, target)
+        if (gone!.template || drawsSets(doc, key)) {
+          const inside = (g: string | undefined): boolean => g !== undefined && (g === target || inside(doc.groups[g]?.parent))
+          if (key !== target) ctx.rewire(key)
+          if (ctx.actor.kind === 'agent') {
+            const rest = <T extends { id: string }>(items: Record<string, T>, at: (item: T) => string | undefined) => Object.fromEntries(Object.entries(items).filter(([, v]) => !inside(at(v))))
+            return dropDanglingEdges({ ...doc, nodes: rest(doc.nodes, (n) => n.group), groups: rest(doc.groups, (g) => g.id), zones: rest(doc.zones, (z) => zoneAt(z.id).section) })
+          }
+          // 사람은 묶음만 푼다. 풀린 것이 다른 것과 섞여 다시 배치되지 않게 그 자리에 둔다.
+          const up = gone!.parent ?? null
+          const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([k, n]) => [k, inside(n.group) ? patched(n, { ...(n.group === target && { group: up }), ...(gone!.template && { zone: null }), pinned: true }) : n]))
+          const freed = Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.parent === target ? patched(g, { parent: up }) : g]))
+          return { ...doc, nodes, groups: freed, zones: Object.fromEntries(Object.entries(doc.zones).filter(([k]) => zoneAt(k).section !== target)) }
         }
         const lift = <T extends object>(items: Record<string, T>, key: 'group' | 'parent') =>
           Object.fromEntries(Object.entries(items).map(([k, v]) => [k, (v as Record<string, unknown>)[key] === target ? patched(v, { [key]: gone!.parent ?? null }) : v]))
         return { ...doc, nodes: lift(doc.nodes, 'group'), groups: lift(groups, 'parent') }
       }
       const { set } = nodeOf(doc, target)
+      const home = sectionOf(doc, doc.nodes[target]!)
       const { [target]: _, ...rest } = doc.nodes
       if (!set) return dropDanglingEdges({ ...doc, nodes: rest })
-      ctx.rewire()
+      ctx.rewire(home)
       const nodes = Object.fromEntries(Object.entries(rest).map(([k, n]) => [k, n.in?.includes(target) ? { ...n, in: n.in.filter((v) => v !== target) } : n]))
       return dropDanglingEdges({ ...doc, nodes })
     },
@@ -431,7 +490,9 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
   const rewritten: string[] = []
-  let rewired = false
+  const rewired: Request['rewired'] = new Set()
+  const sides: Request['sides'] = {}
+  const before = doc
   const ctx: Context = {
     actor,
     arrange(nodeId, cell) {
@@ -440,10 +501,13 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
     },
     rewrite(nodeId) {
       rewritten.push(nodeId)
-      ctx.rewire()
+      ctx.rewire(sectionOf(doc, doc.nodes[nodeId]!))
     },
-    rewire() {
-      rewired ||= actor.kind === 'agent'
+    rewire(section) {
+      if (actor.kind === 'agent') rewired.add(section)
+    },
+    beside(id, side) {
+      sides[id] = side
     },
   }
   batch.forEach(({ type, ...input }, i) => {
@@ -456,7 +520,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  return arrange(doc, pending, cells, rewired, rewritten)
+  return arrange(doc, before, { ids: pending, cells, rewritten, rewired, sides })
 }
 
 /** 구조를 고르는 화면의 미리보기. 실제 엔진으로 그리므로 결과와 어긋나지 않는다. */

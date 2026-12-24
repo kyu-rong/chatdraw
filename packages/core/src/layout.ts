@@ -1,7 +1,9 @@
 import { autoSized, widthFor } from './fit.ts'
-import { baseOf, boxOf, sizeOf } from './geometry.ts'
+import { baseOf, boxOf, sizeOf, type Box } from './geometry.ts'
 import { NODE_H, NODE_W, type Doc, type Group, type Node } from './model.ts'
 import { flaws, tangle } from './router.ts'
+import { merge, sectionOf, sectionsOf, slice, zoneKey, type SectionKey } from './sections.ts'
+import { joinSequence, layoutSequence, sequenceBoxes } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
 import { templateOf } from './templates.ts'
 
@@ -75,17 +77,94 @@ const withPositions = (doc: Doc, positions: Map<string, Point>): Doc => {
   return { ...doc, nodes }
 }
 
+export interface Request {
+  /** 자리를 정할 노드 */
+  ids: string[]
+  cells: Record<string, Cell>
+  /** 글자가 바뀌어 폭을 다시 정할 노드 */
+  rewritten: string[]
+  /** 연결이나 내용이 바뀌어 다시 배치할 구역 */
+  rewired: Set<SectionKey>
+  /** 새 구역을 놓을 쪽 */
+  sides: Record<string, 'right' | 'below'>
+}
+
+/** 구역마다 따로 배치한 뒤, 구역끼리 겹치지 않게 놓는다. before는 명령을 실행하기 전의 문서이다. */
+export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, rewired, sides }: Request): Doc {
+  const touched = new Set<SectionKey>(rewired)
+  for (const id of [...ids, ...rewritten]) if (doc.nodes[id]) touched.add(sectionOf(doc, doc.nodes[id]))
+  if (!touched.size) return doc
+  for (const key of touched) {
+    if (key && !doc.groups[key]) continue
+    const mine = (id: string) => doc.nodes[id] && sectionOf(doc, doc.nodes[id]) === key
+    doc = merge(doc, key, arrangePart(slice(doc, key), ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine)))
+  }
+  return sectionsOf(doc).length ? settle(doc, before, touched, sides) : doc
+}
+
+const SECTION_GAP = 56
+const around = (boxes: Box[]): Box => {
+  const [x, y] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))]
+  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y }
+}
+
+/** 이번에 고친 구역은 원래 있던 자리에 두고, 자리를 빼앗긴 구역과 새 구역의 자리를 찾는다. 사람이 손댄 구역은 옮기지 않는다. */
+function settle(doc: Doc, before: Doc, touched: Set<SectionKey>, sides: Request['sides']): Doc {
+  const main = slice(doc, undefined)
+  const mainBoxes = [...Object.values(main.nodes).map(boxOf), ...groupBoxes(main).values(), ...zoneBoxes(main).values(), ...sequenceBoxes(main)]
+  const settled = mainBoxes.length ? [around(mainBoxes)] : []
+  const [boxes, was] = [groupBoxes(doc), groupBoxes(before)]
+  const keys = sectionsOf(doc).map((g) => g.id).filter((key) => boxes.has(key))
+  const fixed = (key: string) => {
+    const part = slice(doc, key)
+    return Object.values(part.nodes).some((n) => n.pinned) || Object.values(part.zones).some((z) => z.x !== undefined)
+  }
+  const free = keys.filter((key) => !fixed(key))
+  settled.push(...keys.filter((key) => !free.includes(key)).map((key) => boxes.get(key)!))
+  const rank = (key: string) => (!was.has(key) ? 2 : touched.has(key) ? 0 : 1)
+  const moved = new Map<string, Point>()
+  for (const key of free.sort((a, b) => rank(a) - rank(b))) {
+    const box = boxes.get(key)!
+    const home = was.get(key)
+    const stay = home && { ...box, x: home.x, y: home.y }
+    const spot = stay && settled.every((b) => apart(stay, b)) ? stay : { ...box, ...placeSection(box, settled, sides[key]) }
+    settled.push(spot)
+    const [dx, dy] = [Math.round(spot.x - box.x), Math.round(spot.y - box.y)]
+    if (dx || dy) for (const n of Object.values(doc.nodes)) if (sectionOf(doc, n) === key) moved.set(n.id, { x: n.x + dx, y: n.y + dy })
+  }
+  return withPositions(doc, moved)
+}
+
+/** 이미 있는 것의 오른쪽이나 아래에서, 전체가 화면에 가장 크게 보이는 빈자리를 고른다. */
+function placeSection({ w, h }: Box, settled: Box[], side?: 'right' | 'below'): Point {
+  if (!settled.length) return { x: 0, y: 0 }
+  const all = around(settled)
+  const spots = [all, ...settled].flatMap((b) => [
+    ...(side === 'below' ? [] : [{ x: b.x + b.w + SECTION_GAP, y: b.y }]),
+    ...(side === 'right' ? [] : [{ x: b.x, y: b.y + b.h + SECTION_GAP }]),
+  ])
+  const zoom = (p: Point) => {
+    const whole = around([all, { ...p, w, h }])
+    return Math.min(SCREEN.w / whole.w, SCREEN.h / whole.h)
+  }
+  const pad = SECTION_GAP - 1
+  return spots
+    .filter((p) => settled.every((b) => apart({ x: p.x - pad, y: p.y - pad, w: w + pad * 2, h: h + pad * 2 }, b)))
+    .reduce((a, b) => (zoom(b) > zoom(a) + 1e-6 ? b : a))
+}
+
 /**
- * ids의 자리를 정한다. 그 밖의 노드는 새 영역이 끼어들 때 필요한 만큼만 밀리고,
+ * 구역 하나에서 ids의 자리를 정한다. 그 밖의 노드는 새 영역이 끼어들 때 필요한 만큼만 밀리고,
  * pinned 노드는 어떤 경우에도 움직이지 않는다.
  */
-export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {}, rewired = false, rewritten: string[] = []): Doc {
+function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[]): Doc {
   const targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
   const { flow } = templateOf(doc.meta.template)
   if (flow === 'sets' && (targets.length || rewired)) doc = joinFigures(doc)
   // 사람이 손댄 곳이 없으면 전체를 다시 배치해 가장 읽기 좋은 모양을 만든다. 손댄 뒤에는 새 노드의 자리만 찾는다.
   if (flow !== 'free' && Object.keys(doc.nodes).length && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)) {
     if (flow === 'sets') return layoutSets(doc)
+    if (flow === 'sequence') return layoutSequence(doc)
     if (flow === 'columns') return spreadColumns(arrangeColumns(doc, targets))
     return bestDirection(sized(doc, flow === 'lanes'), flow === 'layers' ? layoutGroups : layoutLanes)
   }
@@ -93,6 +172,7 @@ export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {
   // 자리를 찾을 때는 기본 폭으로 계산하고, 자리가 정해지면 그 자리에서 양옆으로 넓힌다.
   const bare = { ...doc, nodes: { ...doc.nodes } }
   for (const id of targets) bare.nodes[id] = withWidth(doc.nodes[id]!, baseOf(doc.nodes[id]!).w)
+  if (flow === 'sequence') return [...new Set([...targets, ...rewritten])].reduce(widen, joinSequence(doc, targets))
   const placed = targets.length ? place(bare, targets, cells) : doc
   return [...new Set([...targets, ...rewritten])].reduce(widen, placed)
 }
@@ -511,6 +591,10 @@ export function groupBoxes(doc: Doc): Map<string, Rect> {
       const slot = { x: 0, y: 0, w: 0, h: 0 }
       out.set(g.id, slot)
       const inside = visit(g.id)
+      if (g.template) {
+        const part = slice(doc, g.id)
+        inside.push(...zoneBoxes(part).values(), ...sequenceBoxes(part))
+      }
       if (!inside.length) {
         out.delete(g.id)
         continue
@@ -602,6 +686,12 @@ const ZONE_PAD = 28
 const ZONE_HEAD = 30
 /** 영역의 테두리. 사람이 자리를 정한 영역은 그대로 두고, 나머지는 안에 든 노드에서 계산한다. */
 export function zoneBoxes(doc: Doc): Map<string, Rect> {
+  const sections = sectionsOf(doc)
+  if (!sections.length) return zonesIn(doc)
+  return new Map([undefined, ...sections.map((g) => g.id)].flatMap((key) => [...zonesIn(slice(doc, key))].map(([zone, box]) => [zoneKey(key, zone), box] as const)))
+}
+
+function zonesIn(doc: Doc): Map<string, Rect> {
   const out = new Map<string, Rect>()
   const template = templateOf(doc.meta.template)
   if (template.flow === 'free' || !template.zones.length) return out

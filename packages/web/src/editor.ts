@@ -1,4 +1,4 @@
-import { GROUP, boxOf, execute, insideNode, lookSchema, portOf, sizeOf, stacked, turn, zoneBoxes, type Box, type Change, type Command, type Doc, type Edge, type Look, type Node, type ShapeName } from '@any-draw/core'
+import { GROUP, boxOf, execute, insideNode, lookSchema, messagesWith, portOf, sectionOf, sectionOfGroup, sizeOf, stacked, templateIn, turn, zoneBoxes, type Box, type Change, type Command, type Doc, type Edge, type Group, type Look, type Node, type ShapeName } from '@any-draw/core'
 import { pathOf } from './renderer.ts'
 import type { SyncClient } from './sync.ts'
 import { calm, type View } from './view.ts'
@@ -20,11 +20,13 @@ type Gesture =
   | { kind: 'connect'; id: string; from: string; at: Point; over?: string }
   | { kind: 'rewire'; edge: Edge; end: End; at: Point; over?: string }
   | { kind: 'grow'; from: Node; way: [number, number]; ids: { node: string; edge: string }[] }
+  /** 시퀀스의 메시지를 위아래로 끌어 순서를 바꾼다. after가 undefined면 그대로이다. */
+  | { kind: 'order'; edge: Edge; after?: string | null }
   | { kind: 'erase'; ids: Set<string>; last: Point }
   | { kind: 'draw'; shape: ShapeName; id: string; start: Point; box?: Box }
   | { kind: 'resize'; grip: Edges; nodes: Node[]; zone?: string; frame: Frame; hold: Point; next?: Frame }
   | { kind: 'turn'; node: Node; frame: Frame; angle?: number }
-  | { kind: 'move'; nodes: Node[]; zones: { id: string; box: Box }[]; edges: Edge[]; start: Point; by?: Point; boxes: { id: string; bounds: Box }[]; into?: string; whole: boolean; keys: boolean; copy: boolean; ids: Map<string, string> }
+  | { kind: 'move'; nodes: Node[]; zones: { id: string; box: Box }[]; edges: Edge[]; groups: Group[]; start: Point; by?: Point; boxes: { id: string; bounds: Box }[]; into?: string; whole: boolean; keys: boolean; copy: boolean; ids: Map<string, string> }
 
 const SELECT = '#2f5fe0'
 const FLASH_MS = 1600
@@ -56,13 +58,26 @@ export const zoneOf = (id: string | undefined) => (id?.startsWith('zone:') ? id.
 export interface Clip {
   nodes: Node[]
   edges: Edge[]
+  /** 통째로 든 구역과 그 안의 그룹. 사본은 새 구역이 된다. */
+  groups?: Group[]
 }
 /** 도형과 그 사이의 선을 새 id로 한 벌 더 그리는 명령 */
-function cloneOf({ nodes, edges }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
+function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
   const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
+  const cloned = new Set(groups.map((g) => g.id))
+  const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
+  // 영역은 새 구역 안에서만 뜻이 있다.
+  const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
   return [
-    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({ ...n, ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }), type: 'draw_node', id: idOf(n.id), x: Math.round(n.x + by.x), y: Math.round(n.y + by.y), ...(group && doc.groups[group] && { group }) })),
+    ...groups.flatMap(({ id, label, template, parent, icon, note }): Command[] => [
+      template ? { type: 'add_section', id: idOf(id), label, template } : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: idOf(parent) }), ...(note && { note }) },
+      ...(icon ? [{ type: 'update_group', id: idOf(id), icon } as Command] : []),
+    ]),
+    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({ ...n, ...zoneIn({ ...n, zone: _zone, group }), ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }), type: 'draw_node', id: idOf(n.id), x: Math.round(n.x + by.x), y: Math.round(n.y + by.y), ...home(group) })),
     ...edges.flatMap(({ from, to, label, dashed, emphasis, ...e }): Command[] => {
+      // 자신에게 보내는 메시지는 시퀀스 안에서만 뜻이 있다.
+      const group = nodes.find((n) => n.id === from)?.group
+      if (from === to && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
       const id = idOf(e.id)
       const look = lookOf(e)
       return [{ type: 'connect', id, from: idOf(from), to: idOf(to), label, dashed, emphasis }, ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : [])]
@@ -437,7 +452,13 @@ export class Editor {
   private withLinks = (nodes: Node[]) => [...nodes, ...this.linksAmong(nodes)].map((x) => x.id)
   private linksAmong(nodes: Node[]): Edge[] {
     const ids = new Set(nodes.map((n) => n.id))
-    return Object.values(this.sync.doc.edges).filter((e) => ids.has(e.from) && ids.has(e.to))
+    return Object.values(this.sync.doc.edges).filter((e) => ids.has(e.from) && ids.has(e.to)).sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
+  }
+  private sectionsAmong(nodes: Node[]): Group[] {
+    const { doc } = this.sync
+    const left = new Set(Object.values(doc.nodes).filter((n) => !nodes.includes(n)).map((n) => sectionOf(doc, n)))
+    const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
+    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)))
   }
 
   private startMove(start: Point, keys = false): Gesture | undefined {
@@ -445,7 +466,7 @@ export class Editor {
     const zones = this.zones.filter((z) => this.selection.has(z.id)).map(({ id, bounds: box }) => ({ id, box }))
     if (!nodes.length && !zones.length) return
     const boxes = this.view.scene.shapes.filter((s) => s.kind === 'group').map(({ id, bounds }) => ({ id, bounds }))
-    return { kind: 'move', nodes, zones, edges: this.linksAmong(nodes), start, boxes, whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]), keys, copy: false, ids: new Map() }
+    return { kind: 'move', nodes, zones, edges: this.linksAmong(nodes), groups: this.sectionsAmong(nodes), start, boxes, whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]), keys, copy: false, ids: new Map() }
   }
 
   private down(e: PointerEvent) {
@@ -500,6 +521,8 @@ export class Editor {
       return this.select(...next)
     }
     if (!this.selection.has(hit)) this.select(hit)
+    const message = this.sync.doc.edges[hit]
+    if (message && this.selection.size === 1 && messagesWith(this.sync.doc, message)) return void (this.gesture = { kind: 'order', edge: message })
     this.gesture = this.startMove(p)
   }
 
@@ -513,6 +536,18 @@ export class Editor {
     const moved = Math.hypot(this.at.x - this.pressed.x, this.at.y - this.pressed.y) >= 4
     this.guides = {}
     if (g.kind === 'grow') return
+    if (g.kind === 'order') {
+      const all = messagesWith(this.sync.doc, g.edge)!
+      const others = all.filter((m) => m.edge.id !== g.edge.id)
+      const now = all[all.findIndex((m) => m.edge.id === g.edge.id) - 1]?.edge.id ?? null
+      const after = moved || g.after !== undefined ? (others.findLast((m) => m.y < p.y)?.edge.id ?? null) : now
+      const next = after === now ? undefined : after
+      if (next !== g.after) {
+        g.after = next
+        this.preview()
+      }
+      return
+    }
     if (g.kind === 'erase') {
       // 빠르게 문질러도 지나온 자리를 건너뛰지 않는다.
       const far = Math.hypot(this.at.x - g.last.x, this.at.y - g.last.y)
@@ -688,14 +723,17 @@ export class Editor {
     }
     if (g?.kind === 'erase') return final ? this.removal(g.ids) : [...g.ids].flatMap((id): Command[] => (this.sync.doc.groups[id] ? [] : [{ type: 'style', id, opacity: 20 }]))
     if (g?.kind === 'grow') return this.branches(g, final)
+    if (g?.kind === 'order') return g.after === undefined ? [] : [{ type: 'update_edge', id: g.edge.id, after: g.after }]
     if (g?.kind !== 'move' || !g.by) return []
     const { by } = g
     if (g.copy) return cloneOf(g, by, g.ids, this.sync.doc)
     const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: { ...box, x: Math.round(box.x + by.x), y: Math.round(box.y + by.y) } }))
+    // 구역에 속한 것은 빈 곳에 놓아도 그 구역에 남는다. 그래야 옮긴 뒤에도 같은 그림으로 배치된다.
+    const homeOf = (n: Node) => g.into ?? sectionOf(this.sync.doc, n)
     return zones.concat(g.nodes.flatMap((n): Command[] => [
       { type: 'move_node', id: n.id, x: Math.round(n.x + by.x), y: Math.round(n.y + by.y) },
       // 끄는 동안에는 소속을 바꾸지 않는다. 테두리가 마우스를 따라 출렁이지 않게 하기 위해서다.
-      ...(final && g.boxes.length && !g.whole && n.group !== g.into ? [{ type: 'update_node', id: n.id, group: g.into ?? null } as Command] : []),
+      ...(final && g.boxes.length && !g.whole && n.group !== homeOf(n) ? [{ type: 'update_node', id: n.id, group: homeOf(n) ?? null } as Command] : []),
     ]))
   }
   private preview() {
@@ -814,7 +852,7 @@ export class Editor {
 
   copy(): Clip | undefined {
     const nodes = this.nodesIn(this.selection)
-    return nodes.length ? { nodes, edges: this.linksAmong(nodes) } : undefined
+    return nodes.length ? { nodes, edges: this.linksAmong(nodes), groups: this.sectionsAmong(nodes) } : undefined
   }
   /** 붙여넣을 자리. 마우스가 화면 밖에 있으면 화면 가운데다. */
   get spot(): Point {

@@ -19,6 +19,7 @@ export interface Zone {
  * columns: 영역이 왼쪽에서 오른쪽으로 놓인다. lanes: 영역이 위에서 아래로 놓이고 흐름이 오른쪽으로 간다.
  * layers: 연결 방향대로 층을 나누고, AI가 선언한 그룹(리전, VPC 등)을 겹겹이 감싼다.
  * sets: 원을 겹쳐 놓고, 항목을 속한 원들이 겹치는 곳에 넣는다.
+ * sequence: 참여자를 가로로 늘어놓고, 메시지를 일어난 순서대로 아래로 쌓는다.
  * free: 영역이 없고 AI가 준 대략적인 칸(cell)을 엔진이 정돈한다.
  */
 export interface Template {
@@ -29,7 +30,7 @@ export interface Template {
   example: Localized
   /** AI가 템플릿을 고르는 기준 */
   useFor: string
-  flow: 'columns' | 'lanes' | 'layers' | 'sets' | 'free'
+  flow: 'columns' | 'lanes' | 'layers' | 'sets' | 'sequence' | 'free'
   /** 화면 크기와 상관없이 항상 아래로 흐른다. */
   down?: true
   zones: Zone[]
@@ -103,6 +104,16 @@ export const templates: Record<string, Template> = {
     down: true,
     zones: [],
     sample: { nodes: [['start', undefined, 'pill'], ['ask', undefined, 'diamond'], ['yes'], ['no']], links: [['start', 'ask'], ['ask', 'yes'], ['ask', 'no']] },
+  },
+  sequence: {
+    id: 'sequence',
+    title: { en: 'Sequence', ko: '시퀀스 다이어그램' },
+    about: { en: 'Who calls whom, in order', ko: '누가 누구를 부르는지 순서대로' },
+    example: { en: 'Draw the sequence of a card payment', ko: '카드 결제가 승인되는 과정을 시퀀스 다이어그램으로 그려줘' },
+    useFor: 'Messages between participants in time order: API calls, login handshakes, payments. add_node for each participant from left to right (3 to 6), then connect for every message in the order it happens. Every message has a label of 1-5 words. A reply is dashed: true. A participant can message itself (from and to are the same)',
+    flow: 'sequence',
+    zones: [],
+    sample: { nodes: [['a'], ['b'], ['c']], links: [['a', 'b'], ['b', 'c'], ['c', 'b'], ['b', 'a']] },
   },
   venn: {
     id: 'venn',

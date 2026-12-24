@@ -1,5 +1,5 @@
 import './style.css'
-import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateOf, templates, themeOf, themes, titleOf, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
+import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateIn, templateOf, templates, zoneAt, themeOf, themes, titleOf, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
 import { setupChat } from './chat.ts'
 import { Editor, isMac, lookOf, presetOf, zoneOf, type Clip } from './editor.ts'
 import { glyph } from './glyphs.ts'
@@ -289,8 +289,8 @@ edit.onEdit = (id) => {
   const zone = zoneOf(id)
   const area = zone && view.scene.shapes.find((s) => s.id === id)?.bounds
   if (area) {
-    const { zones } = templateOf(sync.doc.meta.template)
-    const now = sync.doc.zones[zone]?.title ?? zones.find((z) => z.id === zone)!.title[sync.doc.meta.lang]
+    const at = zoneAt(zone)
+    const now = sync.doc.zones[zone]?.title ?? templateIn(sync.doc, at.section).zones.find((z) => z.id === at.zone)!.title[sync.doc.meta.lang]
     openLabel({ x: area.x + 14 + 80 / view.camera.zoom, y: area.y + 17 }, now, (text) => {
       const { label: title } = nameAndNote(text)
       if (title && title !== now) edit.run({ type: 'set_zone', id: zone, title })

@@ -5,7 +5,8 @@ import { groupBoxes, zoneBoxes } from './layout.ts'
 import { areaOf } from './sets.ts'
 import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
 import { routeEdges } from './router.ts'
-import { templateOf } from './templates.ts'
+import { sectionOfGroup, templateIn, zoneAt } from './sections.ts'
+import { lifelines } from './sequence.ts'
 import { TEXT_PAD, textOf, textWidth, wrap } from './text.ts'
 import { fills, scribble, strokes, themeOf, type Theme } from './themes.ts'
 
@@ -18,7 +19,7 @@ export type Prim =
 /** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
 export interface Shape {
   id: string
-  /** area는 벤 다이어그램에서 색칠한 부분이다. 고르거나 옮길 수 없다. */
+  /** area는 벤 다이어그램에서 색칠한 부분과 시퀀스에서 아래로 내려오는 선이다. 따로 고르거나 옮길 수 없다. */
   kind: 'zone' | 'group' | 'edge' | 'node' | 'area'
   x: number
   y: number
@@ -178,8 +179,9 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
 }
 
 function zoneShapes(doc: Doc, theme: Theme): Shape[] {
-  const { zones } = templateOf(doc.meta.template)
   return [...zoneBoxes(doc)].map(([id, box]): Shape => {
+    const at = zoneAt(id)
+    const { zones } = templateIn(doc, at.section)
     const zone = doc.zones[id]
     const { x, y, w, h } = box
     const outline = zone?.corners === 'sharp' ? `M0 0H${w}V${h}H0Z` : roundRect(0, 0, w, h, Math.min(w / 2, h / 2, theme.stroke.radius * 1.5))
@@ -187,7 +189,7 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
     const dash = zone && dashOf(zone, width)
     const fill = zone?.fill && zone.fill !== 'none' ? (fills[zone.fill] ?? zone.fill) : undefined
     const size = 12 * theme.font.scale
-    const [title] = wrap(zone?.title ?? zones.find((z) => z.id === id)!.title[doc.meta.lang], size, Math.max(24, w - 28) / theme.font.advance, 1)
+    const [title] = wrap(zone?.title ?? zones.find((z) => z.id === at.zone)!.title[doc.meta.lang], size, Math.max(24, w - 28) / theme.font.advance, 1)
     return {
       id: `zone:${id}`,
       kind: 'zone',
@@ -208,10 +210,10 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
   return [...groupBoxes(doc)].map(([id, box]): Shape => {
     const group = doc.groups[id]!
     // 벤 다이어그램에서는 그룹의 제목이 곧 그림의 제목이다.
-    const figure = templateOf(doc.meta.template).flow === 'sets'
+    const figure = Boolean(group.template) || templateIn(doc, sectionOfGroup(doc, id)).flow === 'sets'
     const size = (figure ? 16 : 12.5) * theme.font.scale
     const small = 13 * theme.font.scale
-    const left = group.icon ? 40 : 14
+    const left = (group.icon ? 40 : 14) + (group.template ? 10 : 0)
     const [title] = wrap(group.label, size, (box.w - left - 14) / theme.font.advance, 1)
     return {
       id,
@@ -220,8 +222,11 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
       y: box.y,
       bounds: box,
       prims: [
-        { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper },
-        ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
+        // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 테두리가 있어 테두리를 더하면 어수선해진다.
+        ...(group.template ? [] : [
+          { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper } as Prim,
+          ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
+        ]),
         ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
         { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start' },
         ...(group.note ? [{ kind: 'text', x: left, y: 46, text: wrap(group.note, small, (box.w - left - 14) / theme.font.advance, 1)[0]!, size: small, weight: 400, color: theme.color.muted, align: 'start' } as Prim] : []),
@@ -237,6 +242,16 @@ const cacheFor = <K extends object, V>(root: WeakMap<Theme, WeakMap<K, V>>, them
   if (!cache) root.set(theme, (cache = new WeakMap()))
   return cache
 }
+
+const lifelineShapes = (doc: Doc, theme: Theme): Shape[] =>
+  lifelines(doc).map(({ id, x, y, h }) => ({
+    id: `life:${id}`,
+    kind: 'area',
+    x,
+    y,
+    bounds: { x: x - 1, y, w: 2, h },
+    prims: traced(theme, `M0 0V${h}`, seedOf(id), { stroke: theme.color.muted, width: 1, dash: [4, 5] }),
+  }))
 
 /** 벤 다이어그램에서 강조한 항목이 있는 부분을 색칠한다. */
 function areaShapes(doc: Doc, theme: Theme): Shape[] {
@@ -259,7 +274,9 @@ export function buildScene(doc: Doc): Scene {
   const nodes = cacheFor(nodeCache, theme)
   const edges = cacheFor(edgeCache, theme)
   const routes = routeEdges(doc)
-  const shapes: Shape[] = [...zoneShapes(doc, theme), ...groupShapes(doc, theme)]
+  const groups = groupShapes(doc, theme)
+  const isSection = (s: Shape) => Boolean(doc.groups[s.id]!.template)
+  const shapes: Shape[] = [...groups.filter(isSection), ...zoneShapes(doc, theme), ...groups.filter((s) => !isSection(s)), ...lifelineShapes(doc, theme)]
   const labels = labelsOf(doc, routes, theme)
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!

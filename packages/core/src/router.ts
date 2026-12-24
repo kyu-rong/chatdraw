@@ -1,6 +1,7 @@
 import { Grid } from './grid.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from './geometry.ts'
 import { labelsOf } from './labels.ts'
+import { drawnMessages } from './sequence.ts'
 import { groupBoxes, zoneBoxes } from './layout.ts'
 import type { Doc, Edge, Node } from './model.ts'
 import { themes } from './themes.ts'
@@ -251,7 +252,8 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
  */
 export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const place = new Surroundings(doc)
-  const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to])
+  const messages = drawnMessages(doc)
+  const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to] && !messages.has(e.id))
   const sides = new Map<string, Route>()
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
 
@@ -276,7 +278,8 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
     list.forEach((p, i) => offsets.set(`${p.edge.id}:${p.end}`, (i - (list.length - 1) / 2) * room))
   }
 
-  const routes = new Map<string, Pt[]>()
+  const routes = new Map([...messages].map(([id, { points }]) => [id, points]))
+  for (const points of routes.values()) place.draw(points)
   for (const edge of edges) {
     const a = doc.nodes[edge.from]!
     const b = doc.nodes[edge.to]!

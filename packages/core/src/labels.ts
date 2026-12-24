@@ -2,6 +2,7 @@ import { boxOf, type Box, type Pt } from './geometry.ts'
 import { Grid } from './grid.ts'
 import { groupBoxes, zoneBoxes } from './layout.ts'
 import type { Doc } from './model.ts'
+import { drawnMessages } from './sequence.ts'
 import { textWidth, wrap } from './text.ts'
 import type { Theme } from './themes.ts'
 
@@ -70,9 +71,11 @@ export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map
   }
   for (const n of Object.values(doc.nodes)) put(solid, boxOf(n))
   const labels = new Map<string, Label>()
+  const messages = drawnMessages(doc)
+  for (const [id, { label }] of messages) if (label) (labels.set(id, label), put(solid, label))
   for (const [id, points] of routes) {
     const text = doc.edges[id]!.label
-    if (!text) continue
+    if (!text || messages.has(id)) continue
     const label = placeLabel(text, points, lines, solid, borders, theme)
     labels.set(id, label)
     put(solid, label)

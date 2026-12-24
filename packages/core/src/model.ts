@@ -80,6 +80,8 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   label?: string
   dashed?: boolean
   emphasis?: boolean
+  /** 시퀀스에서의 순서. 크기 비교에만 쓴다. */
+  step?: number
 }
 
 /** 리전, VPC, 클러스터처럼 다른 것을 감싸는 경계. 크기는 저장하지 않고 안에 든 노드에서 계산한다. */
@@ -90,9 +92,13 @@ export interface Group {
   note?: string
   icon?: string
   parent?: string
+  /** 구조를 가진 그룹은 한 장 안에서 따로 배치되는 구역이다. */
+  template?: string
+  /** 구역의 흐름이 아래로 간다. */
+  down?: boolean
 }
 
-/** 사람이 손댄 영역. 손대기 전의 영역은 저장하지 않고 안에 든 노드에서 계산한다. id는 템플릿의 영역 id이다. */
+/** 사람이 손댄 영역. 손대기 전의 영역은 저장하지 않고 안에 든 노드에서 계산한다. id는 템플릿의 영역 id이고, 구역 안에서는 `구역--영역`이다. */
 export interface ZoneFrame extends Look {
   id: string
   title?: string
