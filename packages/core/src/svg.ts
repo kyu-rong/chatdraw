@@ -16,7 +16,7 @@ export function toSvg(scene: Scene, iconHref: (icon: string) => string | undefin
     const href = iconHref(p.icon)
     return href ? `<image x="${p.x}" y="${p.y}" width="${p.size}" height="${p.size}" href="${escape(href)}"/>` : ''
   }
-  const body = scene.shapes.map((s) => `<g transform="translate(${s.x} ${s.y})">${s.prims.map(draw).join('')}</g>`).join('\n')
+  const body = scene.shapes.map((s) => `<g transform="${s.turned ? `rotate(${s.turned.angle} ${s.turned.cx} ${s.turned.cy}) ` : ''}translate(${s.x} ${s.y})"${s.opacity === undefined ? '' : ` opacity="${s.opacity}"`}>${s.prims.map(draw).join('')}</g>`).join('\n')
   const box = `${x - pad} ${y - pad} ${w + pad * 2} ${h + pad * 2}`
   // ponytail: 글꼴은 이름만 참조한다. 어디서나 똑같이 보여야 하면 글꼴을 내장한다.
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w + pad * 2}" height="${h + pad * 2}" font-family="${escape(scene.theme.font.family)}">

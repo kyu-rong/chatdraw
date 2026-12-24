@@ -31,7 +31,7 @@ export const describe = ({ meta: { chosen, down: _down, ...meta }, ...doc }: Doc
   ...meta,
   templateChosenByUser: chosen ?? false,
   zones: templateOf(meta.template).zones.map(({ id, hint }) => ({ id, hint })),
-  nodes: Object.values(doc.nodes).map(({ x: _x, y: _y, ...rest }) => rest),
+  nodes: Object.values(doc.nodes).map(({ x: _x, y: _y, w: _w, h: _h, z: _z, angle: _angle, ...rest }) => rest),
   edges: Object.values(doc.edges),
   groups: Object.values(doc.groups),
 })

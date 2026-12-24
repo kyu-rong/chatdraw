@@ -15,7 +15,7 @@ export const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const MOTION_MS = 280
 const ease = (t: number) => 1 - (1 - t) ** 3
 const keyOf = (shape: Shape) => `${shape.kind}:${shape.id}`
-const looksSame = (a: Shape, b: Shape) => a.prims === b.prims || JSON.stringify(a.prims) === JSON.stringify(b.prims)
+const looksSame = (a: Shape, b: Shape) => a.opacity === b.opacity && (a.prims === b.prims || JSON.stringify(a.prims) === JSON.stringify(b.prims))
 
 interface Motion {
   start: number
@@ -36,7 +36,8 @@ export class View {
   private motion?: Motion
   private glide?: { start: number; from: Camera; to: Camera }
   size = { w: 0, h: 0 }
-  private doc?: Doc
+  /** 지금 보여 주는 문서. 끄는 동안에는 아직 저장하지 않은 모습이다. */
+  doc?: Doc
   private dirty = { base: false, overlay: false }
   private frame = 0
   private base: CanvasRenderingContext2D
@@ -198,9 +199,19 @@ export class View {
   /** 버튼과 단축키로 확대할 때는 화면 가운데를 기준으로 부드럽게 바꾼다. */
   zoomTo = (zoom: number) => this.glideTo(this.zoomed(this.size.w / 2, this.size.h / 2, zoom))
 
-  fit() {
-    const b = this.scene.bounds
-    const [padX, top, bottom] = [40, 72, 72]
+  has = (p: { x: number; y: number }) => p.x > 0 && p.y > 0 && p.x < this.size.w && p.y < this.size.h
+  /** 화면 밖이나 왼쪽 패널 뒤에 있으면 보이는 곳까지만 옮긴다. 확대 비율은 그대로 둔다. */
+  reveal(b: Box) {
+    const { x, y, zoom } = this.camera
+    const [w, h, pad] = [this.size.w / zoom, this.size.h / zoom, 88 / zoom]
+    const left = (this.size.w > 640 ? 260 : 40) / zoom
+    const into = (at: number, from: number, size: number, room: number, near = pad) => (from < at + near ? from - near : from + size > at + room - pad ? from + size + pad - room : at)
+    const to = { zoom, x: into(x, b.x, b.w, w, left), y: into(y, b.y, b.h, h) }
+    if (to.x !== x || to.y !== y) this.glideTo(to)
+  }
+
+  fit(b: Box = this.scene.bounds) {
+    const [padX, top, bottom] = [40, 88, 72]
     const { w, h } = this.size
     if (b.w && b.h && w && h) {
       const zoom = Math.min(1.25, Math.max(0.05, Math.min((w - padX * 2) / b.w, (h - top - bottom) / b.h)))
@@ -211,6 +222,6 @@ export class View {
   contains(b: Box) {
     const a = this.toScreen(b.x, b.y)
     const c = this.toScreen(b.x + b.w, b.y + b.h)
-    return a.x >= 0 && a.y >= 56 && c.x <= this.size.w && c.y <= this.size.h - 56
+    return a.x >= 0 && a.y >= 80 && c.x <= this.size.w && c.y <= this.size.h - 56
   }
 }

@@ -1,13 +1,52 @@
+import { z } from 'zod'
 import type { Lang } from './locale.ts'
 
+export const shapes = ['rect', 'ellipse', 'diamond'] as const
+export type ShapeName = (typeof shapes)[number]
+
+/** 사람이 직접 꾸민 모양. 정하지 않은 것은 테마를 따른다. 색은 이름이나 #rrggbb로 적고, 이름은 테마의 색으로 풀린다. */
+export interface Look {
+  stroke?: string
+  /** none이면 비어 있어 뒤가 보인다. */
+  fill?: string
+  weight?: 1 | 2 | 3
+  line?: 'solid' | 'dashed' | 'dotted'
+  /** 손으로 그은 듯한 정도 */
+  rough?: 0 | 1 | 2
+  corners?: 'sharp' | 'round'
+  /** 0에서 100 */
+  opacity?: number
+}
+
+const color = z.string().regex(/^([a-z]{3,10}|#[0-9a-f]{6})$/)
+export const lookSchema = z.object({
+  stroke: color,
+  fill: color,
+  weight: z.literal([1, 2, 3]),
+  line: z.enum(['solid', 'dashed', 'dotted']),
+  rough: z.literal([0, 1, 2]),
+  corners: z.enum(['sharp', 'round']),
+  opacity: z.number().min(0).max(100),
+})
+/** 여는 순간 스크립트가 실행되는 주소를 막는다. */
+export const linkSchema = z.string().max(2000).regex(/^https?:\/\/\S+$/i)
+
 /** 문서는 불변이다. 바뀌지 않은 노드는 객체 동일성이 유지되므로 diff와 렌더 캐시가 이를 이용한다. */
-export interface Node {
+export interface Node extends Look {
   id: string
   label: string
   /** 이름 아래에 작게 쓰는 설명. 역할이나 기술 이름을 담는다. */
   note?: string
   x: number
   y: number
+  w?: number
+  h?: number
+  shape?: ShapeName
+  /** 시계 방향으로 돌린 각도(도) */
+  angle?: number
+  /** 겹쳤을 때의 순서. 클수록 위에 있다. */
+  z?: number
+  link?: string
   zone?: string
   /** 이 노드를 감싸는 가장 안쪽 그룹 */
   group?: string
@@ -17,7 +56,7 @@ export interface Node {
   pinned?: boolean
 }
 
-export interface Edge {
+export interface Edge extends Omit<Look, 'fill' | 'corners'> {
   id: string
   from: string
   to: string
@@ -81,6 +120,12 @@ export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
   edges: {},
   groups: {},
 })
+
+/** 아래에 있는 것부터 늘어놓은 노드 */
+export const stacked = (doc: Doc): Node[] => {
+  const nodes = Object.values(doc.nodes)
+  return nodes.some((n) => n.z) ? nodes.sort((a, b) => (a.z ?? 0) - (b.z ?? 0)) : nodes
+}
 
 /** 그림에 쓰인 아이콘의 id */
 export const iconsOf = (doc: Doc) => new Set([...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((x) => x.icon ?? []))

@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { langs } from './locale.ts'
 import { arrange, besideOf, type Cell } from './layout.ts'
-import { dropDanglingEdges, emptyDoc, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
+import { boxOf } from './geometry.ts'
+import { dropDanglingEdges, emptyDoc, linkSchema, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
 import { templateOf, templates } from './templates.ts'
 import { themes } from './themes.ts'
 
@@ -31,6 +32,11 @@ const label = z.string().trim().min(1).max(80)
 const note = z.string().trim().min(1).max(80)
 const icon = z.string().max(120).refine((v) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v), 'not an icon id')
 const coord = z.number().finite().min(-1e6).max(1e6)
+const size = z.number().finite().min(8).max(20000)
+/** 사람이 그린 도형은 이름 없이 둘 수 있다. */
+const anyLabel = z.string().trim().max(80)
+const shape = z.enum(shapes)
+const look = lookSchema.partial().shape
 
 const nodeOf = (doc: Doc, nodeId: string): Node => {
   const node = Object.hasOwn(doc.nodes, nodeId) ? doc.nodes[nodeId] : undefined
@@ -93,19 +99,22 @@ export const commands = {
   }),
 
   draw_node: define({
-    description: 'Draw a box at an exact point.',
+    description: 'Draw a shape at an exact point.',
     audience: 'human',
-    input: z.object({ id, label, x: coord, y: coord }),
+    input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), ...look }),
     run(doc, input) {
       requireNew(doc, input.id)
-      return putNode(doc, { ...input, pinned: true })
+      if (input.group) groupOf(doc, input.group)
+      // 순서를 바꾼 적이 있는 그림에서도 새로 그린 것이 맨 위에 온다.
+      const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
+      return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...input, z: z || undefined }))
     },
   }),
 
   update_node: define({
     description: 'Change a box. Pass null to clear note, icon or group.',
     audience: 'everyone',
-    input: z.object({ id, label: label.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional() }),
+    input: z.object({ id, label: anyLabel.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional() }),
     run(doc, { id: nodeId, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       if (fields.zone !== undefined) {
@@ -123,6 +132,67 @@ export const commands = {
     audience: 'human',
     input: z.object({ id, x: coord, y: coord }),
     run: (doc, { id: nodeId, x, y }) => putNode(doc, { ...nodeOf(doc, nodeId), x, y, pinned: true }),
+  }),
+
+  resize_node: define({
+    description: 'Set the size, position and rotation of a shape.',
+    audience: 'human',
+    input: z.object({ id, x: coord, y: coord, w: size, h: size, angle: z.number().finite().optional() }),
+    run: (doc, { id: nodeId, angle, ...box }) => {
+      const { angle: was, ...node } = nodeOf(doc, nodeId)
+      const turned = (((angle ?? was ?? 0) % 360) + 360) % 360
+      return putNode(doc, { ...node, ...box, pinned: true, ...(turned && { angle: turned }) })
+    },
+  }),
+
+  style: define({
+    description: 'Change how a shape or an arrow looks. null goes back to the theme.',
+    audience: 'human',
+    input: z.object({ id, shape: shape.nullish(), link: linkSchema.nullish(), ...Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> } }),
+    run(doc, { id: target, ...fields }) {
+      if (Object.hasOwn(doc.edges, target)) {
+        const { shape: _s, link: _l, fill: _f, corners: _c, ...rest } = fields
+        return putEdge(doc, patched(edgeOf(doc, target), rest))
+      }
+      return putNode(doc, patched(nodeOf(doc, target), fields))
+    },
+  }),
+
+  reorder: define({
+    description: 'Move shapes in front of or behind others.',
+    audience: 'human',
+    input: z.object({ ids: z.array(id).min(1).max(5000), to: z.enum(['front', 'back', 'up', 'down']) }),
+    run(doc, { ids, to }) {
+      const chosen = new Set(ids)
+      const order = stacked(doc)
+      const mine = order.filter((n) => chosen.has(n.id))
+      if (!mine.length) return doc
+      const rest = order.filter((n) => !chosen.has(n.id))
+      let at = to === 'front' ? rest.length : 0
+      if (to === 'up' || to === 'down') {
+        // 겹치지 않은 것과 순서를 바꾸면 아무 변화도 보이지 않으므로, 실제로 겹친 다음 도형을 넘어간다.
+        const touches = (n: Node) => mine.some((m) => {
+          const [a, b] = [boxOf(m), boxOf(n)]
+          return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+        })
+        const place = (n: Node) => order.indexOf(n)
+        const next = to === 'up' ? rest.find((n) => place(n) > place(mine[0]!) && touches(n)) : rest.findLast((n) => place(n) < place(mine.at(-1)!) && touches(n))
+        if (!next) return doc
+        at = rest.indexOf(next) + (to === 'up' ? 1 : 0)
+      }
+      const nodes = { ...doc.nodes }
+      rest.toSpliced(at, 0, ...mine).forEach((n, z) => {
+        if ((n.z ?? 0) !== z) nodes[n.id] = { ...n, z }
+      })
+      return { ...doc, nodes }
+    },
+  }),
+
+  clear: define({
+    description: 'Remove everything from the diagram.',
+    audience: 'human',
+    input: z.object({}),
+    run: (doc) => ({ ...doc, nodes: {}, edges: {}, groups: {} }),
   }),
 
   place_beside: define({

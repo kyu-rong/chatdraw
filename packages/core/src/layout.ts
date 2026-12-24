@@ -1,3 +1,4 @@
+import { boxOf } from './geometry.ts'
 import { NODE_H, NODE_W, type Doc, type Node } from './model.ts'
 import { tangle } from './router.ts'
 import { templateOf } from './templates.ts'
@@ -21,7 +22,7 @@ const SCREEN = { w: 1080, h: 640 }
 
 const collides = (p: Point, others: Node[]) =>
   others.some(
-    (n) => Math.abs(n.x - p.x) < NODE_W + MARGIN && Math.abs(n.y - p.y) < NODE_H + MARGIN,
+    (n) => !apart({ x: p.x - MARGIN, y: p.y - MARGIN, w: NODE_W + MARGIN * 2, h: NODE_H + MARGIN * 2 }, boxOf(n)),
   )
 
 /** 원하는 자리에서 가까운 순서로 빈자리를 찾는다. 캔버스가 무한하므로 반드시 끝난다. */
@@ -406,7 +407,7 @@ const apart = (a: Rect, b: Rect) => a.x >= b.x + b.w || b.x >= a.x + a.w || a.y 
 export function groupBoxes(doc: Doc): Map<string, Rect> {
   const out = new Map<string, Rect>()
   const visit = (group?: string): Rect[] => {
-    const own = Object.values(doc.nodes).filter((n) => n.group === group).map((n) => ({ x: n.x, y: n.y, w: NODE_W, h: NODE_H }))
+    const own = Object.values(doc.nodes).filter((n) => n.group === group).map((n): Rect => boxOf(n))
     for (const g of Object.values(doc.groups)) {
       if (g.parent !== group) continue
       const slot = { x: 0, y: 0, w: 0, h: 0 }
@@ -437,9 +438,9 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
     const { before, after } = neighbours(doc, id)
     const prev = before.find((n) => placed.has(n))
     const near = prev ?? after.find((n) => placed.has(n)) ?? others.find((n) => n.group === node.group)?.id ?? others[0]?.id
-    const anchor = near ? doc.nodes[near]! : { x: 0, y: 0 }
+    const anchor = near ? boxOf(doc.nodes[near]!) : { x: 0, y: 0, w: NODE_W, h: NODE_H }
     const ahead = !near ? 0 : near === prev || !after.includes(near) ? 1 : -1
-    const origin = doc.meta.down ? { x: anchor.x, y: anchor.y + ahead * (NODE_H + DOWN_GAP) } : { x: anchor.x + ahead * STEP_X, y: anchor.y }
+    const origin = doc.meta.down ? { x: anchor.x, y: ahead > 0 ? anchor.y + anchor.h + DOWN_GAP : anchor.y + ahead * (NODE_H + DOWN_GAP) } : { x: ahead > 0 ? anchor.x + anchor.w + STEP_X - NODE_W : anchor.x + ahead * STEP_X, y: anchor.y }
     const spots = steps.flatMap((i) => steps.map((j) => ({ x: origin.x + i * STEP_X, y: origin.y + j * STEP_Y, far: Math.abs(i) * 1.5 + Math.abs(j) }))).sort((a, b) => a.far - b.far)
     const fits = (p: Point) => {
       if (collides(p, others)) return false
@@ -450,7 +451,7 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
         return false
       }
       return [...boxes].every(([group, box]) =>
-        Object.values(next.nodes).every((n) => isInside(doc, n, group) || apart({ x: n.x, y: n.y, w: NODE_W, h: NODE_H }, box)) &&
+        Object.values(next.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) &&
         [...boxes].every(([g, b]) => related(g, group) || related(group, g) || apart(b, box)))
     }
     const { x, y } = spots.find(fits) ?? nearestFree(origin, 'y', others)
@@ -463,10 +464,10 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
 export type Side = 'left' | 'right' | 'above' | 'below'
 
 export function besideOf(doc: Doc, id: string, anchor: string, side: Side): Point {
-  const a = doc.nodes[anchor]!
+  const a = boxOf(doc.nodes[anchor]!)
   const others = Object.values(doc.nodes).filter((n) => n.id !== id)
   const horizontal = side === 'left' || side === 'right'
   const sign = side === 'left' || side === 'above' ? -1 : 1
-  const want = horizontal ? { x: a.x + sign * STEP_X, y: a.y } : { x: a.x, y: a.y + sign * STEP_Y }
+  const want = horizontal ? { x: sign > 0 ? a.x + a.w + STEP_X - NODE_W : a.x - STEP_X, y: a.y } : { x: a.x, y: sign > 0 ? a.y + a.h + STEP_Y - NODE_H : a.y - STEP_Y }
   return nearestFree(want, horizontal ? 'y' : 'x', others)
 }

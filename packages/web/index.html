@@ -27,14 +27,91 @@
       </section>
     </main>
     <header>
-      <input id="title" data-t-label="title" maxlength="80" spellcheck="false" />
-      <span id="status" role="status"></span>
-      <button data-action="chat" aria-pressed="false"><span data-t="chat"></span></button>
-      <div id="themes" role="group" data-t-label="theme"></div>
-      <button id="png" data-t="savePng"></button>
-      <button id="svg" data-t="saveSvg"></button>
-      <select id="language" data-t-label="language"></select>
+      <div id="file">
+        <button id="menu-open" class="card" popovertarget="menu" data-compact data-t-label="menu"></button>
+        <input id="title" data-t-label="title" maxlength="80" spellcheck="false" />
+        <span id="status" role="status"></span>
+      </div>
+      <nav class="card" data-t-label="tools">
+        <button data-action="lock" data-compact data-t-label="lock" aria-pressed="false"></button>
+        <span class="divider"></span>
+        <button data-action="hand" data-tool data-compact data-t-label="hand" aria-pressed="false"></button>
+        <button data-action="select" data-tool data-compact data-t-label="select" aria-pressed="false"></button>
+        <button data-action="rect" data-tool data-compact data-t-label="rect" aria-pressed="false"></button>
+        <button data-action="diamond" data-tool data-compact data-t-label="diamond" aria-pressed="false"></button>
+        <button data-action="ellipse" data-tool data-compact data-t-label="ellipse" aria-pressed="false"></button>
+        <button data-action="arrow" data-tool data-compact data-t-label="arrow" aria-pressed="false"></button>
+      </nav>
+      <button data-action="chat" class="card" aria-pressed="false"><span data-t="chat"></span></button>
+      <p id="hint"></p>
     </header>
+    <div id="menu" class="card" popover data-t-label="menu">
+      <button data-action="png"><span data-t="png"></span></button>
+      <button data-action="svg"><span data-t="svg"></span></button>
+      <button data-action="find"><span data-t="find"></span></button>
+      <button data-action="help"><span data-t="help"></span></button>
+      <button data-action="clear"><span data-t="clear"></span></button>
+      <hr />
+      <h2 data-t="theme"></h2>
+      <div id="themes" class="row" role="group" data-t-label="theme"></div>
+      <h2 data-t="language"></h2>
+      <select id="language" data-t-label="language"></select>
+    </div>
+    <aside id="panel" class="card" data-t-label="look" hidden>
+      <section data-for="node edge">
+        <h2 data-t="stroke"></h2>
+        <div class="row" role="group" data-look="stroke" data-t-label="stroke"></div>
+      </section>
+      <section data-for="node">
+        <h2 data-t="fill"></h2>
+        <div class="row" role="group" data-look="fill" data-t-label="fill"></div>
+      </section>
+      <section data-for="node edge">
+        <h2 data-t="weight"></h2>
+        <div class="row" role="group" data-look="weight" data-t-label="weight"></div>
+      </section>
+      <section data-for="node edge">
+        <h2 data-t="line"></h2>
+        <div class="row" role="group" data-look="line" data-t-label="line"></div>
+      </section>
+      <section data-for="node edge">
+        <h2 data-t="rough"></h2>
+        <div class="row" role="group" data-look="rough" data-t-label="rough"></div>
+      </section>
+      <section data-for="node">
+        <h2 data-t="corners"></h2>
+        <div class="row" role="group" data-look="corners" data-t-label="corners"></div>
+      </section>
+      <section data-for="node edge">
+        <h2><label for="opacity" data-t="opacity"></label> <output id="opacity-value" for="opacity"></output></h2>
+        <input id="opacity" type="range" min="0" max="100" step="5" />
+      </section>
+      <section data-for="node" data-picked>
+        <h2 data-t="layers"></h2>
+        <div class="row" role="group" data-t-label="layers">
+          <button data-action="back" data-compact data-t-label="back"></button>
+          <button data-action="down" data-compact data-t-label="down"></button>
+          <button data-action="up" data-compact data-t-label="up"></button>
+          <button data-action="front" data-compact data-t-label="front"></button>
+        </div>
+      </section>
+      <section data-for="node edge group" data-picked>
+        <h2 data-t="content"></h2>
+        <div class="row" role="group" data-t-label="content">
+          <button data-action="label" data-compact data-t-label="label"></button>
+          <button data-action="icon" data-compact data-t-label="icon" data-for="node group" data-picked></button>
+          <button data-action="emphasis" data-compact data-t-label="emphasis" data-for="node edge" data-picked></button>
+        </div>
+      </section>
+      <section data-for="node edge group" data-picked>
+        <h2 data-t="actions"></h2>
+        <div class="row" role="group" data-t-label="actions">
+          <button data-action="duplicate" data-compact data-t-label="duplicate" data-for="node group" data-picked></button>
+          <button data-action="remove" data-compact data-t-label="remove"></button>
+          <button data-action="link" data-compact data-t-label="link" data-for="node" data-picked></button>
+        </div>
+      </section>
+    </aside>
     <aside id="chat" data-t-label="chat" hidden>
       <div id="chat-log" role="log" tabindex="0" data-t-label="chatLog"></div>
       <form id="chat-keys" hidden>
@@ -59,26 +136,16 @@
         <button id="chat-new" data-t="newChat"></button>
       </footer>
     </aside>
-    <nav data-t-label="tools">
-      <button data-action="select" data-tool aria-pressed="true"><span data-t="select"></span></button>
-      <button data-action="hand" data-tool aria-pressed="false"><span data-t="hand"></span></button>
-      <button data-action="box" data-tool aria-pressed="false"><span data-t="box"></span></button>
-      <button data-action="arrow" data-tool aria-pressed="false"><span data-t="arrow"></span></button>
-      <span class="divider"></span>
-      <button data-action="label" data-needs-selection disabled><span data-t="label"></span></button>
-      <button data-action="icon" data-needs-selection disabled><span data-t="icon"></span></button>
-      <button data-action="emphasis" data-needs-selection disabled><span data-t="emphasis"></span></button>
-      <button data-action="remove" data-needs-selection disabled><span data-t="remove"></span></button>
-    </nav>
-    <div id="view-tools" role="group" data-t-label="viewTools">
-      <button data-action="undo" data-compact data-t-label="undo">↩&#xFE0E;</button>
-      <button data-action="redo" data-compact data-t-label="redo">↪&#xFE0E;</button>
-      <span class="divider"></span>
-      <button data-action="zoomOut" data-compact data-t-label="zoomOut">−</button>
+    <div id="view-tools" class="card" role="group" data-t-label="viewTools">
+      <button data-action="zoomOut" data-compact data-t-label="zoomOut"></button>
       <button data-action="zoomReset" data-compact data-t-label="zoomReset" id="zoom">100%</button>
-      <button data-action="zoomIn" data-compact data-t-label="zoomIn">+</button>
-      <button data-action="fit"><span data-t="fit"></span></button>
+      <button data-action="zoomIn" data-compact data-t-label="zoomIn"></button>
+      <button data-action="fit" data-compact data-t-label="fit"></button>
+      <span class="divider"></span>
+      <button data-action="undo" data-compact data-t-label="undo"></button>
+      <button data-action="redo" data-compact data-t-label="redo"></button>
     </div>
+    <button id="help-open" class="card" data-action="help" data-compact data-t-label="help"></button>
     <textarea id="label" class="floating" data-t-label="name" maxlength="161" hidden></textarea>
     <dialog id="icons" data-t-label="pickIcon">
       <input id="icon-query" type="search" data-t-label="searchIcons" placeholder="redis, aws s3, user" />
@@ -88,5 +155,18 @@
       <button id="icon-clear" data-t="clearIcon"></button>
       <input id="icon-file" type="file" accept=".svg,image/svg+xml" hidden />
     </dialog>
+    <dialog id="help" data-t-label="help"></dialog>
+    <dialog id="link" data-t-label="link">
+      <form method="dialog">
+        <input id="link-url" data-t-label="linkUrl" placeholder="https://" maxlength="2000" spellcheck="false" autocomplete="off" />
+        <p id="link-note" role="status"></p>
+        <button class="primary" data-t="save"></button>
+        <button id="link-clear" type="button" data-t="clearLink"></button>
+      </form>
+    </dialog>
+    <form id="find" class="card" role="search" hidden>
+      <input id="find-query" type="search" data-t-label="find" autocomplete="off" />
+      <span id="find-count" role="status"></span>
+    </form>
   </body>
 </html>

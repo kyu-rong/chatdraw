@@ -31,6 +31,14 @@ function imageOf(icon: string, onLoad: () => void) {
 const visible = (b: Box, view: Box) => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y
 
 function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, onLoad: () => void) {
+  const { opacity = 1, turned } = shape
+  if (opacity !== 1 || turned) ctx.save()
+  ctx.globalAlpha *= opacity
+  if (turned) {
+    ctx.translate(turned.cx, turned.cy)
+    ctx.rotate((turned.angle * Math.PI) / 180)
+    ctx.translate(-turned.cx, -turned.cy)
+  }
   ctx.translate(shape.x, shape.y)
   for (const prim of shape.prims) {
     if (prim.kind === 'path') {
@@ -59,7 +67,8 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, 
       }
     }
   }
-  ctx.translate(-shape.x, -shape.y)
+  if (opacity !== 1 || turned) ctx.restore()
+  else ctx.translate(-shape.x, -shape.y)
 }
 
 /** 전환 중인 도형을 제자리에서 얼마나 벗어나, 얼마나 옅게, 얼마나 작게 그릴지 정한다. */

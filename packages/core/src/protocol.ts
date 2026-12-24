@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { commandSchema, type Command } from './commands.ts'
 import { langs } from './locale.ts'
-import type { Actor, Doc } from './model.ts'
+import { linkSchema, lookSchema, shapes, type Actor, type Doc } from './model.ts'
 import type { Change } from './session.ts'
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(500) }),
+  z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(2000) }),
   z.object({ type: z.literal('chat'), text: z.string().trim().min(1).max(4000), model: z.string().max(200), selected: z.string().max(64).optional() }),
   z.object({ type: z.literal('chat_stop') }),
   z.object({ type: z.literal('chat_reset') }),
@@ -45,13 +45,15 @@ export type ServerMessage =
 
 const id = z.string().regex(/^[\w-]{1,64}$/)
 const flag = z.boolean().optional()
+const look = lookSchema.partial().shape
+const length = z.number().positive().optional()
 
 /** 파일은 사람이 고치거나 Git 병합으로 깨질 수 있으므로 읽을 때 검증한다. */
 export const docSchema: z.ZodType<Doc, unknown> = z
   .object({
     meta: z.object({ title: z.string(), template: z.string(), theme: z.string(), lang: z.enum(langs).default('en'), chosen: flag, down: flag }),
-    nodes: z.record(id, z.object({ id, label: z.string(), note: z.string().optional(), group: id.optional(), x: z.number(), y: z.number(), zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
-    edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag })),
+    nodes: z.record(id, z.object({ id, label: z.string(), note: z.string().optional(), group: id.optional(), x: z.number(), y: z.number(), w: length, h: length, shape: z.enum(shapes).optional(), angle: z.number().optional(), z: z.number().optional(), link: linkSchema.optional(), ...look, zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
+    edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag, ...look })),
     groups: z.record(id, z.object({ id, label: z.string(), icon: z.string().optional(), parent: id.optional() })).default({}),
   })
   .refine((d) => Object.values(d.edges).every((e) => d.nodes[e.from] && d.nodes[e.to]), 'edge points to a missing node')

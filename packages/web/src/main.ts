@@ -1,11 +1,12 @@
 import './style.css'
-import { NODE_H, NODE_W, buildScene, iconsOf, sampleDoc, templateOf, templates, themes, toSvg, type Command, type Doc } from '@any-draw/core'
-import { formatForDisplay } from '@tanstack/hotkeys'
+import { boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, templateOf, templates, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
 import { setupChat } from './chat.ts'
-import { Editor } from './editor.ts'
+import { Editor, isMac, lookOf, presetOf, type Clip } from './editor.ts'
+import { glyph } from './glyphs.ts'
 import { lang, setupLanguage, t } from './i18n.ts'
+import { setupPanel } from './panel.ts'
 import { drawScene, iconUrl, room } from './renderer.ts'
-import { bindShortcuts, shortcuts, type Action } from './shortcuts.ts'
+import { bindShortcuts, keyOf, shortcuts, type Action, type Shortcut } from './shortcuts.ts'
 import { SyncClient } from './sync.ts'
 import { View } from './view.ts'
 
@@ -41,6 +42,8 @@ const sync = new SyncClient(room, userId, {
 })
 editor = new Editor(overlay, view, sync)
 const edit = editor
+const panel = setupPanel(edit, sync)
+$('#menu-open').innerHTML = glyph('menu')
 
 $('#connect').textContent = `claude mcp add --transport http any-draw ${location.origin}/mcp`
 
@@ -72,6 +75,8 @@ for (const { id } of Object.values(templates)) {
 /** 안내의 명령어는 클릭해서 복사할 수 있다. 그리는 중에는 클릭을 가로채지 않도록 숨긴다. */
 const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'select' || !label.hidden || Object.keys(sync.doc.nodes).length > 0)
 
+const nameOf = (n: Node) => n.label || t().unnamed
+
 function renderChrome(doc: Doc) {
   const nodes = Object.values(doc.nodes)
   document.title = `${doc.meta.title} · any-draw`
@@ -86,39 +91,69 @@ function renderChrome(doc: Doc) {
   $('#ask').textContent = t().ask(room, templateOf(doc.meta.chosen ? doc.meta.template : 'web-service').example[lang()])
   chat.guide()
   $('#summary').textContent =
-    `${t().summary(nodes.length, nodes.map((n) => n.label).join(', '))} ` +
-    Object.values(doc.edges).map((e) => t().link(doc.nodes[e.from]!.label, doc.nodes[e.to]!.label, e.label)).join(', ')
+    `${t().summary(nodes.length, nodes.map(nameOf).join(', '))} ` +
+    Object.values(doc.edges).map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label)).join(', ')
   for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
     b.textContent = themes[b.dataset['theme']!]!.title[lang()]
     b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
   }
+  panel.render()
 }
 
 edit.onChange = () => {
   for (const b of document.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset['action'] === edit.tool))
   showGuide()
-  const picked = [...edit.selection]
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-needs-selection]')) {
-    const action = b.dataset['action']
-    b.disabled = !picked.length || (action === 'label' && picked.length > 1) || (action === 'icon' && !(edit.selected && !sync.doc.edges[edit.selected]))
-  }
+  const lock = $('[data-action="lock"]')
+  lock.setAttribute('aria-pressed', String(edit.locked))
+  lock.querySelector('svg')!.outerHTML = glyph(edit.locked ? 'locked' : 'lock')
+  panel.render()
+  showHint()
+}
+
+/** 누르는 키의 이름. 안내와 도움말의 문장에 넣는다. */
+const held = isMac ? { mod: '⌘', alt: '⌥', shift: '⇧' } : { mod: 'Ctrl', alt: 'Alt', shift: 'Shift' }
+/** 지금 할 수 있는 조작을 도구 막대 아래에 한 줄로 알려 준다. */
+function showHint() {
+  const { nodes, edges, groups } = edit.picked
+  const count = nodes.length + edges.length + groups.length
+  const { doing, tool } = edit
+  const kind =
+    doing === 'draw' || doing === 'resize' || doing === 'turn' || doing === 'move' || doing === 'connect' ? doing
+    : tool === 'arrow' ? 'arrow'
+    : tool !== 'select' && tool !== 'hand' ? 'shape'
+    : count > 1 ? 'many'
+    : nodes.length ? 'one'
+    : count ? 'named'
+    : 'canvas'
+  $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held).typing
 }
 
 // 이름 편집: 한글 조합 입력을 브라우저에 맡기기 위해 실제 input을 띄운다.
 let commitLabel: ((text: string) => void) | undefined
 /** 박스의 이름은 첫 줄에, 설명은 그 아래 줄에 쓴다. */
-function openLabel(at: { x: number; y: number }, value: string, commit: (text: string) => void, box = false) {
+function openLabel(at: { x: number; y: number }, value: string, commit: (text: string) => void, size?: { w: number; h: number }) {
+  closeLabel(true)
   const p = view.toScreen(at.x, at.y)
   const { zoom } = view.camera
-  const [width, height] = box ? [Math.max(150, NODE_W * zoom), Math.max(56, NODE_H * zoom)] : [160, 30]
+  const [width, height] = size ? [Math.min(340, Math.max(150, size.w * zoom)), Math.min(110, Math.max(56, size.h * zoom))] : [160, 30]
   label.hidden = false
-  label.placeholder = box ? t().nameHint : ''
+  edit.typing = true
+  label.classList.remove('bare')
+  label.style.color = ''
+  label.placeholder = size ? t().nameHint : ''
   showGuide()
   Object.assign(label.style, { left: `${p.x - width / 2}px`, top: `${p.y - height / 2}px`, width: `${width}px`, height: `${height}px`, fontSize: `${Math.min(18, Math.max(13, 14 * zoom))}px` })
   label.value = value
   commitLabel = commit
+  showHint()
   // 포인터 이벤트가 끝나며 캔버스로 포커스가 돌아가는 것을 피한다.
   setTimeout(() => (label.focus(), label.select()))
+}
+/** 도형 위에 바로 쓰는 것처럼 보이도록 입력창의 테두리와 배경을 없앤다. */
+const seeThrough = (fill = '#ffffff') => {
+  label.classList.add('bare')
+  const hex = fills[fill] ?? fill
+  label.style.color = hex !== 'none' && isDark(hex) ? '#fff' : ''
 }
 const nameAndNote = (text: string) => {
   const [name = '', ...rest] = text.split('\n').map((line) => line.trim())
@@ -129,8 +164,11 @@ function closeLabel(save: boolean) {
   commitLabel = undefined
   if (!commit) return
   label.hidden = true
+  edit.typing = false
+  view.show(sync.doc)
   if (save) commit(label.value.trim())
   showGuide()
+  showHint()
   overlay.focus()
 }
 label.onblur = () => closeLabel(true)
@@ -142,26 +180,35 @@ label.onkeydown = (e) => {
   closeLabel(e.key === 'Enter')
 }
 
-edit.onDraw = (at, from) =>
-  openLabel({ x: at.x + NODE_W / 2, y: at.y + NODE_H / 2 }, '', (text) => {
+const centerOf = (n: Node) => {
+  const b = boxOf(n)
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2 }
+}
+edit.onDraw = (at, shape, { from, keepEmpty }) => {
+  const id = crypto.randomUUID()
+  const source = from ? sync.doc.nodes[from] : undefined
+  const box = presetOf(shape, at)
+  const draw = (label: string, note: string | null): Command => ({ type: 'draw_node', id, label, ...(note && { note }), shape, ...(source ? lookOf(source) : edit.look), ...box })
+  openLabel(at, '', (text) => {
     const { label: name, note } = nameAndNote(text)
-    if (!name) return
-    const id = crypto.randomUUID()
-    edit.run(
-      { type: 'draw_node', id, label: name, x: Math.round(at.x), y: Math.round(at.y) },
-      ...(note ? [{ type: 'update_node', id, note } as Command] : []),
-      ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []),
-    )
+    if (!name && !keepEmpty) return
+    edit.run(draw(name, note), ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []))
     edit.select(id)
-  }, true)
+  }, box)
+  // 이름을 쓰는 동안에도 어떤 도형이 생길지 보이게 한다.
+  edit.show(draw('', null))
+  seeThrough((source ?? edit.look).fill)
+}
 
 edit.onEdit = (id) => {
   const node = sync.doc.nodes[id]
   if (node) {
-    openLabel({ x: node.x + NODE_W / 2, y: node.y + NODE_H / 2 }, [node.label, node.note].filter(Boolean).join('\n'), (text) => {
+    openLabel(centerOf(node), [node.label, node.note].filter(Boolean).join('\n'), (text) => {
       const next = nameAndNote(text)
-      if (next.label && (next.label !== node.label || next.note !== (node.note ?? null))) edit.run({ type: 'update_node', id, ...next })
-    }, true)
+      if (next.label !== node.label || next.note !== (node.note ?? null)) edit.run({ type: 'update_node', id, ...next })
+    }, boxOf(node))
+    edit.show({ type: 'update_node', id, label: '', note: null, icon: null })
+    seeThrough(node.fill)
     return
   }
   const group = sync.doc.groups[id]
@@ -223,11 +270,90 @@ iconFile.onchange = async () => {
 $('#icon-clear').onclick = () => setIcon(null)
 icons.onclick = (e) => e.target === icons && icons.close()
 
+const reorder = (to: 'front' | 'back' | 'up' | 'down') => {
+  const ids = edit.picked.nodes.map((n) => n.id)
+  if (ids.length) edit.run({ type: 'reorder', ids, to })
+}
+
+const linkDialog = $<HTMLDialogElement>('#link')
+const linkUrl = $<HTMLInputElement>('#link-url')
+const linkNote = $('#link-note')
+const setLink = (link: string | null) => {
+  edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'style', id, link })))
+  linkDialog.close()
+}
+linkDialog.querySelector('form')!.onsubmit = (e) => {
+  e.preventDefault()
+  const text = linkUrl.value.trim()
+  if (!text) return setLink(null)
+  const url = linkSchema.safeParse(/^[a-z][a-z\d+.-]*:/i.test(text) && !/^[^/]*:\d/.test(text) ? text : `https://${text}`)
+  if (url.success) setLink(url.data)
+  else linkNote.textContent = t().badLink
+}
+$('#link-clear').onclick = () => setLink(null)
+
+const find = $<HTMLFormElement>('#find')
+const findQuery = $<HTMLInputElement>('#find-query')
+let findAt = 0
+function seek(step: number) {
+  const wanted = findQuery.value.trim().toLowerCase()
+  const found = wanted ? Object.values(sync.doc.nodes).filter((n) => `${n.label} ${n.note ?? ''}`.toLowerCase().includes(wanted)) : []
+  findAt = found.length ? (((step ? findAt + step : 0) % found.length) + found.length) % found.length : 0
+  $('#find-count').textContent = wanted ? `${found.length ? findAt + 1 : 0} / ${found.length}` : ''
+  const hit = found[findAt]
+  edit.select(...(hit ? [hit.id] : []))
+  if (hit) view.reveal(boxOf(hit))
+}
+findQuery.oninput = () => seek(0)
+find.onsubmit = (e) => e.preventDefault()
+findQuery.onkeydown = (e) => {
+  e.stopPropagation()
+  if (e.isComposing) return
+  if (e.key === 'Enter') seek(e.shiftKey ? -1 : 1)
+  if (e.key !== 'Escape') return
+  find.hidden = true
+  overlay.focus()
+}
+
+const help = $<HTMLDialogElement>('#help')
+function showHelp() {
+  const section = (title: string, rows: (readonly [string, string])[]) => {
+    const box = document.createElement('section')
+    const heading = document.createElement('h2')
+    heading.textContent = title
+    const list = document.createElement('dl')
+    for (const [name, keys] of rows) {
+      const [dt, dd] = [document.createElement('dt'), document.createElement('dd')]
+      dt.textContent = name
+      dd.textContent = keys
+      list.append(dt, dd)
+    }
+    box.append(heading, list)
+    return box
+  }
+  const m = t()
+  const keys = (...names: Exclude<Shortcut, 'cancel'>[]) => names.map((name) => [m[name], shortcuts[name].map((_, i) => keyOf(name, i)).join(' · ')] as const)
+  help.replaceChildren(
+    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'arrow', 'lock')),
+    section(m.gestures, m.moves(held)),
+    section(m.edit, [...keys('label', 'icon', 'emphasis', 'link', 'duplicate'), [m.clipboard, `${held.mod} C · X · V`], ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'back', 'down', 'up', 'front', 'undo', 'redo')]),
+    section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'help')),
+  )
+  help.showModal()
+}
+for (const dialog of [help, linkDialog]) dialog.addEventListener('click', (e) => e.target === dialog && dialog.close())
+
 const actions: Record<Action, () => void> = {
   select: () => edit.setTool('select'),
   hand: () => edit.setTool('hand'),
-  box: () => edit.setTool('box'),
+  rect: () => edit.setTool('rect'),
+  diamond: () => edit.setTool('diamond'),
+  ellipse: () => edit.setTool('ellipse'),
   arrow: () => edit.setTool('arrow'),
+  lock() {
+    edit.locked = !edit.locked
+    edit.onChange()
+  },
   label: () => edit.selected && edit.onEdit(edit.selected),
   icon() {
     if (!edit.selected || sync.doc.edges[edit.selected]) return
@@ -253,21 +379,87 @@ const actions: Record<Action, () => void> = {
   zoomReset: () => view.zoomTo(1),
   selectAll: edit.selectAll,
   fit: () => view.fit(),
+  fitPicked: () => edit.bounds && view.fit(edit.bounds),
+  duplicate() {
+    const clip = edit.copy()
+    if (clip) edit.paste(clip, true)
+  },
+  copyLook: panel.copyLook,
+  pasteLook: panel.pasteLook,
+  back: () => reorder('back'),
+  down: () => reorder('down'),
+  up: () => reorder('up'),
+  front: () => reorder('front'),
+  link() {
+    const [first] = edit.picked.nodes
+    if (!first) return
+    linkUrl.value = first.link ?? ''
+    linkNote.textContent = ''
+    $('#link-clear').hidden = !first.link
+    linkDialog.showModal()
+    linkUrl.select()
+  },
+  find() {
+    find.hidden = false
+    findQuery.select()
+  },
+  png: savePng,
+  svg: () => void saveSvg(),
+  clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
+  help: showHelp,
   chat: () => chat.toggle(),
-  cancel: () => (edit.cancel(), edit.select()),
+  cancel: () => edit.escape(),
   undo: sync.undo,
   redo: sync.redo,
 }
-for (const b of document.querySelectorAll<HTMLElement>('[data-action]')) b.onclick = () => actions[b.dataset['action'] as Action]()
-bindShortcuts(actions, () => !icons.open)
+const menu = $('#menu')
+menu.addEventListener('click', (e) => (e.target as HTMLElement).closest('[data-action]') && menu.hidePopover())
+// 한글 자판에서는 ?를 누르는 자리가 같으므로 따로 처리할 것이 없다. 창이나 메뉴가 떠 있으면 단축키를 쉰다.
+bindShortcuts(actions, () => !document.querySelector('dialog[open], :popover-open'))
+// 버튼을 눌러도 초점은 캔버스에 남겨, 곧바로 방향키와 단축키를 쓸 수 있게 한다.
+for (const area of document.querySelectorAll('header, #panel, #view-tools, #help-open')) {
+  area.addEventListener('mousedown', (e) => {
+    if (!(e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
+    closeLabel(true)
+    if (document.activeElement !== title) return
+    title.blur()
+    overlay.focus()
+  })
+}
+
+/** 운영체제의 클립보드를 쓰므로 다른 그림이나 다른 창으로도 옮길 수 있다. */
+const CLIP = 'any-draw/clip'
+const typing = () => document.activeElement?.closest('input, textarea, select, dialog') || getSelection()?.toString()
+function copyOut(e: ClipboardEvent) {
+  const clip = typing() ? undefined : edit.copy()
+  if (!clip) return
+  e.preventDefault()
+  e.clipboardData?.setData('text/plain', JSON.stringify({ type: CLIP, ...clip }))
+  return true
+}
+document.addEventListener('copy', copyOut)
+document.addEventListener('cut', (e) => copyOut(e) && actions.remove())
+document.addEventListener('paste', (e) => {
+  if (typing()) return
+  try {
+    const clip = JSON.parse(e.clipboardData?.getData('text/plain') ?? '') as Clip & { type: string }
+    if (clip.type !== CLIP || !clip.nodes.length) return
+    e.preventDefault()
+    edit.paste(clip)
+  } catch {
+    // 이 앱에서 복사한 것이 아니다.
+  }
+})
 view.onCamera = () => ($('#zoom').textContent = `${Math.round(view.camera.zoom * 100)}%`)
 view.onCamera()
 
-const showManual = () => ($('#empty-manual').textContent = t().emptyManual(formatForDisplay(shortcuts.box[0])))
-setupLanguage($('#language'), () => (showManual(), chat.translate(), renderChrome(sync.doc)))
+const showManual = () => ($('#empty-manual').textContent = t().emptyManual(keyOf('rect')))
+setupLanguage($('#language'), () => (showManual(), chat.translate(), renderChrome(sync.doc), showHint()))
 showManual()
 chat.translate()
 renderChrome(sync.doc)
+showHint()
 
 title.onchange = () => {
   const text = title.value.trim()
@@ -287,7 +479,7 @@ function download(blob: Blob, extension: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-$('#png').onclick = () => {
+function savePng() {
   const scene = buildScene(sync.doc)
   const [pad, scale, b] = [24, 2, scene.bounds]
   const canvas = document.createElement('canvas')
@@ -297,7 +489,7 @@ $('#png').onclick = () => {
   drawScene(canvas.getContext('2d')!, scene, { x: b.x - pad, y: b.y - pad, zoom: 1 }, size, scale, () => {})
   canvas.toBlob((blob) => blob && download(blob, 'png'))
 }
-$('#svg').onclick = async () => {
+async function saveSvg() {
   const used = [...iconsOf(sync.doc)]
   const data = new Map(
     await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)),

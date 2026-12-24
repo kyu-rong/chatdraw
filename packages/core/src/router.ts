@@ -1,19 +1,19 @@
 import { Grid } from './grid.ts'
-import { NODE_H, NODE_W, type Doc, type Edge, type Node } from './model.ts'
-
-export type Pt = [number, number]
-type PortSide = 'l' | 'r' | 't' | 'b'
+import { boxOf, portOf, type Box, type PortSide, type Pt } from './geometry.ts'
+import type { Doc, Edge, Node } from './model.ts'
 
 const GAP = 24
 const PORT_STEP = 18
 
-const center = (n: Node): Pt => [n.x + NODE_W / 2, n.y + NODE_H / 2]
-const port = (n: Node, side: PortSide, offset: number): Pt => {
-  const [cx, cy] = center(n)
-  if (side === 'l') return [n.x, cy + offset]
-  if (side === 'r') return [n.x + NODE_W, cy + offset]
-  if (side === 't') return [cx + offset, n.y]
-  return [cx + offset, n.y + NODE_H]
+const center = (n: Node): Pt => {
+  const b = boxOf(n)
+  return [b.x + b.w / 2, b.y + b.h / 2]
+}
+/** 한 변에서 선이 나갈 수 있는 폭. 둥글거나 뾰족한 도형은 가운데 쪽만 쓴다. */
+const portRoom = (n: Node) => {
+  const { w, h } = boxOf(n)
+  const side = Math.min(w, h)
+  return Math.max(0, n.shape && n.shape !== 'rect' ? side * 0.5 : side - 24)
 }
 
 /** 이미 정한 변과 포트 위치 */
@@ -47,15 +47,16 @@ function candidates(a: Node, b: Node, around: { top: number; bottom: number; lef
   const out: Route[] = []
   const add = (from: PortSide, to: PortSide, build: (s: Pt, e: Pt) => Pt[]) => {
     if (fixed && (from !== fixed.from || to !== fixed.to)) return
-    const s = port(a, from, fixed?.offsetA ?? 0)
-    const e = port(b, to, fixed?.offsetB ?? 0)
+    const s = portOf(a, from, fixed?.offsetA ?? 0)
+    const e = portOf(b, to, fixed?.offsetB ?? 0)
     out.push({ from, to, points: simplify([s, ...build(s, e), e]) })
   }
   const fractions = [0.5, 0.35, 0.65, 0.2, 0.8]
-  const right = b.x - (a.x + NODE_W)
-  const left = a.x - (b.x + NODE_W)
-  const down = b.y - (a.y + NODE_H)
-  const up = a.y - (b.y + NODE_H)
+  const [p, q] = [boxOf(a), boxOf(b)]
+  const right = q.x - (p.x + p.w)
+  const left = p.x - (q.x + q.w)
+  const down = q.y - (p.y + p.h)
+  const up = p.y - (q.y + q.h)
   if (Math.max(right, left) >= GAP) {
     const [from, to]: PortSide[] = right >= GAP ? ['r', 'l'] : ['l', 'r']
     for (const f of fractions) add(from!, to!, (s, e) => [[s[0] + (e[0] - s[0]) * f, s[1]], [s[0] + (e[0] - s[0]) * f, e[1]]])
@@ -80,10 +81,10 @@ function candidates(a: Node, b: Node, around: { top: number; bottom: number; lef
   return out
 }
 
-const segmentHitsNode = (p: Pt, q: Pt, n: Node, pad = 6) =>
-  Math.min(p[0], q[0]) < n.x + NODE_W + pad &&
+const segmentHitsNode = (p: Pt, q: Pt, n: Box, pad = 6) =>
+  Math.min(p[0], q[0]) < n.x + n.w + pad &&
   Math.max(p[0], q[0]) > n.x - pad &&
-  Math.min(p[1], q[1]) < n.y + NODE_H + pad &&
+  Math.min(p[1], q[1]) < n.y + n.h + pad &&
   Math.max(p[1], q[1]) > n.y - pad
 
 /** 평행한 두 선분이 겹쳐 하나의 선처럼 보이는지 확인한다. */
@@ -111,11 +112,16 @@ const segments = (points: Pt[]) => points.slice(1).map((p, i) => [points[i]!, p]
 class Surroundings {
   nodes = new Grid<Node>()
   lines = new Grid<readonly [Pt, Pt]>()
-  private byX: Node[]
+  private byX: Box[]
+  private widest: number
 
   constructor(nodes: Node[]) {
-    this.byX = [...nodes].sort((a, b) => a.x - b.x)
-    for (const n of nodes) this.nodes.add(n.x, n.y, n.x + NODE_W, n.y + NODE_H, n)
+    this.byX = nodes.map(boxOf).sort((a, b) => a.x - b.x)
+    this.widest = Math.max(0, ...this.byX.map((b) => b.w))
+    for (const n of nodes) {
+      const { x, y, w, h } = boxOf(n)
+      this.nodes.add(x, y, x + w, y + h, n)
+    }
   }
 
   draw(points: Pt[]) {
@@ -126,25 +132,27 @@ class Surroundings {
   }
 
   /** 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이 */
-  around(a: Node, b: Node) {
-    const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x, b.x)]
-    const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y, b.y)]
+  around(from: Node, to: Node) {
+    const [a, b] = [boxOf(from), boxOf(to)]
+    const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x + a.w, b.x + b.w)]
+    const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y + a.h, b.y + b.h)]
     let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
     let low = 0
     for (let high = this.byX.length; low < high; ) {
       const mid = (low + high) >> 1
-      if (this.byX[mid]!.x > x0 - NODE_W) high = mid
+      if (this.byX[mid]!.x > x0 - this.widest) high = mid
       else low = mid + 1
     }
-    for (let i = low; i < this.byX.length && this.byX[i]!.x < x1 + NODE_W; i++) {
+    for (let i = low; i < this.byX.length && this.byX[i]!.x < x1; i++) {
       const n = this.byX[i]!
+      if (n.x + n.w <= x0) continue
       top = Math.min(top, n.y)
-      bottom = Math.max(bottom, n.y)
-      if (n.y >= y1 + NODE_H || n.y + NODE_H <= y0) continue
+      bottom = Math.max(bottom, n.y + n.h)
+      if (n.y >= y1 || n.y + n.h <= y0) continue
       left = Math.min(left, n.x)
-      right = Math.max(right, n.x)
+      right = Math.max(right, n.x + n.w)
     }
-    return { left: left - GAP, right: right + NODE_W + GAP, top: top - GAP, bottom: bottom + NODE_H + GAP }
+    return { left: left - GAP, right: right + GAP, top: top - GAP, bottom: bottom + GAP }
   }
 }
 
@@ -157,7 +165,7 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines }: Surroundings, li
     if (total >= limit) return total
     const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
     nodes.near(x0, y0, x1, y1, (n) => {
-      if (n !== a && n !== b && segmentHitsNode(p, q, n)) total += 5000
+      if (n !== a && n !== b && segmentHitsNode(p, q, boxOf(n))) total += 5000
       return total >= limit
     })
     lines.near(x0, y0, x1, y1, ([r, s]) => {
@@ -205,9 +213,9 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   }
 
   const offsets = new Map<string, number>()
-  for (const list of ports.values()) {
+  for (const [key, list] of ports) {
     list.sort((p, q) => p.toward - q.toward)
-    const room = Math.min(PORT_STEP, (NODE_H - 24) / Math.max(1, list.length - 1))
+    const room = Math.min(PORT_STEP, portRoom(doc.nodes[key.slice(0, -2)]!) / Math.max(1, list.length - 1))
     list.forEach((p, i) => offsets.set(`${p.edge.id}:${p.end}`, (i - (list.length - 1) / 2) * room))
   }
 

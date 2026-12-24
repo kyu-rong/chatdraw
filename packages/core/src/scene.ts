@@ -1,22 +1,16 @@
 import { Grid } from './grid.ts'
+import { boxOf, cornerOf, sizeOf, type Box, type Pt } from './geometry.ts'
 import { groupBoxes } from './layout.ts'
-import { NODE_H, NODE_W, type Doc, type Edge, type Node } from './model.ts'
-import { routeEdges, type Pt } from './router.ts'
+import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
+import { routeEdges } from './router.ts'
 import { templateOf } from './templates.ts'
-import { themeOf, type Theme } from './themes.ts'
+import { fills, scribble, strokes, themeOf, type Theme } from './themes.ts'
 
 /** 렌더러가 아는 유일한 어휘. Canvas든 SVG든 이 세 가지만 그릴 줄 알면 된다. */
 export type Prim =
   | { kind: 'path'; d: string; stroke?: string; fill?: string; width?: number; dash?: number[] }
   | { kind: 'text'; x: number; y: number; text: string; size: number; weight: number; color: string; align: 'start' | 'middle' }
   | { kind: 'icon'; x: number; y: number; size: number; icon: string }
-
-export interface Box {
-  x: number
-  y: number
-  w: number
-  h: number
-}
 
 /** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
 export interface Shape {
@@ -26,6 +20,10 @@ export interface Shape {
   y: number
   bounds: Box
   prims: Prim[]
+  /** 0에서 1. 없으면 1이다. */
+  opacity?: number
+  /** (cx, cy)를 중심으로 돌린다. 좌표는 x, y와 같은 기준이다. */
+  turned?: { angle: number; cx: number; cy: number }
 }
 
 export interface Scene {
@@ -70,36 +68,83 @@ export function wrap(text: string, size: number, width: number, maxLines: number
 const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`
 
-const traced = (theme: Theme, d: string, seed: number, style: { stroke: string; width: number; dash?: number[] }): Prim[] =>
-  theme.stroke.trace(d, seed).map((path) => ({ kind: 'path', d: path, ...style }))
+const traced = (theme: Theme, d: string, seed: number, style: { stroke: string; width: number; dash?: number[] }, rough?: Look['rough']): Prim[] => {
+  const paths = rough === undefined ? theme.stroke.trace(d, seed, 1, Boolean(style.dash)) : rough === 0 ? [d] : scribble(d, seed, rough === 1 ? 1 : 2.4, Boolean(style.dash))
+  return paths.map((path) => ({ kind: 'path', d: path, ...style }))
+}
+
+/** 꼭짓점을 차례로 이은 닫힌 도형. 모서리를 r만큼 둥글린다. */
+function polygon(points: Pt[], r: number) {
+  const corner = (i: number) => {
+    const [p, c, n] = [points.at(i - 1)!, points[i]!, points[(i + 1) % points.length]!]
+    const toward = (q: Pt) => {
+      const length = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1
+      const k = Math.min(r, length / 2) / length
+      return `${c[0] + (q[0] - c[0]) * k} ${c[1] + (q[1] - c[1]) * k}`
+    }
+    return r ? `${toward(p)}Q${c[0]} ${c[1]} ${toward(n)}` : `${c[0]} ${c[1]}`
+  }
+  return `M${points.map((_, i) => corner(i)).join('L')}Z`
+}
+
+function outlineOf(node: Node, theme: Theme) {
+  const { w, h } = sizeOf(node)
+  if (node.shape === 'ellipse') return `M0 ${h / 2}A${w / 2} ${h / 2} 0 0 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 0 1 0 ${h / 2}Z`
+  const sharp = node.corners === 'sharp'
+  const radius = sharp ? 0 : cornerOf({ w, h }, theme.stroke.radius)
+  if (node.shape === 'diamond') return polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]], radius)
+  return sharp ? `M0 0H${w}V${h}H0Z` : roundRect(0, 0, w, h, radius)
+}
+
+const strokeOf = (item: Look & { emphasis?: boolean }, theme: Theme) => (item.stroke ? (strokes[item.stroke] ?? item.stroke) : item.emphasis ? theme.color.accent : theme.color.ink)
+const dashOf = ({ line, dashed }: Look & { dashed?: boolean }, width: number) =>
+  line === 'dotted' ? [0.5, width * 2 + 3] : line === 'dashed' || (dashed && !line) ? [6, 5] : undefined
+const widthOf = (item: Look, theme: Theme) => theme.stroke.width * [1, 2, 3.5][(item.weight ?? 1) - 1]!
+/** 어두운 배경 위의 글자는 밝게 쓴다. */
+export const isDark = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return r! * 0.299 + g! * 0.587 + b! * 0.114 < 130
+}
 
 function nodePrims(node: Node, theme: Theme): Prim[] {
-  const { color, stroke, font } = theme
-  const outline = roundRect(0, 0, NODE_W, NODE_H, stroke.radius)
+  const { color, font } = theme
+  const { w, h } = sizeOf(node)
+  const outline = outlineOf(node, theme)
+  const fill = node.fill === 'none' ? undefined : node.fill ? (fills[node.fill] ?? node.fill) : color.surface
+  const width = widthOf(node, theme) * (node.emphasis ? 1.8 : 1)
+  const dash = dashOf(node, width)
+  const body: Prim[] = [
+    ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
+    ...traced(theme, outline, seedOf(node.id), { stroke: strokeOf(node, theme), width, ...(dash && { dash }) }, node.rough),
+  ]
+  // 둥글거나 뾰족한 도형은 글자를 놓을 수 있는 폭이 좁다.
+  const usable = node.shape === 'ellipse' ? 0.75 : node.shape === 'diamond' ? 0.55 : 1
+  const [ink, muted] = fill && isDark(fill) ? ['#ffffff', '#ffffffcc'] : [color.ink, color.muted]
   const iconSize = 28
   const gap = 10
-  const room = NODE_W - 24 - (node.icon ? iconSize + gap : 0)
+  const room = Math.max(24, w * usable - 24 - (node.icon ? iconSize + gap : 0))
   const fit = room / font.advance
   let size = 14 * font.scale
+  // 사람이 키운 도형에서는 높이가 허락하는 만큼 줄을 늘린다.
+  const rows = (at: number) => (node.h ? Math.floor((h * usable - 12) / (at * 1.3)) : 0)
   // 넘칠 때는 박스를 키우지 않고 글자를 줄인다. 박스가 커지면 배치가 흔들린다.
   const broken = () => node.label.split(/\s+/).some((w) => !breaksAnywhere.test(w) && textWidth(w, size) > fit)
-  const tall = () => wrap(node.label, size, fit, 9).length > 2
+  const tall = () => wrap(node.label, size, fit, 9).length > Math.max(2, rows(size) - (node.note ? 1 : 0))
   while ((tall() && size > 12 * font.scale) || (broken() && size > 10.5 * font.scale)) size -= 0.5
   const two = wrap(node.label, size, fit, 3).length > 1
   const small = Math.min(size, (two ? 10.5 : 11.5) * font.scale)
-  const title = wrap(node.label, size, fit, node.note ? 2 : 3).map((text) => ({ text, size, weight: font.weight, color: color.ink }))
-  const note = node.note ? wrap(node.note, small, fit, 2).map((text) => ({ text, size: small, weight: 400, color: color.muted })) : []
+  const title = wrap(node.label, size, fit, Math.max(node.note ? 2 : 3, rows(size) - (node.note ? 1 : 0))).map((text) => ({ text, size, weight: font.weight, color: ink }))
+  const note = node.note ? wrap(node.note, small, fit, 2).map((text) => ({ text, size: small, weight: 400, color: muted })) : []
   const lines = [...title, ...note]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
-  const left = (NODE_W - textW - (node.icon ? iconSize + gap : 0)) / 2
-  let y = (NODE_H - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
+  const left = (w - textW - (node.icon ? iconSize + gap : 0)) / 2
+  let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
   return [
-    { kind: 'path', d: outline, fill: color.surface },
-    ...traced(theme, outline, seedOf(node.id), { stroke: node.emphasis ? color.accent : color.ink, width: stroke.width * (node.emphasis ? 1.8 : 1) }),
-    ...(node.icon ? [{ kind: 'icon', x: left, y: (NODE_H - iconSize) / 2, size: iconSize, icon: node.icon } as Prim] : []),
+    ...body,
+    ...(node.icon ? [{ kind: 'icon', x: left, y: (h - iconSize) / 2, size: iconSize, icon: node.icon } as Prim] : []),
     ...lines.map((line): Prim => {
       y += line.size * 1.3
-      return { kind: 'text', ...line, x: node.icon ? left + iconSize + gap : NODE_W / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
+      return { kind: 'text', ...line, x: node.icon ? left + iconSize + gap : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
     }),
   ]
 }
@@ -162,15 +207,18 @@ function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Bo
 
 function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Theme): Shape {
   const { color, stroke, font } = theme
-  const ink = edge.emphasis ? color.accent : color.ink
-  const width = stroke.width * (edge.emphasis ? 1.6 : 1)
+  const ink = strokeOf(edge, theme)
+  const width = widthOf(edge, theme) * (edge.emphasis ? 1.6 : 1)
+  const dash = dashOf(edge, width)
+  // 굵은 선에서는 화살촉도 함께 커져야 방향이 보인다.
+  const head = Math.max(1, Math.sqrt(width / stroke.width / (edge.emphasis ? 1.6 : 1)))
   const [tx, ty] = points.at(-1)!
   const [px, py] = points.at(-2)!
   const len = Math.hypot(tx - px, ty - py) || 1
   const [ux, uy] = [(tx - px) / len, (ty - py) / len]
-  const wing = (side: number) => `${tx - ux * 9 + uy * 5 * side} ${ty - uy * 9 - ux * 5 * side}`
+  const wing = (side: number) => `${tx - ux * 9 * head + uy * 5 * head * side} ${ty - uy * 9 * head - ux * 5 * head * side}`
   const prims: Prim[] = [
-    ...traced(theme, roundedPolyline(points, stroke.radius), seedOf(edge.id), { stroke: ink, width, ...(edge.dashed && { dash: [6, 5] }) }),
+    ...traced(theme, roundedPolyline(points, stroke.radius), seedOf(edge.id), { stroke: ink, width, ...(dash && { dash }) }, edge.rough),
     { kind: 'path', d: `M${wing(1)}L${tx} ${ty}L${wing(-1)}`, stroke: ink, width },
   ]
   if (label) {
@@ -185,7 +233,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   const pad = 8
   const [x, y] = [Math.min(...xs, label?.x ?? Infinity) - pad, Math.min(...ys, label?.y ?? Infinity) - pad]
   const [right, bottom] = [Math.max(...xs, label ? label.x + label.w : -Infinity) + pad, Math.max(...ys, label ? label.y + label.h : -Infinity) + pad]
-  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, bounds: { x, y, w: right - x, h: bottom - y } }
+  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, bounds: { x, y, w: right - x, h: bottom - y }, ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }) }
 }
 
 const ZONE_PAD = 28
@@ -195,7 +243,10 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
   const template = templateOf(doc.meta.template)
   const columns = template.flow === 'columns' || doc.meta.down === true
   const zoned = Object.values(doc.nodes).filter((n) => n.zone)
-  const reach = (n: Node) => (columns ? [n.x - ZONE_PAD, n.x + NODE_W + ZONE_PAD] : [n.y - ZONE_PAD, n.y + NODE_H + ZONE_PAD]) as [number, number]
+  const reach = (n: Node) => {
+    const b = boxOf(n)
+    return (columns ? [b.x - ZONE_PAD, b.x + b.w + ZONE_PAD] : [b.y - ZONE_PAD, b.y + b.h + ZONE_PAD]) as [number, number]
+  }
   // 사람이 다른 영역 쪽으로 옮긴 노드까지 감싸면 영역끼리 겹치므로 테두리 계산에서 뺀다.
   const strays = (n: Node) => {
     const [from, to] = reach(n)
@@ -203,12 +254,15 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
   }
   const members = zoned.filter((n) => !n.pinned || !strays(n))
   if (template.flow === 'free' || members.length === 0) return []
-  const span = (nodes: Node[]) => ({
-    x0: Math.min(...nodes.map((n) => n.x)) - ZONE_PAD,
-    x1: Math.max(...nodes.map((n) => n.x)) + NODE_W + ZONE_PAD,
-    y0: Math.min(...nodes.map((n) => n.y)) - ZONE_PAD,
-    y1: Math.max(...nodes.map((n) => n.y)) + NODE_H + ZONE_PAD,
-  })
+  const span = (nodes: Node[]) => {
+    const b = nodes.map(boxOf)
+    return {
+      x0: Math.min(...b.map((n) => n.x)) - ZONE_PAD,
+      x1: Math.max(...b.map((n) => n.x + n.w)) + ZONE_PAD,
+      y0: Math.min(...b.map((n) => n.y)) - ZONE_PAD,
+      y1: Math.max(...b.map((n) => n.y + n.h)) + ZONE_PAD,
+    }
+  }
   const all = span(members)
   return template.zones.flatMap((zone): Shape[] => {
     const own = members.filter((n) => n.zone === zone.id)
@@ -277,7 +331,7 @@ export function buildScene(doc: Doc): Scene {
   for (const points of routes.values()) {
     for (const [p, q] of segmentsOf(points)) put(lines, { x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })
   }
-  for (const n of Object.values(doc.nodes)) put(solid, { x: n.x, y: n.y, w: NODE_W, h: NODE_H })
+  for (const n of Object.values(doc.nodes)) put(solid, boxOf(n))
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
     const label = edge.label ? placeLabel(edge.label, points, lines, solid, theme) : undefined
@@ -287,10 +341,20 @@ export function buildScene(doc: Doc): Scene {
     if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, theme) }))
     shapes.push(hit!.shape)
   }
-  for (const node of Object.values(doc.nodes)) {
+  for (const node of stacked(doc)) {
     let prims = nodes.get(node)
     if (!prims) nodes.set(node, (prims = nodePrims(node, theme)))
-    shapes.push({ id: node.id, kind: 'node', x: node.x, y: node.y, prims, bounds: { x: node.x, y: node.y, w: NODE_W, h: NODE_H } })
+    const { w, h } = sizeOf(node)
+    shapes.push({
+      id: node.id,
+      kind: 'node',
+      x: node.x,
+      y: node.y,
+      prims,
+      bounds: boxOf(node),
+      ...(node.opacity !== undefined && { opacity: node.opacity / 100 }),
+      ...(node.angle && { turned: { angle: node.angle, cx: node.x + w / 2, cy: node.y + h / 2 } }),
+    })
   }
   return { theme, shapes, bounds: unionOf(shapes) }
 }
