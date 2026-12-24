@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>any-draw</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="base" aria-hidden="true"></canvas>
+      <canvas id="overlay" tabindex="0" role="application" aria-label="그림 편집 화면" aria-describedby="summary"></canvas>
+      <p id="summary" class="hidden"></p>
+      <section id="empty" hidden>
+        <h1>무엇을 그릴까요?</h1>
+        <p>터미널에서 Claude Code를 연결한 뒤, 그리고 싶은 것을 말하세요.</p>
+        <code id="connect"></code>
+        <p>직접 그리려면 <kbd>R</kbd> 키를 누르고 화면을 클릭하세요.</p>
+      </section>
+    </main>
+    <header>
+      <input id="title" aria-label="그림 제목" maxlength="80" spellcheck="false" />
+      <span id="status" role="status"></span>
+      <div id="themes" role="group" aria-label="테마"></div>
+      <button id="png">PNG 저장</button>
+      <button id="svg">SVG 저장</button>
+    </header>
+    <nav aria-label="도구">
+      <button data-action="select" data-tool aria-pressed="true">선택</button>
+      <button data-action="box" data-tool aria-pressed="false">박스</button>
+      <button data-action="arrow" data-tool aria-pressed="false">연결</button>
+      <span class="divider"></span>
+      <button data-action="label" data-needs-selection disabled>이름</button>
+      <button data-action="icon" data-needs-selection disabled>아이콘</button>
+      <button data-action="emphasis" data-needs-selection disabled>강조</button>
+      <button data-action="remove" data-needs-selection disabled>삭제</button>
+      <span class="divider"></span>
+      <button data-action="fit">전체 보기</button>
+    </nav>
+    <input id="label" class="floating" aria-label="이름" maxlength="80" hidden />
+    <dialog id="icons" aria-label="아이콘 선택">
+      <input id="icon-query" type="search" aria-label="아이콘 검색" placeholder="redis, aws s3, user" />
+      <div id="icon-results"></div>
+      <button id="icon-clear">아이콘 없애기</button>
+    </dialog>
+  </body>
+</html>
