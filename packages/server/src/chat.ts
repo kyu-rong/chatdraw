@@ -75,7 +75,7 @@ export class Chat {
       if (!model) return this.push({ role: 'error', code: 'key' })
       agent = this.agent ??= this.create(model)
       agent.state.model = model
-      const target = selected && (room.doc.nodes[selected] || room.doc.edges[selected]) ? `<selected>${selected}</selected>\n` : ''
+      const target = selected && (room.doc.nodes[selected] || room.doc.edges[selected] || room.doc.groups[selected]) ? `<selected>${selected}</selected>\n` : ''
       await agent.prompt(`<diagram>${JSON.stringify(describe(room.doc))}</diagram>\n${target}\n${text}`)
     } catch (error) {
       if (agent === this.agent) this.push({ role: 'error', code: 'provider', text: (error as Error).message.slice(0, 300) })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, groupBoxes, templates, pickLang, routeEdges, sampleDoc, textWidth, wrap,
+  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, groupBoxes, templates, pickLang, routeEdges, sampleDoc, tangle, textWidth, wrap,
   type Actor, type Command, type Doc,
 } from '../src/index.ts'
 
@@ -286,6 +286,18 @@ test('레인에서 갈라지는 결과물은 옆으로 늘리지 않고 세로�
   ], ai)
   assert.equal(new Set(['a', 'b', 'c'].map((id) => doc.nodes[id]!.x)).size, 1)
   noOverlap(doc)
+})
+
+test('레인 안의 순서는 선이 서로 가로지르지 않게 정한다', () => {
+  const doc = execute(emptyDoc({ template: 'workflow' }), [
+    ...['a', 'b'].map((id): Command => ({ type: 'add_node', id, label: id, zone: 'process' })),
+    ...['x', 'y'].map((id): Command => ({ type: 'add_node', id, label: id, zone: 'output' })),
+    ...[['a', 'y'], ['b', 'x']].map(([from, to]): Command => ({ type: 'connect', from: from!, to: to! })),
+    { type: 'add_node', id: 'z', label: 'z', zone: 'process' },
+    { type: 'connect', from: 'a', to: 'z' },
+    { type: 'connect', from: 'b', to: 'z' },
+  ], ai)
+  assert.ok(tangle(doc) < tangle({ ...doc, nodes: { ...doc.nodes, x: { ...doc.nodes['y']!, id: 'x' }, y: { ...doc.nodes['x']!, id: 'y' } } }))
 })
 
 test('연결선 이름은 노드도 자기 선도 가리지 않는다', () => {

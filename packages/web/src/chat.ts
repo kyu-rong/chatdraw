@@ -4,7 +4,7 @@ import { t } from './i18n.ts'
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 
 /** 채팅 패널. 대화의 상태는 서버가 갖고, 여기서는 보여 주기만 한다. */
-export function setupChat(on: { send(message: ClientMessage): void; selected(): string | undefined; leave(): void }) {
+export function setupChat(on: { send(message: ClientMessage): void; selected(): string | undefined; example(): string | undefined; leave(): void }) {
   const log = $('#chat-log')
   const input = $<HTMLTextAreaElement>('#chat-input')
   const model = $<HTMLSelectElement>('#chat-model')
@@ -41,7 +41,7 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
     $<HTMLButtonElement>('#chat-new').disabled = !items.length
     $('#chat footer').hidden = !connected
     $('#chat-disconnect').hidden = !ai.providers.find((p) => p.id === provider.value)?.connected
-    input.placeholder = t().chatPlaceholder
+    input.placeholder = on.example() ?? t().chatPlaceholder
   }
 
   function showAi(next: AiStatus) {
@@ -107,7 +107,7 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
     $('#chat').hidden = !open
     $('[data-action="chat"]').setAttribute('aria-pressed', String(open))
   }
-  show((localStorage.getItem('chat') ?? (innerWidth > 900 ? 'open' : 'closed')) === 'open')
+  show(localStorage.getItem('chat') === 'open')
   void request('GET', '/api/ai')
 
   return {
@@ -121,12 +121,12 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
       if (atEnd) log.scrollTop = log.scrollHeight
       controls()
     },
+    guide: controls,
     translate() {
       log.replaceChildren(...items.map(line))
       controls()
     },
-    toggle() {
-      const open = Boolean($('#chat').hidden)
+    toggle(open = Boolean($('#chat').hidden)) {
       localStorage.setItem('chat', open ? 'open' : 'closed')
       show(open)
       if (open) (keys.hidden ? input : key).focus()

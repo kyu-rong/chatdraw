@@ -60,8 +60,18 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, 
   ctx.translate(-shape.x, -shape.y)
 }
 
+/** 전환 중인 도형을 제자리에서 얼마나 벗어나, 얼마나 옅게, 얼마나 작게 그릴지 정한다. */
+export interface Pose {
+  dx: number
+  dy: number
+  alpha: number
+  scale: number
+  /** 바뀌기 전 모습. 새 모습과 겹쳐 그려 자연스럽게 넘어간다. */
+  old?: { shape: Shape; alpha: number }
+}
+
 /** 화면에 보이는 도형만 그린다. 그린 개수를 돌려준다. */
-export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, camera: Camera, size: { w: number; h: number }, scale: number, onLoad: () => void) {
+export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, camera: Camera, size: { w: number; h: number }, scale: number, onLoad: () => void, poseOf?: (shape: Shape) => Pose | undefined, leaving: { shape: Shape; alpha: number }[] = []) {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.fillStyle = scene.theme.color.paper
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -71,9 +81,34 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, camera: C
   ctx.textBaseline = 'middle'
   const view = { x: camera.x, y: camera.y, w: size.w / camera.zoom, h: size.h / camera.zoom }
   let count = 0
+  const { family } = scene.theme.font
+  for (const { shape, alpha } of leaving) {
+    ctx.globalAlpha = alpha
+    drawShape(ctx, shape, family, onLoad)
+  }
+  ctx.globalAlpha = 1
   for (const shape of scene.shapes) {
-    if (!visible(shape.bounds, view)) continue
-    drawShape(ctx, shape, scene.theme.font.family, onLoad)
+    const pose = poseOf?.(shape)
+    if (!pose) {
+      if (!visible(shape.bounds, view)) continue
+      drawShape(ctx, shape, family, onLoad)
+      count++
+      continue
+    }
+    const { x, y, w, h } = shape.bounds
+    ctx.save()
+    ctx.translate(pose.dx, pose.dy)
+    if (pose.old) {
+      ctx.globalAlpha = pose.old.alpha
+      ctx.translate(shape.x - pose.old.shape.x, shape.y - pose.old.shape.y)
+      drawShape(ctx, pose.old.shape, family, onLoad)
+      ctx.translate(pose.old.shape.x - shape.x, pose.old.shape.y - shape.y)
+    }
+    ctx.globalAlpha = pose.alpha
+    ctx.translate((x + w / 2) * (1 - pose.scale), (y + h / 2) * (1 - pose.scale))
+    ctx.scale(pose.scale, pose.scale)
+    drawShape(ctx, shape, family, onLoad)
+    ctx.restore()
     count++
   }
   return count

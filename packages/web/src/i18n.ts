@@ -43,8 +43,20 @@ const en = {
   aiFailed: (reason: string) => `The AI provider returned an error: ${reason}`,
   tool: (name: string, state: 'running' | 'done' | 'failed') =>
     state === 'failed' ? 'Fixing a mistake and trying again' : ({ open_diagram: 'Setting up the diagram', search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
-  emptyTitle: 'What do you want to draw?',
-  emptyAgent: 'Describe it in the AI panel, or connect Claude Code from your terminal.',
+  hand: 'Pan',
+  viewTools: 'History and zoom',
+  undo: 'Undo',
+  redo: 'Redo',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  zoomReset: 'Zoom to 100%',
+  nameHint: 'Name\n(Shift+Enter for a note)',
+  emptyTitle: 'Which structure fits?',
+  emptyAbout: 'Pick one and AI draws inside it.',
+  useClaudeCode: 'Draw with Claude Code instead',
+  connectOnce: 'Connect once from your terminal:',
+  thenAsk: 'Then ask Claude Code:',
+  ask: (diagram: string, example: string) => `In the any-draw diagram "${diagram}": ${example}`,
   emptyManual: (key: string) => `To draw it yourself, press ${key} and click the canvas.`,
   guest: (id: string) => `Guest ${id}`,
   reconnecting: 'Connection lost. Reconnecting…',
@@ -99,8 +111,20 @@ const messages: Record<Lang, Messages> = {
     aiFailed: (reason) => `AI 제공사에서 오류가 발생했습니다: ${reason}`,
     tool: (name, state) =>
       state === 'failed' ? '잘못된 부분을 고쳐 다시 시도합니다' : ({ open_diagram: '그림 준비', search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
-    emptyTitle: '무엇을 그릴까요?',
-    emptyAgent: 'AI 창에 그리고 싶은 것을 적거나, 터미널에서 Claude Code를 연결하세요.',
+    hand: '화면 끌기',
+    viewTools: '되돌리기와 확대',
+    undo: '실행 취소',
+    redo: '다시 실행',
+    zoomIn: '확대',
+    zoomOut: '축소',
+    zoomReset: '100%로 보기',
+    nameHint: '이름\n(Shift+Enter로 설명 추가)',
+    emptyTitle: '어떤 구조로 그릴까요?',
+    emptyAbout: '하나를 고르면 AI가 그 구조에 맞춰 그립니다.',
+    useClaudeCode: 'Claude Code로 그리기',
+    connectOnce: '터미널에서 처음 한 번만 연결합니다.',
+    thenAsk: '그다음 Claude Code에 이렇게 요청하세요.',
+    ask: (diagram, example) => `any-draw의 "${diagram}" 그림에 그려줘. ${example}`,
     emptyManual: (key) => `직접 그리려면 ${key} 키를 누르고 화면을 클릭하세요.`,
     guest: (id) => `손님 ${id}`,
     reconnecting: '연결이 끊겨 다시 연결하는 중',
@@ -121,7 +145,10 @@ export const t = () => messages[current]
 function translatePage() {
   document.documentElement.lang = current
   for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(t()[el.dataset['t'] as keyof Messages])
-  for (const el of document.querySelectorAll<HTMLElement>('[data-t-label]')) el.ariaLabel = String(t()[el.dataset['tLabel'] as keyof Messages])
+  for (const el of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
+    el.ariaLabel = String(t()[el.dataset['tLabel'] as keyof Messages])
+    if ('compact' in el.dataset) el.title = `${el.ariaLabel} ${el.dataset['key'] ?? ''}`.trim()
+  }
 }
 
 export function setupLanguage(select: HTMLSelectElement, onChange: () => void) {

@@ -14,9 +14,16 @@
       <p id="summary" class="hidden"></p>
       <section id="empty" hidden>
         <h1 data-t="emptyTitle"></h1>
-        <p data-t="emptyAgent"></p>
-        <code id="connect"></code>
+        <p data-t="emptyAbout"></p>
+        <div id="structures" role="group" data-t-label="emptyTitle"></div>
         <p id="empty-manual"></p>
+        <details>
+          <summary data-t="useClaudeCode"></summary>
+          <p data-t="connectOnce"></p>
+          <code id="connect"></code>
+          <p data-t="thenAsk"></p>
+          <code id="ask"></code>
+        </details>
       </section>
     </main>
     <header>
@@ -54,6 +61,7 @@
     </aside>
     <nav data-t-label="tools">
       <button data-action="select" data-tool aria-pressed="true"><span data-t="select"></span></button>
+      <button data-action="hand" data-tool aria-pressed="false"><span data-t="hand"></span></button>
       <button data-action="box" data-tool aria-pressed="false"><span data-t="box"></span></button>
       <button data-action="arrow" data-tool aria-pressed="false"><span data-t="arrow"></span></button>
       <span class="divider"></span>
@@ -61,10 +69,17 @@
       <button data-action="icon" data-needs-selection disabled><span data-t="icon"></span></button>
       <button data-action="emphasis" data-needs-selection disabled><span data-t="emphasis"></span></button>
       <button data-action="remove" data-needs-selection disabled><span data-t="remove"></span></button>
-      <span class="divider"></span>
-      <button data-action="fit"><span data-t="fit"></span></button>
     </nav>
-    <input id="label" class="floating" data-t-label="name" maxlength="80" hidden />
+    <div id="view-tools" role="group" data-t-label="viewTools">
+      <button data-action="undo" data-compact data-t-label="undo">↩&#xFE0E;</button>
+      <button data-action="redo" data-compact data-t-label="redo">↪&#xFE0E;</button>
+      <span class="divider"></span>
+      <button data-action="zoomOut" data-compact data-t-label="zoomOut">−</button>
+      <button data-action="zoomReset" data-compact data-t-label="zoomReset" id="zoom">100%</button>
+      <button data-action="zoomIn" data-compact data-t-label="zoomIn">+</button>
+      <button data-action="fit"><span data-t="fit"></span></button>
+    </div>
+    <textarea id="label" class="floating" data-t-label="name" maxlength="161" hidden></textarea>
     <dialog id="icons" data-t-label="pickIcon">
       <input id="icon-query" type="search" data-t-label="searchIcons" placeholder="redis, aws s3, user" />
       <div id="icon-results"></div>

@@ -1,4 +1,5 @@
 import { NODE_H, NODE_W, type Doc, type Node } from './model.ts'
+import { tangle } from './router.ts'
 import { templateOf } from './templates.ts'
 
 export interface Cell {
@@ -352,19 +353,46 @@ function layoutLanes(doc: Doc, down: boolean): Layout {
   const rank = columnsOf(nodes.map((n) => n.id), links, (l) => (straight(l) ? 0 : 1))
   const first = Math.min(...rank.values())
   const [step, pile, laneStep] = down ? [NODE_H + DOWN_GAP, NODE_W + 32, LANE_W] : [STEP_X, STEP_Y, LANE_STEP]
-  const at = new Map<string, Point>()
-  let across = 0
-  for (const zone of zones) {
-    const ranks = Map.groupBy(nodes.filter((n) => n.zone === zone), (n) => rank.get(n.id)!)
-    if (!ranks.size) continue
-    for (const [r, members] of ranks) {
-      members.forEach((n, i) => {
-        const [a, b] = [(r - first) * step, across + i * pile]
+  const slot = new Map<string, number>()
+  const peers = Map.groupBy(nodes, (n) => `${n.zone}:${rank.get(n.id)}`)
+  for (const members of peers.values()) members.forEach((n, i) => slot.set(n.id, i))
+  const depth = new Map(zones.map((zone) => [zone, Math.max(0, ...nodes.filter((n) => n.zone === zone).map((n) => slot.get(n.id)! + 1))]))
+
+  const place = () => {
+    const at = new Map<string, Point>()
+    let across = 0
+    for (const zone of zones) {
+      if (!depth.get(zone)) continue
+      for (const n of nodes) {
+        if (n.zone !== zone) continue
+        const [a, b] = [(rank.get(n.id)! - first) * step, across + slot.get(n.id)! * pile]
         at.set(n.id, down ? { x: b, y: a } : { x: a, y: b })
-      })
+      }
+      across += (depth.get(zone)! - 1) * pile + laneStep
     }
-    across += (Math.max(...[...ranks.values()].map((m) => m.length)) - 1) * pile + laneStep
+    return at
   }
+  // 레인 안에서 자리를 바꿔 보며 선이 덜 얽히는 순서를 찾는다.
+  // ponytail: 모든 자리를 시험하므로 큰 그림에서는 건너뛴다. 필요해지면 바뀐 선만 다시 계산한다.
+  let best = nodes.length <= 24 ? tangle(withPositions(doc, place())) : 0
+  for (let pass = 0; best && pass < 2; pass++) {
+    for (const n of nodes) {
+      for (let to = 0; to < depth.get(n.zone!)!; to++) {
+        const from = slot.get(n.id)!
+        if (from === to) continue
+        const other = peers.get(`${n.zone}:${rank.get(n.id)}`)!.find((m) => slot.get(m.id) === to)
+        slot.set(n.id, to)
+        if (other) slot.set(other.id, from)
+        const next = tangle(withPositions(doc, place()))
+        if (next < best) best = next
+        else {
+          slot.set(n.id, from)
+          if (other) slot.set(other.id, to)
+        }
+      }
+    }
+  }
+  const at = place()
   return { at, w: Math.max(...[...at.values()].map((p) => p.x)) + NODE_W, h: Math.max(...[...at.values()].map((p) => p.y)) + NODE_H }
 }
 

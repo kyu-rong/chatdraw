@@ -180,3 +180,16 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   }
   return routes
 }
+
+/** 배치가 얼마나 얽혀 있는지 잰다. 선이 서로 만나거나 노드를 지날수록, 길고 많이 꺾일수록 크다. */
+export function tangle(doc: Doc): number {
+  const nodes = Object.values(doc.nodes)
+  const drawn: Pt[][] = []
+  let total = 0
+  for (const [id, points] of routeEdges(doc)) {
+    const { from, to } = doc.edges[id]!
+    total += cost({ from: 'r', to: 'l', points }, doc.nodes[from]!, doc.nodes[to]!, nodes, drawn)
+    drawn.push(points)
+  }
+  return total
+}
