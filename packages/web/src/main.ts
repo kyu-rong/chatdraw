@@ -50,6 +50,7 @@ $('#connect').textContent = `claude mcp add --transport http any-draw ${location
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')
   button.dataset['theme'] = theme.id
+  button.innerHTML = glyph(theme.id)
   button.onclick = () => edit.run({ type: 'set_meta', theme: theme.id })
   $('#themes').append(button)
 }
@@ -94,7 +95,7 @@ function renderChrome(doc: Doc) {
     `${t().summary(nodes.length, nodes.map(nameOf).join(', '))} ` +
     Object.values(doc.edges).map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label)).join(', ')
   for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
-    b.textContent = themes[b.dataset['theme']!]!.title[lang()]
+    b.title = b.ariaLabel = themes[b.dataset['theme']!]!.title[lang()]
     b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
   }
   panel.render()
