@@ -1,5 +1,12 @@
 import type { Localized } from './locale.ts'
 
+/** 고르는 화면의 미리보기에 쓰는 작은 예시. [이름, 영역 또는 그룹] */
+interface Sample {
+  groups?: [id: string, parent?: string][]
+  nodes: [id: string, where?: string][]
+  links: [from: string, to: string][]
+}
+
 export interface Zone {
   id: string
   title: Localized
@@ -10,18 +17,38 @@ export interface Zone {
 /**
  * 템플릿은 완성된 그림이 아니라 "무엇을 어디쯤 두는가"에 대한 규칙이다.
  * columns: 영역이 왼쪽에서 오른쪽으로 놓인다. lanes: 영역이 위에서 아래로 놓이고 흐름이 오른쪽으로 간다.
+ * layers: 연결 방향대로 층을 나누고, AI가 선언한 그룹(리전, VPC 등)을 겹겹이 감싼다.
  * free: 영역이 없고 AI가 준 대략적인 칸(cell)을 엔진이 정돈한다.
  */
 export interface Template {
   id: string
+  title: Localized
+  /** 고르는 화면의 설명과, 채팅 입력창의 예시 문장 */
+  about: Localized
+  example: Localized
+  /** AI가 템플릿을 고르는 기준 */
   useFor: string
-  flow: 'columns' | 'lanes' | 'free'
+  flow: 'columns' | 'lanes' | 'layers' | 'free'
   zones: Zone[]
+  sample: Sample
 }
 
 export const templates: Record<string, Template> = {
+  cloud: {
+    id: 'cloud',
+    title: { en: 'Cloud', ko: '클라우드 구조' },
+    about: { en: 'Regions and networks as nested boundaries', ko: '리전과 네트워크를 경계로 묶어서' },
+    example: { en: 'Draw an AWS setup with a VPC, ECS and RDS', ko: 'VPC 안에 ECS와 RDS가 있는 AWS 구조를 그려줘' },
+    useFor: 'Cloud or network infrastructure (AWS, GCP, Kubernetes) where boundaries such as region, VPC or cluster matter. Declare boundaries with add_group',
+    flow: 'layers',
+    zones: [],
+    sample: { groups: [['cloud'], ['net', 'cloud']], nodes: [['user'], ['lb', 'cloud'], ['app', 'net'], ['db', 'net']], links: [['user', 'lb'], ['lb', 'app'], ['app', 'db']] },
+  },
   'web-service': {
     id: 'web-service',
+    title: { en: 'Service', ko: '서비스 구조' },
+    about: { en: 'From client to data', ko: '화면부터 데이터까지' },
+    example: { en: 'Draw an online store with login and payment', ko: '로그인과 결제가 있는 쇼핑몰을 그려줘' },
     useFor: 'Client, gateway, services and databases of a web or mobile product',
     flow: 'columns',
     zones: [
@@ -31,9 +58,13 @@ export const templates: Record<string, Template> = {
       { id: 'data', title: { en: 'Data', ko: '데이터' }, hint: 'databases, caches, queues, object storage' },
       { id: 'external', title: { en: 'External', ko: '외부' }, hint: 'third-party APIs and SaaS' },
     ],
+    sample: { nodes: [['web', 'client'], ['app', 'client'], ['api', 'service'], ['job', 'service'], ['db', 'data']], links: [['web', 'api'], ['app', 'api'], ['api', 'db'], ['job', 'db']] },
   },
   'event-pipeline': {
     id: 'event-pipeline',
+    title: { en: 'Data flow', ko: '데이터 흐름' },
+    about: { en: 'From source to dashboard', ko: '발생부터 활용까지' },
+    example: { en: 'Draw how click logs reach the dashboard', ko: '클릭 로그가 대시보드에 닿는 과정을 그려줘' },
     useFor: 'Event streaming, ETL and analytics data flows',
     flow: 'columns',
     zones: [
@@ -43,9 +74,13 @@ export const templates: Record<string, Template> = {
       { id: 'store', title: { en: 'Store', ko: '저장' }, hint: 'warehouses, lakes, databases' },
       { id: 'consume', title: { en: 'Consume', ko: '활용' }, hint: 'dashboards, alerts, downstream apps' },
     ],
+    sample: { nodes: [['a', 'source'], ['b', 'source'], ['q', 'broker'], ['p', 'process'], ['s', 'store']], links: [['a', 'q'], ['b', 'q'], ['q', 'p'], ['p', 's']] },
   },
   workflow: {
     id: 'workflow',
+    title: { en: 'Workflow', ko: '업무 흐름' },
+    about: { en: 'Who does what, and the result', ko: '누가, 무엇을, 그 결과는' },
+    example: { en: 'Draw how a refund is approved', ko: '환불이 승인되는 과정을 그려줘' },
     useFor: 'Who does what, in which order, and what comes out of it',
     flow: 'lanes',
     zones: [
@@ -53,12 +88,17 @@ export const templates: Record<string, Template> = {
       { id: 'process', title: { en: 'Process', ko: '과정' }, hint: 'steps and decisions, in order' },
       { id: 'output', title: { en: 'Outputs', ko: '결과물' }, hint: 'objects and artifacts that are used or produced' },
     ],
+    sample: { nodes: [['who', 'actor'], ['ask', 'process'], ['check', 'process'], ['done', 'output']], links: [['who', 'ask'], ['ask', 'check'], ['check', 'done']] },
   },
   free: {
     id: 'free',
+    title: { en: 'Free layout', ko: '자유 배치' },
+    about: { en: 'No fixed frame', ko: '정해진 틀 없이' },
+    example: { en: 'Draw how these modules depend on each other', ko: '모듈 사이의 의존 관계를 그려줘' },
     useFor: 'Anything the other templates do not fit. Give each node a rough cell {col,row}',
     flow: 'free',
     zones: [],
+    sample: { nodes: [['a'], ['b'], ['c'], ['d']], links: [['a', 'b'], ['a', 'c'], ['c', 'd']] },
   },
 }
 

@@ -34,7 +34,7 @@ const simplify = (points: Pt[]): Pt[] => {
   return out
 }
 
-function candidates(a: Node, b: Node, offsetA: number, offsetB: number, around: { top: number; bottom: number }): Route[] {
+function candidates(a: Node, b: Node, offsetA: number, offsetB: number, around: { top: number; bottom: number; left: number; right: number }): Route[] {
   const out: Route[] = []
   const add = (from: PortSide, to: PortSide, build: (s: Pt, e: Pt) => Pt[]) => {
     const s = port(a, from, offsetA)
@@ -60,8 +60,13 @@ function candidates(a: Node, b: Node, offsetA: number, offsetB: number, around: 
     add(h, v === 'b' ? 't' : 'b', (s, e) => [[e[0], s[1]]])
     add(v, h === 'r' ? 'l' : 'r', (s, e) => [[s[0], e[1]]])
   }
-  add('t', 't', (s, e) => [[s[0], around.top], [e[0], around.top]])
-  add('b', 'b', (s, e) => [[s[0], around.bottom], [e[0], around.bottom]])
+  // 여러 선이 같은 쪽으로 돌아갈 때 겹치지 않도록 높이를 몇 가지 준비한다.
+  for (const extra of [0, 14, 28]) {
+    add('t', 't', (s, e) => [[s[0], around.top - extra], [e[0], around.top - extra]])
+    add('b', 'b', (s, e) => [[s[0], around.bottom + extra], [e[0], around.bottom + extra]])
+    add('l', 'l', (s, e) => [[around.left - extra, s[1]], [around.left - extra, e[1]]])
+    add('r', 'r', (s, e) => [[around.right + extra, s[1]], [around.right + extra, e[1]]])
+  }
   return out
 }
 
@@ -105,7 +110,13 @@ function cost(route: Route, a: Node, b: Node, nodes: Node[], drawn: Pt[][]) {
 function bestRoute(a: Node, b: Node, nodes: Node[], drawn: Pt[][], fixed?: { from: PortSide; to: PortSide; offsetA: number; offsetB: number }) {
   // 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이
   const near = nodes.filter((n) => n.x < Math.max(a.x, b.x) + NODE_W && n.x + NODE_W > Math.min(a.x, b.x))
-  const around = { top: Math.min(...near.map((n) => n.y)) - GAP, bottom: Math.max(...near.map((n) => n.y)) + NODE_H + GAP }
+  const level = nodes.filter((n) => n.y < Math.max(a.y, b.y) + NODE_H && n.y + NODE_H > Math.min(a.y, b.y) && n.x < Math.max(a.x, b.x) + NODE_W && n.x + NODE_W > Math.min(a.x, b.x))
+  const around = {
+    left: Math.min(...level.map((n) => n.x)) - GAP,
+    right: Math.max(...level.map((n) => n.x)) + NODE_W + GAP,
+    top: Math.min(...near.map((n) => n.y)) - GAP,
+    bottom: Math.max(...near.map((n) => n.y)) + NODE_H + GAP,
+  }
   let list = candidates(a, b, fixed?.offsetA ?? 0, fixed?.offsetB ?? 0, around)
   if (fixed) list = list.filter((r) => r.from === fixed.from && r.to === fixed.to)
   let best = list[0]!

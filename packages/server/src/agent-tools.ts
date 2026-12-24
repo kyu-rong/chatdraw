@@ -28,18 +28,23 @@ const tool = <S extends z.ZodObject>(t: AgentTool<S>) => t as unknown as AgentTo
 const diagram = z.string().describe('Diagram id, lowercase letters, digits and hyphens, e.g. "checkout"')
 
 /** AI에게는 좌표 대신 의미만 돌려준다. */
-export const describe = (doc: Doc) => ({
-  ...doc.meta,
-  zones: templateOf(doc.meta.template).zones.map(({ id, hint }) => ({ id, hint })),
+export const describe = ({ meta: { chosen, down: _down, ...meta }, ...doc }: Doc) => ({
+  ...meta,
+  templateChosenByUser: chosen ?? false,
+  zones: templateOf(meta.template).zones.map(({ id, hint }) => ({ id, hint })),
   nodes: Object.values(doc.nodes).map(({ x: _x, y: _y, ...rest }) => rest),
   edges: Object.values(doc.edges),
+  groups: Object.values(doc.groups),
 })
 
 const style = `Style rules:
 - Describe meaning (zones and connections). The engine handles coordinates; never try to control pixels.
-- 5 to 12 boxes. One main flow. Drop connections that do not help the reader.
+- 5 to 14 boxes. One main flow, written as arrows in the order things happen. Drop connections that do not help the reader.
 - Never express categories with color. "emphasis" marks at most one or two things that matter most.
-- Labels are short nouns in the user's language. Keep product names as they are.
+- label is the name alone (1-3 words). Put the role, technology or detail in note. Keep it under 20 characters. Never join them in one label.
+- Labels and notes are in the user's language. Keep product names as they are. Arrow labels have at most 4 words, only where the meaning is not obvious.
+- In templates without zones, declare real boundaries (cloud, region, VPC, cluster, team) with add_group before the boxes, and nest them. When most boxes run inside one cloud or region, draw that boundary. Do not wrap a single box.
+- If templateChosenByUser is true, fit the request into that template and do not look for another.
 - Nodes with pinned: true were positioned by the user. Leave them where they are.`
 
 /** 내장 채팅용 지침. 열려 있는 그림 하나만 다루고 답은 짧게 한다. */
@@ -71,7 +76,7 @@ export const agentTools: AgentTool[] = [
     name: 'open_diagram',
     description: `Open or create a diagram and return its url and current contents. Templates:\n${Object.values(templates)
       .map((t) => `- ${t.id}: ${t.useFor}`)
-      .join('\n')}\nThe template, title and language apply only while the diagram is empty.`,
+      .join('\n')}\nThe template, title and language apply only while the diagram is empty. A template the user already chose is kept.`,
     input: z.object({
       diagram,
       template: z.enum(Object.keys(templates) as [string, ...string[]]).optional(),
@@ -83,7 +88,7 @@ export const agentTools: AgentTool[] = [
       const room = await rooms.open(input.diagram)
       const commands: Command[] = []
       if (Object.keys(room.doc.nodes).length === 0) {
-        if (input.template && input.template !== room.doc.meta.template) commands.push({ type: 'set_template', template: input.template })
+        if (input.template && !room.doc.meta.chosen && input.template !== room.doc.meta.template) commands.push({ type: 'set_template', template: input.template })
         const { title = room.doc.meta.title, language: lang = room.doc.meta.lang } = input
         if (title !== room.doc.meta.title || lang !== room.doc.meta.lang) commands.push({ type: 'set_meta', title, lang })
       }

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { langs } from './locale.ts'
 import { arrange, besideOf, type Cell } from './layout.ts'
-import { dropDanglingEdges, type Actor, type Doc, type Edge, type Node } from './model.ts'
+import { dropDanglingEdges, emptyDoc, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
 import { templateOf, templates } from './templates.ts'
 import { themes } from './themes.ts'
 
@@ -12,6 +12,8 @@ interface Context {
   actor: Actor
   /** 배치가 필요한 노드를 모아 두었다가 명령 묶음이 끝난 뒤 한 번에 배치한다. */
   arrange(id: string, cell?: Cell): void
+  /** AI가 연결만 바꿨을 때도 흐름에 맞게 다시 배치하도록 알린다. */
+  rewire(): void
 }
 
 interface CommandSpec<S extends z.ZodObject> {
@@ -26,6 +28,7 @@ const define = <S extends z.ZodObject>(spec: CommandSpec<S>) => spec
 
 const id = z.string().regex(/^[\w-]{1,64}$/).refine((v) => v !== '__proto__', 'reserved id')
 const label = z.string().trim().min(1).max(80)
+const note = z.string().trim().min(1).max(80)
 const icon = z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/)
 const coord = z.number().finite().min(-1e6).max(1e6)
 
@@ -39,10 +42,16 @@ const edgeOf = (doc: Doc, edgeId: string): Edge => {
   if (!edge) throw new CommandError(`Edge "${edgeId}" does not exist. Existing: ${Object.keys(doc.edges).join(', ') || '(none)'}`)
   return edge
 }
+const groupOf = (doc: Doc, groupId: string): Group => {
+  const group = Object.hasOwn(doc.groups, groupId) ? doc.groups[groupId] : undefined
+  if (!group) throw new CommandError(`Group "${groupId}" does not exist. Existing: ${Object.keys(doc.groups).join(', ') || '(none)'}`)
+  return group
+}
+const putGroup = (doc: Doc, group: Group): Doc => ({ ...doc, groups: { ...doc.groups, [group.id]: group } })
 const putNode = (doc: Doc, node: Node): Doc => ({ ...doc, nodes: { ...doc.nodes, [node.id]: node } })
 const putEdge = (doc: Doc, edge: Edge): Doc => ({ ...doc, edges: { ...doc.edges, [edge.id]: edge } })
 const requireNew = (doc: Doc, newId: string) => {
-  if (Object.hasOwn(doc.nodes, newId) || Object.hasOwn(doc.edges, newId)) throw new CommandError(`"${newId}" is already used`)
+  if (Object.hasOwn(doc.nodes, newId) || Object.hasOwn(doc.edges, newId) || Object.hasOwn(doc.groups, newId)) throw new CommandError(`"${newId}" is already used`)
 }
 const checkZone = (doc: Doc, zone: string | undefined) => {
   const zones = templateOf(doc.meta.template).zones
@@ -66,8 +75,10 @@ export const commands = {
     audience: 'everyone',
     input: z.object({
       id,
-      label,
-      zone: z.string().optional().describe('Zone id of the current template. Omit only for the free template.'),
+      label: label.describe('Name only, 1-3 words, e.g. "ElastiCache"'),
+      note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
+      zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
+      group: id.optional().describe('Innermost group that contains this box'),
       icon: icon.optional().describe('Icon id returned by search_icons, e.g. logos:redis'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
       cell: z.object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) }).optional().describe('Rough grid cell. Free template only.'),
@@ -75,6 +86,7 @@ export const commands = {
     run(doc, { cell, ...input }, ctx) {
       requireNew(doc, input.id)
       checkZone(doc, input.zone)
+      if (input.group) groupOf(doc, input.group)
       ctx.arrange(input.id, cell)
       return putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
     },
@@ -91,15 +103,17 @@ export const commands = {
   }),
 
   update_node: define({
-    description: 'Change the label, icon, zone or emphasis of a box. Pass null to clear the icon.',
+    description: 'Change a box. Pass null to clear note, icon or group.',
     audience: 'everyone',
-    input: z.object({ id, label: label.optional(), zone: z.string().optional(), icon: icon.nullish(), emphasis: z.boolean().optional() }),
+    input: z.object({ id, label: label.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional() }),
     run(doc, { id: nodeId, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       if (fields.zone !== undefined) {
         checkZone(doc, fields.zone)
         if (fields.zone !== node.zone) ctx.arrange(nodeId)
       }
+      if (fields.group) groupOf(doc, fields.group)
+      if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
       return putNode(doc, patched(node, fields))
     },
   }),
@@ -142,7 +156,8 @@ export const commands = {
       dashed: z.boolean().optional().describe('Asynchronous or optional relation'),
       emphasis: z.boolean().optional(),
     }),
-    run(doc, input) {
+    run(doc, input, ctx) {
+      ctx.rewire()
       nodeOf(doc, input.from)
       nodeOf(doc, input.to)
       if (input.from === input.to) throw new CommandError('Self connections are not supported')
@@ -159,14 +174,39 @@ export const commands = {
     run: (doc, { id: edgeId, ...fields }) => putEdge(doc, patched(edgeOf(doc, edgeId), fields)),
   }),
 
+  add_group: define({
+    description: 'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones.',
+    audience: 'everyone',
+    input: z.object({ id, label, icon: icon.optional(), parent: id.optional() }),
+    run(doc, input) {
+      requireNew(doc, input.id)
+      if (templateOf(doc.meta.template).zones.length) throw new CommandError(`Template "${doc.meta.template}" already has zones. Use "zone" on boxes instead of groups.`)
+      if (input.parent) groupOf(doc, input.parent)
+      return putGroup(doc, patched({ id: input.id, label: input.label } as Group, input))
+    },
+  }),
+
+  update_group: define({
+    description: 'Rename a group or change its icon. Pass null to clear the icon.',
+    audience: 'everyone',
+    input: z.object({ id, label: label.optional(), icon: icon.nullish() }),
+    run: (doc, { id: groupId, ...fields }) => putGroup(doc, patched(groupOf(doc, groupId), fields)),
+  }),
+
   remove: define({
-    description: 'Remove a box (with its arrows) or a single arrow.',
+    description: 'Remove a box (with its arrows), a single arrow, or a group. Removing a group keeps the boxes inside it.',
     audience: 'everyone',
     input: z.object({ id }),
     run(doc, { id: target }) {
       if (Object.hasOwn(doc.edges, target)) {
         const { [target]: _, ...edges } = doc.edges
         return { ...doc, edges }
+      }
+      if (Object.hasOwn(doc.groups, target)) {
+        const { [target]: gone, ...groups } = doc.groups
+        const lift = <T extends object>(items: Record<string, T>, key: 'group' | 'parent') =>
+          Object.fromEntries(Object.entries(items).map(([k, v]) => [k, (v as Record<string, unknown>)[key] === target ? patched(v, { [key]: gone!.parent ?? null }) : v]))
+        return { ...doc, nodes: lift(doc.nodes, 'group'), groups: lift(groups, 'parent') }
       }
       nodeOf(doc, target)
       const { [target]: _, ...nodes } = doc.nodes
@@ -185,9 +225,10 @@ export const commands = {
     description: 'Choose the template. Only possible while the diagram is empty.',
     audience: 'everyone',
     input: z.object({ template: z.enum(Object.keys(templates) as [string, ...string[]]) }),
-    run(doc, { template }) {
+    run(doc, { template }, { actor }) {
       if (Object.keys(doc.nodes).length) throw new CommandError('The template can only change while the diagram is empty')
-      return { ...doc, meta: { ...doc.meta, template } }
+      if (actor.kind === 'agent' && doc.meta.chosen) throw new CommandError(`The user chose the "${doc.meta.template}" template. Keep it.`)
+      return { ...doc, groups: {}, meta: { ...doc.meta, template, ...(actor.kind === 'human' && { chosen: true }) } }
     },
   }),
 }
@@ -209,11 +250,15 @@ export const agentCommandSchema = schemaFor(names.filter((n) => commands[n].audi
 export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
+  let rewired = false
   const ctx: Context = {
     actor,
     arrange(nodeId, cell) {
       if (!pending.includes(nodeId)) pending.push(nodeId)
       if (cell) cells[nodeId] = cell
+    },
+    rewire() {
+      rewired ||= actor.kind === 'agent'
     },
   }
   batch.forEach(({ type, ...input }, i) => {
@@ -226,5 +271,20 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  return arrange(doc, pending, cells)
+  return arrange(doc, pending, cells, rewired)
+}
+
+/** 구조를 고르는 화면의 미리보기. 실제 엔진으로 그리므로 결과와 어긋나지 않는다. */
+export function sampleDoc(template: string): Doc {
+  const { sample, zones, flow } = templateOf(template)
+  const where = (at?: string) => (!at ? {} : zones.length ? { zone: at } : { group: at })
+  return execute(
+    { ...emptyDoc({ template }) },
+    [
+      ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: 'add_group', id, label: ' - ', ...(parent && { parent }) })),
+      ...sample.nodes.map(([id, at], i): Command => ({ type: 'add_node', id, label: '-', ...where(at), ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }) })),
+      ...sample.links.map(([from, to]): Command => ({ type: 'connect', from, to })),
+    ],
+    { kind: 'agent', id: 'sample', name: '' },
+  )
 }

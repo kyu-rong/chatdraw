@@ -4,9 +4,13 @@ import type { Lang } from './locale.ts'
 export interface Node {
   id: string
   label: string
+  /** 이름 아래에 작게 쓰는 설명. 역할이나 기술 이름을 담는다. */
+  note?: string
   x: number
   y: number
   zone?: string
+  /** 이 노드를 감싸는 가장 안쪽 그룹 */
+  group?: string
   icon?: string
   emphasis?: boolean
   /** 사람이 자리를 정했다는 표시. 엔진과 AI는 이 노드를 옮기지 않는다. */
@@ -22,18 +26,31 @@ export interface Edge {
   emphasis?: boolean
 }
 
+/** 리전, VPC, 클러스터처럼 다른 것을 감싸는 경계. 크기는 저장하지 않고 안에 든 노드에서 계산한다. */
+export interface Group {
+  id: string
+  label: string
+  icon?: string
+  parent?: string
+}
+
 export interface Meta {
   title: string
   template: string
   theme: string
   /** 그림 안에 엔진이 써 넣는 글자(영역 제목)의 언어. 보는 사람의 화면 언어와는 별개다. */
   lang: Lang
+  /** 사람이 구조를 직접 골랐다는 표시. AI는 이 구조를 바꾸지 않는다. */
+  chosen?: boolean
+  /** 흐름이 아래로 간다. 배치 엔진이 화면에 더 크게 보이는 방향을 골라 기록한다. */
+  down?: boolean
 }
 
 export interface Doc {
   meta: Meta
   nodes: Record<string, Node>
   edges: Record<string, Edge>
+  groups: Record<string, Group>
 }
 
 export type Actor = {
@@ -44,12 +61,13 @@ export type Actor = {
   onBehalfOf?: string
 }
 
-type Table = 'nodes' | 'edges'
+type Table = 'nodes' | 'edges' | 'groups'
+type Item = Node | Edge | Group
 type Fields = Record<string, unknown>
 
 /** 속성 단위 변경. merge의 null은 해당 속성을 지운다는 뜻이다. */
 export type Patch =
-  | { op: 'put'; table: Table; id: string; value: Node | Edge }
+  | { op: 'put'; table: Table; id: string; value: Item }
   | { op: 'merge'; table: Table; id: string; value: Fields }
   | { op: 'delete'; table: Table; id: string }
   | { op: 'meta'; value: Partial<Meta> }
@@ -61,6 +79,7 @@ export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
   meta: { title: 'Untitled', template: 'free', theme: 'clean', lang: 'en', ...meta },
   nodes: {},
   edges: {},
+  groups: {},
 })
 
 const mergeFields = <T extends object>(target: T, fields: Fields): T => {
@@ -74,13 +93,13 @@ const mergeFields = <T extends object>(target: T, fields: Fields): T => {
 
 export function applyPatches(doc: Doc, patches: Patch[]): Doc {
   if (patches.length === 0) return doc
-  const next: Doc = { meta: doc.meta, nodes: { ...doc.nodes }, edges: { ...doc.edges } }
+  const next: Doc = { meta: doc.meta, nodes: { ...doc.nodes }, edges: { ...doc.edges }, groups: { ...doc.groups } }
   for (const patch of patches) {
     if (patch.op === 'meta') {
       next.meta = mergeFields(next.meta, patch.value)
       continue
     }
-    const table = next[patch.table] as Record<string, Node | Edge>
+    const table = next[patch.table] as Record<string, Item>
     if (patch.op === 'put') table[patch.id] = patch.value
     else if (patch.op === 'delete') delete table[patch.id]
     else {
@@ -108,7 +127,7 @@ export function diff(before: Doc, after: Doc): Patch[] {
     const value = changedFields(before.meta, after.meta)
     if (Object.keys(value).length) patches.push({ op: 'meta', value: value as Partial<Meta> })
   }
-  for (const table of ['nodes', 'edges'] as const) {
+  for (const table of ['groups', 'nodes', 'edges'] as const) {
     const a = before[table]
     const b = after[table]
     if (a === b) continue
@@ -123,6 +142,18 @@ export function diff(before: Doc, after: Doc): Patch[] {
     }
   }
   return patches
+}
+
+/** 사라진 그룹을 가리키는 값을 지운다. */
+const dropDanglingGroups = (doc: Doc): Doc => {
+  const nodes = Object.values(doc.nodes).filter((n) => n.group && !doc.groups[n.group])
+  const groups = Object.values(doc.groups).filter((g) => g.parent && !doc.groups[g.parent])
+  if (!nodes.length && !groups.length) return doc
+  return {
+    ...doc,
+    nodes: { ...doc.nodes, ...Object.fromEntries(nodes.map(({ group: _, ...n }) => [n.id, n])) },
+    groups: { ...doc.groups, ...Object.fromEntries(groups.map(({ parent: _, ...g }) => [g.id, g])) },
+  }
 }
 
 export const dropDanglingEdges = (doc: Doc): Doc => {
@@ -151,5 +182,5 @@ export function revert(current: Doc, before: Doc, after: Doc): Doc {
     )
     if (Object.keys(value).length) patches.push({ ...patch, value } as Patch)
   }
-  return dropDanglingEdges(applyPatches(current, patches))
+  return dropDanglingGroups(dropDanglingEdges(applyPatches(current, patches)))
 }

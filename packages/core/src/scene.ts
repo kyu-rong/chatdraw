@@ -1,3 +1,4 @@
+import { groupBoxes } from './layout.ts'
 import { NODE_H, NODE_W, type Doc, type Edge, type Node } from './model.ts'
 import { routeEdges, type Pt } from './router.ts'
 import { templateOf } from './templates.ts'
@@ -19,7 +20,7 @@ export interface Box {
 /** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
 export interface Shape {
   id: string
-  kind: 'zone' | 'edge' | 'node'
+  kind: 'zone' | 'group' | 'edge' | 'node'
   x: number
   y: number
   bounds: Box
@@ -75,33 +76,30 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   const { color, stroke, font } = theme
   const outline = roundRect(0, 0, NODE_W, NODE_H, stroke.radius)
   const iconSize = 28
-  const gap = 12
-  const room = NODE_W - 28 - (node.icon ? iconSize + gap : 0)
+  const gap = 10
+  const room = NODE_W - 24 - (node.icon ? iconSize + gap : 0)
   const fit = room / font.advance
   let size = 14 * font.scale
   // 넘칠 때는 박스를 키우지 않고 글자를 줄인다. 박스가 커지면 배치가 흔들린다.
-  const tooTight = () => wrap(node.label, size, fit, 9).length > 2 || node.label.split(/\s+/).some((w) => !breaksAnywhere.test(w) && textWidth(w, size) > fit)
-  while (tooTight() && size > 10.5 * font.scale) size -= 1
-  const lines = wrap(node.label, size, fit, 3)
-  const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l, size))) * font.advance)
+  const broken = () => node.label.split(/\s+/).some((w) => !breaksAnywhere.test(w) && textWidth(w, size) > fit)
+  const tall = () => wrap(node.label, size, fit, 9).length > 2
+  while ((tall() && size > 12 * font.scale) || (broken() && size > 10.5 * font.scale)) size -= 0.5
+  const two = wrap(node.label, size, fit, 3).length > 1
+  const small = Math.min(size, (two ? 10.5 : 11.5) * font.scale)
+  const title = wrap(node.label, size, fit, node.note ? 2 : 3).map((text) => ({ text, size, weight: font.weight, color: color.ink }))
+  const note = node.note ? wrap(node.note, small, fit, 2).map((text) => ({ text, size: small, weight: 400, color: color.muted })) : []
+  const lines = [...title, ...note]
+  const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
   const left = (NODE_W - textW - (node.icon ? iconSize + gap : 0)) / 2
-  const lineHeight = size * 1.25
+  let y = (NODE_H - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
   return [
     { kind: 'path', d: outline, fill: color.surface },
     ...traced(theme, outline, seedOf(node.id), { stroke: node.emphasis ? color.accent : color.ink, width: stroke.width * (node.emphasis ? 1.8 : 1) }),
     ...(node.icon ? [{ kind: 'icon', x: left, y: (NODE_H - iconSize) / 2, size: iconSize, icon: node.icon } as Prim] : []),
-    ...lines.map(
-      (text, i): Prim => ({
-        kind: 'text',
-        text,
-        x: node.icon ? left + iconSize + gap : NODE_W / 2,
-        y: NODE_H / 2 + (i - (lines.length - 1) / 2) * lineHeight,
-        size,
-        weight: font.weight,
-        color: color.ink,
-        align: node.icon ? 'start' : 'middle',
-      }),
-    ),
+    ...lines.map((line): Prim => {
+      y += line.size * 1.3
+      return { kind: 'text', ...line, x: node.icon ? left + iconSize + gap : NODE_W / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
+    }),
   ]
 }
 
@@ -122,26 +120,44 @@ const roundedPolyline = (points: Pt[], radius: number) => {
 type Segment = readonly [Pt, Pt]
 const segmentsOf = (points: Pt[]): Segment[] => points.slice(1).map((p, i) => [points[i]!, p])
 
-/** 이름을 놓을 구간과 위치를 고른다. 긴 구간을 선호하되 다른 선이나 노드를 가리는 곳은 피한다. */
-function labelSpot(points: Pt[], others: Segment[], nodes: Node[]) {
-  let best = { segment: segmentsOf(points)[0]!, x: 0, y: 0 }
+interface Label extends Box {
+  lines: string[]
+}
+const LABEL_SIZE = 12
+const overlap = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+
+/** 이름을 선 위에 덮지 않고 선 옆에 둔다. 노드, 다른 이름, 다른 선을 가리지 않는 자리를 고른다. */
+function placeLabel(text: string, points: Pt[], lines: Segment[], solid: Box[], theme: Theme): Label {
+  const size = LABEL_SIZE * theme.font.scale
+  const shapes = [170, 84].map((width) => {
+    const wrapped = wrap(text, size, width / theme.font.advance, 3)
+    return { lines: wrapped, w: Math.max(...wrapped.map((l) => textWidth(l, size))) * theme.font.advance + 6, h: wrapped.length * size * 1.25 }
+  })
+  let best: Label | undefined
   let bestCost = Infinity
-  for (const segment of segmentsOf(points)) {
-    const [a, b] = segment
-    for (const t of [0.5, 0.35, 0.65]) {
-      const [x, y] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-      const covers = (x0: number, y0: number, x1: number, y1: number) => x0 < x + 26 && x1 > x - 26 && y0 < y + 12 && y1 > y - 12
-      const hidden =
-        others.filter(([p, q]) => covers(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]))).length +
-        nodes.filter((n) => covers(n.x, n.y, n.x + NODE_W, n.y + NODE_H)).length
-      const cost = hidden * 400 - Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.abs(t - 0.5) * 40
-      if (cost < bestCost) [best, bestCost] = [{ segment, x, y }, cost]
+  for (const [a, b] of segmentsOf(points)) {
+    const flat = a[1] === b[1]
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+    for (const shape of shapes) {
+      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        for (const side of [-1, 1]) {
+          const x = a[0] + (b[0] - a[0]) * t + (flat ? 0 : -side * (shape.w / 2 + 5)) - shape.w / 2
+          const y = a[1] + (b[1] - a[1]) * t + (flat ? side * (shape.h / 2 + 3) : 0) - shape.h / 2
+          const box = { x, y, w: shape.w, h: shape.h }
+          const cost =
+            solid.filter((s) => overlap(box, s)).length * 2000 +
+            lines.filter(([p, q]) => overlap(box, { x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })).length * 500 +
+            Math.max(0, (flat ? shape.w : shape.h) - length) * 4 +
+            Math.abs(t - 0.5) * 60 + shape.lines.length * 12 + (side > 0 ? 4 : 0) - Math.min(length, 200) * 0.2
+          if (cost < bestCost) [best, bestCost] = [{ ...box, lines: shape.lines }, cost]
+        }
+      }
     }
   }
-  return best
+  return best!
 }
 
-function edgeShape(edge: Edge, points: Pt[], spot: ReturnType<typeof labelSpot> | undefined, theme: Theme): Shape {
+function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Theme): Shape {
   const { color, stroke, font } = theme
   const ink = edge.emphasis ? color.accent : color.ink
   const width = stroke.width * (edge.emphasis ? 1.6 : 1)
@@ -154,23 +170,19 @@ function edgeShape(edge: Edge, points: Pt[], spot: ReturnType<typeof labelSpot> 
     ...traced(theme, roundedPolyline(points, stroke.radius), seedOf(edge.id), { stroke: ink, width, ...(edge.dashed && { dash: [6, 5] }) }),
     { kind: 'path', d: `M${wing(1)}L${tx} ${ty}L${wing(-1)}`, stroke: ink, width },
   ]
-  if (edge.label && spot) {
-    const { segment: [a, b], x: mx, y: my } = spot
-    const size = 11.5 * font.scale
-    const room = a[1] === b[1] ? Math.max(48, Math.abs(b[0] - a[0]) - 28) : 104
-    const lines = wrap(edge.label, size, room / font.advance, 2)
-    const w = Math.max(...lines.map((l) => textWidth(l, size))) * font.advance + 10
-    const h = lines.length * size * 1.25 + 4
-    prims.push({ kind: 'path', d: `M${mx - w / 2} ${my - h / 2}h${w}v${h}h${-w}Z`, fill: color.paper })
-    lines.forEach((text, i) =>
-      prims.push({ kind: 'text', text, x: mx, y: my + (i - (lines.length - 1) / 2) * size * 1.25, size, weight: 500, color: edge.emphasis ? color.accent : color.muted, align: 'middle' }),
+  if (label) {
+    const size = LABEL_SIZE * font.scale
+    prims.push({ kind: 'path', d: `M${label.x} ${label.y}h${label.w}v${label.h}h${-label.w}Z`, fill: color.paper })
+    label.lines.forEach((text, i) =>
+      prims.push({ kind: 'text', text, x: label.x + label.w / 2, y: label.y + (i + 0.5) * size * 1.25, size, weight: 500, color: edge.emphasis ? color.accent : color.muted, align: 'middle' }),
     )
   }
   const xs = points.map((p) => p[0])
   const ys = points.map((p) => p[1])
-  const pad = 60
-  const [x, y] = [Math.min(...xs) - pad, Math.min(...ys) - pad]
-  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, bounds: { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y } }
+  const pad = 8
+  const [x, y] = [Math.min(...xs, label?.x ?? Infinity) - pad, Math.min(...ys, label?.y ?? Infinity) - pad]
+  const [right, bottom] = [Math.max(...xs, label ? label.x + label.w : -Infinity) + pad, Math.max(...ys, label ? label.y + label.h : -Infinity) + pad]
+  return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, bounds: { x, y, w: right - x, h: bottom - y } }
 }
 
 const ZONE_PAD = 28
@@ -178,7 +190,7 @@ const ZONE_HEAD = 30
 
 function zoneShapes(doc: Doc, theme: Theme): Shape[] {
   const template = templateOf(doc.meta.template)
-  const columns = template.flow === 'columns'
+  const columns = template.flow === 'columns' || doc.meta.down === true
   const zoned = Object.values(doc.nodes).filter((n) => n.zone)
   const reach = (n: Node) => (columns ? [n.x - ZONE_PAD, n.x + NODE_W + ZONE_PAD] : [n.y - ZONE_PAD, n.y + NODE_H + ZONE_PAD]) as [number, number]
   // 사람이 다른 영역 쪽으로 옮긴 노드까지 감싸면 영역끼리 겹치므로 테두리 계산에서 뺀다.
@@ -219,6 +231,28 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
   })
 }
 
+function groupShapes(doc: Doc, theme: Theme): Shape[] {
+  return [...groupBoxes(doc)].map(([id, box]): Shape => {
+    const group = doc.groups[id]!
+    const size = 12.5 * theme.font.scale
+    const left = group.icon ? 40 : 14
+    const [title] = wrap(group.label, size, (box.w - left - 14) / theme.font.advance, 1)
+    return {
+      id,
+      kind: 'group',
+      x: box.x,
+      y: box.y,
+      bounds: box,
+      prims: [
+        { kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill: theme.color.paper },
+        ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
+        ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
+        { kind: 'text', x: left, y: 20, text: title!, size, weight: 600, color: theme.color.muted, align: 'start' },
+      ],
+    }
+  })
+}
+
 const nodeCache = new WeakMap<Theme, WeakMap<Node, Prim[]>>()
 const edgeCache = new WeakMap<Theme, WeakMap<Edge, { key: string; shape: Shape }>>()
 const cacheFor = <K extends object, V>(root: WeakMap<Theme, WeakMap<K, V>>, theme: Theme) => {
@@ -232,15 +266,18 @@ export function buildScene(doc: Doc): Scene {
   const nodes = cacheFor(nodeCache, theme)
   const edges = cacheFor(edgeCache, theme)
   const routes = routeEdges(doc)
-  const shapes: Shape[] = zoneShapes(doc, theme)
-  const all = Object.values(doc.nodes)
+  const shapes: Shape[] = [...zoneShapes(doc, theme), ...groupShapes(doc, theme)]
+  const lines = new Map([...routes].map(([id, points]) => [id, segmentsOf(points)]))
+  const every = [...lines.values()].flat()
+  // 이름표가 피해야 할 것: 노드와 먼저 놓인 이름표
+  const solid: Box[] = Object.values(doc.nodes).map((n) => ({ x: n.x, y: n.y, w: NODE_W, h: NODE_H }))
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
-    const others = edge.label ? [...routes].flatMap(([other, p]) => (other === id ? [] : segmentsOf(p))) : []
-    const spot = edge.label ? labelSpot(points, others, all) : undefined
-    const key = `${points.join()}|${spot?.x},${spot?.y}`
+    const label = edge.label ? placeLabel(edge.label, points, every, solid, theme) : undefined
+    if (label) solid.push(label)
+    const key = `${points.join()}|${label?.x},${label?.y},${label?.w}`
     let hit = edges.get(edge)
-    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, spot, theme) }))
+    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, theme) }))
     shapes.push(hit!.shape)
   }
   for (const node of Object.values(doc.nodes)) {

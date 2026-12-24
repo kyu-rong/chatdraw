@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, pickLang, routeEdges, textWidth, wrap,
+  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, groupBoxes, templates, pickLang, routeEdges, sampleDoc, textWidth, wrap,
   type Actor, type Command, type Doc,
 } from '../src/index.ts'
 
@@ -201,4 +201,129 @@ test('여러 언어의 긴 이름도 넘치지 않고, 이모지를 자르지 �
     for (const line of lines) assert.ok(textWidth(line, 14) <= 100, line)
     assert.ok(!/^\u200d|\u200d…?$/.test(lines.join('\n')))
   }
+})
+
+const cloud: Command[] = [
+  { type: 'add_group', id: 'aws', label: 'AWS' },
+  { type: 'add_group', id: 'vpc', label: 'VPC', parent: 'aws' },
+  { type: 'add_node', id: 'user', label: 'User' },
+  { type: 'add_node', id: 'lb', label: 'ALB', group: 'aws' },
+  { type: 'add_node', id: 'app', label: 'ECS', note: 'API server', group: 'vpc' },
+  { type: 'add_node', id: 'job', label: 'Batch', group: 'vpc' },
+  { type: 'add_node', id: 'db', label: 'RDS', group: 'vpc' },
+  { type: 'connect', from: 'user', to: 'lb', label: 'HTTPS' },
+  { type: 'connect', from: 'lb', to: 'app' },
+  { type: 'connect', from: 'app', to: 'db' },
+  { type: 'connect', from: 'job', to: 'db' },
+  { type: 'connect', from: 'db', to: 'app', label: 'back' },
+]
+/** 그룹은 자기 노드를 모두 감싸고, 남의 노드는 하나도 감싸지 않는다. */
+const groupsFit = (doc: Doc) => {
+  for (const [id, box] of groupBoxes(doc)) for (const n of Object.values(doc.nodes)) {
+    let inside = false
+    for (let g = n.group; g; g = doc.groups[g]!.parent) inside ||= g === id
+    const within = n.x >= box.x && n.x + NODE_W <= box.x + box.w && n.y >= box.y && n.y + NODE_H <= box.y + box.h
+    const clear = n.x >= box.x + box.w || n.x + NODE_W <= box.x || n.y >= box.y + box.h || n.y + NODE_H <= box.y
+    assert.ok(inside ? within : clear, `${n.id} vs ${id}`)
+  }
+}
+
+test('중첩 그룹은 흐름대로 놓이고, 남의 노드를 감싸지 않는다', () => {
+  const s = new Session(emptyDoc({ template: 'cloud' }))
+  s.submit(ai, cloud)
+  const n = s.doc.nodes
+  const along = (axis: 'x' | 'y') => n['user']![axis] < n['lb']![axis] && n['lb']![axis] < n['app']![axis] && n['app']![axis] < n['db']![axis]
+  assert.ok(along('x') || along('y'))
+  noOverlap(s.doc)
+  groupsFit(s.doc)
+  // 나눠서 그려도 한 번에 그린 것과 같다.
+  const parts = new Session(emptyDoc({ template: 'cloud' }))
+  for (const c of cloud) parts.submit(ai, [c])
+  assert.deepEqual(parts.doc, s.doc)
+})
+
+test('사람이 손댄 뒤에는 그룹이 있어도 새 노드의 자리만 찾는다', () => {
+  const s = new Session(emptyDoc({ template: 'cloud' }))
+  s.submit(ai, cloud)
+  s.submit(me, [{ type: 'move_node', id: 'user', x: s.doc.nodes['user']!.x, y: s.doc.nodes['user']!.y - 90 }])
+  const before = s.doc.nodes
+  s.submit(ai, [
+    { type: 'add_node', id: 'cache', label: 'Redis', group: 'vpc' },
+    { type: 'add_node', id: 'pay', label: 'Stripe' },
+    { type: 'connect', from: 'app', to: 'cache' },
+    { type: 'connect', from: 'app', to: 'pay' },
+  ])
+  for (const id of Object.keys(before)) assert.equal(s.doc.nodes[id], before[id])
+  noOverlap(s.doc)
+  groupsFit(s.doc)
+})
+
+test('그룹을 지우면 안의 노드는 바깥 그룹에 남고, 취소하면 돌아온다', () => {
+  const s = new Session(emptyDoc({ template: 'cloud' }))
+  s.submit(ai, cloud)
+  const drawn = s.doc
+  s.submit(me, [{ type: 'remove', id: 'vpc' }])
+  assert.equal(s.doc.nodes['db']!.group, 'aws')
+  s.undo(me)
+  assert.deepEqual(s.doc, drawn)
+  assert.deepEqual(docSchema.parse(JSON.parse(JSON.stringify(drawn))), drawn)
+  assert.throws(() => s.submit(ai, [{ type: 'add_node', id: 'x', label: 'X', group: 'nope' }]), /Existing: aws, vpc/)
+  assert.throws(() => web().submit(ai, [{ type: 'add_group', id: 'g', label: 'G' }]), /zones/)
+})
+
+test('사람이 고른 구조를 AI가 바꾸지 못한다', () => {
+  const s = new Session(emptyDoc())
+  s.submit(me, [{ type: 'set_template', template: 'cloud' }])
+  assert.throws(() => s.submit(ai, [{ type: 'set_template', template: 'workflow' }]), /user chose/)
+  s.submit(me, [{ type: 'set_template', template: 'workflow' }])
+  assert.equal(s.doc.meta.template, 'workflow')
+})
+
+test('레인에서 갈라지는 결과물은 옆으로 늘리지 않고 세로로 쌓는다', () => {
+  const doc = execute(emptyDoc({ template: 'workflow' }), [
+    { type: 'add_node', id: 'build', label: 'Build', zone: 'process' },
+    ...['a', 'b', 'c'].flatMap((id): Command[] => [{ type: 'add_node', id, label: id, zone: 'output' }, { type: 'connect', from: 'build', to: id }]),
+  ], ai)
+  assert.equal(new Set(['a', 'b', 'c'].map((id) => doc.nodes[id]!.x)).size, 1)
+  noOverlap(doc)
+})
+
+test('연결선 이름은 노드도 자기 선도 가리지 않는다', () => {
+  const s = new Session(emptyDoc({ template: 'cloud' }))
+  s.submit(ai, cloud.map((c) => (c.type === 'connect' ? { ...c, label: '요청 전달' } : c)))
+  const routes = routeEdges(s.doc)
+  for (const shape of buildScene(s.doc).shapes.filter((x) => x.kind === 'edge')) {
+    const back = shape.prims.find((p) => p.kind === 'path' && p.fill && !p.stroke) as { d: string }
+    const [x, y, w, h] = back.d.match(/-?[\d.]+/g)!.map(Number) as [number, number, number, number]
+    for (const n of Object.values(s.doc.nodes)) assert.ok(x >= n.x + NODE_W || x + w <= n.x || y >= n.y + NODE_H || y + h <= n.y, `${shape.id} covers ${n.id}`)
+    routes.get(shape.id)!.slice(1).forEach(([bx, by], i, rest) => {
+      const [ax, ay] = i ? rest[i - 1]! : routes.get(shape.id)![0]!
+      assert.ok(Math.max(ax, bx) <= x || Math.min(ax, bx) >= x + w || Math.max(ay, by) <= y || Math.min(ay, by) >= y + h, `${shape.id} covers itself`)
+    })
+  }
+})
+
+test('모든 구조의 미리보기 예시가 실제로 그려진다', () => {
+  for (const t of Object.values(templates)) {
+    const doc = sampleDoc(t.id)
+    assert.equal(Object.keys(doc.nodes).length, t.sample.nodes.length)
+    noOverlap(doc)
+  }
+})
+
+test('단계가 많으면 화면에 크게 보이는 방향으로 흐른다', () => {
+  const chain = (n: number) =>
+    execute(emptyDoc({ template: 'cloud' }), Array.from({ length: n }, (_, i): Command[] => [
+      { type: 'add_node', id: `n${i}`, label: 'N' },
+      ...(i ? [{ type: 'connect', from: `n${i - 1}`, to: `n${i}` } as Command] : []),
+    ]).flat(), ai).nodes
+  assert.ok(chain(3)['n2']!.x > chain(3)['n0']!.x)
+  assert.equal(chain(7)['n6']!.x, chain(7)['n0']!.x)
+})
+
+test('같은 줄에 있는 노드를 건너뛸 때는 옆으로 돌아간다', () => {
+  const at = (id: string, y: number): Command => ({ type: 'draw_node', id, label: id, x: 0, y })
+  const doc = execute(emptyDoc(), [at('a', 0), at('b', 200), at('c', 400), { type: 'connect', from: 'a', to: 'c' }], me)
+  const points = routeEdges(doc).get('a-c')!
+  assert.ok(points.some(([x]) => x < 0 || x > NODE_W))
 })

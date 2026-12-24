@@ -49,8 +49,14 @@ const flag = z.boolean().optional()
 /** 파일은 사람이 고치거나 Git 병합으로 깨질 수 있으므로 읽을 때 검증한다. */
 export const docSchema: z.ZodType<Doc, unknown> = z
   .object({
-    meta: z.object({ title: z.string(), template: z.string(), theme: z.string(), lang: z.enum(langs).default('en') }),
-    nodes: z.record(id, z.object({ id, label: z.string(), x: z.number(), y: z.number(), zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
+    meta: z.object({ title: z.string(), template: z.string(), theme: z.string(), lang: z.enum(langs).default('en'), chosen: flag, down: flag }),
+    nodes: z.record(id, z.object({ id, label: z.string(), note: z.string().optional(), group: id.optional(), x: z.number(), y: z.number(), zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
     edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag })),
+    groups: z.record(id, z.object({ id, label: z.string(), icon: z.string().optional(), parent: id.optional() })).default({}),
   })
   .refine((d) => Object.values(d.edges).every((e) => d.nodes[e.from] && d.nodes[e.to]), 'edge points to a missing node')
+  .refine((d) => Object.values(d.nodes).every((n) => !n.group || d.groups[n.group]), 'box points to a missing group')
+  .refine((d) => {
+    for (let { parent } of Object.values(d.groups)) for (let depth = 0; parent; parent = d.groups[parent]!.parent) if (!d.groups[parent] || ++depth > 50) return false
+    return true
+  }, 'group nesting is broken')
