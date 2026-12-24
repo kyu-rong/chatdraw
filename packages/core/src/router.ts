@@ -7,6 +7,8 @@ import { themes } from './themes.ts'
 
 const GAP = 24
 const PORT_STEP = 18
+/** 다른 도형을 지나는 선의 벌점 */
+const BLOCKED = 5000
 
 const center = (n: Node): Pt => {
   const b = boxOf(n)
@@ -46,7 +48,15 @@ const simplify = (points: Pt[]): Pt[] => {
   return out
 }
 
-function candidates(a: Node, b: Node, around: { top: number; bottom: number; left: number; right: number }, fixed?: Fixed): Route[] {
+interface Around {
+  top: number
+  bottom: number
+  left: number
+  right: number
+}
+
+/** 변이 이미 정해졌으면 그 변을 쓰는 후보만 모은다. */
+function collect(a: Node, b: Node, fixed?: Fixed) {
   const out: Route[] = []
   const add = (from: PortSide, to: PortSide, build: (s: Pt, e: Pt) => Pt[]) => {
     if (fixed && (from !== fixed.from || to !== fixed.to)) return
@@ -54,13 +64,41 @@ function candidates(a: Node, b: Node, around: { top: number; bottom: number; lef
     const e = portOf(b, to, fixed?.offsetB ?? 0)
     out.push({ from, to, points: simplify([s, ...build(s, e), e]) })
   }
+  return { out, add }
+}
+
+/** b가 a의 각 방향으로 얼마나 떨어져 있는지 */
+const gaps = (a: Node, b: Node) => {
+  const [p, q] = [boxOf(a), boxOf(b)]
+  return { right: q.x - (p.x + p.w), left: p.x - (q.x + q.w), down: q.y - (p.y + p.h), up: p.y - (q.y + q.h) }
+}
+
+/** 어느 길로 가도 다른 도형을 지날 때만 쓰는 길. 앞뒤의 빈 곳으로 먼저 나간 뒤 바깥으로 돌아간다. */
+function detours(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
+  const { out, add } = collect(a, b, fixed)
+  const { right, left, down, up } = gaps(a, b)
+  if (Math.max(down, up) >= GAP) {
+    const [ahead, sign]: [PortSide, number] = down >= GAP ? ['b', 1] : ['t', -1]
+    for (const [side, x] of [['l', around.left], ['r', around.right]] as const) {
+      add(ahead, side, (s, e) => [[s[0], s[1] + sign * GAP], [x, s[1] + sign * GAP], [x, e[1]]])
+      add(side, ahead === 'b' ? 't' : 'b', (s, e) => [[x, s[1]], [x, e[1] - sign * GAP], [e[0], e[1] - sign * GAP]])
+    }
+  }
+  if (Math.max(right, left) >= GAP) {
+    const [ahead, sign]: [PortSide, number] = right >= GAP ? ['r', 1] : ['l', -1]
+    for (const [side, y] of [['t', around.top], ['b', around.bottom]] as const) {
+      add(ahead, side, (s, e) => [[s[0] + sign * GAP, s[1]], [s[0] + sign * GAP, y], [e[0], y]])
+      add(side, ahead === 'r' ? 'l' : 'r', (s, e) => [[s[0], y], [e[0] - sign * GAP, y], [e[0] - sign * GAP, e[1]]])
+    }
+  }
+  return out
+}
+
+function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
+  const { out, add } = collect(a, b, fixed)
   // 사이가 넓으면 꺾이는 자리를 더 촘촘히 나눠, 여러 선이 한 줄로 겹치지 않게 한다.
   const turns = (gap: number) => [0.5, 0.35, 0.65, 0.2, 0.8, ...(gap > 100 ? [0.425, 0.575, 0.275, 0.725] : [])]
-  const [p, q] = [boxOf(a), boxOf(b)]
-  const right = q.x - (p.x + p.w)
-  const left = p.x - (q.x + q.w)
-  const down = q.y - (p.y + p.h)
-  const up = p.y - (q.y + q.h)
+  const { right, left, down, up } = gaps(a, b)
   if (Math.max(right, left) >= GAP) {
     const [from, to]: PortSide[] = right >= GAP ? ['r', 'l'] : ['l', 'r']
     for (const f of turns(Math.max(right, left))) add(from!, to!, (s, e) => [[s[0] + (e[0] - s[0]) * f, s[1]], [s[0] + (e[0] - s[0]) * f, e[1]]])
@@ -178,7 +216,7 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroun
     if (total >= limit) return total
     const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
     nodes.near(x0, y0, x1, y1, (n) => {
-      if (n !== a && n !== b && segmentHitsNode(p, q, boxOf(n))) total += 5000
+      if (n !== a && n !== b && segmentHitsNode(p, q, boxOf(n))) total += BLOCKED
       return total >= limit
     })
     lines.near(x0, y0, x1, y1, ([r, s]) => {
@@ -194,15 +232,17 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroun
 }
 
 function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
-  const list = candidates(a, b, place.around(a, b), fixed)
-  let best = list[0]!
+  const around = place.around(a, b)
+  let best: Route | undefined
   let bestCost = Infinity
-  for (const route of list) {
+  const pick = (route: Route) => {
     const c = cost(route.points, a, b, place, bestCost)
     // 길이가 같은 후보의 우열을 소수점 오차가 정하지 않게 한다. 같으면 먼저 적힌 후보를 쓴다.
-    if (c < bestCost - 1e-6) [best, bestCost] = [route, c]
+    if (!best || c < bestCost - 1e-6) [best, bestCost] = [route, c]
   }
-  return best
+  candidates(a, b, around, fixed).forEach(pick)
+  if (bestCost >= BLOCKED) detours(a, b, around, fixed).forEach(pick)
+  return best!
 }
 
 /**

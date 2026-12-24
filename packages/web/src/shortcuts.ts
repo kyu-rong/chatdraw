@@ -12,6 +12,7 @@ export const shortcuts = {
   rect: ['R', '2'],
   diamond: ['D', '3'],
   ellipse: ['O', '4'],
+  pill: ['6'],
   arrow: ['A', '5'],
   text: ['T', '8'],
   eraser: ['E', '0'],

@@ -31,7 +31,7 @@ const FLASH_MS = 1600
 const MIN = 16
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 /** 끌지 않고 누르기만 했을 때의 크기 */
-const PRESET: Record<Boxy, { w: number; h: number }> = { rect: { w: 176, h: 72 }, ellipse: { w: 176, h: 96 }, diamond: { w: 184, h: 120 } }
+const PRESET: Record<Boxy, { w: number; h: number }> = { rect: { w: 176, h: 72 }, pill: { w: 176, h: 56 }, ellipse: { w: 176, h: 96 }, diamond: { w: 184, h: 120 } }
 const boxy = (n: Node): Boxy => (!n.shape || n.shape === 'text' ? 'rect' : n.shape)
 /** 속이 비어 뒤가 보이는 도형. 글자는 테두리가 없어도 속이 빈 것으로 보지 않는다. */
 const hollow = (n: Node) => n.fill === 'none' && n.shape !== 'text'
@@ -61,7 +61,7 @@ export interface Clip {
 function cloneOf({ nodes, edges }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
   const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
   return [
-    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, ...n }): Command => ({ ...n, type: 'draw_node', id: idOf(n.id), x: Math.round(n.x + by.x), y: Math.round(n.y + by.y), ...(group && doc.groups[group] && { group }) })),
+    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({ ...n, ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }), type: 'draw_node', id: idOf(n.id), x: Math.round(n.x + by.x), y: Math.round(n.y + by.y), ...(group && doc.groups[group] && { group }) })),
     ...edges.flatMap(({ from, to, label, dashed, emphasis, ...e }): Command[] => {
       const id = idOf(e.id)
       const look = lookOf(e)
@@ -423,13 +423,13 @@ export class Editor {
 
   // ─ 누르고, 끌고, 놓기 ─────────────────────────────
 
-  /** 그룹이나 영역을 고르면 안에 든 박스를 모두 옮긴다. */
+  /** 그룹이나 영역을 고르면 안에 든 박스를 모두 옮긴다. 벤 다이어그램의 원은 그 원에만 속한 항목을 데리고 간다. */
   private nodesIn(ids: Iterable<string>): Node[] {
     const { groups } = this.sync.doc
     const wanted = new Set(ids)
     const areas = [...wanted].some(zoneOf) ? this.zones.filter((z) => wanted.has(z.id)) : []
     return stacked(this.sync.doc).filter((n) => {
-      if (wanted.has(n.id) || areas.some((z) => within(middle(boxOf(n)), z.bounds))) return true
+      if (wanted.has(n.id) || (n.in?.length && n.in.every((id) => wanted.has(id))) || areas.some((z) => within(middle(boxOf(n)), z.bounds))) return true
       for (let g = n.group; g; g = groups[g]?.parent) if (wanted.has(g)) return true
       return false
     })

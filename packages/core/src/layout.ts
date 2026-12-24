@@ -1,7 +1,8 @@
 import { autoSized, widthFor } from './fit.ts'
-import { boxOf, sizeOf } from './geometry.ts'
+import { baseOf, boxOf, sizeOf } from './geometry.ts'
 import { NODE_H, NODE_W, type Doc, type Node } from './model.ts'
 import { flaws, tangle } from './router.ts'
+import { layoutSets, placeInSets } from './sets.ts'
 import { templateOf } from './templates.ts'
 
 export interface Cell {
@@ -21,9 +22,9 @@ const LANE_W = NODE_W + 72
 /** 노트북에서 그림이 보이는 넓이. 배치 방향을 고르는 기준으로만 쓴다. */
 const SCREEN = { w: 1080, h: 640 }
 
-const collides = (p: Point, others: Node[]) =>
+const collides = (p: Point, others: Node[], { w, h } = { w: NODE_W, h: NODE_H }) =>
   others.some(
-    (n) => !apart({ x: p.x - MARGIN, y: p.y - MARGIN, w: NODE_W + MARGIN * 2, h: NODE_H + MARGIN * 2 }, boxOf(n)),
+    (n) => !apart({ x: p.x - MARGIN, y: p.y - MARGIN, w: w + MARGIN * 2, h: h + MARGIN * 2 }, boxOf(n)),
   )
 
 /** 원하는 자리에서 가까운 순서로 빈자리를 찾는다. 캔버스가 무한하므로 반드시 끝난다. */
@@ -82,26 +83,29 @@ export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {
   const { flow } = templateOf(doc.meta.template)
   // 사람이 손댄 곳이 없으면 전체를 다시 배치해 가장 읽기 좋은 모양을 만든다. 손댄 뒤에는 새 노드의 자리만 찾는다.
   if (flow !== 'free' && Object.keys(doc.nodes).length && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)) {
+    if (flow === 'sets') return layoutSets(doc)
     if (flow === 'columns') return spreadColumns(arrangeColumns(doc, targets))
     return bestDirection(sized(doc, flow === 'lanes'), flow === 'layers' ? layoutGroups : layoutLanes)
   }
+  if (flow === 'sets') return placeInSets(doc, targets)
   // 자리를 찾을 때는 기본 폭으로 계산하고, 자리가 정해지면 그 자리에서 양옆으로 넓힌다.
   const bare = { ...doc, nodes: { ...doc.nodes } }
-  for (const id of targets) bare.nodes[id] = withWidth(doc.nodes[id]!, NODE_W)
+  for (const id of targets) bare.nodes[id] = withWidth(doc.nodes[id]!, baseOf(doc.nodes[id]!).w)
   const placed = targets.length ? place(bare, targets, cells) : doc
   return [...new Set([...targets, ...rewritten])].reduce(widen, placed)
 }
 
 const withWidth = (n: Node, w: number): Node => {
-  if (!autoSized(n) || (n.w ?? NODE_W) === w) return n
+  const base = baseOf(n).w
+  if (!autoSized(n) || (n.w ?? base) === w) return n
   const { w: _, ...rest } = n
-  return w === NODE_W ? rest : { ...rest, w }
+  return w === base ? rest : { ...rest, w }
 }
 
 /** 글자에 맞는 폭을 정한다. 열을 맞추는 구조에서는 모든 상자의 폭을 같게 한다. */
 function sized(doc: Doc, even: boolean): Doc {
   const nodes = Object.values(doc.nodes)
-  const widths = nodes.map((n) => (autoSized(n) ? widthFor(n) : NODE_W))
+  const widths = nodes.map((n) => (autoSized(n) ? widthFor(n) : sizeOf(n).w))
   const widest = Math.max(NODE_W, ...widths)
   return { ...doc, nodes: Object.fromEntries(nodes.map((n, i) => [n.id, withWidth(n, even ? widest : widths[i]!)])) }
 }
@@ -423,7 +427,7 @@ function bestDirection(doc: Doc, plan: Planner): Doc {
   const [right, below] = [plan(doc, false), plan(doc, true)]
   const zoom = (size: Layout) => Math.min(1, SCREEN.w / size.w, SCREEN.h / size.h)
   // 가로 읽기가 더 익숙하므로 차이가 있을 때만 아래로 흐르게 한다.
-  const down = zoom(below(0)) > zoom(right(0)) * 1.05
+  const down = templateOf(doc.meta.template).down ?? zoom(below(0)) > zoom(right(0)) * 1.05
   const { down: was = false, ...meta } = doc.meta
   const turned = was === down ? doc : { ...doc, meta: down ? { ...meta, down } : meta }
   return roomiest((extra) => withPositions(turned, (down ? below : right)(extra).at))
@@ -529,9 +533,10 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
   const queue = flowOrder(doc, targets)
   /** 밀려난 노드 → 그 자리를 차지한 노드 */
   const pushed = new Map<string, string>()
-  const [along, size] = doc.meta.down ? (['y', NODE_H] as const) : (['x', NODE_W] as const)
+  const [along, step] = doc.meta.down ? (['y', NODE_H] as const) : (['x', NODE_W] as const)
   for (let id = queue.shift(); id; id = queue.shift()) {
     const node = doc.nodes[id]!
+    const { w, h } = sizeOf(node)
     const settled = { ...doc, nodes: Object.fromEntries([...placed].map((n) => [n, doc.nodes[n]!])) }
     const others = Object.values(settled.nodes)
     const { before, after } = neighbours(doc, id)
@@ -539,10 +544,10 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
     const near = prev ?? after.find((n) => placed.has(n)) ?? others.find((n) => n.group === node.group)?.id ?? others[0]?.id
     const anchor = near ? boxOf(doc.nodes[near]!) : { x: 0, y: 0, w: NODE_W, h: NODE_H }
     const ahead = !near ? 0 : near === prev || !after.includes(near) ? 1 : -1
-    const origin = doc.meta.down ? { x: anchor.x, y: ahead > 0 ? anchor.y + anchor.h + DOWN_GAP : anchor.y + ahead * (NODE_H + DOWN_GAP) } : { x: ahead > 0 ? anchor.x + anchor.w + STEP_X - NODE_W : anchor.x + ahead * STEP_X, y: anchor.y }
+    const origin = doc.meta.down ? { x: anchor.x + (anchor.w - w) / 2, y: ahead > 0 ? anchor.y + anchor.h + DOWN_GAP : anchor.y + ahead * (h + DOWN_GAP) } : { x: ahead > 0 ? anchor.x + anchor.w + STEP_X - NODE_W : anchor.x + ahead * STEP_X, y: anchor.y + (anchor.h - h) / 2 }
     const spots = steps.flatMap((i) => steps.map((j) => ({ x: origin.x + i * STEP_X, y: origin.y + j * STEP_Y, far: Math.abs(i) * 1.5 + Math.abs(j) }))).sort((a, b) => a.far - b.far)
     const fits = (p: Point, rest = settled.nodes) => {
-      if (collides(p, Object.values(rest))) return false
+      if (collides(p, Object.values(rest), { w, h })) return false
       const next = { ...settled, nodes: { ...rest, [node.id]: { ...node, ...p } } }
       const boxes = groupBoxes(next)
       const related = (a: string, b: string) => {
@@ -555,12 +560,14 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
     }
     const following = prev && after.map((n) => doc.nodes[n]!).find((n) => {
       const gap = n[along] - anchor[along] - (doc.meta.down ? anchor.h : anchor.w)
-      return placed.has(n.id) && !n.pinned && !pushed.has(n.id) && gap >= 0 && gap < size + MARGIN * 2
+      return placed.has(n.id) && !n.pinned && !pushed.has(n.id) && gap >= 0 && gap < step + MARGIN * 2
     })
     if (following) {
       const { [following.id]: _, ...rest } = settled.nodes
-      if (fits(following, rest)) {
-        doc = withPositions(doc, new Map([[id, { x: following.x, y: following.y }]]))
+      const was = boxOf(following)
+      const spot = doc.meta.down ? { x: was.x + (was.w - w) / 2, y: was.y } : { x: was.x, y: was.y + (was.h - h) / 2 }
+      if (fits(spot, rest)) {
+        doc = withPositions(doc, new Map([[id, spot]]))
         placed.add(id)
         placed.delete(following.id)
         pushed.set(following.id, id)

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Lang } from './locale.ts'
 
-export const shapes = ['rect', 'ellipse', 'diamond', 'text'] as const
+export const shapes = ['rect', 'pill', 'ellipse', 'diamond', 'text'] as const
 export type ShapeName = (typeof shapes)[number]
 
 /** 사람이 직접 꾸민 모양. 정하지 않은 것은 테마를 따른다. 색은 이름이나 #rrggbb로 적고, 이름은 테마의 색으로 풀린다. */
@@ -63,6 +63,10 @@ export interface Node extends Look {
   zone?: string
   /** 이 노드를 감싸는 가장 안쪽 그룹 */
   group?: string
+  /** 벤 다이어그램의 원. 값은 이름을 쓰는 쪽이다. 가운데는 겹치는 자리라 비워 둔다. */
+  set?: 'top' | 'bottom'
+  /** 이 항목이 속한 원의 id. 둘 이상이면 겹치는 곳에 놓인다. */
+  in?: string[]
   icon?: string
   emphasis?: boolean
   /** 사람이 자리를 정했다는 표시. 엔진과 AI는 이 노드를 옮기지 않는다. */

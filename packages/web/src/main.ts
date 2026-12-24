@@ -1,5 +1,5 @@
 import './style.css'
-import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
+import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateOf, templates, themeOf, themes, titleOf, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
 import { setupChat } from './chat.ts'
 import { Editor, isMac, lookOf, presetOf, zoneOf, type Clip } from './editor.ts'
 import { glyph } from './glyphs.ts'
@@ -269,6 +269,14 @@ edit.onEdit = (id) => {
     edit.show({ type: 'update_node', id, label: '' })
     return
   }
+  if (node?.set) {
+    const { x, y, w, h } = titleOf(node)
+    openLabel({ x: x + w / 2, y: y + h / 2 }, node.label, (text) => {
+      const { label: name } = nameAndNote(text)
+      if (name && name !== node.label) edit.run({ type: 'update_node', id, label: name })
+    })
+    return
+  }
   if (node) {
     openLabel(centerOf(node), [node.label, node.note].filter(Boolean).join('\n'), (text) => {
       const next = nameAndNote(text)
@@ -413,7 +421,7 @@ function showHelp() {
   const keys = (...names: Exclude<Shortcut, 'cancel'>[]) => names.map((name) => [m[name], shortcuts[name].map((_, i) => keyOf(name, i)).join(' · ')] as const)
   const columns = document.createElement('div')
   columns.append(
-    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'arrow', 'text', 'eraser', 'lock')),
+    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'lock')),
     section(m.gestures, m.moves(held)),
     section(m.edit, [...keys('label', 'icon', 'emphasis', 'link', 'duplicate'), [m.clipboard, `${held.mod} C · X · V`], ...keys('copyLook', 'pasteLook', 'remove', 'selectAll', 'group', 'ungroup', 'back', 'down', 'up', 'front', 'undo', 'redo')]),
     section(m.view, keys('fit', 'fitPicked', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'chat', 'effort', 'help')),
@@ -429,6 +437,7 @@ const actions: Record<Action, () => void> = {
   rect: () => edit.setTool('rect'),
   diamond: () => edit.setTool('diamond'),
   ellipse: () => edit.setTool('ellipse'),
+  pill: () => edit.setTool('pill'),
   arrow: () => edit.setTool('arrow'),
   text: () => edit.setTool('text'),
   eraser: () => edit.setTool('eraser'),

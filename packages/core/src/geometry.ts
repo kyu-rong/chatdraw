@@ -1,5 +1,5 @@
 import { NODE_H, NODE_W, type Node } from './model.ts'
-import { textOf } from './text.ts'
+import { textOf, textWidth, wrap } from './text.ts'
 
 export interface Box {
   x: number
@@ -10,8 +10,14 @@ export interface Box {
 export type Pt = [number, number]
 export type PortSide = 'l' | 'r' | 't' | 'b'
 
+/** 크기를 정하지 않은 도형의 크기. 마름모는 글자를 놓을 자리가 좁아 더 크다. */
+export const baseOf = ({ shape }: Pick<Node, 'shape'>) => (shape === 'diamond' ? { w: 200, h: 104 } : { w: NODE_W, h: shape === 'pill' ? 56 : NODE_H })
 /** 돌리기 전의 크기. AI가 만든 박스는 크기를 정하지 않으므로 기본값을 쓴다. */
-export const sizeOf = (n: Node) => (n.shape === 'text' ? textSize(n) : { w: n.w ?? NODE_W, h: n.h ?? NODE_H })
+export const sizeOf = (n: Node) => {
+  if (n.shape === 'text') return textSize(n)
+  const base = baseOf(n)
+  return { w: n.w ?? base.w, h: n.h ?? base.h }
+}
 const texts = new WeakMap<Node, { w: number; h: number }>()
 const textSize = (n: Node) => {
   let size = texts.get(n)
@@ -24,6 +30,16 @@ export const turn = ([x, y]: Pt, [cx, cy]: Pt, degrees: number): Pt => {
   if (!degrees) return [x, y]
   const [sin, cos] = [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)]
   return [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos]
+}
+
+export const TITLE_SIZE = 16
+/** 벤 다이어그램의 원에서 이름이 차지하는 자리 */
+export function titleOf(n: Node): Box & { lines: string[] } {
+  const size = sizeOf(n)
+  const lines = wrap(n.label, TITLE_SIZE, Math.min(180, size.w * 0.6), 2)
+  const w = Math.max(...lines.map((line) => textWidth(line, TITLE_SIZE)))
+  const h = lines.length * TITLE_SIZE * 1.3
+  return { lines, x: n.x + (size.w - w) / 2, y: n.y + size.h * (n.set === 'bottom' ? 0.88 : 0.12) - h / 2, w, h }
 }
 
 const boxes = new WeakMap<Node, Box>()
@@ -42,6 +58,10 @@ export function boxOf(n: Node): Box {
 
 /** 가운데가 원점인 좌표에서 도형의 어디쯤인지 잰다. 1보다 작으면 안쪽, 1이면 테두리다. */
 const depth = (n: Node, w: number, h: number, x: number, y: number) => {
+  if (n.shape === 'pill') {
+    const r = Math.min(w, h) / 2
+    return Math.hypot(Math.max(0, Math.abs(x) - w / 2 + r), Math.max(0, Math.abs(y) - h / 2 + r)) / r
+  }
   const [u, v] = [Math.abs(x) / (w / 2), Math.abs(y) / (h / 2)]
   return n.shape === 'ellipse' ? Math.hypot(u, v) : n.shape === 'diamond' ? u + v : Math.max(u, v)
 }

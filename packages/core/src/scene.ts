@@ -1,5 +1,5 @@
 import { ICON, ICON_GAP, fitText } from './fit.ts'
-import { boxOf, cornerOf, sizeOf, type Box, type Pt } from './geometry.ts'
+import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from './geometry.ts'
 import { LABEL_SIZE, labelsOf, type Label } from './labels.ts'
 import { groupBoxes, zoneBoxes } from './layout.ts'
 import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
@@ -67,6 +67,10 @@ function polygon(points: Pt[], r: number) {
 function outlineOf(node: Node, theme: Theme) {
   const { w, h } = sizeOf(node)
   if (node.shape === 'ellipse') return `M0 ${h / 2}A${w / 2} ${h / 2} 0 0 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 0 1 0 ${h / 2}Z`
+  if (node.shape === 'pill') {
+    const r = Math.min(w, h) / 2
+    return `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`
+  }
   const sharp = node.corners === 'sharp'
   const radius = sharp ? 0 : cornerOf({ w, h }, theme.stroke.radius)
   if (node.shape === 'diamond') return polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]], radius)
@@ -86,20 +90,26 @@ export const isDark = (hex: string) => {
 function nodePrims(node: Node, theme: Theme): Prim[] {
   const { color, font } = theme
   if (node.shape === 'text') {
-    const { size, lines } = textOf(node)
+    const { size, lines, w } = textOf(node)
     // 글꼴마다 다른 글자 폭을 크기로 맞춰, 테마를 바꿔도 차지하는 자리가 같다.
-    return lines.map((text, i) => ({ kind: 'text', text, x: TEXT_PAD, y: TEXT_PAD + (i + 0.5) * size * 1.3, size: size / font.advance, weight: 500, color: strokeOf(node, theme), align: 'start' }))
+    return lines.map((text, i) => ({ kind: 'text', text, x: node.in ? w / 2 : TEXT_PAD, y: TEXT_PAD + (i + 0.5) * size * 1.3, size: size / font.advance, weight: 500, color: strokeOf(node, theme), align: node.in ? 'middle' : 'start' }))
   }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
   const fill = node.fill === 'none' ? undefined : node.fill ? (fills[node.fill] ?? node.fill) : color.surface
+  // 벤 다이어그램의 원은 비쳐 보여야 겹친 곳이 저절로 진해진다.
+  const tint = !node.set || !fill ? fill : node.fill ? `${fill}99` : `${color.ink}0d`
   const width = widthOf(node, theme) * (node.emphasis ? 1.8 : 1)
   const dash = dashOf(node, width)
   const body: Prim[] = [
-    ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
+    ...(tint ? [{ kind: 'path', d: outline, fill: tint } as Prim] : []),
     ...traced(theme, outline, seedOf(node.id), { stroke: strokeOf(node, theme), width, ...(dash && { dash }) }, node.rough),
   ]
   const [ink, muted] = fill && isDark(fill) ? ['#ffffff', '#ffffffcc'] : [color.ink, color.muted]
+  if (node.set) {
+    const { lines, y } = titleOf(node)
+    return [...body, ...lines.map((text, i): Prim => ({ kind: 'text', text, x: w / 2, y: y - node.y + (i + 0.5) * TITLE_SIZE * 1.3, size: TITLE_SIZE / font.advance, weight: font.weight, color: ink, align: 'middle' }))]
+  }
   const { room, title, note, size, small } = fitText(node, w, font)
   const lines = [
     ...title.map((text) => ({ text, size, weight: font.weight, color: ink })),

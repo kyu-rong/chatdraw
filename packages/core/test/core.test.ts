@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  Grid, NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, flaws, groupBoxes, templates, pickLang, routeEdges, sampleDoc, sizeOf, tangle, textWidth, wrap,
+  Grid, NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, flaws, groupBoxes, insideNode, titleOf, boxOf, templates, pickLang, routeEdges, sampleDoc, sizeOf, tangle, textWidth, wrap,
   type Actor, type Command, type Doc,
 } from '../src/index.ts'
 
@@ -318,8 +318,9 @@ test('연결선 이름은 노드도 자기 선도 가리지 않는다', () => {
 test('모든 구조의 미리보기 예시가 실제로 그려진다', () => {
   for (const t of Object.values(templates)) {
     const doc = sampleDoc(t.id)
-    assert.equal(Object.keys(doc.nodes).length, t.sample.nodes.length)
-    noOverlap(doc)
+    const circles = t.flow === 'sets' ? t.sample.groups!.length : 0
+    assert.equal(Object.keys(doc.nodes).length, t.sample.nodes.length + circles)
+    if (!circles) noOverlap(doc)
   }
 })
 
@@ -359,12 +360,13 @@ test('공간 인덱스는 전체를 훑은 것과 같은 것을 한 번씩 찾�
 test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 고친 것은 남는다', () => {
   const ai: Actor = { kind: 'agent', id: 'ai', name: 'AI' }
   const me: Actor = { kind: 'human', id: 'me', name: '' }
-  for (const [template, { sample, zones }] of Object.entries(templates)) {
+  for (const [template, { sample, zones, flow }] of Object.entries(templates)) {
     const start = emptyDoc({ template })
     const at = (where?: string) => (!where ? {} : zones.length ? { zone: where } : { group: where })
     const changes: Command[] = [
-      ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: 'add_group', id, label: id, ...(parent && { parent }) })),
-      ...sample.nodes.map(([id, where]): Command => ({ type: 'add_node', id, label: id, ...at(where) })),
+      ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: flow === 'sets' ? 'add_set' : 'add_group', id, label: id, ...(parent && { parent }) })),
+      ...sample.nodes.map(([id, where, shape]): Command => ({ type: 'add_node', id, label: id, ...at(where), ...(shape && { shape }) })),
+      ...(flow === 'sets' ? [['a'], ['a', 'b'], ['a', 'b', 'c']].map((sets, i): Command => ({ type: 'add_node', id: `i${i}`, label: `항목 ${i}`, in: sets })) : []),
       ...sample.links.map(([from, to]): Command => ({ type: 'connect', from, to })),
     ]
     const live = new Session(start)
@@ -372,7 +374,7 @@ test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 
     changes.forEach((_, i) => assert.ok(draft.update(changes.slice(0, i + 1))))
     assert.deepEqual(live.doc, execute(start, changes, ai), template)
 
-    const first = sample.nodes[0]![0]
+    const first = sample.nodes[0]?.[0] ?? 'a'
     live.submit(me, [{ type: 'move_node', id: first, x: 5000, y: 5000 }])
     draft.update(changes)
     assert.equal(live.doc.nodes[first]!.x, 5000)
@@ -475,4 +477,64 @@ test('노드를 모두 지워도 배치가 실패하지 않는다', () => {
   s.submit(ai, [{ type: 'add_node', id: 'a', label: 'A', zone: 'actor' }])
   s.submit(ai, [{ type: 'remove', id: 'a' }])
   assert.deepEqual(s.doc.nodes, {})
+})
+
+test('플로우 차트는 아래로 흐르고, 되돌아가는 화살표가 다른 도형을 지나지 않는다', () => {
+  const node = (id: string, shape?: 'pill' | 'diamond'): Command => ({ type: 'add_node', id, label: '정보가 맞는가?', ...(shape && { shape }) })
+  const link = (from: string, to: string, label?: string): Command => ({ type: 'connect', from, to, ...(label && { label }) })
+  const changes = [
+    node('s', 'pill'), node('in'), node('ok', 'diamond'), node('home'), node('many', 'diamond'), node('lock'), node('forgot', 'diamond'), node('mail'), node('e', 'pill'), node('e2', 'pill'),
+    link('s', 'in'), link('in', 'ok'), link('ok', 'home', '예'), link('ok', 'many', '아니요'), link('many', 'lock', '예'), link('many', 'forgot', '아니요'), link('forgot', 'mail', '예'), link('forgot', 'in', '아니요'), link('home', 'e'), link('lock', 'e2'), link('mail', 'e2'),
+  ]
+  const s = new Session(emptyDoc({ template: 'flowchart' }))
+  s.submit(ai, changes)
+  assert.ok(s.doc.nodes['s']!.y < s.doc.nodes['in']!.y && s.doc.nodes['in']!.y < s.doc.nodes['ok']!.y)
+  assert.equal(flaws(s.doc), 0)
+  docSchema.parse(s.doc)
+  // 사람이 손댄 뒤에 넣은 마름모도 겹치지 않는다.
+  s.submit(me, [{ type: 'move_node', id: 'e', x: 900, y: 900 }])
+  s.submit(ai, [node('more', 'diamond'), link('home', 'more')])
+  const more = boxOf(s.doc.nodes['more']!)
+  for (const n of Object.values(s.doc.nodes)) {
+    const b = boxOf(n)
+    assert.ok(n.id === 'more' || more.x >= b.x + b.w || b.x >= more.x + more.w || more.y >= b.y + b.h || b.y >= more.y + more.h, n.id)
+  }
+  assert.throws(() => execute(emptyDoc({ template: 'cloud' }), [node('x', 'diamond')], ai), /flowchart/)
+})
+
+test('벤 다이어그램의 항목은 속한 원들이 겹치는 곳에만 놓인다', () => {
+  const inPlace = (doc: Doc) => {
+    const circles = Object.values(doc.nodes).filter((n) => n.set)
+    const items = Object.values(doc.nodes).filter((n) => n.in)
+    for (const n of items) {
+      const { x, y, w, h } = boxOf(n)
+      for (const c of circles) for (const p of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]] as [number, number][]) assert.equal(insideNode(c, p), n.in!.includes(c.id), `${n.id} / ${c.id}`)
+      for (const o of [...items.filter((o) => o.id < n.id).map(boxOf), ...circles.map(titleOf)]) assert.ok(x >= o.x + o.w || o.x >= x + w || y >= o.y + o.h || o.y >= y + h, n.id)
+    }
+  }
+  const every = [['a'], ['b'], ['c'], ['a', 'b'], ['a', 'c'], ['b', 'c'], ['a', 'b', 'c']]
+  const s = new Session(emptyDoc({ template: 'venn' }))
+  s.submit(ai, [
+    ...['a', 'b', 'c'].map((id): Command => ({ type: 'add_set', id, label: '고객이 원하는 것' })),
+    ...every.flatMap((sets) => [0, 1, 2].map((i): Command => ({ type: 'add_node', id: `${sets.join('')}${i}`, label: i ? '사용자 인터뷰' : '여러 부서가 함께 정하는 분기별 목표', in: sets }))),
+  ])
+  inPlace(s.doc)
+  docSchema.parse(s.doc)
+  // 속한 원을 바꾸면 자리도 바뀐다.
+  s.submit(ai, [{ type: 'update_node', id: 'a1', in: ['b', 'c'] }])
+  inPlace(s.doc)
+
+  // 사람이 옮긴 원은 그대로 두고 새 항목만 넣는다.
+  const { x, y } = s.doc.nodes['a']!
+  s.submit(me, [{ type: 'move_node', id: 'a', x: x - 10, y }])
+  const before = s.doc.nodes
+  s.submit(ai, [{ type: 'remove', id: 'a2' }, { type: 'add_node', id: 'new', label: '새 항목', in: ['a'] }])
+  inPlace({ ...s.doc, nodes: { a: s.doc.nodes['a']!, b: s.doc.nodes['b']!, c: s.doc.nodes['c']!, new: s.doc.nodes['new']! } })
+  for (const n of Object.values(before)) if (n.id !== 'a2') assert.equal(s.doc.nodes[n.id], n)
+
+  // 원을 지우면 항목은 남고 소속만 사라진다.
+  s.submit(me, [{ type: 'remove', id: 'a' }])
+  assert.deepEqual(s.doc.nodes['ab1']!.in, ['b'])
+  assert.throws(() => s.submit(ai, [{ type: 'add_node', id: 'z', label: 'Z' }]), /Circles: b, c/)
+  assert.throws(() => execute(emptyDoc({ template: 'venn' }), ['a', 'b', 'c', 'd'].map((id): Command => ({ type: 'add_set', id, label: id })), ai), /at most 3/)
 })

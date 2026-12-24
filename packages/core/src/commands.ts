@@ -41,6 +41,8 @@ const checkLabel = (text: string | undefined, kind: string | undefined) => {
   if (kind !== 'text' && (text?.length ?? 0) > 80) throw new CommandError('A label has at most 80 characters')
 }
 const shape = z.enum(shapes)
+const flowShape = z.enum(['rect', 'pill', 'diamond']).optional().describe('Flowchart template only. pill: start or end, diamond: decision, rect: step (default)')
+const members = z.array(id).min(1).max(3).optional().describe('Venn template only. Every circle this item belongs to')
 const look = lookSchema.partial().shape
 const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
 /** 그 대상에 해당하지 않는 꾸밈은 버린다. */
@@ -73,6 +75,18 @@ const checkZone = (doc: Doc, zone: string | undefined) => {
   if (zones.length === 0 || zones.some((z) => z.id === zone)) return
   throw new CommandError(`Template "${doc.meta.template}" needs a zone, one of: ${zones.map((z) => z.id).join(', ')}`)
 }
+const drawsSets = (doc: Doc) => templateOf(doc.meta.template).flow === 'sets'
+const checkSets = (doc: Doc, ids: string[] | undefined) => {
+  if (!drawsSets(doc)) {
+    if (ids) throw new CommandError('"in" is only for the venn template')
+    return
+  }
+  const sets = Object.values(doc.nodes).filter((n) => n.set).map((n) => n.id)
+  if (!ids || ids.some((v) => !sets.includes(v))) throw new CommandError(`Every item needs "in" with the circles it belongs to. Circles: ${sets.join(', ') || '(none, use add_set first)'}`)
+}
+const checkShape = (doc: Doc, wanted: string | undefined) => {
+  if (wanted && wanted !== 'rect' && doc.meta.template !== 'flowchart') throw new CommandError(`"${wanted}" is only for the flowchart template`)
+}
 /** undefined는 "그대로", null은 "지우기" */
 const patched = <T extends object>(target: T, fields: Record<string, unknown>): T => {
   const next = { ...target } as Record<string, unknown>
@@ -96,13 +110,18 @@ export const commands = {
       group: id.optional().describe('Innermost group that contains this box'),
       icon: icon.optional().describe('Icon id returned by search_icons, e.g. logos:redis'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
+      shape: flowShape,
+      in: members,
       cell: z.object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) }).optional().describe('Rough grid cell. Free template only.'),
     }),
     run(doc, { cell, ...input }, ctx) {
       requireNew(doc, input.id)
       checkZone(doc, input.zone)
+      checkSets(doc, input.in)
+      checkShape(doc, input.shape)
       if (input.group) groupOf(doc, input.group)
       ctx.arrange(input.id, cell)
+      if (input.in) return putNode(doc, { id: input.id, label: input.label, x: 0, y: 0, shape: 'text', size: 14, in: [...new Set(input.in)], ...(input.emphasis && { emphasis: true }) })
       // 내용까지 모두 지운 영역에 다시 그리면 영역도 처음 상태로 돌아온다.
       if (doc.zones[input.zone!]?.hidden && !Object.values(doc.nodes).some((n) => n.zone === input.zone)) {
         const { [input.zone!]: _gone, ...zones } = doc.zones
@@ -112,27 +131,49 @@ export const commands = {
     },
   }),
 
+  add_set: define({
+    description: 'Add a circle to a Venn diagram, 3 at most. Add circles before the items inside them. Only for the venn template.',
+    audience: 'everyone',
+    input: z.object({ id, label: label.describe('Name of the circle, 1-3 words') }),
+    run(doc, input, ctx) {
+      requireNew(doc, input.id)
+      if (!drawsSets(doc)) throw new CommandError('Circles are only for the venn template')
+      if (Object.values(doc.nodes).filter((n) => n.set).length >= 3) throw new CommandError('A Venn diagram has at most 3 circles')
+      ctx.arrange(input.id)
+      return putNode(doc, { ...input, x: 0, y: 0, shape: 'ellipse', set: 'top', z: -1 })
+    },
+  }),
+
   draw_node: define({
     description: 'Draw a shape at an exact point.',
     audience: 'human',
-    input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), ...look }),
+    input: z.object({ id, label: anyLabel, x: coord, y: coord, w: size.optional(), h: size.optional(), shape: shape.optional(), angle: z.number().optional(), note: note.optional(), icon: icon.optional(), emphasis: z.boolean().optional(), link: linkSchema.optional(), group: id.optional(), set: z.enum(['top', 'bottom']).optional(), in: z.array(id).optional(), ...look }),
     run(doc, input) {
       requireNew(doc, input.id)
       checkLabel(input.label, input.shape)
       if (input.group) groupOf(doc, input.group)
+      // 벤 다이어그램에서는 손으로 그린 원도 비쳐 보이고 글자 아래에 놓인다.
+      if (drawsSets(doc) && input.shape === 'ellipse' && !input.set) input = { ...input, set: 'top', fill: input.fill === 'none' ? undefined : input.fill }
       // 순서를 바꾼 적이 있는 그림에서도 새로 그린 것이 맨 위에 온다.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
-      return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...fitting(kindOf(input), input), z: z || undefined, ...(input.shape === 'text' && { h: undefined }) }))
+      return putNode(doc, patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, { ...fitting(kindOf(input), input), z: input.set ? -1 : z || undefined, ...(input.shape === 'text' && { h: undefined }) }))
     },
   }),
 
   update_node: define({
     description: 'Change a box. Pass null to clear note, icon or group.',
     audience: 'everyone',
-    input: z.object({ id, label: anyLabel.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional() }),
+    input: z.object({ id, label: anyLabel.optional(), note: note.nullish(), zone: z.string().optional(), group: id.nullish(), icon: icon.nullish(), emphasis: z.boolean().optional(), shape: flowShape, in: members }),
     run(doc, { id: nodeId, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       checkLabel(fields.label, node.shape)
+      checkShape(doc, fields.shape)
+      if (fields.in) {
+        checkSets(doc, fields.in)
+        if (node.set) throw new CommandError(`"${nodeId}" is a circle, not an item`)
+        ctx.arrange(nodeId)
+      }
+      if (fields.shape && fields.shape !== (node.shape ?? 'rect')) ctx.arrange(nodeId)
       if (fields.zone !== undefined) {
         checkZone(doc, fields.zone)
         if (fields.zone !== node.zone) ctx.arrange(nodeId)
@@ -302,6 +343,7 @@ export const commands = {
     input: z.object({ id, label, icon: icon.optional(), parent: id.optional() }),
     run(doc, input) {
       requireNew(doc, input.id)
+      if (drawsSets(doc)) throw new CommandError('Use add_set for the circles of a Venn diagram')
       if (templateOf(doc.meta.template).zones.length) throw new CommandError(`Template "${doc.meta.template}" already has zones. Use "zone" on boxes instead of groups.`)
       if (input.parent) groupOf(doc, input.parent)
       return putGroup(doc, patched({ id: input.id, label: input.label } as Group, input))
@@ -319,7 +361,7 @@ export const commands = {
     description: 'Remove a box (with its arrows), a single arrow, or a group. Removing a group keeps the boxes inside it.',
     audience: 'everyone',
     input: z.object({ id }),
-    run(doc, { id: target }) {
+    run(doc, { id: target }, ctx) {
       if (Object.hasOwn(doc.edges, target)) {
         const { [target]: _, ...edges } = doc.edges
         return { ...doc, edges }
@@ -330,8 +372,11 @@ export const commands = {
           Object.fromEntries(Object.entries(items).map(([k, v]) => [k, (v as Record<string, unknown>)[key] === target ? patched(v, { [key]: gone!.parent ?? null }) : v]))
         return { ...doc, nodes: lift(doc.nodes, 'group'), groups: lift(groups, 'parent') }
       }
-      nodeOf(doc, target)
-      const { [target]: _, ...nodes } = doc.nodes
+      const { set } = nodeOf(doc, target)
+      const { [target]: _, ...rest } = doc.nodes
+      if (!set) return dropDanglingEdges({ ...doc, nodes: rest })
+      ctx.rewire()
+      const nodes = Object.fromEntries(Object.entries(rest).map(([k, n]) => [k, n.in?.includes(target) ? { ...n, in: n.in.filter((v) => v !== target) } : n]))
       return dropDanglingEdges({ ...doc, nodes })
     },
   }),
@@ -404,12 +449,13 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
 /** 구조를 고르는 화면의 미리보기. 실제 엔진으로 그리므로 결과와 어긋나지 않는다. */
 export function sampleDoc(template: string): Doc {
   const { sample, zones, flow } = templateOf(template)
+  const enclose = flow === 'sets' ? 'add_set' : 'add_group'
   const where = (at?: string) => (!at ? {} : zones.length ? { zone: at } : { group: at })
   return execute(
     { ...emptyDoc({ template }) },
     [
-      ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: 'add_group', id, label: ' - ', ...(parent && { parent }) })),
-      ...sample.nodes.map(([id, at], i): Command => ({ type: 'add_node', id, label: '-', ...where(at), ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }) })),
+      ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: enclose, id, label: ' - ', ...(parent && { parent }) })),
+      ...sample.nodes.map(([id, at, shape], i): Command => ({ type: 'add_node', id, label: '-', ...(shape && { shape }), ...where(at), ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }) })),
       ...sample.links.map(([from, to]): Command => ({ type: 'connect', from, to })),
     ],
     { kind: 'agent', id: 'sample', name: '' },

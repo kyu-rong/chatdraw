@@ -44,7 +44,7 @@ const style = `Style rules:
 - Never express categories with color. "emphasis" marks at most one or two things that matter most.
 - label is the name alone (1-3 words). Put the role, technology or detail in note. Keep it under 20 characters. Never join them in one label.
 - Labels and notes are in the user's language. Keep product names as they are. Arrow labels have at most 4 words, only where the meaning is not obvious.
-- In templates without zones, declare real boundaries (cloud, region, VPC, cluster, team) with add_group before the boxes, and nest them. When most boxes run inside one cloud or region, draw that boundary. Do not wrap a single box.
+- In the cloud and free templates, declare real boundaries (cloud, region, VPC, cluster, team) with add_group before the boxes, and nest them. When most boxes run inside one cloud or region, draw that boundary. Do not wrap a single box.
 - If templateChosenByUser is true, fit the request into that template and do not look for another.
 - Nodes with pinned: true were positioned by the user. Leave them where they are.`
 

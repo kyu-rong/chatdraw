@@ -112,11 +112,11 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
       if (now !== undefined) input.value = colorOf(key, now) || '#ffffff'
     }
     // 원에는 모서리가 없다.
-    if (drawing ? edit.tool === 'ellipse' : !zones.length && nodes.every((n) => n.shape === 'ellipse' || n.shape === 'text')) $('[data-look="corners"]').closest('section')!.hidden = true
+    if (drawing ? edit.tool === 'ellipse' || edit.tool === 'pill' : !zones.length && nodes.every((n) => n.shape === 'ellipse' || n.shape === 'pill' || n.shape === 'text')) $('[data-look="corners"]').closest('section')!.hidden = true
     const alpha = shared('opacity')
     opacity.value = String(alpha ?? 100)
     $('#opacity-value').textContent = alpha === undefined ? '–' : String(alpha)
-    for (const action of ['label', 'icon'] as const) $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && nodes[0]?.shape === 'text')
+    for (const action of ['label', 'icon'] as const) $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && (nodes[0]?.shape === 'text' || nodes[0]?.set !== undefined))
     $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges].every((i) => i.emphasis)))
   }
 

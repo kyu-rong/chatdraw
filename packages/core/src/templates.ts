@@ -3,7 +3,7 @@ import type { Localized } from './locale.ts'
 /** 고르는 화면의 미리보기에 쓰는 작은 예시. [이름, 영역 또는 그룹] */
 interface Sample {
   groups?: [id: string, parent?: string][]
-  nodes: [id: string, where?: string][]
+  nodes: [id: string, where?: string, shape?: 'pill' | 'diamond'][]
   links: [from: string, to: string][]
 }
 
@@ -18,6 +18,7 @@ export interface Zone {
  * 템플릿은 완성된 그림이 아니라 "무엇을 어디쯤 두는가"에 대한 규칙이다.
  * columns: 영역이 왼쪽에서 오른쪽으로 놓인다. lanes: 영역이 위에서 아래로 놓이고 흐름이 오른쪽으로 간다.
  * layers: 연결 방향대로 층을 나누고, AI가 선언한 그룹(리전, VPC 등)을 겹겹이 감싼다.
+ * sets: 원을 겹쳐 놓고, 항목을 속한 원들이 겹치는 곳에 넣는다.
  * free: 영역이 없고 AI가 준 대략적인 칸(cell)을 엔진이 정돈한다.
  */
 export interface Template {
@@ -28,7 +29,9 @@ export interface Template {
   example: Localized
   /** AI가 템플릿을 고르는 기준 */
   useFor: string
-  flow: 'columns' | 'lanes' | 'layers' | 'free'
+  flow: 'columns' | 'lanes' | 'layers' | 'sets' | 'free'
+  /** 화면 크기와 상관없이 항상 아래로 흐른다. */
+  down?: true
   zones: Zone[]
   sample: Sample
 }
@@ -81,7 +84,7 @@ export const templates: Record<string, Template> = {
     title: { en: 'Workflow', ko: '업무 흐름' },
     about: { en: 'Who does what, and the result', ko: '누가, 무엇을, 그 결과는' },
     example: { en: 'Draw how a refund is approved', ko: '환불이 승인되는 과정을 그려줘' },
-    useFor: 'Who does what, in which order, and what comes out of it',
+    useFor: 'Who does what, in which order, and what comes out of it. Use when roles or deliverables matter',
     flow: 'lanes',
     zones: [
       { id: 'actor', title: { en: 'Actors', ko: '주체' }, hint: 'people, teams or agents that start or decide something' },
@@ -89,6 +92,27 @@ export const templates: Record<string, Template> = {
       { id: 'output', title: { en: 'Outputs', ko: '결과물' }, hint: 'objects and artifacts that are used or produced' },
     ],
     sample: { nodes: [['who', 'actor'], ['ask', 'process'], ['check', 'process'], ['done', 'output']], links: [['who', 'ask'], ['ask', 'check'], ['check', 'done']] },
+  },
+  flowchart: {
+    id: 'flowchart',
+    title: { en: 'Flowchart', ko: '플로우 차트' },
+    about: { en: 'Steps and yes/no decisions', ko: '단계와 갈림길을 순서대로' },
+    example: { en: 'Draw a flowchart of logging in with a password reset', ko: '비밀번호 찾기가 있는 로그인 과정을 플로우 차트로 그려줘' },
+    useFor: 'Step-by-step logic with decisions and branches: algorithms, user flows, troubleshooting. Shapes: "pill" for the start and each end, "diamond" for a decision phrased as a short question, a plain box for a step. Label every arrow that leaves a decision (Yes/No in the user\'s language). Usually no icons and no groups',
+    flow: 'layers',
+    down: true,
+    zones: [],
+    sample: { nodes: [['start', undefined, 'pill'], ['ask', undefined, 'diamond'], ['yes'], ['no']], links: [['start', 'ask'], ['ask', 'yes'], ['ask', 'no']] },
+  },
+  venn: {
+    id: 'venn',
+    title: { en: 'Venn diagram', ko: '벤 다이어그램' },
+    about: { en: 'What overlaps and what does not', ko: '겹치는 것과 다른 것을 한눈에' },
+    example: { en: 'Compare product managers and designers in a Venn diagram', ko: '기획자와 디자이너가 하는 일을 벤 다이어그램으로 비교해줘' },
+    useFor: 'What 2 or 3 things share and how they differ. First add_set for each circle, then add_node for each item with "in" listing every circle it belongs to. Items are plain text of 1-4 words, 1-4 per area: no notes, icons, groups or arrows',
+    flow: 'sets',
+    zones: [],
+    sample: { groups: [['a'], ['b'], ['c']], nodes: [], links: [] },
   },
   free: {
     id: 'free',
