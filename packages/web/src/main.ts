@@ -8,6 +8,7 @@ import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
 import { lang, setupLanguage, t } from './shared/i18n.ts'
 import { SyncClient } from './shared/sync.ts'
+import { setupBundle } from './ui/bundle.ts'
 import { setupClipboard } from './ui/clipboard.ts'
 import { setupContext } from './ui/context.ts'
 import { savePng, saveSvg } from './ui/export.ts'
@@ -88,7 +89,7 @@ const sync = new SyncClient(room, userId, {
 })
 editor = new Editor(overlay, view, sync)
 const edit = editor
-const panel = setupPanel(edit, sync)
+const panel = setupPanel(edit, view, sync)
 $('#menu-open').innerHTML = glyph('menu')
 
 $('#connect').textContent = `claude mcp add --transport http any-draw ${location.origin}/mcp`
@@ -230,6 +231,7 @@ const actions: Record<Action, () => void> = {
     const clip = edit.copy()
     if (clip) edit.paste(clip, true)
   },
+  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'bend_edge', id, route: null, labelAt: null }))),
   copyLook: panel.copyLook,
   pasteLook: panel.pasteLook,
   back: () => reorder('back'),
@@ -242,9 +244,15 @@ const actions: Record<Action, () => void> = {
   svg: () => void saveSvg(sync.doc),
   clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
   help: showHelp,
-  chat: () => chat.toggle(),
+  // 이미 열려 있으면 입력창으로 간다. 닫을 때는 어디서든 Esc를 쓴다.
+  chat: () => chat.toggle(true),
   effort: () => chat.pickEffort(),
-  cancel: () => edit.escape(),
+  /** 가장 나중에 연 것부터 하나씩 물러난다. */
+  cancel() {
+    if (panel.close()) return
+    if (!edit.doing && edit.tool === 'select' && !edit.selection.size && !$('#chat').hidden) chat.toggle(false)
+    else edit.escape()
+  },
   undo: sync.undo,
   redo: sync.redo,
 }
@@ -255,7 +263,7 @@ bindShortcuts(actions, () => !document.querySelector('dialog[open], :popover-ope
 // 버튼을 눌러도 초점은 캔버스에 남겨, 곧바로 방향키와 단축키를 쓸 수 있게 한다.
 for (const area of document.querySelectorAll('header, #panel, #view-tools, #help-open')) {
   area.addEventListener('mousedown', (e) => {
-    if (!(e.target as HTMLElement).closest('button')) return
+    if (!(e.target as HTMLElement).closest('button, summary')) return
     e.preventDefault()
     label.close(true)
     if (document.activeElement !== title) return
@@ -266,9 +274,11 @@ for (const area of document.querySelectorAll('header, #panel, #view-tools, #help
 
 setupContext(edit, sync, label.close)
 edit.onIcon = actions.icon
+edit.onBundle = setupBundle(edit, view, sync, nameOf)
 view.onCamera = () => {
   $('#zoom').textContent = `${Math.round(view.camera.zoom * 100)}%`
   label.place()
+  panel.place()
 }
 view.onCamera()
 

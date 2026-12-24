@@ -36,7 +36,7 @@ export const describe = ({ meta: { chosen, down: _down, ...meta }, ...doc }: Doc
   nodes: Object.values(doc.nodes).map(({ x: _x, y: _y, w: _w, h: _h, z: _z, angle: _angle, size: _size, ...rest }) => rest),
   edges: Object.values(doc.edges)
     .sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
-    .map(({ step: _step, ...rest }) => rest),
+    .map(({ step: _step, route: _route, labelAt: _labelAt, ...rest }) => rest),
   groups: Object.values(doc.groups).filter((g) => !g.template),
   sections: sectionsOf({ meta: { chosen, ...meta }, ...doc } as Doc).map(({ down: _d, ...section }) => ({
     ...section,

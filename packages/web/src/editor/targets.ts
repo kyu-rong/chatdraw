@@ -4,6 +4,7 @@ import {
   foldingOf,
   insideNode,
   isCard,
+  messagesWith,
   portOf,
   sectionOf,
   sectionOfGroup,
@@ -18,11 +19,12 @@ import {
   type Group,
   type Node,
   type Part,
+  type Pt,
 } from '@any-draw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { SyncClient } from '../shared/sync.ts'
-import type { End, Frame, Grip, Point, Tool } from './gesture.ts'
+import type { End, Frame, Grip, Leg, Point, Tool } from './gesture.ts'
 import { around, hollow, middle, spin, within, zoneOf } from './shapes.ts'
 
 const scratch = document.createElement('canvas').getContext('2d')!
@@ -157,14 +159,46 @@ export class Targets {
   get ends(): [End, Point][] {
     const id = this.chosen.tool === 'select' ? this.selected : undefined
     const edge = id ? this.sync.doc.edges[id] : undefined
-    const ends = edge && [edge.from, edge.to].every((v) => standIn(this.sync.doc, v) === v) && this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.ends
+    const ends = edge && [edge.from, edge.to].every((v) => standIn(this.sync.doc, v) === v) && this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.points
     return ends
       ? [
-          ['from', { x: ends[0][0], y: ends[0][1] }],
-          ['to', { x: ends[1][0], y: ends[1][1] }],
+          ['from', { x: ends[0]![0], y: ends[0]![1] }],
+          ['to', { x: ends.at(-1)![0], y: ends.at(-1)![1] }],
         ]
       : []
   }
+  /** 끌어 옮길 수 있는 선의 경로. 시퀀스의 메시지는 순서가 자리를 정하고, 카드에 닿은 선은 원래 끝이 보이지 않아 옮길 수 없다. */
+  pathOf(id: string): { edge: Edge; points: Pt[] } | undefined {
+    const [edge, seen] = [this.sync.doc.edges[id], this.shown.edges[id]]
+    if (!edge || seen?.from !== edge.from || seen.to !== edge.to || messagesWith(this.shown, edge)) return
+    const points = this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.points
+    return points && { edge, points }
+  }
+  /** 누른 곳이 그 선의 이름인지, 몇 번째 곧은 부분인지 */
+  legAt(id: string, p: Point): Leg | undefined {
+    const path = this.pathOf(id)
+    if (!path) return
+    const { edge, points } = path
+    const on = this.partAt(p)
+    if (on?.id === id) {
+      const lines = this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)!.prims.filter((q) => q.kind === 'text')
+      return { edge, points, leg: 'label', from: { x: lines[0]!.x, y: (lines[0]!.y + lines.at(-1)!.y) / 2 } }
+    }
+    const far = points.slice(1).map(([x, y], i) => {
+      const [px, py] = points[i]!
+      return Math.max(Math.min(x, px) - p.x, p.x - Math.max(x, px), Math.min(y, py) - p.y, p.y - Math.max(y, py), 0)
+    })
+    return { edge, points, leg: far.indexOf(Math.min(...far)) }
+  }
+  /** 접은 카드에 닿아 여러 선이 하나로 합쳐진 굵은 선 */
+  bundleAt(p: Point): string | undefined {
+    const reach = 6 / this.view.camera.zoom
+    scratch.lineWidth = reach * 2
+    return this.view.scene.shapes.findLast(
+      (s) => s.kind === 'edge' && !this.sync.doc.edges[s.id] && within(p, s.bounds, reach) && s.prims.some((q) => q.kind === 'path' && q.stroke && scratch.isPointInStroke(pathOf(q), p.x, p.y)),
+    )?.id
+  }
+
   /** 도형에서 그 점과 가장 가까운 쪽의 테두리 */
   portNear(id: string, p: Point): Point {
     const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.shown.nodes[id]!, side, 0))

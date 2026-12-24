@@ -21,6 +21,7 @@ export function setupContext(edit: Editor, sync: SyncClient, closeLabel: (save: 
       ungroup: groups.length > 0 || nodes.some((n) => n.group),
       fold: groups.some((g) => edit.foldable(g.id)) || nodes.some((n) => n.group && edit.foldable(n.group)),
       label: Boolean(edit.selected),
+      autoRoute: edges.some((e) => e.route || e.labelAt),
     }
     for (const item of context.querySelectorAll<HTMLElement>('[data-for]'))
       item.hidden = !item.dataset['for']!.split(' ').some((k) => kinds.includes(k)) || usable[item.dataset['action'] as Action] === false

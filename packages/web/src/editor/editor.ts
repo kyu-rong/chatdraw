@@ -1,10 +1,10 @@
-import { boxOf, execute, foldingOf, isCard, messagesWith, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node, type Part } from '@any-draw/core'
+import { bend, boxOf, execute, foldingOf, isCard, messagesWith, spotFor, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node, type Part } from '@any-draw/core'
 import type { View } from '../canvas/view.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import { cloneOf, type Clip } from './clip.ts'
 import { commandsFor, removalOf } from './commands.ts'
-import type { Boxy, Edges, End, Gesture, Grip, Point, Tool } from './gesture.ts'
+import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
 import { FLASH_MS, paintOverlay } from './overlay.ts'
 import { MIN, around, boxy, middle, spin, within, zoneOf } from './shapes.ts'
 import { align, resized, snap, type Magnet } from './snapping.ts'
@@ -23,6 +23,8 @@ export class Editor {
   onChange = () => {}
   onEdit = (_id: string, _part?: Part) => {}
   onIcon = () => {}
+  /** 여러 선을 합친 굵은 선을 눌렀다. */
+  onBundle = (_id: string, _at: Point) => {}
   /** 그 자리에 이름을 받아 새 도형을 만든다. */
   onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; keepEmpty?: boolean }) => {}
   /** 그 자리에서 시작하는 테두리 없는 글자를 받는다. */
@@ -33,6 +35,9 @@ export class Editor {
   private toggle?: string
   /** 마우스 아래에 있는, 두 번 누르면 고칠 수 있는 글자 */
   private words?: { id: string; part: Part | 'icon' }
+  /** 마우스 아래에 있는, 끌 수 있는 선의 부분 */
+  private leg?: Leg
+  private bundle?: string
   private handle?: Point
   private grip?: Grip
   private end?: End
@@ -251,7 +256,7 @@ export class Editor {
   // ─ 무엇을 가리키는지 ─────────────────────────────
 
   private get pointed() {
-    return [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle, this.words?.id, this.words?.part].join()
+    return [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle, this.words?.id, this.words?.part, this.leg?.edge.id, this.leg?.leg, this.bundle].join()
   }
   /** 마우스 아래에 있는 것을 기억해 테두리와 연결점, 커서 모양으로 알려 준다. */
   private point(p: Point | undefined) {
@@ -269,6 +274,8 @@ export class Editor {
     this.handle =
       p && !this.grip && this.tool === 'select' && this.hover && doc.nodes[this.hover] ? this.targets.handlesOf(this.hover).find((h) => Math.hypot(h.x - p.x, h.y - p.y) < 10 * px) : undefined
     this.words = p && this.tool === 'select' && !this.grip && !this.end && !this.toggle && !this.handle ? this.targets.partAt(p) : undefined
+    this.leg = p && this.tool === 'select' && !this.end && !this.toggle && over && doc.edges[over] ? this.targets.legAt(over, p) : undefined
+    this.bundle = p && this.tool === 'select' && !over && !this.grip && !this.toggle && !this.handle ? this.targets.bundleAt(p) : undefined
     if (was === this.pointed) return
     this.showCursor()
     this.view.repaint('overlay')
@@ -280,6 +287,7 @@ export class Editor {
       const base = { n: 0, ne: 45, e: 90, se: 135, s: 180, sw: 225, w: 270, nw: 315 }[grip]
       return ['ns', 'nesw', 'ew', 'nwse'][Math.round((base + angle) / 45) % 4] + '-resize'
     }
+    const leg = g?.kind === 'bend' ? g.on : g ? undefined : this.leg
     const grip = g?.kind === 'resize' ? g.grip : g ? undefined : this.grip
     this.canvas.style.cursor =
       g?.kind === 'pan' || g?.kind === 'turn' || g?.kind === 'rewire'
@@ -292,17 +300,23 @@ export class Editor {
             ? 'grab'
             : grip === 'turn' || (!g && this.end)
               ? 'grab'
-              : !g && this.toggle
+              : !g && (this.toggle || this.bundle)
                 ? 'pointer'
                 : this.tool === 'text'
                   ? 'text'
                   : grip
                     ? sideways(grip, this.targets.frameOf(this.targets.shown)?.angle ?? 0)
-                    : this.tool !== 'select' || this.handle || g?.kind === 'connect'
-                      ? 'crosshair'
-                      : this.hover
+                    : leg && this.tool === 'select'
+                      ? leg.leg === 'label'
                         ? 'move'
-                        : 'default'
+                        : leg.points[leg.leg]![0] === leg.points[leg.leg + 1]![0]
+                          ? 'ew-resize'
+                          : 'ns-resize'
+                      : this.tool !== 'select' || this.handle || g?.kind === 'connect'
+                        ? 'crosshair'
+                        : this.hover
+                          ? 'move'
+                          : 'default'
   }
 
   // ─ 누르고, 끌고, 놓기 ─────────────────────────────
@@ -367,7 +381,7 @@ export class Editor {
     }
     if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, at: p })
     const hit = this.targets.hit(p)
-    const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit ?? this.targets.areaAt(p) })
+    const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit ?? this.targets.nodeAt(p)?.id ?? this.targets.areaAt(p) })
     // 도형이 빽빽한 곳에서도 Cmd(Ctrl)를 누르면 도형을 옮기지 않고 범위를 고른다.
     if (hit && this.mods.cmd) return marquee()
     if (!hit) {
@@ -383,6 +397,7 @@ export class Editor {
     if (!this.selection.has(hit)) this.select(hit)
     const message = this.sync.doc.edges[hit]
     if (message && this.selection.size === 1 && messagesWith(this.targets.shown, message)) return void (this.gesture = { kind: 'order', edge: message })
+    if (this.leg?.edge.id === hit && this.selection.size === 1) return void (this.gesture = { kind: 'bend', on: this.leg, start: p })
     this.gesture = this.startMove(p)
   }
 
@@ -407,6 +422,22 @@ export class Editor {
         this.preview()
       }
       return
+    }
+    if (g.kind === 'bend') {
+      if (!moved && !g.next) return
+      const { edge, points } = g.on
+      if (g.on.leg === 'label') g.next = { labelAt: spotFor(points, [g.on.from.x + p.x - g.start.x, g.on.from.y + p.y - g.start.y]) }
+      else {
+        const { leg } = g.on
+        const axis = points[leg]![0] === points[leg + 1]![0] ? 0 : 1
+        const want = axis ? p.y : p.x
+        // 나란한 다른 부분과 줄이 맞으면 붙어서, 꺾인 곳을 다시 펼 수 있다.
+        const near = points.slice(1).flatMap((q, i) => (q[axis] === points[i]![axis] ? [q[axis]] : []))
+        const line = cmd ? undefined : near.find((v) => Math.abs(v - want) < 7 / this.view.camera.zoom)
+        const { nodes } = this.targets.shown
+        g.next = { route: bend(nodes[edge.from]!, nodes[edge.to]!, points, leg, line ?? Math.round(want)) }
+      }
+      return this.preview()
     }
     if (g.kind === 'erase') {
       // 빠르게 문질러도 지나온 자리를 건너뛰지 않는다.
@@ -534,8 +565,11 @@ export class Editor {
         else this.onText(center)
       }
     } else if (g.kind === 'move' && g.copy && g.by) this.select(...g.nodes.map((n) => g.ids.get(n.id)!))
-    else if (g.kind === 'marquee' && g.under && Math.hypot(this.at.x - this.pressed.x, this.at.y - this.pressed.y) < 4) this.select(...g.base, g.under)
-    else if (g.kind === 'connect') {
+    else if (g.kind === 'marquee' && Math.hypot(this.at.x - this.pressed.x, this.at.y - this.pressed.y) < 4) {
+      const line = this.targets.bundleAt(this.pointer)
+      if (line) this.onBundle(line, this.at)
+      else if (g.under) this.select(...g.base, g.under)
+    } else if (g.kind === 'connect') {
       if (this.tool === 'arrow' && !this.locked) this.setTool('select')
       const from = this.targets.shown.nodes[g.from]!
       if (g.over) this.select(g.id)
@@ -618,7 +652,7 @@ export class Editor {
   }
 
   paint = (ctx: CanvasRenderingContext2D) => {
-    const { tool, selection, typing, gesture, hover, toggle, words, handle, grip, end, guides, flashes, cursors } = this
-    return paintOverlay(ctx, this.view, this.targets, { tool, selection, typing, gesture, hover, toggle, words, handle, grip, end, guides, flashes, cursors })
+    const { tool, selection, typing, gesture, hover, toggle, words, leg, bundle, handle, grip, end, guides, flashes, cursors } = this
+    return paintOverlay(ctx, this.view, this.targets, { tool, selection, typing, gesture, hover, toggle, words, leg, bundle, handle, grip, end, guides, flashes, cursors })
   }
 }

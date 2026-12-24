@@ -60,6 +60,10 @@ const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k,
 const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
   Object.fromEntries(Object.entries(fields).filter(([key]) => !(key in look) || (lookKeys[kind] as string[]).includes(key))) as T
 
+const side = z.enum(['l', 'r', 't', 'b'])
+export const routeSchema = z.object({ from: side, to: side, via: z.array(coord).max(40) })
+export const labelAtSchema = z.object({ t: z.number().min(0).max(1), dx: coord, dy: coord })
+
 const nodeOf = (doc: Doc, nodeId: string): Node => {
   const node = Object.hasOwn(doc.nodes, nodeId) ? doc.nodes[nodeId] : undefined
   if (!node) throw new CommandError(`Node "${nodeId}" does not exist. Existing: ${Object.keys(doc.nodes).join(', ') || '(none)'}`)
@@ -271,7 +275,9 @@ export const commands = {
       if (strange && ctx.actor.kind === 'agent') checkZone(doc, undefined, key)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
       if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined) ctx.rewrite(nodeId)
-      return putNode(doc, patched(node, strange ? { ...fields, zone: null } : fields))
+      const next = patched(node, strange ? { ...fields, zone: null } : fields)
+      // 벤 다이어그램의 항목은 가운데를 기준으로 늘어나야 원에서 치우치지 않는다.
+      return putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
     },
   }),
 
@@ -427,7 +433,9 @@ export const commands = {
     input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), dashed: z.boolean().optional(), emphasis: z.boolean().optional(), after }),
     run(doc, { id: edgeId, after: prev, ...fields }, ctx) {
       const was = edgeOf(doc, edgeId)
-      const edge = patched(was, fields)
+      // 다른 도형에 이으면 옮겨 둔 경로가 맞지 않는다.
+      const moved = (fields.from ?? was.from) !== was.from || (fields.to ?? was.to) !== was.to
+      const edge = patched(was, { ...fields, ...(moved && { route: null, labelAt: null }) })
       if (!fields.from && !fields.to && prev === undefined) {
         if (fields.label !== undefined && was.step !== undefined) ctx.rewire(sectionOf(doc, doc.nodes[was.from]!))
         return putEdge(doc, edge)
@@ -436,6 +444,13 @@ export const commands = {
       ctx.rewire(sectionOf(doc, doc.nodes[edge.from]!))
       return putEdge(doc, patched(edge, { step: step === undefined ? null : prev === undefined ? (was.step ?? step) : step }))
     },
+  }),
+
+  bend_edge: define({
+    description: 'Move the path or the label of an arrow by hand. null lets the engine place it again.',
+    audience: 'human',
+    input: z.object({ id, route: routeSchema.nullish(), labelAt: labelAtSchema.nullish() }),
+    run: (doc, { id: edgeId, ...fields }) => putEdge(doc, patched(edgeOf(doc, edgeId), fields)),
   }),
 
   add_section: define({
@@ -557,6 +572,19 @@ const names = Object.keys(commands) as CommandName[]
 export const commandSchema = schemaFor(names)
 export const agentCommandSchema = schemaFor(names.filter((n) => commands[n].audience === 'everyone'))
 
+/** AI가 다시 배치해 두 도형의 자리가 서로 크게 달라졌으면, 옛 자리에 맞춰 옮겨 둔 경로를 놓아준다. */
+function loosened(doc: Doc, before: Doc): Doc {
+  const apart = ({ nodes }: Doc, { from, to }: Edge) => {
+    const [a, b] = [nodes[from], nodes[to]]
+    return a && b && [b.x - a.x, b.y - a.y]
+  }
+  const stale = Object.values(doc.edges).filter((e) => {
+    const [now, was] = e.route ? [apart(doc, e), apart(before, e)] : []
+    return now && was && Math.hypot(now[0]! - was[0]!, now[1]! - was[1]!) > 48
+  })
+  return stale.reduce((d, e) => putEdge(d, patched(e, { route: null })), doc)
+}
+
 /** 명령 묶음을 실행한다. 하나라도 실패하면 예외를 던지므로 일부만 반영되는 일은 없다. */
 export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
@@ -592,7 +620,8 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  return arrange(doc, before, { ids: pending, cells, rewritten, rewired, sides })
+  const placed = arrange(doc, before, { ids: pending, cells, rewritten, rewired, sides })
+  return actor.kind === 'agent' ? loosened(placed, before) : placed
 }
 
 /** 구조를 고르는 화면의 미리보기. 실제 엔진으로 그리므로 결과와 어긋나지 않는다. */

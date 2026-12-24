@@ -280,16 +280,81 @@ nav kbd {
 
 #panel {
   position: fixed;
-  top: 62px;
-  left: 12px;
+  width: max-content;
+  padding: 3px;
+  display: flex;
+  gap: 2px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+  /* 고르자마자 열려도, 그 아래의 도형을 두 번 누르는 것을 가로막지 않는다. */
+  animation: arrive 0.4s;
+}
+#panel details {
+  position: relative;
+}
+#panel summary {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  cursor: pointer;
+  list-style: none;
+}
+#panel summary::-webkit-details-marker {
+  display: none;
+}
+#panel summary svg {
+  width: 16px;
+  height: 16px;
+}
+#panel summary:hover,
+#panel [open] > summary {
+  background: #f2f2f2;
+}
+#panel summary i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.2);
+}
+#panel [data-swatch='stroke'] i {
+  border-radius: 50%;
+}
+#panel [data-swatch='fill'] i {
+  border-radius: 5px;
+}
+#panel summary i[data-value='none'] {
+  background: conic-gradient(#ddd 25%, #fff 0 50%, #ddd 0 75%, #fff 0) 0 0 / 8px 8px !important;
+}
+#panel summary i[data-value='mixed'] {
+  background: linear-gradient(135deg, #fff 45%, #bbb 45% 55%, #fff 55%);
+}
+#panel details > .card {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
   width: 218px;
-  max-height: calc(100% - 126px);
+  max-height: min(420px, 60vh);
   overflow-y: auto;
   padding: 12px;
   display: grid;
   gap: 12px;
-  /* 고르자마자 열려도, 그 아래의 도형을 두 번 누르는 것을 가로막지 않는다. */
-  animation: arrive 0.4s;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+}
+#panel.up details > .card {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+#panel > section .row {
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+#panel > section .row button:not([aria-pressed='true'], :hover) {
+  background: none;
+}
+#bundle {
+  margin: 0;
+  max-width: 340px;
 }
 @keyframes arrive {
   0%,
@@ -1081,11 +1146,16 @@ dialog::backdrop {
     bottom: 72px;
   }
   #panel {
-    top: auto;
+    top: auto !important;
     bottom: 122px;
-    width: auto;
-    right: 12px;
-    max-height: 34%;
+    left: 12px !important;
+  }
+  #panel details {
+    position: static;
+  }
+  #panel details > .card {
+    top: auto;
+    bottom: calc(100% + 8px);
   }
   #chat {
     bottom: 122px;

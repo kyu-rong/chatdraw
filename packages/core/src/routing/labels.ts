@@ -4,6 +4,7 @@ import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
 import { textWidth, wrap } from '../geometry/text.ts'
 import type { Doc } from '../model/model.ts'
+import { pointAt } from './bends.ts'
 import type { Theme } from '../model/themes.ts'
 
 type Segment = readonly [Pt, Pt]
@@ -17,13 +18,15 @@ export interface Label extends Box {
 export const LABEL_SIZE = 12
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
+const shapeOf = (text: string, width: number, { font }: Theme) => {
+  const size = LABEL_SIZE * font.scale
+  const lines = wrap(text, size, width / font.advance, 3)
+  return { lines, w: Math.max(...lines.map((l) => textWidth(l, size))) * font.advance + 6, h: lines.length * size * 1.25 }
+}
+
 /** 이름을 선 위에 덮지 않고 선 옆에 둔다. 노드, 다른 이름, 다른 선을 가리지 않는 자리를 고른다. */
 function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Box>, borders: Grid<Box>, theme: Theme): Label {
-  const size = LABEL_SIZE * theme.font.scale
-  const shapes = [170, 84, 56].map((width) => {
-    const wrapped = wrap(text, size, width / theme.font.advance, 3)
-    return { lines: wrapped, w: Math.max(...wrapped.map((l) => textWidth(l, size))) * theme.font.advance + 6, h: wrapped.length * size * 1.25 }
-  })
+  const shapes = [170, 84, 56].map((width) => shapeOf(text, width, theme))
   let best: Omit<Label, 'hidden'> | undefined
   let bestCost = Infinity
   for (const [a, b] of segmentsOf(points)) {
@@ -80,9 +83,19 @@ export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map
   const labels = new Map<string, Label>()
   const messages = drawnMessages(doc)
   for (const [id, { label }] of messages) if (label) (labels.set(id, label), put(solid, label))
+  // 사람이 옮긴 이름은 그 자리에 두고, 나머지가 피한다.
+  for (const [id, points] of routes) {
+    const { label: text, labelAt } = doc.edges[id]!
+    if (!text || !labelAt || messages.has(id)) continue
+    const { lines, w, h } = shapeOf(text, 170, theme)
+    const [x, y] = pointAt(points, labelAt.t)
+    const label = { x: x + labelAt.dx - w / 2, y: y + labelAt.dy - h / 2, w, h, lines, hidden: 0 }
+    labels.set(id, label)
+    put(solid, label)
+  }
   for (const [id, points] of routes) {
     const text = doc.edges[id]!.label
-    if (!text || messages.has(id)) continue
+    if (!text || labels.has(id)) continue
     const label = placeLabel(text, points, lines, solid, borders, theme)
     labels.set(id, label)
     put(solid, label)

@@ -76,6 +76,20 @@ export interface Node extends Look {
   pinned?: boolean
 }
 
+export interface EdgeRoute {
+  /** 선이 나가는 변과 들어오는 변 */
+  from: 'l' | 'r' | 't' | 'b'
+  to: 'l' | 'r' | 't' | 'b'
+  /** 꺾이는 자리. 가로와 세로가 번갈아 나오며, 두 도형의 가운데에서 잰 거리이다. */
+  via: number[]
+}
+/** 이름을 매단 선 위의 점(0에서 1)과, 거기서 이름의 가운데까지의 거리 */
+export interface LabelSpot {
+  t: number
+  dx: number
+  dy: number
+}
+
 export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   id: string
   from: string
@@ -85,6 +99,10 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   emphasis?: boolean
   /** 시퀀스에서의 순서. 크기 비교에만 쓴다. */
   step?: number
+  /** 사람이 옮긴 경로. 없으면 엔진이 길을 찾는다. */
+  route?: EdgeRoute
+  /** 사람이 옮긴 이름의 자리 */
+  labelAt?: LabelSpot
 }
 
 /** 리전, VPC, 클러스터처럼 다른 것을 감싸는 경계. 크기는 저장하지 않고 안에 든 노드에서 계산한다. */

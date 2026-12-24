@@ -13,7 +13,7 @@ export function showHint(edit: Editor) {
   const kind =
     doing === 'draw' || doing === 'resize' || doing === 'turn' || doing === 'move' || doing === 'connect'
       ? doing
-      : doing === 'grow' || doing === 'rewire'
+      : doing === 'grow' || doing === 'rewire' || doing === 'bend'
         ? doing
         : tool === 'arrow' || tool === 'eraser' || tool === 'text'
           ? tool

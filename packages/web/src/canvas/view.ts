@@ -76,8 +76,8 @@ export class View {
       ctx.canvas.width = this.size.w * devicePixelRatio
       ctx.canvas.height = this.size.h * devicePixelRatio
     }
-    // 다 보이던 그림이 패널에 가려지면 다시 맞춘다. 사용자가 확대해 둔 화면은 건드리지 않는다.
-    if (whole && !this.contains(this.scene.bounds)) this.fit()
+    // 화면에 맞춰 둔 그림은 패널을 열고 닫을 때도 맞춘다. 사용자가 확대하거나 옮긴 화면은 그림이 가려질 때만 건드린다.
+    if (this.fitted === this.target || (whole && !this.contains(this.scene.bounds))) this.fit()
     this.repaint()
   }
 
@@ -168,6 +168,12 @@ export class View {
   toWorld = (sx: number, sy: number) => ({ x: this.camera.x + sx / this.camera.zoom, y: this.camera.y + sy / this.camera.zoom })
   toScreen = (x: number, y: number) => ({ x: (x - this.camera.x) * this.camera.zoom, y: (y - this.camera.y) * this.camera.zoom })
 
+  /** 그림 전체를 화면에 맞춘 카메라. 그 뒤에 움직였으면 지금 카메라와 다르다. */
+  private fitted?: Camera
+  private get target() {
+    return this.glide?.to ?? this.camera
+  }
+
   /** 손으로 움직이는 즉시 자동 이동을 멈춘다. */
   private look(camera: Camera) {
     this.glide = undefined
@@ -209,13 +215,12 @@ export class View {
   closeUp = (p: { x: number; y: number }, zoom: number) => this.glideTo(this.zoomed(p.x, p.y, zoom))
 
   has = (p: { x: number; y: number }) => p.x > 0 && p.y > 0 && p.x < this.size.w && p.y < this.size.h
-  /** 화면 밖이나 왼쪽 패널 뒤에 있으면 보이는 곳까지만 옮긴다. 확대 비율은 그대로 둔다. */
+  /** 화면 밖에 있으면 보이는 곳까지만 옮긴다. 확대 비율은 그대로 둔다. */
   reveal(b: Box) {
     const { x, y, zoom } = this.camera
     const [w, h, pad] = [this.size.w / zoom, this.size.h / zoom, 88 / zoom]
-    const left = (this.size.w > 640 ? 260 : 40) / zoom
-    const into = (at: number, from: number, size: number, room: number, near = pad) => (from < at + near ? from - near : from + size > at + room - pad ? from + size + pad - room : at)
-    const to = { zoom, x: into(x, b.x, b.w, w, left), y: into(y, b.y, b.h, h) }
+    const into = (at: number, from: number, size: number, room: number) => (from < at + pad ? from - pad : from + size > at + room - pad ? from + size + pad - room : at)
+    const to = { zoom, x: into(x, b.x, b.w, w), y: into(y, b.y, b.h, h) }
     if (to.x !== x || to.y !== y) this.glideTo(to)
   }
 
@@ -226,6 +231,7 @@ export class View {
       const zoom = Math.min(1.25, Math.max(0.05, Math.min((w - padX * 2) / b.w, (h - top - bottom) / b.h)))
       this.glideTo({ zoom, x: b.x + b.w / 2 - w / 2 / zoom, y: b.y + b.h / 2 - (h + top - bottom) / 2 / zoom })
     } else this.look({ zoom: 1, x: -w / 2, y: -h / 2 })
+    if (b === this.scene.bounds) this.fitted = this.target
   }
 
   contains(b: Box) {

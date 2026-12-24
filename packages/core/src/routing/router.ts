@@ -4,6 +4,7 @@ import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
 import type { Doc, Edge, Node } from '../model/model.ts'
 import { themes } from '../model/themes.ts'
+import { bentPath, crossesOwn } from './bends.ts'
 import { labelsOf } from './labels.ts'
 
 const GAP = 24
@@ -300,12 +301,17 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const messages = drawnMessages(doc)
   const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to] && !messages.has(e.id))
   const sides = new Map<string, Route>()
+  /** 사람이 옮긴 선 */
+  const manual = new Set<string>()
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
 
   for (const edge of edges) {
     const a = doc.nodes[edge.from]!
     const b = doc.nodes[edge.to]!
-    const route = bestRoute(a, b, place)
+    const bent = edge.route && bentPath(a, b, edge.route)
+    const kept = bent && !crossesOwn(bent, [boxOf(a), boxOf(b)])
+    if (kept) manual.add(edge.id)
+    const route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place)
     sides.set(edge.id, route)
     for (const [end, self, other] of [
       ['from', a, b],
@@ -328,7 +334,8 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
 
   const routes = new Map([...messages].map(([id, { points }]) => [id, points]))
   for (const points of routes.values()) place.draw(points)
-  for (const edge of edges) {
+  // 사람이 옮긴 선을 먼저 그어, 나머지가 피해 가게 한다.
+  for (const edge of manual.size ? edges.sort((a, b) => Number(manual.has(b.id)) - Number(manual.has(a.id))) : edges) {
     const a = doc.nodes[edge.from]!
     const b = doc.nodes[edge.to]!
     const { from, to } = sides.get(edge.id)!
@@ -341,7 +348,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       if (ports.get(`${b.id}:${to}`)!.length === 1) offsetB += gap
       else if (ports.get(`${a.id}:${from}`)!.length === 1) offsetA -= gap
     }
-    const { points } = bestRoute(a, b, place, { from, to, offsetA, offsetB })
+    const points = manual.has(edge.id) ? simplify(bentPath(a, b, edge.route!, offsetA, offsetB)) : bestRoute(a, b, place, { from, to, offsetA, offsetB }).points
     routes.set(edge.id, points)
     place.draw(points)
   }

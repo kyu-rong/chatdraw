@@ -29,8 +29,8 @@ export interface Shape {
   y: number
   bounds: Box
   prims: Prim[]
-  /** 연결선의 양 끝 */
-  ends?: [Pt, Pt]
+  /** 연결선이 지나는 점. 처음과 끝은 도형에 닿는다. */
+  points?: Pt[]
   /** 0에서 1. 없으면 1이다. */
   opacity?: number
   /** (cx, cy)를 중심으로 돌린다. 좌표는 x, y와 같은 기준이다. */
@@ -226,7 +226,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
     x: 0,
     y: 0,
     prims,
-    ends: [points[0]!, points.at(-1)!],
+    points,
     bounds: { x, y, w: right - x, h: bottom - y },
     ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }),
   }

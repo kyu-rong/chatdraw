@@ -318,6 +318,16 @@ export function setupChat(on: {
   }
   for (const button of document.querySelectorAll<HTMLElement>('#chat [data-glyph]')) button.innerHTML = glyph(button.dataset['glyph']!)
   $('#chat-close').onclick = () => toggle(false)
+  // 어디에 초점이 있든 Esc 한 번이면 닫힌다. 쓰던 글은 남는다. 모델 목록이 열려 있으면 그것부터 닫는다.
+  $('#chat').addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || e.isComposing || $('#chat').querySelector(':popover-open')) return
+      e.stopPropagation()
+      toggle(false)
+    },
+    true,
+  )
   $('#chat-down').onclick = () => (log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }), input.focus())
   log.onscroll = showDown
   input.oninput = controls
@@ -326,7 +336,6 @@ export function setupChat(on: {
     // 추론 강도 단축키는 글을 쓰는 중에도 쓸 수 있다.
     if (e.code !== 'Period' || !e.shiftKey) e.stopPropagation()
     if (e.isComposing) return
-    if (e.key === 'Escape') on.leave()
     // 빈 입력창에서 위 화살표를 누르면 방금 보낸 말을 고쳐서 다시 보낼 수 있다.
     if (e.key === 'ArrowUp' && !input.value) {
       e.preventDefault()

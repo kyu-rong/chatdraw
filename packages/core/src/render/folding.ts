@@ -37,6 +37,11 @@ export function standIn(doc: Doc, id: string): string {
   return out
 }
 
+const BUNDLE = 'bundle:'
+const between = (a: string, b: string) => [a, b].sort().join('|')
+/** 카드에 닿아 한 줄로 합쳐진 선의 원래 선들. 합친 선이 아니면 비어 있다. */
+export const bundled = (doc: Doc, id: string): Edge[] => (id.startsWith(BUNDLE) ? Object.values(doc.edges).filter((e) => BUNDLE + between(standIn(doc, e.from), standIn(doc, e.to)) === id) : [])
+
 const within = (doc: Doc, group: string | undefined, card: string) => {
   for (let g = group; g; g = doc.groups[g]?.parent) if (g === card) return true
   return false
@@ -151,8 +156,10 @@ function reduce(doc: Doc, like?: Folding): Folding {
     const [from, to] = [standIn(doc, e.from), standIn(doc, e.to)]
     if (from === e.from && to === e.to) edges[e.id] = e
     else if (from !== to) {
-      const key = [from, to].sort().join('|')
-      bundles.set(key, [...(bundles.get(key) ?? []), { ...e, from, to }])
+      const key = between(from, to)
+      // 옮긴 경로는 원래 도형 사이에서만 맞는다.
+      const { route: _route, labelAt: _labelAt, ...line } = e
+      bundles.set(key, [...(bundles.get(key) ?? []), { ...line, from, to }])
     }
   }
   for (const [key, all] of bundles) {
@@ -164,8 +171,8 @@ function reduce(doc: Doc, like?: Folding): Folding {
     const { from, to } = first
     const label = all.every((e) => e.label === first.label) && first.label
     const both = all.some((e) => e.from !== from || e.heads === 'both')
-    edges[`bundle:${key}`] = {
-      id: `bundle:${key}`,
+    edges[BUNDLE + key] = {
+      id: BUNDLE + key,
       from,
       to,
       ...(label && { label }),

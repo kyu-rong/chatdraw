@@ -44,7 +44,7 @@ export const shortcuts = {
   zoomReset: ['Mod+0'],
   find: ['Mod+F'],
   png: ['Mod+Shift+E'],
-  chat: ['C'],
+  chat: ['/'],
   effort: ['Mod+Shift+[Period]'],
   help: ['Shift+[Slash]'],
   cancel: ['Escape'],
@@ -52,7 +52,7 @@ export const shortcuts = {
 
 export type Shortcut = keyof typeof shortcuts
 /** 단축키 없이 메뉴에서만 쓰는 동작까지 더한 것 */
-export type Action = Shortcut | 'svg' | 'clear' | 'cut' | 'copy' | 'paste'
+export type Action = Shortcut | 'svg' | 'autoRoute' | 'clear' | 'cut' | 'copy' | 'paste'
 
 export const keyOf = (action: Shortcut, index = 0) => (action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!))
 const inText = new Set<Shortcut>(['undo', 'redo', 'selectAll'])

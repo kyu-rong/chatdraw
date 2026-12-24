@@ -32,13 +32,17 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       y: Math.round(n.y + by.y),
       ...home(group),
     })),
-    ...edges.flatMap(({ from, to, label, dashed, emphasis, ...e }): Command[] => {
+    ...edges.flatMap(({ from, to, label, dashed, emphasis, route, labelAt, ...e }): Command[] => {
       // 자신에게 보내는 메시지는 시퀀스 안에서만 뜻이 있다.
       const group = nodes.find((n) => n.id === from)?.group
       if (from === to && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
       const id = idOf(e.id)
       const look = lookOf(e)
-      return [{ type: 'connect', id, from: idOf(from), to: idOf(to), label, dashed, emphasis }, ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : [])]
+      return [
+        { type: 'connect', id, from: idOf(from), to: idOf(to), label, dashed, emphasis },
+        ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : []),
+        ...(route || labelAt ? [{ type: 'bend_edge', id, route, labelAt } as Command] : []),
+      ]
     }),
   ]
 }

@@ -32,6 +32,7 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
     if (g.over) return g.over === g.edge[g.end] ? [] : [{ type: 'update_edge', id: g.edge.id, [g.end]: g.over }]
     return final ? [] : [{ type: 'remove', id: g.edge.id }]
   }
+  if (g?.kind === 'bend') return g.next ? [{ type: 'bend_edge', id: g.on.edge.id, ...g.next }] : []
   if (g?.kind === 'erase') return final ? removalOf(at, g.ids) : [...g.ids].flatMap((id): Command[] => (at.doc.groups[id] ? [] : [{ type: 'style', id, opacity: 20 }]))
   if (g?.kind === 'grow') return branches(at, g, final)
   if (g?.kind === 'order') return g.after === undefined ? [] : [{ type: 'update_edge', id: g.edge.id, after: g.after }]

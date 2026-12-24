@@ -1,4 +1,4 @@
-import { foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@any-draw/core'
+import { execute, foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@any-draw/core'
 import { measure, type Words } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
@@ -7,7 +7,7 @@ import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
 
-/** 고치는 동안 보여 줄 문서. 도형의 크기와 자리는 다 쓴 뒤에 맞추므로, 쓰는 동안 주변이 움직이지 않는다. */
+/** 쓰고 있는 글자를 그대로 얹은 문서. 저장할 수 없는 빈 이름이나 끝의 빈칸도 쓰는 동안에는 보여야 한다. */
 function withText(doc: Doc, id: string, part: Part, text: string): Doc {
   const zone = zoneOf(id)
   if (zone) return { ...doc, zones: { ...doc.zones, [zone]: { ...doc.zones[zone], id: zone, title: text } } }
@@ -26,8 +26,8 @@ function withText(doc: Doc, id: string, part: Part, text: string): Doc {
 interface Session {
   id: string
   part: Part
-  /** 글자를 얹을 문서 */
-  base: () => Doc
+  /** 글자를 얹을 문서. 다 썼을 때와 같은 크기와 자리로 미리 맞춰, 끝내는 순간 그림이 움직이지 않게 한다. */
+  base: (text: string) => Doc
   commit: (text: string) => void
   hint: 'typing' | 'naming' | 'writing'
 }
@@ -88,7 +88,7 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
   /** 쓰는 대로 그림에 얹어 보여 준다. 다른 사람이 그림을 바꿨을 때도 부른다. */
   function redraw() {
     if (!session) return
-    const doc = withText(session.base(), session.id, session.part, label.value)
+    const doc = withText(session.base(label.value.trim()), session.id, session.part, label.value)
     foldingOf(doc, sync.doc)
     view.show(doc)
     // 다른 사람이 지운 것은 더 고칠 수 없다.
@@ -126,6 +126,25 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     changed()
     overlay.focus()
   }
+  let tabbed = 0
+  /** 같은 종류에서 읽는 순서로 다음 것. 위에서 아래로, 같은 줄에서는 왼쪽에서 오른쪽으로 간다. */
+  function neighbor(id: string, step: number) {
+    const now = view.scene.shapes.find((s) => s.id === id && s.kind !== 'area')
+    if (!now) return
+    const rest = view.scene.shapes
+      .filter((s) => s.kind === now.kind && (s.kind !== 'edge' || sync.doc.edges[s.id]) && s.prims.some((p) => p.kind === 'text' && p.part === 'name'))
+      .map((shape) => ({ shape, x: shape.bounds.x + shape.bounds.w / 2, y: shape.bounds.y + shape.bounds.h / 2 }))
+      .sort((a, b) => a.y - b.y)
+    let [row, top] = [0, rest[0]?.y ?? 0]
+    const order = rest
+      .map((s) => {
+        if (s.y - top > 30) [row, top] = [row + 1, s.y]
+        return { ...s, row }
+      })
+      .sort((a, b) => a.row - b.row || a.x - b.x)
+    return order[order.findIndex((s) => s.shape === now) + step]?.shape
+  }
+
   label.onblur = () => close(true)
   label.oninput = () => {
     // 이름과 설명은 한 줄로 저장한다. 여러 줄을 붙여 넣으면 이어 붙인다.
@@ -134,8 +153,21 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
   }
   label.onkeydown = (e) => {
     e.stopPropagation()
-    if (e.isComposing || !session) return
+    if (!session || (e.isComposing && e.key !== 'Tab')) return
     const { id, hint } = session
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      // 한글을 조합하던 중이면 브라우저가 같은 키를 한 번 더 보낸다.
+      if (e.timeStamp - tabbed < 50) return
+      tabbed = e.timeStamp
+      const next = neighbor(id, e.shiftKey ? -1 : 1)
+      close(true)
+      if (!next) return
+      edit.select(next.id)
+      edit.onEdit(next.id)
+      if (!view.contains(next.bounds)) view.reveal(next.bounds)
+      return
+    }
     if (e.key !== 'Escape' && (e.key !== 'Enter' || (hint === 'writing' && !e.metaKey && !e.ctrlKey))) return
     e.preventDefault()
     close(true)
@@ -179,7 +211,15 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
           id,
           part,
           hint,
-          base: () => sync.doc,
+          base(text) {
+            const next = command(text)
+            if (!next || next.type === 'remove') return sync.doc
+            try {
+              return execute(sync.doc, [next], sync.self)
+            } catch {
+              return sync.doc // 다른 사람이 지웠다. 그릴 글자가 없으므로 입력창이 닫힌다.
+            }
+          },
           commit(text) {
             const next = text !== now && command(text)
             if (next) edit.run(next)

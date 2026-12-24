@@ -1,7 +1,7 @@
 import { boxOf, isCard, visible, type Box, type Part } from '@any-draw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
-import type { End, Frame, Gesture, Grip, Point, Tool } from './gesture.ts'
+import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
 import { PRESET, boxy, middle, within, zoneOf } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
@@ -16,6 +16,8 @@ interface Overlay {
   gesture?: Gesture
   hover?: string
   toggle?: string
+  leg?: Leg
+  bundle?: string
   words?: { id: string; part: Part | 'icon' }
   handle?: Point
   grip?: Grip
@@ -106,6 +108,12 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     if (isNode(state.hover)) ringNode(state.hover, SELECT, 3, 1)
     else if (box) ring(box, SELECT, 3, 1)
     else if (doc.edges[state.hover]) trace(state.hover, SELECT)
+    ctx.globalAlpha = 1
+  }
+
+  if (state.bundle && !g) {
+    ctx.globalAlpha = 0.45
+    trace(state.bundle, SELECT)
     ctx.globalAlpha = 1
   }
 
@@ -267,6 +275,14 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
       }
     }
   }
+  // 끌어서 옮길 수 있는 부분의 가운데에 작은 점을 둔다.
+  const path = (!g || g.kind === 'bend') && !state.typing && targets.selected ? targets.pathOf(targets.selected) : undefined
+  path?.points.slice(1).forEach(([x, y], i) => {
+    const [px_, py] = path.points[i]!
+    if (Math.hypot(x - px_, y - py) < 40 * px) return
+    const active = (g?.kind === 'bend' ? undefined : state.leg?.edge.id === path.edge.id && state.leg.leg) === i
+    dot({ x: (x + px_) / 2, y: (y + py) / 2 }, active ? 5 : 3.5, active)
+  })
   if (!g && !state.typing) for (const [end, p] of targets.ends) dot(p, state.end === end ? 6.5 : 5, state.end === end)
   for (const c of state.cursors.values()) {
     ctx.fillStyle = '#555'

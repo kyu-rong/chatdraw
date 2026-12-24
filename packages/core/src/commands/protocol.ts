@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { langs } from '../model/locale.ts'
 import { linkSchema, lookSchema, shapes, type Actor, type Doc } from '../model/model.ts'
-import { commandSchema, type Command, type CommandName } from './commands.ts'
+import { commandSchema, labelAtSchema, routeSchema, type Command, type CommandName } from './commands.ts'
 import type { Change } from './session.ts'
 
 /** AI가 답하기 전에 생각하는 정도. 모델마다 고를 수 있는 단계가 다르다. */
@@ -90,7 +90,21 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         pinned: flag,
       }),
     ),
-    edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag, step: z.number().optional(), ...look })),
+    edges: z.record(
+      id,
+      z.object({
+        id,
+        from: id,
+        to: id,
+        label: z.string().optional(),
+        dashed: flag,
+        emphasis: flag,
+        step: z.number().optional(),
+        route: routeSchema.optional(),
+        labelAt: labelAtSchema.optional(),
+        ...look,
+      }),
+    ),
     groups: z
       .record(id, z.object({ id, label: z.string(), note: z.string().optional(), icon: z.string().optional(), parent: id.optional(), template: z.string().optional(), down: flag, folded: flag }))
       .default({}),
