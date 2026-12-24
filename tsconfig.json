@@ -3,15 +3,8 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "types": [
-      "node",
-      "vite-plus/client"
-    ],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite-plus/client"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "allowImportingTsExtensions": true,
@@ -20,8 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": [
-    "packages/*/src",
-    "packages/*/test"
-  ]
+  "include": ["packages/*/src", "packages/*/test"]
 }
