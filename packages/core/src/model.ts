@@ -1,3 +1,5 @@
+import type { Lang } from './locale.ts'
+
 /** 문서는 불변이다. 바뀌지 않은 노드는 객체 동일성이 유지되므로 diff와 렌더 캐시가 이를 이용한다. */
 export interface Node {
   id: string
@@ -24,6 +26,8 @@ export interface Meta {
   title: string
   template: string
   theme: string
+  /** 그림 안에 엔진이 써 넣는 글자(영역 제목)의 언어. 보는 사람의 화면 언어와는 별개다. */
+  lang: Lang
 }
 
 export interface Doc {
@@ -48,7 +52,7 @@ export const NODE_W = 176
 export const NODE_H = 72
 
 export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
-  meta: { title: '제목 없음', template: 'free', theme: 'clean', ...meta },
+  meta: { title: 'Untitled', template: 'free', theme: 'clean', lang: 'en', ...meta },
   nodes: {},
   edges: {},
 })

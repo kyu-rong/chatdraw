@@ -8,6 +8,6 @@ const server = await startServer({
 })
 
 console.log(`any-draw  ${server.origin}
-Claude Code 연결: claude mcp add --transport http any-draw ${server.origin}/mcp`)
+Connect Claude Code: claude mcp add --transport http any-draw ${server.origin}/mcp`)
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))

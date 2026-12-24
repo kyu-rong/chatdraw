@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 import { applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@any-draw/core'
 
 interface Events {
@@ -24,7 +25,7 @@ export class SyncClient {
 
   constructor(room: string, userId: string, on: Events) {
     this.room = room
-    this.self = { kind: 'human', id: userId, name: '나' }
+    this.self = { kind: 'human', id: userId, name: '' }
     this.on = on
     this.connect()
   }
@@ -61,7 +62,7 @@ export class SyncClient {
     const socket = (this.socket = new WebSocket(url))
     socket.onmessage = (event) => this.receive(JSON.parse(event.data) as ServerMessage)
     socket.onclose = (event) => {
-      this.on.status(event.code === 1011 ? `열 수 없습니다: ${event.reason}` : '연결이 끊겨 다시 연결하는 중')
+      this.on.status(event.code === 1011 ? t().cannotOpen(event.reason) : t().reconnecting)
       setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.retry++))
     }
   }
@@ -80,7 +81,7 @@ export class SyncClient {
       this.refresh(message)
     } else if (message.type === 'reject') {
       this.pending = this.pending.filter((tx) => tx.txId !== message.txId)
-      this.on.status('다른 변경과 겹쳐 반영하지 못했습니다')
+      this.on.status(t().rejected)
       this.refresh()
     } else if (message.type === 'cursor') this.on.cursor(message.actor, message)
     else this.on.cursor(message.actor)

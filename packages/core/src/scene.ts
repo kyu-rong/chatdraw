@@ -42,10 +42,16 @@ const seedOf = (text: string) => {
 export const textWidth = (text: string, size: number) =>
   [...text].reduce((w, ch) => w + (/[\u1100-\uffff]/.test(ch) ? 0.95 : /[A-Z@%&MW]/.test(ch) ? 0.7 : 0.56), 0) * size
 
+/** 이모지나 결합 문자를 중간에서 자르지 않도록 사람이 보는 글자 단위로 나눈다. */
+const segmenter = new Intl.Segmenter()
+const graphemes = (text: string) => Array.from(segmenter.segment(text), (s) => s.segment)
+/** 띄어쓰기 없이 쓰는 문자(중국어, 일본어, 태국어 등)는 단어 중간에서 줄을 바꿔도 자연스럽다. */
+const breaksAnywhere = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}]/u
+
 export function wrap(text: string, size: number, width: number, maxLines: number): string[] {
   const lines = ['']
   // 띄어쓰기에서 먼저 나누고, 한 단어가 너무 길면 글자에서 나눈다.
-  for (const word of text.split(/\s+/).flatMap((w) => (textWidth(w, size) > width ? [...w].map((c, i) => (i ? `\0${c}` : c)) : [w]))) {
+  for (const word of text.split(/\s+/).flatMap((w) => (textWidth(w, size) > width ? graphemes(w).map((c, i) => (i ? `\0${c}` : c)) : [w]))) {
     const glue = word.startsWith('\0') || lines.at(-1) === '' ? '' : ' '
     const next = lines.at(-1)! + glue + word.replace('\0', '')
     if (textWidth(next, size) <= width || lines.at(-1) === '') lines[lines.length - 1] = next
@@ -54,7 +60,7 @@ export function wrap(text: string, size: number, width: number, maxLines: number
   if (lines.length <= maxLines) return lines
   const kept = lines.slice(0, maxLines)
   let last = kept[maxLines - 1]!
-  while (last && textWidth(`${last}…`, size) > width) last = last.slice(0, -1)
+  while (last && textWidth(`${last}…`, size) > width) last = graphemes(last).slice(0, -1).join('')
   kept[maxLines - 1] = `${last}…`
   return kept
 }
@@ -74,7 +80,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   const fit = room / font.advance
   let size = 14 * font.scale
   // 넘칠 때는 박스를 키우지 않고 글자를 줄인다. 박스가 커지면 배치가 흔들린다.
-  const tooTight = () => wrap(node.label, size, fit, 9).length > 2 || node.label.split(/\s+/).some((w) => textWidth(w, size) > fit)
+  const tooTight = () => wrap(node.label, size, fit, 9).length > 2 || node.label.split(/\s+/).some((w) => !breaksAnywhere.test(w) && textWidth(w, size) > fit)
   while (tooTight() && size > 10.5 * font.scale) size -= 1
   const lines = wrap(node.label, size, fit, 3)
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l, size))) * font.advance)
@@ -206,7 +212,7 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
         bounds: { x, y, w, h },
         prims: [
           ...traced(theme, roundRect(0, 0, w, h, theme.stroke.radius * 1.5), seedOf(zone.id), { stroke: theme.color.line, width: 1 }),
-          { kind: 'text', x: 14, y: 17, text: zone.title, size: 12 * theme.font.scale, weight: 600, color: theme.color.muted, align: 'start' },
+          { kind: 'text', x: 14, y: 17, text: zone.title[doc.meta.lang], size: 12 * theme.font.scale, weight: 600, color: theme.color.muted, align: 'start' },
         ],
       },
     ]

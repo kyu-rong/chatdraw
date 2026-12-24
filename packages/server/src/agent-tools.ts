@@ -1,4 +1,4 @@
-import { CommandError, agentCommandSchema, templateOf, templates, type Actor, type Command, type Doc } from '@any-draw/core'
+import { CommandError, agentCommandSchema, langs, templateOf, templates, type Actor, type Command, type Doc } from '@any-draw/core'
 import { z } from 'zod'
 import { iconSvg, searchIcons } from './icons.ts'
 import type { Rooms } from './rooms.ts'
@@ -52,11 +52,12 @@ export const agentTools: AgentTool[] = [
     name: 'open_diagram',
     description: `Open or create a diagram and return its url and current contents. Templates:\n${Object.values(templates)
       .map((t) => `- ${t.id}: ${t.useFor}`)
-      .join('\n')}\nThe template applies only while the diagram is empty.`,
+      .join('\n')}\nThe template, title and language apply only while the diagram is empty.`,
     input: z.object({
       diagram,
       template: z.enum(Object.keys(templates) as [string, ...string[]]).optional(),
       title: z.string().trim().min(1).max(80).optional(),
+      language: z.enum(langs).optional().describe('Language of the zone titles. Match the language the user writes in; use en if it is not listed.'),
     }),
     readOnly: false,
     async run(input, { rooms, actor, urlOf }) {
@@ -64,7 +65,8 @@ export const agentTools: AgentTool[] = [
       const commands: Command[] = []
       if (Object.keys(room.doc.nodes).length === 0) {
         if (input.template && input.template !== room.doc.meta.template) commands.push({ type: 'set_template', template: input.template })
-        if (input.title && input.title !== room.doc.meta.title) commands.push({ type: 'set_meta', title: input.title })
+        const { title = room.doc.meta.title, language: lang = room.doc.meta.lang } = input
+        if (title !== room.doc.meta.title || lang !== room.doc.meta.lang) commands.push({ type: 'set_meta', title, lang })
       }
       if (commands.length) room.submit(actor, commands)
       return { url: urlOf(input.diagram), ...describe(room.doc) }

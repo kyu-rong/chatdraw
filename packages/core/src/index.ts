@@ -1,3 +1,4 @@
+export * from './locale.ts'
 export * from './model.ts'
 export * from './templates.ts'
 export * from './layout.ts'

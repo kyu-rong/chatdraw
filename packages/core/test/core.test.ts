@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, execute, routeEdges, textWidth, wrap,
+  NODE_H, NODE_W, Session, agentCommandSchema, applyPatches, buildScene, diff, emptyDoc, docSchema, execute, pickLang, routeEdges, textWidth, wrap,
   type Actor, type Command, type Doc,
 } from '../src/index.ts'
 
@@ -176,5 +176,29 @@ test('한 단어는 줄 수 있는 만큼 줄여서 끊기지 않게 한다', ()
     const doc = execute(emptyDoc({ theme }), [{ type: 'draw_node', id: 'a', label: 'PostgreSQL', x: 0, y: 0 }, { type: 'update_node', id: 'a', icon: 'logos:postgresql' }], me)
     const texts = buildScene(doc).shapes[0]!.prims.filter((p) => p.kind === 'text').map((p) => p.text)
     assert.deepEqual(texts, ['PostgreSQL'], theme)
+  }
+})
+
+test('영역 제목은 보는 사람이 아니라 그림의 언어를 따른다', () => {
+  const s = web()
+  s.submit(ai, shop)
+  const titles = () => buildScene(s.doc).shapes.filter((x) => x.kind === 'zone').flatMap((x) => x.prims.flatMap((p) => (p.kind === 'text' ? [p.text] : [])))
+  assert.deepEqual(titles(), ['Client', 'Services', 'Data'])
+  s.submit(ai, [{ type: 'set_meta', lang: 'ko' }])
+  assert.deepEqual(titles(), ['클라이언트', '서비스', '데이터'])
+})
+
+test('지원하지 않는 언어는 다음 선호 언어로, 없으면 영어로 정한다', () => {
+  assert.equal(pickLang(['fr-FR', 'ko-KR', 'en']), 'ko')
+  assert.equal(pickLang(['fr', 'xx']), 'en')
+  const { lang: _, ...meta } = emptyDoc().meta
+  assert.equal(docSchema.parse({ ...emptyDoc(), meta }).meta.lang, 'en')
+})
+
+test('여러 언어의 긴 이름도 넘치지 않고, 이모지를 자르지 않는다', () => {
+  for (const text of ['ユーザー認証と決済処理を担当するサービス', '用户认证和支付处理服务', 'Zahlungsabwicklungsdienst', 'خدمة معالجة المدفوعات', '👩‍👩‍👧‍👦'.repeat(12)]) {
+    const lines = wrap(text, 14, 100, 3)
+    for (const line of lines) assert.ok(textWidth(line, 14) <= 100, line)
+    assert.ok(!/^\u200d|\u200d…?$/.test(lines.join('\n')))
   }
 })

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { commandSchema, type Command } from './commands.ts'
+import { langs } from './locale.ts'
 import type { Actor, Doc } from './model.ts'
 import type { Change } from './session.ts'
 
@@ -27,9 +28,9 @@ const id = z.string().regex(/^[\w-]{1,64}$/)
 const flag = z.boolean().optional()
 
 /** 파일은 사람이 고치거나 Git 병합으로 깨질 수 있으므로 읽을 때 검증한다. */
-export const docSchema: z.ZodType<Doc> = z
+export const docSchema: z.ZodType<Doc, unknown> = z
   .object({
-    meta: z.object({ title: z.string(), template: z.string(), theme: z.string() }),
+    meta: z.object({ title: z.string(), template: z.string(), theme: z.string(), lang: z.enum(langs).default('en') }),
     nodes: z.record(id, z.object({ id, label: z.string(), x: z.number(), y: z.number(), zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
     edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag })),
   })

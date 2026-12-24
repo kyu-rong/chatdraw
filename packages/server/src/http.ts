@@ -66,7 +66,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     const user = url.searchParams.get('user') ?? ''
     if (!isLocal(req) || !ROOM_ID.test(id) || !/^[\w-]{8,64}$/.test(user)) return void socket.destroy()
     sockets.handleUpgrade(req, socket, head, (ws) => {
-      const actor: Actor = { kind: 'human', id: user, name: `손님 ${user.slice(0, 4)}` }
+      const actor: Actor = { kind: 'human', id: user, name: user.slice(0, 4) }
       join_(id, ws, actor).catch((error: Error) => ws.close(1011, error.message.slice(0, 120)))
     })
   })

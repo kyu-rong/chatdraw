@@ -39,7 +39,7 @@ export class Rooms {
     const session = new Session(doc)
     session.subscribe(() => {
       clearTimeout(this.timers.get(id))
-      this.timers.set(id, setTimeout(() => void this.save(id, session).catch((e) => console.error('저장 실패:', e)), 200))
+      this.timers.set(id, setTimeout(() => void this.save(id, session).catch((e) => console.error('Failed to save:', e)), 200))
     })
     return session
   }

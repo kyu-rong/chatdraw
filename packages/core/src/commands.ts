@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { langs } from './locale.ts'
 import { arrange, besideOf, type Cell } from './layout.ts'
 import { dropDanglingEdges, type Actor, type Doc, type Edge, type Node } from './model.ts'
 import { templateOf, templates } from './templates.ts'
@@ -174,9 +175,9 @@ export const commands = {
   }),
 
   set_meta: define({
-    description: 'Change the title or theme.',
+    description: 'Change the title, theme or the language of zone titles.',
     audience: 'everyone',
-    input: z.object({ title: label.optional(), theme: z.enum(Object.keys(themes) as [string, ...string[]]).optional() }),
+    input: z.object({ title: label.optional(), theme: z.enum(Object.keys(themes) as [string, ...string[]]).optional(), lang: z.enum(langs).optional() }),
     run: (doc, fields) => ({ ...doc, meta: patched(doc.meta, fields) }),
   }),
 

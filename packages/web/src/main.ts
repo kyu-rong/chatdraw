@@ -1,8 +1,10 @@
 import './style.css'
 import { NODE_H, NODE_W, buildScene, themes, toSvg, type Doc } from '@any-draw/core'
+import { formatForDisplay } from '@tanstack/hotkeys'
 import { Editor } from './editor.ts'
+import { lang, setupLanguage, t } from './i18n.ts'
 import { drawScene, iconUrl } from './renderer.ts'
-import { bindShortcuts, type Action } from './shortcuts.ts'
+import { bindShortcuts, shortcuts, type Action } from './shortcuts.ts'
 import { SyncClient } from './sync.ts'
 import { View } from './view.ts'
 
@@ -31,7 +33,7 @@ const sync = new SyncClient(room, userId, {
     if (!opened || (wasEmpty && touched.size) || offscreen) view.fit()
     opened = true
   },
-  cursor: (actor, at) => editor!.setCursor(actor.id, actor.name, at),
+  cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
   status: (text) => (status.textContent = text),
 })
 editor = new Editor(overlay, view, sync)
@@ -41,7 +43,6 @@ $('#connect').textContent = `claude mcp add --transport http any-draw ${location
 
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')
-  button.textContent = theme.title
   button.dataset['theme'] = theme.id
   button.onclick = () => edit.run({ type: 'set_meta', theme: theme.id })
   $('#themes').append(button)
@@ -56,9 +57,12 @@ function renderChrome(doc: Doc) {
   if (document.activeElement !== title) title.value = doc.meta.title
   showGuide()
   $('#summary').textContent =
-    `박스 ${nodes.length}개: ${nodes.map((n) => n.label).join(', ')}. ` +
-    Object.values(doc.edges).map((e) => `${doc.nodes[e.from]?.label}에서 ${doc.nodes[e.to]?.label}${e.label ? ` (${e.label})` : ''}`).join(', ')
-  for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
+    `${t().summary(nodes.length, nodes.map((n) => n.label).join(', '))} ` +
+    Object.values(doc.edges).map((e) => t().link(doc.nodes[e.from]!.label, doc.nodes[e.to]!.label, e.label)).join(', ')
+  for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
+    b.textContent = themes[b.dataset['theme']!]!.title[lang()]
+    b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
+  }
 }
 
 edit.onChange = () => {
@@ -178,6 +182,11 @@ const actions: Record<Action, () => void> = {
 }
 for (const b of document.querySelectorAll<HTMLElement>('[data-action]')) b.onclick = () => actions[b.dataset['action'] as Action]()
 bindShortcuts(actions, () => !icons.open)
+
+const showManual = () => ($('#empty-manual').textContent = t().emptyManual(formatForDisplay(shortcuts.box[0])))
+setupLanguage($('#language'), () => (showManual(), renderChrome(sync.doc)))
+showManual()
+renderChrome(sync.doc)
 
 title.onchange = () => {
   const text = title.value.trim()

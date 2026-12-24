@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 #overlay { outline: none; touch-action: none; }
 .hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 button:hover:not(:disabled, [aria-pressed='true']) { background: #f2f2f2; }
 button:disabled { color: #a8a8a8; cursor: default; }
@@ -30,6 +30,7 @@ nav { bottom: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100%
 .divider { width: 1px; height: 18px; background: var(--line); margin: 0 4px; flex: none; }
 #title { flex: 1; min-width: 60px; border: 0; background: none; padding: 6px 8px; font-weight: 600; border-radius: 6px; }
 #status { color: var(--muted); padding: 0 8px; }
+#language { border: 0; background: none; padding: 6px 4px; border-radius: 6px; }
 #themes { display: flex; gap: 2px; }
 
 .floating { position: fixed; border: 1px solid #2f5fe0; border-radius: 6px; padding: 6px 8px; text-align: center; background: #fff; }
