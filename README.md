@@ -25,8 +25,11 @@ claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Co
 
 | 명령 | 하는 일 |
 |---|---|
+| `pnpm verify` | 아래 넷을 동시에 실행하고 무엇이 실패했는지 요약. 바뀐 것이 없는 단계는 건너뜀 |
+| `pnpm lint` | 린트 |
+| `pnpm types` | 타입 검사 |
 | `pnpm test` | 코어, 서버, MCP 테스트 |
-| `pnpm typecheck` | 타입 검사 |
+| `pnpm build` | 화면 빌드 |
 | `node packages/core/test/bench.ts` | 끌기 한 프레임의 계산 시간 측정 |
 
 - [설계](docs/architecture.md)
