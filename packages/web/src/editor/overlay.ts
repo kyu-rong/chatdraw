@@ -1,5 +1,5 @@
-import { boxOf, isCard, visible, type Box } from '@any-draw/core'
-import { pathOf } from '../canvas/renderer.ts'
+import { boxOf, isCard, visible, type Box, type Part } from '@any-draw/core'
+import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Point, Tool } from './gesture.ts'
 import { PRESET, boxy, middle, within, zoneOf } from './shapes.ts'
@@ -16,6 +16,7 @@ interface Overlay {
   gesture?: Gesture
   hover?: string
   toggle?: string
+  words?: { id: string; part: Part | 'icon' }
   handle?: Point
   grip?: Grip
   end?: End
@@ -106,6 +107,31 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     else if (box) ring(box, SELECT, 3, 1)
     else if (doc.edges[state.hover]) trace(state.hover, SELECT)
     ctx.globalAlpha = 1
+  }
+
+  // 그 자리에서 고칠 수 있는 글자임을 옅은 밑줄로 알린다.
+  const words = g || state.typing ? undefined : view.scene.shapes.find((s) => s.id === state.words?.id && s.kind !== 'area')
+  if (words) {
+    const { turned, x, y } = words
+    ctx.save()
+    if (turned) {
+      ctx.translate(turned.cx, turned.cy)
+      ctx.rotate((turned.angle * Math.PI) / 180)
+      ctx.translate(-turned.cx, -turned.cy)
+    }
+    ctx.globalAlpha = 0.45
+    ctx.lineWidth = px
+    for (const p of words.prims) {
+      if (p.kind !== 'text' || p.part !== state.words!.part) continue
+      const { w } = measure(p, view.scene.theme.font.family)
+      const from = x + p.x - (p.align === 'middle' ? w / 2 : 0)
+      ctx.strokeStyle = p.color
+      ctx.beginPath()
+      ctx.moveTo(from, y + p.y + p.size * 0.6)
+      ctx.lineTo(from + w, y + p.y + p.size * 0.6)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 
   const chosen = g?.kind === 'move' && g.copy ? g.nodes.map((n) => g.ids.get(n.id)!) : g?.kind === 'draw' ? [g.id] : [...state.selection]

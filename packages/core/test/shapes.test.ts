@@ -113,3 +113,20 @@ test('영역을 옮기거나 지워도 다른 영역은 그 자리에 있고, �
   assert.ok(zoneBoxes(run(gone, { type: 'remove', id: 'c' }, add)).has('output'))
   assert.throws(() => run(doc, { type: 'set_zone', id: 'nope', title: 'x' }), /does not exist/)
 })
+
+test('사람이 고칠 수 있는 글자에는 모두 표시가 있다', () => {
+  const doc = run(
+    emptyDoc({ template: 'web-service' }),
+    { type: 'add_node', id: 'a', label: 'A', note: '설명', zone: 'client' },
+    { type: 'add_node', id: 'b', label: 'B', zone: 'service' },
+    { type: 'connect', id: 'e', from: 'a', to: 'b', label: '선' },
+    { type: 'draw_node', id: 't', label: '글자', shape: 'text', x: 0, y: 900 },
+  )
+  const parts = (d: Doc) => new Map(buildScene(d).shapes.map((s) => [s.id, s.prims.flatMap((p) => (p.kind === 'text' ? [p.part] : []))]))
+  const all = parts(doc)
+  assert.deepEqual([all.get('a'), all.get('e'), all.get('t'), all.get('zone:client')], [['name', 'note'], ['name'], ['name'], ['name']])
+  // 접은 카드의 요약은 저절로 만들어지므로 고칠 수 없다.
+  const card = parts(run(emptyDoc(), { type: 'add_group', id: 'g', label: 'G' }, { type: 'add_node', id: 'a', label: 'A', group: 'g' }, { type: 'update_group', id: 'g', folded: true })).get('g')!
+  assert.equal(card[0], 'name')
+  assert.ok(card.length > 1 && card.slice(1).every((part) => !part))
+})

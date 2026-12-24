@@ -11,10 +11,13 @@ import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
 import { routeEdges } from '../routing/router.ts'
 import { contentsOf, isCard, visible } from './folding.ts'
 
+/** 사람이 그 자리에서 고칠 수 있는 글자. 그 밖의 글자(접은 카드의 요약)는 저절로 만들어진다. */
+export type Part = 'name' | 'note'
+
 /** 렌더러가 아는 유일한 어휘. Canvas든 SVG든 이 세 가지만 그릴 줄 알면 된다. */
 export type Prim =
   | { kind: 'path'; d: string; stroke?: string; fill?: string; width?: number; dash?: number[] }
-  | { kind: 'text'; x: number; y: number; text: string; size: number; weight: number; color: string; align: 'start' | 'middle' }
+  | { kind: 'text'; x: number; y: number; text: string; size: number; weight: number; color: string; align: 'start' | 'middle'; part?: Part }
   | { kind: 'icon'; x: number; y: number; size: number; icon: string }
 
 /** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
@@ -113,6 +116,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
       weight: node.in && node.emphasis ? 700 : 500,
       color: strokeOf(node.in ? { ...node, emphasis: false } : node, theme),
       align: node.in ? 'middle' : 'start',
+      part: 'name',
     }))
   }
   const { w, h } = sizeOf(node)
@@ -140,11 +144,15 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
         weight: font.weight,
         color: ink,
         align: 'middle',
+        part: 'name',
       })),
     ]
   }
   const { room, title, note, size, small } = fitText(node, w, font)
-  const lines = [...title.map((text) => ({ text, size, weight: font.weight, color: ink })), ...note.map((text) => ({ text, size: small, weight: 400, color: muted }))]
+  const lines = [
+    ...title.map((text) => ({ text, size, weight: font.weight, color: ink, part: 'name' as const })),
+    ...note.map((text) => ({ text, size: small, weight: 400, color: muted, part: 'note' as const })),
+  ]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
   const left = (w - textW - (node.icon ? ICON + ICON_GAP : 0)) / 2
   let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
@@ -194,7 +202,17 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
     const size = LABEL_SIZE * font.scale
     prims.push({ kind: 'path', d: `M${label.x} ${label.y}h${label.w}v${label.h}h${-label.w}Z`, fill: color.paper })
     label.lines.forEach((text, i) =>
-      prims.push({ kind: 'text', text, x: label.x + label.w / 2, y: label.y + (i + 0.5) * size * 1.25, size, weight: 500, color: edge.emphasis ? color.accent : color.muted, align: 'middle' }),
+      prims.push({
+        kind: 'text',
+        text,
+        x: label.x + label.w / 2,
+        y: label.y + (i + 0.5) * size * 1.25,
+        size,
+        weight: 500,
+        color: edge.emphasis ? color.accent : color.muted,
+        align: 'middle',
+        part: 'name',
+      }),
     )
   }
   const xs = points.map((p) => p[0])
@@ -235,7 +253,7 @@ function zoneShapes(doc: Doc, theme: Theme): Shape[] {
       prims: [
         ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
         ...traced(theme, outline, seedOf(id), { stroke: zone?.stroke ? strokeOf(zone, theme) : theme.color.line, width, ...(dash && { dash }) }, zone?.rough),
-        { kind: 'text', x: 14, y: 17, text: title!, size, weight: 600, color: fill && isDark(fill) ? '#ffffff' : theme.color.muted, align: 'start' },
+        { kind: 'text', x: 14, y: 17, text: title!, size, weight: 600, color: fill && isDark(fill) ? '#ffffff' : theme.color.muted, align: 'start', part: 'name' },
       ],
       ...(zone?.opacity !== undefined && { opacity: zone.opacity / 100 }),
     }
@@ -265,7 +283,17 @@ function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] 
   y += icon
   for (const [text, big] of [...title.map((l) => [l, true] as const), ...lines.map((l) => [l, false] as const)]) {
     const line = big ? size * 1.3 : small * 1.4
-    prims.push({ kind: 'text', text, x: w / 2, y: y + line / 2, size: big ? size : small, weight: big ? font.weight : 400, color: big ? color.ink : color.muted, align: 'middle' })
+    prims.push({
+      kind: 'text',
+      text,
+      x: w / 2,
+      y: y + line / 2,
+      size: big ? size : small,
+      weight: big ? font.weight : 400,
+      color: big ? color.ink : color.muted,
+      align: 'middle',
+      ...(big && { part: 'name' }),
+    })
     y += line
   }
   return prims
@@ -296,7 +324,7 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
               ...traced(theme, roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), seedOf(id), { stroke: theme.color.muted, width: 1 }),
             ]),
         ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
-        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start' },
+        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start', part: 'name' },
         ...(group.note
           ? [
               {
@@ -308,6 +336,7 @@ function groupShapes(doc: Doc, theme: Theme): Shape[] {
                 weight: 400,
                 color: theme.color.muted,
                 align: 'start',
+                part: 'note',
               } as Prim,
             ]
           : []),

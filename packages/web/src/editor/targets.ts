@@ -17,8 +17,9 @@ import {
   type Edge,
   type Group,
   type Node,
+  type Part,
 } from '@any-draw/core'
-import { pathOf } from '../canvas/renderer.ts'
+import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import type { End, Frame, Grip, Point, Tool } from './gesture.ts'
@@ -123,6 +124,27 @@ export class Targets {
           within(p, s.bounds, reach) &&
           (p.y < s.bounds.y + (s.kind === 'zone' ? 28 : GROUP.head) || !within(p, s.bounds, -reach) || (inside && this.chosen.selection.has(s.id)))),
     )?.id
+  }
+
+  /** 바로 아래에 보이는 글자나 아이콘. 두 번 누르면 그것을 고친다. */
+  partAt(p: Point): { id: string; part: Part | 'icon' } | undefined {
+    const node = this.nodeAt(p)
+    // 불투명한 도형 뒤에 있는 글자는 보이지 않는다. 벤 다이어그램의 원은 비쳐 보인다.
+    const cover = node && !hollow(node) && !node.set ? node.id : undefined
+    const { shapes, theme } = this.view.scene
+    const pad = 3 / this.view.camera.zoom
+    for (const s of [...shapes].reverse()) {
+      if ((cover && s.id !== cover) || (s.kind === 'edge' && !this.sync.doc.edges[s.id]) || !within(p, s.bounds, pad)) continue
+      const q = s.turned ? spin(p, { x: s.turned.cx, y: s.turned.cy }, -s.turned.angle) : p
+      const at = { x: q.x - s.x, y: q.y - s.y }
+      for (const prim of s.prims) {
+        if (prim.kind === 'icon' && within(at, { ...prim, w: prim.size, h: prim.size }, pad)) return { id: s.id, part: 'icon' }
+        if (prim.kind !== 'text' || !prim.part) continue
+        const { w } = measure(prim, theme.font.family)
+        const h = prim.size * 1.3
+        if (within(at, { x: prim.align === 'middle' ? prim.x - w / 2 : prim.x, y: prim.y - h / 2, w, h }, pad)) return { id: s.id, part: prim.part }
+      }
+    }
   }
 
   /** 선의 끝이 붙을 도형. 테두리 바로 바깥에서도 붙는다. */

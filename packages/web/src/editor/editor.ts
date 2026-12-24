@@ -1,4 +1,4 @@
-import { boxOf, execute, foldingOf, isCard, messagesWith, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node } from '@any-draw/core'
+import { boxOf, execute, foldingOf, isCard, messagesWith, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node, type Part } from '@any-draw/core'
 import type { View } from '../canvas/view.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
@@ -21,7 +21,8 @@ export class Editor {
   /** 글자를 쓰는 동안에는 손잡이를 숨긴다. */
   typing = false
   onChange = () => {}
-  onEdit = (_id: string) => {}
+  onEdit = (_id: string, _part?: Part) => {}
+  onIcon = () => {}
   /** 그 자리에 이름을 받아 새 도형을 만든다. */
   onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; keepEmpty?: boolean }) => {}
   /** 그 자리에서 시작하는 테두리 없는 글자를 받는다. */
@@ -30,6 +31,8 @@ export class Editor {
   private hover?: string
   /** 마우스 아래에 있는 접기 단추의 그룹 */
   private toggle?: string
+  /** 마우스 아래에 있는, 두 번 누르면 고칠 수 있는 글자 */
+  private words?: { id: string; part: Part | 'icon' }
   private handle?: Point
   private grip?: Grip
   private end?: End
@@ -79,10 +82,14 @@ export class Editor {
       if (this.tool !== 'select') return
       this.read(e)
       if (this.targets.toggleAt(this.pointer)) return
-      const hit = this.targets.nodeAt(this.pointer)?.id ?? this.targets.hit(this.pointer, false)
-      if (hit && isCard(this.targets.shown, hit)) return this.fold(hit)
-      if (hit) this.onEdit(hit)
-      else this.onText(this.pointer)
+      const on = this.targets.partAt(this.pointer)
+      const hit = on?.id ?? this.targets.nodeAt(this.pointer)?.id ?? this.targets.hit(this.pointer, false)
+      if (!hit) return this.onText(this.pointer)
+      const part = on?.part
+      if (isCard(this.targets.shown, hit) && part !== 'name') return this.fold(hit)
+      this.select(hit)
+      if (part === 'icon') this.onIcon()
+      else this.onEdit(hit, part)
     })
     canvas.addEventListener(
       'wheel',
@@ -243,11 +250,14 @@ export class Editor {
 
   // ─ 무엇을 가리키는지 ─────────────────────────────
 
+  private get pointed() {
+    return [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle, this.words?.id, this.words?.part].join()
+  }
   /** 마우스 아래에 있는 것을 기억해 테두리와 연결점, 커서 모양으로 알려 준다. */
   private point(p: Point | undefined) {
     const px = 1 / this.view.camera.zoom
     const { doc } = this.sync
-    const was = [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle].join()
+    const was = this.pointed
     this.toggle = p && this.targets.toggleAt(p)
     this.end = p && this.targets.ends.find(([, at]) => Math.hypot(at.x - p.x, at.y - p.y) <= 9 * px)?.[0]
     this.grip = p && this.targets.gripAt(p)
@@ -258,7 +268,8 @@ export class Editor {
     this.hover = this.end ? undefined : this.grip ? near : over && doc.nodes[over] ? over : connects ? (near ?? over) : undefined
     this.handle =
       p && !this.grip && this.tool === 'select' && this.hover && doc.nodes[this.hover] ? this.targets.handlesOf(this.hover).find((h) => Math.hypot(h.x - p.x, h.y - p.y) < 10 * px) : undefined
-    if (was === [this.hover, this.handle?.x, this.handle?.y, this.grip, this.end, this.toggle].join()) return
+    this.words = p && this.tool === 'select' && !this.grip && !this.end && !this.toggle && !this.handle ? this.targets.partAt(p) : undefined
+    if (was === this.pointed) return
     this.showCursor()
     this.view.repaint('overlay')
   }
@@ -607,7 +618,7 @@ export class Editor {
   }
 
   paint = (ctx: CanvasRenderingContext2D) => {
-    const { tool, selection, typing, gesture, hover, toggle, handle, grip, end, guides, flashes, cursors } = this
-    return paintOverlay(ctx, this.view, this.targets, { tool, selection, typing, gesture, hover, toggle, handle, grip, end, guides, flashes, cursors })
+    const { tool, selection, typing, gesture, hover, toggle, words, handle, grip, end, guides, flashes, cursors } = this
+    return paintOverlay(ctx, this.view, this.targets, { tool, selection, typing, gesture, hover, toggle, words, handle, grip, end, guides, flashes, cursors })
   }
 }

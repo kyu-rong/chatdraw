@@ -1,5 +1,5 @@
 import { buildScene, type Box, type Doc, type Scene, type Shape } from '@any-draw/core'
-import { drawScene, type Camera, type Pose } from './renderer.ts'
+import { drawScene, type Camera, type Pose, type Writing } from './renderer.ts'
 
 /** 주소에 ?perf를 붙이면 구간별 시간을 performance.measure로 남긴다. */
 const profiling = new URLSearchParams(location.search).has('perf')
@@ -36,6 +36,7 @@ export class View {
   private motion?: Motion
   private glide?: { start: number; from: Camera; to: Camera }
   size = { w: 0, h: 0 }
+  writing?: Writing
   /** 지금 보여 주는 문서. 끄는 동안에는 아직 저장하지 않은 모습이다. */
   doc?: Doc
   private dirty = { base: false, overlay: false }
@@ -150,7 +151,7 @@ export class View {
     if (this.dirty.base) {
       const fade = 1 - this.progress()
       const leaving = (this.motion?.leaving ?? []).map((shape) => ({ shape, alpha: fade }))
-      timed('draw', () => drawScene(this.base, this.scene, this.camera, this.size, devicePixelRatio, () => this.repaint(), this.motion && this.poseOf, leaving))
+      timed('draw', () => drawScene(this.base, this.scene, this.camera, this.size, devicePixelRatio, () => this.repaint(), this.motion && this.poseOf, leaving, this.writing))
     }
     const ctx = this.overlay
     const k = this.camera.zoom * devicePixelRatio
@@ -203,6 +204,9 @@ export class View {
   }
   /** 버튼과 단축키로 확대할 때는 화면 가운데를 기준으로 부드럽게 바꾼다. */
   zoomTo = (zoom: number) => this.glideTo(this.zoomed(this.size.w / 2, this.size.h / 2, zoom))
+
+  /** 화면의 그 점을 그대로 둔 채 확대한다. */
+  closeUp = (p: { x: number; y: number }, zoom: number) => this.glideTo(this.zoomed(p.x, p.y, zoom))
 
   has = (p: { x: number; y: number }) => p.x > 0 && p.y > 0 && p.x < this.size.w && p.y < this.size.h
   /** 화면 밖이나 왼쪽 패널 뒤에 있으면 보이는 곳까지만 옮긴다. 확대 비율은 그대로 둔다. */

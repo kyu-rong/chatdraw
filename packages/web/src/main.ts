@@ -73,6 +73,7 @@ const sync = new SyncClient(room, userId, {
   doc(change) {
     const wasEmpty = !view.hasScene || view.scene.shapes.length === 0
     editor!.refresh(change)
+    label.redraw()
     renderChrome(sync.doc)
     const touched = new Set(change?.actor.kind === 'agent' ? change.patches.flatMap((p) => ('id' in p ? [p.id] : [])) : [])
     const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && touched.has(s.id) && !view.contains(s.bounds))
@@ -159,7 +160,7 @@ edit.onChange = () => {
   showHint(edit)
 }
 
-const label = setupLabel(edit, view, sync, () => (showGuide(), showHint(edit)))
+const label = setupLabel(edit, view, sync, () => (showGuide(), showHint(edit), panel.render()))
 const paste = setupClipboard(edit, { remove: () => actions.remove(), drawText: label.drawText })
 
 const reorder = (to: 'front' | 'back' | 'up' | 'down') => {
@@ -264,7 +265,11 @@ for (const area of document.querySelectorAll('header, #panel, #view-tools, #help
 }
 
 setupContext(edit, sync, label.close)
-view.onCamera = () => ($('#zoom').textContent = `${Math.round(view.camera.zoom * 100)}%`)
+edit.onIcon = actions.icon
+view.onCamera = () => {
+  $('#zoom').textContent = `${Math.round(view.camera.zoom * 100)}%`
+  label.place()
+}
 view.onCamera()
 
 const showManual = () => ($('#empty-manual').textContent = t().emptyManual(keyOf('rect')))

@@ -1,4 +1,4 @@
-import type { Box, Prim, Scene, Shape } from '@any-draw/core'
+import type { Box, Part, Prim, Scene, Shape } from '@any-draw/core'
 
 export interface Camera {
   x: number
@@ -12,6 +12,21 @@ export const pathOf = (prim: Prim & { kind: 'path' }) => {
   let path = paths.get(prim)
   if (!path) paths.set(prim, (path = new Path2D(prim.d)))
   return path
+}
+
+const pen = document.createElement('canvas').getContext('2d')!
+pen.textBaseline = 'middle'
+export type Words = Prim & { kind: 'text' }
+/** 실제로 그려지는 글자의 폭, 그리고 prim의 y에서 글자의 기준선까지의 거리와 기준선 위아래의 높이 */
+export function measure({ size, weight, text }: Pick<Words, 'size' | 'weight' | 'text'>, family: string) {
+  pen.font = `${weight} ${size}px ${family}`
+  const { width, fontBoundingBoxAscent, fontBoundingBoxDescent, alphabeticBaseline } = pen.measureText(text)
+  return { w: width, base: -alphabeticBaseline, up: fontBoundingBoxAscent - alphabeticBaseline, down: fontBoundingBoxDescent + alphabeticBaseline }
+}
+/** 지금 입력창에서 고치고 있는 글자. 입력창이 대신 보여 주므로 캔버스에는 그리지 않는다. */
+export interface Writing {
+  id: string
+  part: Part
 }
 
 const images = new Map<string, HTMLImageElement>()
@@ -30,7 +45,7 @@ function imageOf(icon: string, onLoad: () => void) {
 
 const visible = (b: Box, view: Box) => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y
 
-function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, onLoad: () => void) {
+function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, onLoad: () => void, writing?: Writing) {
   const { opacity = 1, turned } = shape
   if (opacity !== 1 || turned) ctx.save()
   ctx.globalAlpha *= opacity
@@ -54,6 +69,7 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, 
         ctx.stroke(path)
       }
     } else if (prim.kind === 'text') {
+      if (writing?.id === shape.id && writing.part === prim.part) continue
       ctx.font = `${prim.weight} ${prim.size}px ${family}`
       ctx.fillStyle = prim.color
       ctx.textAlign = prim.align === 'middle' ? 'center' : 'left'
@@ -91,6 +107,7 @@ export function drawScene(
   onLoad: () => void,
   poseOf?: (shape: Shape) => Pose | undefined,
   leaving: { shape: Shape; alpha: number }[] = [],
+  writing?: Writing,
 ) {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.fillStyle = scene.theme.color.paper
@@ -104,14 +121,14 @@ export function drawScene(
   const { family } = scene.theme.font
   for (const { shape, alpha } of leaving) {
     ctx.globalAlpha = alpha
-    drawShape(ctx, shape, family, onLoad)
+    drawShape(ctx, shape, family, onLoad, writing)
   }
   ctx.globalAlpha = 1
   for (const shape of scene.shapes) {
     const pose = poseOf?.(shape)
     if (!pose) {
       if (!visible(shape.bounds, view)) continue
-      drawShape(ctx, shape, family, onLoad)
+      drawShape(ctx, shape, family, onLoad, writing)
       count++
       continue
     }
@@ -121,13 +138,13 @@ export function drawScene(
     if (pose.old) {
       ctx.globalAlpha = pose.old.alpha
       ctx.translate(shape.x - pose.old.shape.x, shape.y - pose.old.shape.y)
-      drawShape(ctx, pose.old.shape, family, onLoad)
+      drawShape(ctx, pose.old.shape, family, onLoad, writing)
       ctx.translate(pose.old.shape.x - shape.x, pose.old.shape.y - shape.y)
     }
     ctx.globalAlpha = pose.alpha
     ctx.translate((x + w / 2) * (1 - pose.scale), (y + h / 2) * (1 - pose.scale))
     ctx.scale(pose.scale, pose.scale)
-    drawShape(ctx, shape, family, onLoad)
+    drawShape(ctx, shape, family, onLoad, writing)
     ctx.restore()
     count++
   }

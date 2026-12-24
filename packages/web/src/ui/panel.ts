@@ -115,7 +115,8 @@ export function setupPanel(edit: Editor, sync: SyncClient) {
     const drawing = edit.tool !== 'select' && edit.tool !== 'hand' && edit.tool !== 'eraser'
     const looks = drawing ? ([edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const) : [...nodes, ...edges, ...zones].map(kindOf)
     const kinds = drawing ? [edit.tool === 'arrow' ? 'edge' : 'node'] : [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
-    panel.hidden = !kinds.length
+    // 옆 패널이 고치는 글자를 가리지 않게 한다.
+    panel.hidden = !kinds.length || edit.typing
     if (panel.hidden || sliding) return
     for (const section of panel.querySelectorAll<HTMLElement>('[data-for]')) {
       section.hidden = (drawing && 'picked' in section.dataset) || !section.dataset['for']!.split(' ').some((kind) => kinds.includes(kind))
