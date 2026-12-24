@@ -1,6 +1,6 @@
 import { Grid } from './grid.ts'
 import { boxOf, cornerOf, sizeOf, type Box, type Pt } from './geometry.ts'
-import { groupBoxes } from './layout.ts'
+import { groupBoxes, zoneBoxes } from './layout.ts'
 import { stacked, type Doc, type Edge, type Look, type Node } from './model.ts'
 import { routeEdges } from './router.ts'
 import { templateOf } from './templates.ts'
@@ -219,55 +219,30 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, theme: Th
   return { id: edge.id, kind: 'edge', x: 0, y: 0, prims, ends: [points[0]!, points.at(-1)!], bounds: { x, y, w: right - x, h: bottom - y }, ...(edge.opacity !== undefined && { opacity: edge.opacity / 100 }) }
 }
 
-const ZONE_PAD = 28
-const ZONE_HEAD = 30
-
 function zoneShapes(doc: Doc, theme: Theme): Shape[] {
-  const template = templateOf(doc.meta.template)
-  const columns = template.flow === 'columns' || doc.meta.down === true
-  const zoned = Object.values(doc.nodes).filter((n) => n.zone)
-  const reach = (n: Node) => {
-    const b = boxOf(n)
-    return (columns ? [b.x - ZONE_PAD, b.x + b.w + ZONE_PAD] : [b.y - ZONE_PAD, b.y + b.h + ZONE_PAD]) as [number, number]
-  }
-  // 사람이 다른 영역 쪽으로 옮긴 노드까지 감싸면 영역끼리 겹치므로 테두리 계산에서 뺀다.
-  const strays = (n: Node) => {
-    const [from, to] = reach(n)
-    return zoned.some((o) => !o.pinned && o.zone !== n.zone && reach(o)[0] < to && reach(o)[1] > from)
-  }
-  const members = zoned.filter((n) => !n.pinned || !strays(n))
-  if (template.flow === 'free' || members.length === 0) return []
-  const span = (nodes: Node[]) => {
-    const b = nodes.map(boxOf)
+  const { zones } = templateOf(doc.meta.template)
+  return [...zoneBoxes(doc)].map(([id, box]): Shape => {
+    const zone = doc.zones[id]
+    const { x, y, w, h } = box
+    const outline = zone?.corners === 'sharp' ? `M0 0H${w}V${h}H0Z` : roundRect(0, 0, w, h, Math.min(w / 2, h / 2, theme.stroke.radius * 1.5))
+    const width = zone?.weight ? widthOf(zone, theme) : 1
+    const dash = zone && dashOf(zone, width)
+    const fill = zone?.fill && zone.fill !== 'none' ? (fills[zone.fill] ?? zone.fill) : undefined
+    const size = 12 * theme.font.scale
+    const [title] = wrap(zone?.title ?? zones.find((z) => z.id === id)!.title[doc.meta.lang], size, Math.max(24, w - 28) / theme.font.advance, 1)
     return {
-      x0: Math.min(...b.map((n) => n.x)) - ZONE_PAD,
-      x1: Math.max(...b.map((n) => n.x + n.w)) + ZONE_PAD,
-      y0: Math.min(...b.map((n) => n.y)) - ZONE_PAD,
-      y1: Math.max(...b.map((n) => n.y + n.h)) + ZONE_PAD,
+      id: `zone:${id}`,
+      kind: 'zone',
+      x,
+      y,
+      bounds: box,
+      prims: [
+        ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
+        ...traced(theme, outline, seedOf(id), { stroke: zone?.stroke ? strokeOf(zone, theme) : theme.color.line, width, ...(dash && { dash }) }, zone?.rough),
+        { kind: 'text', x: 14, y: 17, text: title!, size, weight: 600, color: fill && isDark(fill) ? '#ffffff' : theme.color.muted, align: 'start' },
+      ],
+      ...(zone?.opacity !== undefined && { opacity: zone.opacity / 100 }),
     }
-  }
-  const all = span(members)
-  return template.zones.flatMap((zone): Shape[] => {
-    const own = members.filter((n) => n.zone === zone.id)
-    if (own.length === 0) return []
-    const s = span(own)
-    const x = columns ? s.x0 : all.x0
-    const y = (columns ? all.y0 : s.y0) - ZONE_HEAD / 2
-    const w = (columns ? s.x1 : all.x1) - x
-    const h = (columns ? all.y1 : s.y1) - y
-    return [
-      {
-        id: `zone:${zone.id}`,
-        kind: 'zone',
-        x,
-        y,
-        bounds: { x, y, w, h },
-        prims: [
-          ...traced(theme, roundRect(0, 0, w, h, theme.stroke.radius * 1.5), seedOf(zone.id), { stroke: theme.color.line, width: 1 }),
-          { kind: 'text', x: 14, y: 17, text: zone.title[doc.meta.lang], size: 12 * theme.font.scale, weight: 600, color: theme.color.muted, align: 'start' },
-        ],
-      },
-    ]
   })
 }
 

@@ -1,7 +1,7 @@
 import './style.css'
 import { TEXT_PAD, boxOf, buildScene, fills, iconsOf, isDark, linkSchema, sampleDoc, strokes, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
 import { setupChat } from './chat.ts'
-import { Editor, isMac, lookOf, presetOf, type Clip } from './editor.ts'
+import { Editor, isMac, lookOf, presetOf, zoneOf, type Clip } from './editor.ts'
 import { glyph } from './glyphs.ts'
 import { lang, setupLanguage, t } from './i18n.ts'
 import { setupPanel } from './panel.ts'
@@ -115,8 +115,8 @@ edit.onChange = () => {
 const held = isMac ? { mod: '⌘', alt: '⌥', shift: '⇧' } : { mod: 'Ctrl', alt: 'Alt', shift: 'Shift' }
 /** 지금 할 수 있는 조작을 도구 막대 아래에 한 줄로 알려 준다. */
 function showHint() {
-  const { nodes, edges, groups } = edit.picked
-  const count = nodes.length + edges.length + groups.length
+  const { nodes, edges, groups, zones } = edit.picked
+  const count = nodes.length + edges.length + groups.length + zones.length
   const { doing, tool } = edit
   const kind =
     doing === 'draw' || doing === 'resize' || doing === 'turn' || doing === 'move' || doing === 'connect' ? doing
@@ -126,6 +126,7 @@ function showHint() {
     : count > 1 ? 'many'
     : nodes.length ? 'one'
     : edges.length ? 'edge'
+    : zones.length ? 'zone'
     : count ? 'named'
     : 'canvas'
   $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held)[label.classList.contains('free') ? 'writing' : 'typing']
@@ -247,6 +248,17 @@ edit.onEdit = (id) => {
     }, boxOf(node))
     edit.show({ type: 'update_node', id, label: '', note: null, icon: null })
     seeThrough(node.fill)
+    return
+  }
+  const zone = zoneOf(id)
+  const area = zone && view.scene.shapes.find((s) => s.id === id)?.bounds
+  if (area) {
+    const { zones } = templateOf(sync.doc.meta.template)
+    const now = sync.doc.zones[zone]?.title ?? zones.find((z) => z.id === zone)!.title[sync.doc.meta.lang]
+    openLabel({ x: area.x + 14 + 80 / view.camera.zoom, y: area.y + 17 }, now, (text) => {
+      const { label: title } = nameAndNote(text)
+      if (title && title !== now) edit.run({ type: 'set_zone', id: zone, title })
+    })
     return
   }
   const group = sync.doc.groups[id]
@@ -398,7 +410,7 @@ const actions: Record<Action, () => void> = {
   },
   label: () => edit.selected && edit.onEdit(edit.selected),
   icon() {
-    if (!edit.selected || sync.doc.edges[edit.selected]) return
+    if (!edit.selected || sync.doc.edges[edit.selected] || zoneOf(edit.selected)) return
     query.value = ''
     $('#icon-results').replaceChildren()
     icons.showModal()
@@ -524,8 +536,8 @@ overlay.oncontextmenu = (e) => {
   e.preventDefault()
   closeLabel(true)
   edit.pick(e)
-  const { nodes, edges, groups } = edit.picked
-  const kinds = [nodes.length && 'node', edges.length && 'edge', groups.length && 'group'].filter(Boolean)
+  const { nodes, edges, groups, zones } = edit.picked
+  const kinds = [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
   if (!kinds.length) kinds.push('canvas')
   const zoned = templateOf(sync.doc.meta.template).zones.length > 0
   const usable: Partial<Record<Action, boolean>> = { group: !zoned, ungroup: groups.length > 0 || nodes.some((n) => n.group), label: Boolean(edit.selected) }

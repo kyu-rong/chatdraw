@@ -68,10 +68,10 @@
       <button data-action="fit" data-for="canvas"><span data-t="fit"></span></button>
       <button data-action="png" data-for="canvas"><span data-t="png"></span></button>
       <button data-action="svg" data-for="canvas"><span data-t="svg"></span></button>
-      <button data-action="label" data-for="node edge group"><span data-t="label"></span></button>
+      <button data-action="label" data-for="node edge group zone"><span data-t="label"></span></button>
       <button data-action="link" data-for="node"><span data-t="link"></span></button>
-      <button data-action="copyLook" data-for="node edge"><span data-t="copyLook"></span></button>
-      <button data-action="pasteLook" data-for="node edge"><span data-t="pasteLook"></span></button>
+      <button data-action="copyLook" data-for="node edge zone"><span data-t="copyLook"></span></button>
+      <button data-action="pasteLook" data-for="node edge zone"><span data-t="pasteLook"></span></button>
       <hr data-for="node" />
       <button data-action="down" data-for="node"><span data-t="down"></span></button>
       <button data-action="up" data-for="node"><span data-t="up"></span></button>
@@ -81,8 +81,8 @@
       <button data-action="group" data-for="node"><span data-t="group"></span></button>
       <button data-action="ungroup" data-for="node group"><span data-t="ungroup"></span></button>
       <button data-action="duplicate" data-for="node group"><span data-t="duplicate"></span></button>
-      <hr data-for="node edge group" />
-      <button data-action="remove" data-for="node edge group"><span data-t="remove"></span></button>
+      <hr data-for="node edge group zone" />
+      <button data-action="remove" data-for="node edge group zone"><span data-t="remove"></span></button>
     </div>
     <aside id="panel" class="card" data-t-label="look" hidden>
       <section>
@@ -117,7 +117,7 @@
         <h2 data-t="size"></h2>
         <div class="row" role="group" data-look="size" data-t-label="size"></div>
       </section>
-      <section data-for="node edge">
+      <section data-for="node edge zone">
         <h2><label for="opacity" data-t="opacity"></label> <output id="opacity-value" for="opacity"></output></h2>
         <input id="opacity" type="range" min="0" max="100" step="5" />
       </section>
@@ -130,7 +130,7 @@
           <button data-action="front" data-compact data-t-label="front"></button>
         </div>
       </section>
-      <section data-for="node edge group" data-picked>
+      <section data-for="node edge group zone" data-picked>
         <h2 data-t="content"></h2>
         <div class="row" role="group" data-t-label="content">
           <button data-action="label" data-compact data-t-label="label"></button>
@@ -138,7 +138,7 @@
           <button data-action="emphasis" data-compact data-t-label="emphasis" data-for="node edge" data-picked></button>
         </div>
       </section>
-      <section data-for="node edge group" data-picked>
+      <section data-for="node edge group zone" data-picked>
         <h2 data-t="actions"></h2>
         <div class="row" role="group" data-t-label="actions">
           <button data-action="duplicate" data-compact data-t-label="duplicate" data-for="node group" data-picked></button>

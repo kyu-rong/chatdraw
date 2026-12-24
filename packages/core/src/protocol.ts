@@ -55,6 +55,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
     nodes: z.record(id, z.object({ id, label: z.string(), note: z.string().optional(), group: id.optional(), x: z.number(), y: z.number(), w: length, h: length, shape: z.enum(shapes).optional(), angle: z.number().optional(), z: z.number().optional(), link: linkSchema.optional(), ...look, zone: z.string().optional(), icon: z.string().optional(), emphasis: flag, pinned: flag })),
     edges: z.record(id, z.object({ id, from: id, to: id, label: z.string().optional(), dashed: flag, emphasis: flag, ...look })),
     groups: z.record(id, z.object({ id, label: z.string(), icon: z.string().optional(), parent: id.optional() })).default({}),
+    zones: z.record(id, z.object({ id, title: z.string().optional(), x: z.number().optional(), y: z.number().optional(), w: length, h: length, hidden: flag, ...look })).default({}),
   })
   .refine((d) => Object.values(d.edges).every((e) => d.nodes[e.from] && d.nodes[e.to]), 'edge points to a missing node')
   .refine((d) => Object.values(d.nodes).every((n) => !n.group || d.groups[n.group]), 'box points to a missing group')

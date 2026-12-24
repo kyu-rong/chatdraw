@@ -80,7 +80,7 @@ export function arrange(doc: Doc, ids: string[], cells: Record<string, Cell> = {
   const targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
   const { flow } = templateOf(doc.meta.template)
   // 사람이 손댄 곳이 없으면 전체를 다시 배치해 가장 읽기 좋은 모양을 만든다. 손댄 뒤에는 새 노드의 자리만 찾는다.
-  if ((flow === 'layers' || flow === 'lanes') && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned)) {
+  if ((flow === 'layers' || flow === 'lanes') && (targets.length || rewired) && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)) {
     return bestDirection(doc, flow === 'layers' ? (down) => layoutGroup(doc, down) : (down) => layoutLanes(doc, down))
   }
   if (targets.length === 0) return doc
@@ -470,4 +470,52 @@ export function besideOf(doc: Doc, id: string, anchor: string, side: Side): Poin
   const sign = side === 'left' || side === 'above' ? -1 : 1
   const want = horizontal ? { x: sign > 0 ? a.x + a.w + STEP_X - NODE_W : a.x - STEP_X, y: a.y } : { x: a.x, y: sign > 0 ? a.y + a.h + STEP_Y - NODE_H : a.y - STEP_Y }
   return nearestFree(want, horizontal ? 'y' : 'x', others)
+}
+
+const ZONE_PAD = 28
+const ZONE_HEAD = 30
+/** 영역의 테두리. 사람이 자리를 정한 영역은 그대로 두고, 나머지는 안에 든 노드에서 계산한다. */
+export function zoneBoxes(doc: Doc): Map<string, Rect> {
+  const out = new Map<string, Rect>()
+  const template = templateOf(doc.meta.template)
+  if (template.flow === 'free' || !template.zones.length) return out
+  const columns = template.flow === 'columns' || doc.meta.down === true
+  const zoned = Object.values(doc.nodes).filter((n) => n.zone)
+  const reach = (n: Node) => {
+    const b = boxOf(n)
+    return (columns ? [b.x - ZONE_PAD, b.x + b.w + ZONE_PAD] : [b.y - ZONE_PAD, b.y + b.h + ZONE_PAD]) as [number, number]
+  }
+  // 사람이 다른 영역 쪽으로 옮긴 노드까지 감싸면 영역끼리 겹치므로 테두리 계산에서 뺀다.
+  const strays = (n: Node) => {
+    const [from, to] = reach(n)
+    return zoned.some((o) => !o.pinned && o.zone !== n.zone && reach(o)[0] < to && reach(o)[1] > from)
+  }
+  const members = zoned.filter((n) => !n.pinned || !strays(n))
+  const span = (nodes: Node[]) => {
+    const b = nodes.map(boxOf)
+    return {
+      x0: Math.min(...b.map((n) => n.x)) - ZONE_PAD,
+      x1: Math.max(...b.map((n) => n.x + n.w)) + ZONE_PAD,
+      y0: Math.min(...b.map((n) => n.y)) - ZONE_PAD - ZONE_HEAD / 2,
+      y1: Math.max(...b.map((n) => n.y + n.h)) + ZONE_PAD,
+    }
+  }
+  const all = span(members)
+  for (const { id } of template.zones) {
+    const set = doc.zones[id]
+    if (set?.hidden) continue
+    if (set?.x !== undefined) {
+      // 자리를 정한 뒤에 AI가 더한 노드는 감싸도록 넓힌다.
+      const s = span(zoned.filter((n) => n.zone === id && !n.pinned))
+      const [x, y] = [Math.min(set.x, s.x0), Math.min(set.y!, s.y0)]
+      out.set(id, { x, y, w: Math.max(set.x + set.w!, s.x1) - x, h: Math.max(set.y! + set.h!, s.y1) - y })
+      continue
+    }
+    const own = members.filter((n) => n.zone === id)
+    if (!own.length) continue
+    const s = span(own)
+    const [x, y] = [columns ? s.x0 : all.x0, columns ? all.y0 : s.y0]
+    out.set(id, { x, y, w: (columns ? s.x1 : all.x1) - x, h: (columns ? all.y1 : s.y1) - y })
+  }
+  return out
 }

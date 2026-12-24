@@ -40,7 +40,7 @@ export const lookKeys = {
   text: ['stroke', 'size', 'opacity'],
   edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'opacity'],
 } satisfies Record<string, (keyof Look)[]>
-export const kindOf = (item: { from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
+export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** 여는 순간 스크립트가 실행되는 주소를 막는다. */
 export const linkSchema = z.string().max(2000).regex(/^https?:\/\/\S+$/i)
 
@@ -86,6 +86,18 @@ export interface Group {
   parent?: string
 }
 
+/** 사람이 손댄 영역. 손대기 전의 영역은 저장하지 않고 안에 든 노드에서 계산한다. id는 템플릿의 영역 id이다. */
+export interface ZoneFrame extends Look {
+  id: string
+  title?: string
+  x?: number
+  y?: number
+  w?: number
+  h?: number
+  /** 지운 영역 */
+  hidden?: boolean
+}
+
 export interface Meta {
   title: string
   template: string
@@ -103,6 +115,7 @@ export interface Doc {
   nodes: Record<string, Node>
   edges: Record<string, Edge>
   groups: Record<string, Group>
+  zones: Record<string, ZoneFrame>
 }
 
 export type Actor = {
@@ -113,8 +126,8 @@ export type Actor = {
   onBehalfOf?: string
 }
 
-type Table = 'nodes' | 'edges' | 'groups'
-type Item = Node | Edge | Group
+type Table = 'nodes' | 'edges' | 'groups' | 'zones'
+type Item = Node | Edge | Group | ZoneFrame
 type Fields = Record<string, unknown>
 
 /** 속성 단위 변경. merge의 null은 해당 속성을 지운다는 뜻이다. */
@@ -132,6 +145,7 @@ export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
   nodes: {},
   edges: {},
   groups: {},
+  zones: {},
 })
 
 /** 아래에 있는 것부터 늘어놓은 노드 */
@@ -154,7 +168,7 @@ const mergeFields = <T extends object>(target: T, fields: Fields): T => {
 
 export function applyPatches(doc: Doc, patches: Patch[]): Doc {
   if (patches.length === 0) return doc
-  const next: Doc = { meta: doc.meta, nodes: { ...doc.nodes }, edges: { ...doc.edges }, groups: { ...doc.groups } }
+  const next: Doc = { meta: doc.meta, nodes: { ...doc.nodes }, edges: { ...doc.edges }, groups: { ...doc.groups }, zones: { ...doc.zones } }
   for (const patch of patches) {
     if (patch.op === 'meta') {
       next.meta = mergeFields(next.meta, patch.value)
@@ -188,7 +202,7 @@ export function diff(before: Doc, after: Doc): Patch[] {
     const value = changedFields(before.meta, after.meta)
     if (Object.keys(value).length) patches.push({ op: 'meta', value: value as Partial<Meta> })
   }
-  for (const table of ['groups', 'nodes', 'edges'] as const) {
+  for (const table of ['groups', 'zones', 'nodes', 'edges'] as const) {
     const a = before[table]
     const b = after[table]
     if (a === b) continue

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boxOf, buildScene, commandSchema, emptyDoc, execute, insideNode, portOf, stacked, toSvg, type Command, type Doc, type Node } from '../src/index.ts'
+import { boxOf, buildScene, commandSchema, docSchema, emptyDoc, execute, insideNode, portOf, revert, stacked, toSvg, zoneBoxes, type Command, type Doc, type Node } from '../src/index.ts'
 
 const me = { kind: 'human', id: 'u', name: '' } as const
 const run = (doc: Doc, ...commands: Command[]) => execute(doc, commands, me)
@@ -74,4 +74,29 @@ test('화살표를 다른 도형에 다시 잇고, 자기 자신에게는 잇지
   assert.throws(() => run(doc, { type: 'update_edge', id: 'e', to: 'zz' }), /does not exist/)
   const edge = (d: Doc) => buildScene(d).shapes.find((s) => s.kind === 'edge')!.prims.filter((p) => p.kind === 'path' && p.stroke).length
   assert.equal(edge(run(doc, { type: 'style', id: 'e', heads: 'both' })) - edge(doc), 2)
+})
+
+test('영역을 옮기거나 지워도 다른 영역은 그 자리에 있고, 한 번에 되돌아온다', () => {
+  let doc = execute(emptyDoc({ template: 'workflow' }), [
+    { type: 'add_node', id: 'a', label: 'A', zone: 'actor' }, { type: 'add_node', id: 'b', label: 'B', zone: 'process' }, { type: 'add_node', id: 'c', label: 'C', zone: 'output' },
+    { type: 'connect', from: 'a', to: 'b' }, { type: 'connect', from: 'b', to: 'c' },
+  ], { kind: 'agent', id: 'x', name: '' })
+  const before = doc
+  const was = zoneBoxes(doc)
+  const box = { x: 3000, y: 900, w: 260, h: 200 }
+  doc = run(doc, { type: 'set_zone', id: 'process', box }, { type: 'move_node', id: 'b', x: 3040, y: 960 }, { type: 'set_zone', id: 'process', title: '진행', fill: 'blue' })
+  const now = zoneBoxes(doc)
+  assert.deepEqual(now.get('process'), box)
+  assert.deepEqual([now.get('actor'), now.get('output')], [was.get('actor'), was.get('output')])
+  assert.ok(toSvg(buildScene(doc), () => undefined).includes('진행'))
+  assert.deepEqual(docSchema.parse(JSON.parse(JSON.stringify(doc))), doc)
+  // 줄이면 줄인 만큼 작아진다.
+  assert.equal(zoneBoxes(run(doc, { type: 'set_zone', id: 'actor', box: { x: 0, y: 0, w: 50, h: 50 } })).get('actor')!.w, 50)
+  const gone = run(doc, { type: 'set_zone', id: 'output', hidden: true })
+  assert.ok(!zoneBoxes(gone).has('output') && gone.nodes['c'])
+  assert.deepEqual(revert(gone, before, gone), before)
+  const add = { type: 'add_node', id: 'd', label: 'D', zone: 'output' } as const
+  assert.ok(!zoneBoxes(run(gone, add)).has('output'))
+  assert.ok(zoneBoxes(run(gone, { type: 'remove', id: 'c' }, add)).has('output'))
+  assert.throws(() => run(doc, { type: 'set_zone', id: 'nope', title: 'x' }), /does not exist/)
 })

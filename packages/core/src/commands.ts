@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { langs } from './locale.ts'
-import { arrange, besideOf, type Cell } from './layout.ts'
+import { arrange, besideOf, zoneBoxes, type Cell } from './layout.ts'
 import { boxOf, sizeOf } from './geometry.ts'
 import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from './model.ts'
 import { templateOf, templates } from './templates.ts'
@@ -40,6 +40,7 @@ const checkLabel = (text: string | undefined, kind: string | undefined) => {
 }
 const shape = z.enum(shapes)
 const look = lookSchema.partial().shape
+const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
 /** 그 대상에 해당하지 않는 꾸밈은 버린다. */
 const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
   Object.fromEntries(Object.entries(fields).filter(([key]) => !(key in look) || (lookKeys[kind] as string[]).includes(key))) as T
@@ -100,6 +101,11 @@ export const commands = {
       checkZone(doc, input.zone)
       if (input.group) groupOf(doc, input.group)
       ctx.arrange(input.id, cell)
+      // 내용까지 모두 지운 영역에 다시 그리면 영역도 처음 상태로 돌아온다.
+      if (doc.zones[input.zone!]?.hidden && !Object.values(doc.nodes).some((n) => n.zone === input.zone)) {
+        const { [input.zone!]: _gone, ...zones } = doc.zones
+        doc = { ...doc, zones }
+      }
       return putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
     },
   }),
@@ -163,7 +169,7 @@ export const commands = {
   style: define({
     description: 'Change how a shape or an arrow looks. null goes back to the theme.',
     audience: 'human',
-    input: z.object({ id, shape: shape.nullish(), link: linkSchema.nullish(), ...Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> } }),
+    input: z.object({ id, shape: shape.nullish(), link: linkSchema.nullish(), ...nullableLook }),
     run(doc, { id: target, ...fields }) {
       if (Object.hasOwn(doc.edges, target)) {
         const { shape: _s, link: _l, ...rest } = fields
@@ -204,11 +210,29 @@ export const commands = {
     },
   }),
 
+  set_zone: define({
+    description: 'Move, resize, rename, style or hide a zone. null goes back to the default.',
+    audience: 'human',
+    input: z.object({ id, title: label.nullish(), box: z.object({ x: coord, y: coord, w: size, h: size }).optional(), hidden: z.boolean().optional(), ...nullableLook }),
+    run(doc, { id: zoneId, box, ...fields }) {
+      if (!templateOf(doc.meta.template).zones.some((z) => z.id === zoneId)) throw new CommandError(`Zone "${zoneId}" does not exist`)
+      const zones = { ...doc.zones }
+      const nodes = { ...doc.nodes }
+      if (box || fields.hidden) {
+        // 영역들은 서로 맞춰 크기를 정하므로, 하나를 옮길 때 나머지가 따라 움직이지 않게 지금 자리에 고정한다.
+        for (const [other, now] of zoneBoxes(doc)) zones[other] = { ...zones[other], id: other, ...now }
+        for (const n of Object.values(nodes)) if (n.zone === zoneId) nodes[n.id] = { ...n, pinned: true }
+      }
+      zones[zoneId] = patched({ ...zones[zoneId], id: zoneId, ...box }, fitting('shape', fields))
+      return { ...doc, nodes, zones }
+    },
+  }),
+
   clear: define({
     description: 'Remove everything from the diagram.',
     audience: 'human',
     input: z.object({}),
-    run: (doc) => ({ ...doc, nodes: {}, edges: {}, groups: {} }),
+    run: (doc) => ({ ...doc, nodes: {}, edges: {}, groups: {}, zones: {} }),
   }),
 
   place_beside: define({
@@ -323,7 +347,7 @@ export const commands = {
     run(doc, { template }, { actor }) {
       if (Object.keys(doc.nodes).length) throw new CommandError('The template can only change while the diagram is empty')
       if (actor.kind === 'agent' && doc.meta.chosen) throw new CommandError(`The user chose the "${doc.meta.template}" template. Keep it.`)
-      return { ...doc, groups: {}, meta: { ...doc.meta, template, ...(actor.kind === 'human' && { chosen: true }) } }
+      return { ...doc, groups: {}, zones: {}, meta: { ...doc.meta, template, ...(actor.kind === 'human' && { chosen: true }) } }
     },
   }),
 }

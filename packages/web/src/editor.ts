@@ -1,4 +1,4 @@
-import { GROUP, boxOf, execute, insideNode, lookSchema, portOf, sizeOf, stacked, turn, type Box, type Change, type Command, type Doc, type Edge, type Look, type Node, type ShapeName } from '@any-draw/core'
+import { GROUP, boxOf, execute, insideNode, lookSchema, portOf, sizeOf, stacked, turn, zoneBoxes, type Box, type Change, type Command, type Doc, type Edge, type Look, type Node, type ShapeName } from '@any-draw/core'
 import { pathOf } from './renderer.ts'
 import type { SyncClient } from './sync.ts'
 import { calm, type View } from './view.ts'
@@ -22,9 +22,9 @@ type Gesture =
   | { kind: 'grow'; from: Node; way: [number, number]; ids: { node: string; edge: string }[] }
   | { kind: 'erase'; ids: Set<string>; last: Point }
   | { kind: 'draw'; shape: ShapeName; id: string; start: Point; box?: Box }
-  | { kind: 'resize'; grip: Edges; nodes: Node[]; frame: Frame; hold: Point; next?: Frame }
+  | { kind: 'resize'; grip: Edges; nodes: Node[]; zone?: string; frame: Frame; hold: Point; next?: Frame }
   | { kind: 'turn'; node: Node; frame: Frame; angle?: number }
-  | { kind: 'move'; nodes: Node[]; edges: Edge[]; start: Point; by?: Point; boxes: { id: string; bounds: Box }[]; into?: string; whole: boolean; keys: boolean; copy: boolean; ids: Map<string, string> }
+  | { kind: 'move'; nodes: Node[]; zones: { id: string; box: Box }[]; edges: Edge[]; start: Point; by?: Point; boxes: { id: string; bounds: Box }[]; into?: string; whole: boolean; keys: boolean; copy: boolean; ids: Map<string, string> }
 
 const SELECT = '#2f5fe0'
 const FLASH_MS = 1600
@@ -49,6 +49,9 @@ const around = (boxes: Box[]): Box => {
 }
 const LOOK = Object.keys(lookSchema.shape) as (keyof Look)[]
 export const lookOf = (item: Look): Look => Object.fromEntries(LOOK.filter((k) => item[k] !== undefined).map((k) => [k, item[k]]))
+
+/** 화면과 선택에서 영역을 다른 것과 구별하는 이름 */
+export const zoneOf = (id: string | undefined) => (id?.startsWith('zone:') ? id.slice(5) : undefined)
 
 export interface Clip {
   nodes: Node[]
@@ -131,7 +134,7 @@ export class Editor {
     canvas.addEventListener('dblclick', (e) => {
       if (this.tool !== 'select') return
       this.read(e)
-      const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer)
+      const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer, false)
       if (hit) this.onEdit(hit)
       else this.onText(this.pointer)
     })
@@ -193,9 +196,9 @@ export class Editor {
     return this.selection.size === 1 ? [...this.selection][0] : undefined
   }
   get picked() {
-    const { nodes, edges, groups } = this.sync.doc
+    const { nodes, edges, groups, zones } = this.sync.doc
     const ids = [...this.selection]
-    return { nodes: ids.flatMap((id) => nodes[id] ?? []), edges: ids.flatMap((id) => edges[id] ?? []), groups: ids.flatMap((id) => groups[id] ?? []) }
+    return { nodes: ids.flatMap((id) => nodes[id] ?? []), edges: ids.flatMap((id) => edges[id] ?? []), groups: ids.flatMap((id) => groups[id] ?? []), zones: ids.flatMap((id) => (zoneOf(id) ? [{ ...zones[zoneOf(id)!], id }] : [])) }
   }
   get bounds(): Box | undefined {
     const nodes = this.nodesIn(this.selection)
@@ -219,12 +222,12 @@ export class Editor {
     this.onChange()
     this.view.repaint('overlay')
   }
-  selectAll = () => this.select(...this.withLinks(Object.values(this.sync.doc.nodes)))
+  selectAll = () => this.select(...this.withLinks(Object.values(this.sync.doc.nodes)), ...this.zones.map((z) => z.id))
   /** 오른쪽 클릭한 것을 고른다. 이미 고른 것 위라면 선택을 그대로 둔다. */
   pick(e: MouseEvent) {
     this.cancel()
     this.read(e)
-    const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer)
+    const hit = this.nodeAt(this.pointer)?.id ?? this.hit(this.pointer) ?? this.areaAt(this.pointer)
     if (!hit) this.select()
     else if (!this.selection.has(hit)) this.select(hit)
   }
@@ -246,7 +249,8 @@ export class Editor {
   /** 서버에서 새 문서가 왔을 때 부른다. 끌고 있는 중이면 끌던 상태를 새 문서 위에 다시 얹는다. */
   refresh(change?: Change) {
     const { doc } = this.sync
-    for (const id of this.selection) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id]) this.selection.delete(id)
+    const zones = zoneBoxes(doc)
+    for (const id of this.selection) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id] && !zones.has(zoneOf(id) ?? '')) this.selection.delete(id)
     const g = this.gesture
     const used = !g ? [] : g.kind === 'move' || g.kind === 'resize' ? g.nodes.map((n) => n.id) : g.kind === 'turn' ? [g.node.id] : g.kind === 'connect' ? [g.from] : g.kind === 'grow' ? [g.from.id] : []
     if (used.some((id) => !doc.nodes[id]) || (g?.kind === 'rewire' && !doc.edges[g.edge.id])) this.gesture = undefined
@@ -285,7 +289,15 @@ export class Editor {
     const c = { x: n.x + w / 2, y: n.y + h / 2 }
     return Boolean(n.label || n.icon) && Math.abs(p.x - c.x) < Math.min(w / 2, 70) && Math.abs(p.y - c.y) < Math.min(h / 2, 24)
   }
-  private hit(p: Point): string | undefined {
+  private get zones() {
+    return this.view.scene.shapes.filter((s) => s.kind === 'zone')
+  }
+  /** 빈 안쪽을 눌렀을 때 고를 영역이나 그룹. 끌면 범위 선택이 먼저다. */
+  private areaAt(p: Point) {
+    return this.view.scene.shapes.findLast((s) => (s.kind === 'zone' || s.kind === 'group') && within(p, s.bounds))?.id
+  }
+  /** 영역과 그룹은 제목 줄과 테두리로 잡는다. 이미 골랐으면 안쪽을 끌어도 움직인다. */
+  private hit(p: Point, inside = true): string | undefined {
     const node = stacked(this.sync.doc).findLast((n) => this.grabs(n, p))
     if (node) return node.id
     const reach = 6 / this.view.camera.zoom
@@ -293,7 +305,7 @@ export class Editor {
     return this.view.scene.shapes.findLast(
       (s) =>
         (s.kind === 'edge' && within(p, s.bounds, reach) && s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), p.x, p.y) : scratch.isPointInPath(pathOf(q), p.x, p.y)))) ||
-        (s.kind === 'group' && within(p, { ...s.bounds, h: GROUP.head })),
+        ((s.kind === 'group' || s.kind === 'zone') && within(p, s.bounds, reach) && (p.y < s.bounds.y + (s.kind === 'zone' ? 28 : GROUP.head) || !within(p, s.bounds, -reach) || (inside && this.selection.has(s.id)))),
     )?.id
   }
 
@@ -322,6 +334,11 @@ export class Editor {
   }
 
   private frameOf(doc: Doc, ids: Iterable<string> = this.selection): Frame | undefined {
+    const [only, more] = ids
+    if (zoneOf(only) && !more) {
+      const box = this.zones.find((z) => z.id === only)?.bounds
+      return box && { ...box, angle: 0 }
+    }
     const nodes = [...ids].flatMap((id) => doc.nodes[id] ?? [])
     if (!nodes.length) return
     if (nodes.length === 1) return { x: nodes[0]!.x, y: nodes[0]!.y, ...sizeOf(nodes[0]!), angle: nodes[0]!.angle ?? 0 }
@@ -338,7 +355,7 @@ export class Editor {
     return spots.map(([g, p]) => [g, spin(p, c, f.angle)])
   }
   private gripAt(p: Point, touch = false): Grip | undefined {
-    if (this.tool !== 'select' || this.picked.groups.length) return
+    if (this.tool !== 'select' || this.picked.groups.length || (this.picked.zones.length && this.selection.size > 1)) return
     const f = this.frameOf(this.sync.doc)
     if (!f) return
     const px = 1 / this.view.camera.zoom
@@ -405,12 +422,13 @@ export class Editor {
 
   // ─ 누르고, 끌고, 놓기 ─────────────────────────────
 
-  /** 그룹을 고르면 안에 든 박스를 모두 옮긴다. */
+  /** 그룹이나 영역을 고르면 안에 든 박스를 모두 옮긴다. */
   private nodesIn(ids: Iterable<string>): Node[] {
     const { groups } = this.sync.doc
     const wanted = new Set(ids)
+    const areas = [...wanted].some(zoneOf) ? this.zones.filter((z) => wanted.has(z.id)) : []
     return stacked(this.sync.doc).filter((n) => {
-      if (wanted.has(n.id)) return true
+      if (wanted.has(n.id) || areas.some((z) => within(middle(boxOf(n)), z.bounds))) return true
       for (let g = n.group; g; g = groups[g]?.parent) if (wanted.has(g)) return true
       return false
     })
@@ -423,9 +441,10 @@ export class Editor {
 
   private startMove(start: Point, keys = false): Gesture | undefined {
     const nodes = this.nodesIn(this.selection)
-    if (!nodes.length) return
+    const zones = this.zones.filter((z) => this.selection.has(z.id)).map(({ id, bounds: box }) => ({ id, box }))
+    if (!nodes.length && !zones.length) return
     const boxes = this.view.scene.shapes.filter((s) => s.kind === 'group').map(({ id, bounds }) => ({ id, bounds }))
-    return { kind: 'move', nodes, edges: this.linksAmong(nodes), start, boxes, whole: [...this.selection].some((id) => this.sync.doc.groups[id]), keys, copy: false, ids: new Map() }
+    return { kind: 'move', nodes, zones, edges: this.linksAmong(nodes), start, boxes, whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]), keys, copy: false, ids: new Map() }
   }
 
   private down(e: PointerEvent) {
@@ -460,13 +479,13 @@ export class Editor {
       else {
         const q = spin(p, middle(frame), -frame.angle)
         const edge = { x: grip.includes('w') ? frame.x : frame.x + frame.w, y: grip.includes('n') ? frame.y : frame.y + frame.h }
-        this.gesture = { kind: 'resize', grip, nodes, frame, hold: { x: q.x - edge.x, y: q.y - edge.y } }
+        this.gesture = { kind: 'resize', grip, nodes, zone: zoneOf(this.selected), frame, hold: { x: q.x - edge.x, y: q.y - edge.y } }
       }
       return
     }
     if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, at: p })
     const hit = this.hit(p)
-    const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit })
+    const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit ?? this.areaAt(p) })
     // 도형이 빽빽한 곳에서도 Cmd(Ctrl)를 누르면 도형을 옮기지 않고 범위를 고른다.
     if (hit && this.mods.cmd) return marquee()
     if (!hit) {
@@ -500,7 +519,8 @@ export class Editor {
       for (let d = Math.min(4, far); ; d += 4) {
         const k = far ? Math.min(1, d / far) : 1
         const id = this.hit(this.view.toWorld(g.last.x + (this.at.x - g.last.x) * k, g.last.y + (this.at.y - g.last.y) * k))
-        if (id) g.ids.add(id)
+        // 도형을 지우다 배경의 영역까지 지우지 않게 한다.
+        if (id && !zoneOf(id)) g.ids.add(id)
         if (k === 1) break
       }
       g.last = this.at
@@ -519,7 +539,8 @@ export class Editor {
         const b = boxOf(n)
         return b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h
       })
-      return this.select(...g.base, ...this.withLinks(caught))
+      const areas = this.zones.filter(({ bounds: b }) => b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h)
+      return this.select(...g.base, ...this.withLinks(caught), ...areas.map((z) => z.id))
     }
     if (g.kind === 'connect' || g.kind === 'rewire') {
       const was = g.over
@@ -559,7 +580,7 @@ export class Editor {
       // Shift를 누르면 더 많이 움직인 방향으로만 옮긴다.
       const lock = shift ? (Math.abs(by.x) >= Math.abs(by.y) ? 'y' : 'x') : undefined
       if (lock) by = { ...by, [lock]: 0 }
-      by = this.align(g.nodes, by, lock)
+      by = this.align(g.nodes, [...g.nodes.map(boxOf), ...g.zones.map((z) => z.box)], by, lock)
       this.moveBy(g, by)
     }
     this.showCursor()
@@ -569,8 +590,9 @@ export class Editor {
   private moveBy(g: Gesture & { kind: 'move' }, by: Point) {
     g.by = { x: Math.round(by.x), y: Math.round(by.y) }
     // 박스를 그룹 안에 놓으면 그 그룹에 들어가고, 밖에 놓으면 나온다. 어디에 들어갈지 미리 보여 준다.
+    if (g.whole) return
     const c = middle(boxOf(g.nodes[0]!))
-    g.into = g.whole ? undefined : g.boxes.findLast((b) => within({ x: c.x + g.by!.x, y: c.y + g.by!.y }, b.bounds))?.id
+    g.into = g.boxes.findLast((b) => within({ x: c.x + g.by!.x, y: c.y + g.by!.y }, b.bounds))?.id
   }
 
   /** 맞은편 변(Alt를 누르면 가운데)을 고정하고 크기를 바꾼다. 기울어진 도형은 기울어진 방향 그대로 늘린다. */
@@ -581,7 +603,7 @@ export class Editor {
     const at = f.angle ? p : this.snap({ x: p.x - g.hold.x, y: p.y - g.hold.y }, g.nodes, grip)
     const q = f.angle ? spin(at, c, -f.angle) : at
     // 글자는 모서리를 끌면 커지고, 옆을 끌면 줄이 바뀐다.
-    const keep = shift || (g.nodes[0]!.shape === 'text' && g.nodes.length === 1 && grip !== 'e' && grip !== 'w')
+    const keep = shift || (g.nodes[0]?.shape === 'text' && g.nodes.length === 1 && grip !== 'e' && grip !== 'w')
     const target = f.angle ? { x: q.x - g.hold.x, y: q.y - g.hold.y } : q
     const [sx, sy] = [grip.includes('e') ? 1 : grip.includes('w') ? -1 : 0, grip.includes('s') ? 1 : grip.includes('n') ? -1 : 0]
     const both = alt ? 2 : 1
@@ -611,8 +633,8 @@ export class Editor {
   private get reach() {
     return this.mods.cmd ? 0 : 7 / this.view.camera.zoom
   }
-  private align(nodes: Node[], by: Point, lock?: 'x' | 'y'): Point {
-    const b = around(nodes.map(boxOf))
+  private align(nodes: Node[], boxes: Box[], by: Point, lock?: 'x' | 'y'): Point {
+    const b = around(boxes)
     const out = { ...by }
     for (const axis of ['x', 'y'] as const) {
       const size = axis === 'x' ? b.w : b.h
@@ -647,6 +669,7 @@ export class Editor {
     if (g?.kind === 'turn' && g.angle !== undefined) return [{ type: 'resize_node', id: g.node.id, x: g.node.x, y: g.node.y, ...sizeOf(g.node), angle: g.angle }]
     if (g?.kind === 'resize' && g.next) {
       const { frame: f, next } = g
+      if (g.zone) return [{ type: 'set_zone', id: g.zone, box: { x: next.x, y: next.y, w: next.w, h: next.h } }]
       if (g.nodes.length === 1) return [{ type: 'resize_node', id: g.nodes[0]!.id, x: next.x, y: next.y, w: next.w, h: next.h }]
       const [kx, ky] = [next.w / f.w, next.h / f.h]
       return g.nodes.map((n) => {
@@ -667,11 +690,12 @@ export class Editor {
     if (g?.kind !== 'move' || !g.by) return []
     const { by } = g
     if (g.copy) return cloneOf(g, by, g.ids, this.sync.doc)
-    return g.nodes.flatMap((n): Command[] => [
+    const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: { ...box, x: Math.round(box.x + by.x), y: Math.round(box.y + by.y) } }))
+    return zones.concat(g.nodes.flatMap((n): Command[] => [
       { type: 'move_node', id: n.id, x: Math.round(n.x + by.x), y: Math.round(n.y + by.y) },
       // 끄는 동안에는 소속을 바꾸지 않는다. 테두리가 마우스를 따라 출렁이지 않게 하기 위해서다.
       ...(final && g.boxes.length && !g.whole && n.group !== g.into ? [{ type: 'update_node', id: n.id, group: g.into ?? null } as Command] : []),
-    ])
+    ]))
   }
   private preview() {
     const commands = this.commandsFor(this.gesture, false)
@@ -703,7 +727,7 @@ export class Editor {
         else this.onText(center)
       }
     } else if (g.kind === 'move' && g.copy && g.by) this.select(...g.nodes.map((n) => g.ids.get(n.id)!))
-    else if (g.kind === 'marquee' && g.under && g.at === g.start) this.select(...g.base, g.under)
+    else if (g.kind === 'marquee' && g.under && Math.hypot(this.at.x - this.pressed.x, this.at.y - this.pressed.y) < 4) this.select(...g.base, g.under)
     else if (g.kind === 'connect') {
       if (this.tool === 'arrow' && !this.locked) this.setTool('select')
       const from = this.sync.doc.nodes[g.from]!
@@ -732,7 +756,7 @@ export class Editor {
   /** 도형을 지우면 선도 함께 사라지므로 선부터 지운다. */
   removal(ids: Iterable<string>): Command[] {
     const { edges } = this.sync.doc
-    return [...ids].sort((a, b) => Number(Boolean(edges[b])) - Number(Boolean(edges[a]))).map((id) => ({ type: 'remove', id }))
+    return [...ids].sort((a, b) => Number(Boolean(edges[b])) - Number(Boolean(edges[a]))).map((id) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)!, hidden: true } : { type: 'remove', id }))
   }
 
   /** Cmd(Ctrl)를 누른 채 방향키를 거듭 누르면 가지가 늘어나고, 손을 떼면 한 번에 반영한다. */
@@ -844,7 +868,7 @@ export class Editor {
       const at = { ...f, x: f.x + dx, y: f.y + dy }
       outlined(at, () => ring(at, color, gap, width))
     }
-    const groupBox = (id: string) => this.view.scene.shapes.find((s) => s.kind === 'group' && s.id === id)?.bounds
+    const groupBox = (id: string) => this.view.scene.shapes.find((s) => (s.kind === 'group' || s.kind === 'zone') && s.id === id)?.bounds
     const trace = (id: string, color: string) => {
       const shape = this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)
       ctx.strokeStyle = color
@@ -901,7 +925,7 @@ export class Editor {
     for (const id of chosen) {
       const box = doc.nodes[id] ? undefined : groupBox(id)
       if (nodes.length > 1 && doc.nodes[id]) ringNode(id, SELECT, 2, 1)
-      else if (box) ring(box, SELECT, 4, 1.5)
+      else if (box) (zoneOf(id) && this.selected) || ring(box, SELECT, 4, 1.5)
       else if (doc.edges[id]) {
         ctx.globalAlpha = 0.35
         trace(id, SELECT)
@@ -909,7 +933,8 @@ export class Editor {
       }
     }
     // 글자를 쓰는 동안에는 입력창이 그 자리를 대신한다.
-    const frame = this.typing && nodes.some((id) => doc.nodes[id]!.shape === 'text') ? undefined : this.frameOf(doc, nodes)
+    const single = zoneOf(this.selected) && !(g?.kind === 'move' && g.copy)
+    const frame = single ? this.frameOf(doc) : this.picked.zones.length || (this.typing && nodes.some((id) => doc.nodes[id]!.shape === 'text')) ? undefined : this.frameOf(doc, nodes)
     if (frame) {
       const { dx, dy } = nodes.length === 1 ? shift(nodes[0]!) : { dx: 0, dy: 0 }
       const at = { ...frame, x: frame.x + dx, y: frame.y + dy }
