@@ -6,6 +6,7 @@ interface Events {
   doc(change?: Change): void
   cursor(actor: Actor, at?: { x: number; y: number }): void
   status(text: string): void
+  chat(message: Extract<ServerMessage, { type: 'chat' }>): void
 }
 
 /**
@@ -41,7 +42,7 @@ export class SyncClient {
   redo = () => this.send({ type: 'redo' })
   cursor = (x: number, y: number) => this.send({ type: 'cursor', x, y })
 
-  private send(message: ClientMessage) {
+  send(message: ClientMessage) {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message))
   }
 
@@ -84,6 +85,7 @@ export class SyncClient {
       this.on.status(t().rejected)
       this.refresh()
     } else if (message.type === 'cursor') this.on.cursor(message.actor, message)
+    else if (message.type === 'chat') this.on.chat(message)
     else this.on.cursor(message.actor)
   }
 }

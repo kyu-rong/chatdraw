@@ -4,6 +4,8 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
 import { CommandError, clientMessageSchema, type Actor, type ClientMessage, type ServerMessage } from '@any-draw/core'
 import { WebSocketServer, type WebSocket } from 'ws'
+import { aiStatus, type Ai } from './ai.ts'
+import { Chat } from './chat.ts'
 import { iconSvg, searchIcons } from './icons.ts'
 import { handleMcp } from './mcp.ts'
 import { ROOM_ID, Rooms } from './rooms.ts'
@@ -26,18 +28,44 @@ const isLocal = (req: IncomingMessage) => {
   return !req.headers.origin || req.headers.origin === `http://${host}`
 }
 
-export async function startServer(options: { dir: string; webRoot: string; port: number }) {
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  let body = ''
+  for await (const chunk of req) if ((body += chunk).length > 10_000) return
+  try {
+    return JSON.parse(body)
+  } catch {
+    return
+  }
+}
+
+export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai }) {
+  const { ai } = options
   const rooms = new Rooms(options.dir)
   const agent: Actor = { kind: 'agent', id: 'agent:mcp', name: 'AI' }
   let origin = ''
+  const urlOf = (id: string) => `${origin}/d/${id}`
+  const chats = new Map<string, Chat>()
 
   const http = createServer(async (req, res) => {
     const send = (status: number, type: string, body: string | Buffer, headers = {}) => res.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', ...headers }).end(body)
     try {
       if (!isLocal(req)) return send(403, 'text/plain', 'Forbidden')
       const url = new URL(req.url ?? '/', 'http://localhost')
-      if (url.pathname === '/mcp') return await handleMcp(req, res, { rooms, actor: agent, urlOf: (id) => `${origin}/d/${id}` })
+      if (url.pathname === '/mcp') return await handleMcp(req, res, { rooms, actor: agent, urlOf })
       if (url.pathname === '/api/icons') return send(200, 'application/json', JSON.stringify(searchIcons(url.searchParams.get('q') ?? '', 24)))
+      if (url.pathname === '/api/ai' && req.method === 'GET') return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
+      const provider = url.pathname.match(/^\/api\/ai\/keys\/([a-z]+)$/)?.[1]
+      if (provider) {
+        if (!Object.hasOwn(ai.offered, provider)) return send(404, 'text/plain', 'Not found')
+        if (req.method === 'DELETE') await ai.credentials.delete(provider)
+        else if (req.method === 'PUT') {
+          const key = (await readJson(req) as { key?: unknown } | undefined)?.key
+          // sk-ant-oat는 Claude 구독의 로그인 토큰이다. 다른 제품에서 쓰는 것이 허용되지 않아 받지 않는다.
+          if (typeof key !== 'string' || !/^[\x21-\x7e]{8,500}$/.test(key) || key.startsWith('sk-ant-oat')) return send(400, 'text/plain', 'Invalid key')
+          await ai.credentials.modify(provider, async () => ({ type: 'api_key', key }))
+        } else return send(405, 'text/plain', 'Method not allowed')
+        return send(200, 'application/json', JSON.stringify(await aiStatus(ai)))
+      }
       const icon = url.pathname.match(/^\/icons\/([a-z0-9-]+)\/([a-z0-9-]+)\.svg$/)
       if (icon) {
         const svg = iconSvg(`${icon[1]}:${icon[2]}`)
@@ -85,6 +113,11 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     const unsubscribe = session.subscribe((change) => send({ type: 'change', ...change }))
     send({ type: 'welcome', self: actor, doc: session.doc, seq: session.seq })
 
+    const chatId = `${id}/${actor.id}`
+    const chat = chats.get(chatId) ?? new Chat(ai, id, { rooms, urlOf, actor: { kind: 'agent', id: `agent:chat:${actor.id}`, name: 'AI', onBehalfOf: actor.id } })
+    chats.set(chatId, chat)
+    const leaveChat = chat.subscribe(send)
+
     const receive = (raw: Buffer) => {
       let message: ClientMessage
       try {
@@ -94,6 +127,9 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       }
       if (message.type === 'undo') session.undo(actor)
       else if (message.type === 'redo') session.redo(actor)
+      else if (message.type === 'chat') void chat.send(message.text, message.model, message.selected)
+      else if (message.type === 'chat_stop') chat.stop()
+      else if (message.type === 'chat_reset') chat.reset()
       else if (message.type === 'cursor') toPeers({ type: 'cursor', actor, x: message.x, y: message.y })
       else {
         try {
@@ -108,6 +144,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     early.forEach(receive)
     ws.on('close', () => {
       unsubscribe()
+      leaveChat()
       peers.delete(ws)
       toPeers({ type: 'leave', actor })
     })
@@ -118,6 +155,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
   return {
     origin,
     async close() {
+      for (const chat of chats.values()) chat.stop()
       for (const ws of sockets.clients) ws.terminate()
       http.closeAllConnections()
       http.close()

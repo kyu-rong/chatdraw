@@ -6,12 +6,29 @@ import type { Change } from './session.ts'
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(500) }),
+  z.object({ type: z.literal('chat'), text: z.string().trim().min(1).max(4000), model: z.string().max(200), selected: z.string().max(64).optional() }),
+  z.object({ type: z.literal('chat_stop') }),
+  z.object({ type: z.literal('chat_reset') }),
   z.object({ type: z.literal('undo') }),
   z.object({ type: z.literal('redo') }),
   z.object({ type: z.literal('cursor'), x: z.number().finite(), y: z.number().finite() }),
 ])
 
+export type ChatItem =
+  | { role: 'user' | 'assistant'; text: string }
+  | { role: 'tool'; name: string; state: 'running' | 'done' | 'failed' }
+  | { role: 'error'; code: 'key' | 'rejected' | 'limit' | 'provider'; text?: string }
+
+/** GET /api/ai의 응답. 키 자체는 절대 돌려주지 않는다. */
+export interface AiStatus {
+  providers: { id: string; name: string; connected: boolean }[]
+  models: { id: string; name: string; provider: string }[]
+}
+
 export type ClientMessage =
+  | { type: 'chat'; text: string; model: string; selected?: string }
+  | { type: 'chat_stop' }
+  | { type: 'chat_reset' }
   | { type: 'submit'; txId: string; commands: Command[] }
   | { type: 'undo' }
   | { type: 'redo' }
@@ -23,6 +40,8 @@ export type ServerMessage =
   | { type: 'reject'; txId: string; message: string }
   | { type: 'cursor'; actor: Actor; x: number; y: number }
   | { type: 'leave'; actor: Actor }
+  /** from번째부터 끝까지를 items로 바꾼다. */
+  | { type: 'chat'; from: number; items: ChatItem[]; busy: boolean }
 
 const id = z.string().regex(/^[\w-]{1,64}$/)
 const flag = z.boolean().optional()

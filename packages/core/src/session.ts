@@ -51,7 +51,7 @@ export class Session {
     this.commit(actor, after, options.txId)
   }
 
-  /** 자신과 AI가 만든 변경만 되돌린다. 다른 사람의 작업은 취소하지 않는다. */
+  /** 자신과 자신이 부른 AI, 그리고 요청자를 알 수 없는 MCP의 AI가 만든 변경만 되돌린다. 다른 사람의 작업은 취소하지 않는다. */
   undo = (actor: Actor) => this.step(actor, this.done, this.undone)
   redo = (actor: Actor) => this.step(actor, this.undone, this.done)
 
@@ -74,4 +74,5 @@ export class Session {
   }
 }
 
-const owns = (actor: Actor, entry: Entry) => entry.actor.id === actor.id || entry.actor.kind === 'agent'
+const owns = (actor: Actor, { actor: author }: Entry) =>
+  author.id === actor.id || (author.kind === 'agent' && (!author.onBehalfOf || author.onBehalfOf === actor.id))

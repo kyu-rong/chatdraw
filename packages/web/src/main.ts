@@ -1,6 +1,7 @@
 import './style.css'
 import { NODE_H, NODE_W, buildScene, themes, toSvg, type Doc } from '@any-draw/core'
 import { formatForDisplay } from '@tanstack/hotkeys'
+import { setupChat } from './chat.ts'
 import { Editor } from './editor.ts'
 import { lang, setupLanguage, t } from './i18n.ts'
 import { drawScene, iconUrl } from './renderer.ts'
@@ -22,6 +23,8 @@ const label = $<HTMLInputElement>('#label')
 
 let editor: Editor | undefined
 let opened = false
+// 캔버스 크기를 재기 전에 패널의 자리를 먼저 잡는다.
+const chat = setupChat({ send: (message) => sync.send(message), selected: () => editor?.selected, leave: () => overlay.focus() })
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
   doc(change) {
@@ -34,6 +37,7 @@ const sync = new SyncClient(room, userId, {
     opened = true
   },
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
+  chat: chat.receive,
   status: (text) => (status.textContent = text),
 })
 editor = new Editor(overlay, view, sync)
@@ -176,6 +180,7 @@ const actions: Record<Action, () => void> = {
   },
   remove: () => edit.selected && edit.run({ type: 'remove', id: edit.selected }),
   fit: () => view.fit(),
+  chat: chat.toggle,
   cancel: () => (edit.cancel(), edit.select()),
   undo: sync.undo,
   redo: sync.redo,
@@ -184,8 +189,9 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-action]')) b.oncli
 bindShortcuts(actions, () => !icons.open)
 
 const showManual = () => ($('#empty-manual').textContent = t().emptyManual(formatForDisplay(shortcuts.box[0])))
-setupLanguage($('#language'), () => (showManual(), renderChrome(sync.doc)))
+setupLanguage($('#language'), () => (showManual(), chat.translate(), renderChrome(sync.doc)))
 showManual()
+chat.translate()
 renderChrome(sync.doc)
 
 title.onchange = () => {

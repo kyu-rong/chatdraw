@@ -1,22 +1,28 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { applyPatches, type Doc, type ServerMessage } from '@any-draw/core'
+import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from '@earendil-works/pi-ai'
+import { applyPatches, type ChatItem, type Doc, type ServerMessage } from '@any-draw/core'
 import { WebSocket } from 'ws'
-import { iconSvg, searchIcons, startServer } from '../src/index.ts'
+import { MAX_TURNS, createAi, iconSvg, searchIcons, startServer } from '../src/index.ts'
 
 let dir: string
 let server: Awaited<ReturnType<typeof startServer>>
+const faux = fauxProvider({ provider: 'faux' })
 const mcp = new Client({ name: 'test', version: '0' })
 
 before(async () => {
   dir = await mkdtemp(join(tmpdir(), 'any-draw-'))
-  server = await startServer({ dir, webRoot: dir, port: 0 })
+  const ai = createAi(join(dir, 'keys', 'credentials.json'))
+  for (const [provider, ids] of Object.entries(ai.offered)) for (const id of ids) assert.ok(ai.models.getModel(provider, id), id)
+  ;(ai.models as ReturnType<typeof createModels>).setProvider(faux.provider)
+  ai.offered = { ...ai.offered, faux: [faux.getModel().id] }
+  server = await startServer({ dir, webRoot: dir, port: 0, ai })
   await mcp.connect(new StreamableHTTPClientTransport(new URL(`${server.origin}/mcp`)) as Parameters<Client['connect']>[0])
 })
 after(async () => {
@@ -31,12 +37,16 @@ const call = async (name: string, args: Record<string, unknown>) => {
 
 function browser(room: string, user: string) {
   const ws = new WebSocket(`${server.origin.replace('http', 'ws')}/ws/${room}?user=${user}`)
-  const state = { doc: undefined as Doc | undefined, seen: [] as ServerMessage[] }
+  const state = { doc: undefined as Doc | undefined, seen: [] as ServerMessage[], chat: [] as ChatItem[], busy: false }
   const waiters: (() => void)[] = []
   ws.on('message', (raw) => {
     const m = JSON.parse(String(raw)) as ServerMessage
     if (m.type === 'welcome') state.doc = m.doc
     if (m.type === 'change') state.doc = applyPatches(state.doc!, m.patches)
+    if (m.type === 'chat') {
+      state.chat = [...state.chat.slice(0, m.from), ...m.items]
+      state.busy = m.busy
+    }
     state.seen.push(m)
     waiters.splice(0).forEach((w) => w())
   })
@@ -126,4 +136,110 @@ test('개발에 자주 쓰는 아이콘을 첫 번째 결과로 찾는다', () =
     assert.equal(searchIcons(query)[0], id, query)
     assert.ok(iconSvg(id))
   }
+})
+
+const model = () => `faux/${faux.getModel().id}`
+const settled = (b: ReturnType<typeof browser>, items: number) => b.until(() => !b.state.busy && b.state.chat.length >= items)
+
+test('내장 AI가 그리고, 요청 전체를 요청한 사람만 한 번에 취소한다', { timeout: 5000 }, async () => {
+  const me = browser('chat', 'user-cccc')
+  const peer = browser('chat', 'user-dddd')
+  await me.until(() => me.state.doc)
+  await peer.until(() => peer.state.doc)
+  const before = me.state.doc
+  let prompt = ''
+  faux.setResponses([
+    (context) => {
+      prompt = JSON.stringify(context.messages)
+      return fauxAssistantMessage([fauxToolCall('open_diagram', { template: 'web-service', language: 'ko', diagram: 'other' })], { stopReason: 'toolUse' })
+    },
+    fauxAssistantMessage([fauxToolCall('edit_diagram', { changes: [{ type: 'add_node', id: 'api', label: 'API' }] })], { stopReason: 'toolUse' }),
+    fauxAssistantMessage([fauxToolCall('edit_diagram', { changes: [{ type: 'add_node', id: 'api', label: 'API', zone: 'service' }] })], { stopReason: 'toolUse' }),
+    fauxAssistantMessage([fauxToolCall('edit_diagram', { changes: [{ type: 'add_node', id: 'db', label: 'DB', zone: 'data' }] })], { stopReason: 'toolUse' }),
+    fauxAssistantMessage('API와 DB를 그렸습니다.'),
+  ])
+  me.send({ type: 'chat', text: '그려줘', model: model() })
+  await settled(me, 6)
+  assert.match(prompt, /<diagram>/)
+  assert.deepEqual(me.state.chat, [
+    { role: 'user', text: '그려줘' },
+    { role: 'tool', name: 'open_diagram', state: 'done' },
+    { role: 'tool', name: 'edit_diagram', state: 'failed' },
+    { role: 'tool', name: 'edit_diagram', state: 'done' },
+    { role: 'tool', name: 'edit_diagram', state: 'done' },
+    { role: 'assistant', text: 'API와 DB를 그렸습니다.' },
+  ])
+  assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
+  assert.deepEqual(peer.state.chat, [])
+  await assert.rejects(readFile(join(dir, 'other.anydraw.json')))
+
+  peer.send({ type: 'undo' }) // 남이 부른 AI의 작업은 취소하지 못한다.
+  peer.send({ type: 'submit', txId: 'p', commands: [{ type: 'draw_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
+  await me.until(() => me.state.doc!.nodes['mine'])
+  assert.ok(me.state.doc!.nodes['api'])
+  me.send({ type: 'undo' })
+  await me.until(() => !me.state.doc!.nodes['api'])
+  assert.deepEqual(me.state.doc!.meta, before!.meta)
+  assert.deepEqual(Object.keys(me.state.doc!.nodes), ['mine'])
+
+  // 새로고침해도 대화가 이어진다.
+  const again = browser('chat', 'user-cccc')
+  await again.until(() => again.state.chat.length)
+  assert.deepEqual(again.state.chat, me.state.chat)
+  for (const b of [me, peer, again]) b.ws.close()
+})
+
+test('AI 오류를 알리고, 그다음 요청은 정상으로 처리한다', { timeout: 5000 }, async () => {
+  const me = browser('chat-errors', 'user-eeee')
+  await me.until(() => me.state.doc)
+  me.send({ type: 'chat', text: 'a', model: 'anthropic/claude-sonnet-5-6' })
+  await settled(me, 2)
+  assert.deepEqual(me.state.chat[1], { role: 'error', code: 'key' })
+
+  faux.setResponses([fauxAssistantMessage('', { stopReason: 'error', errorMessage: 'invalid x-api-key' }), fauxAssistantMessage('ok')])
+  me.send({ type: 'chat', text: 'b', model: model() })
+  await settled(me, 4)
+  assert.deepEqual(me.state.chat[3], { role: 'error', code: 'provider', text: 'invalid x-api-key' })
+  me.send({ type: 'chat', text: 'c', model: model() })
+  await settled(me, 6)
+  assert.deepEqual(me.state.chat[5], { role: 'assistant', text: 'ok' })
+
+  faux.setResponses([fauxAssistantMessage('', { stopReason: 'error', errorMessage: '401 {"type":"error"}' })])
+  me.send({ type: 'chat', text: 'k', model: model() })
+  await settled(me, 8)
+  assert.deepEqual(me.state.chat[7], { role: 'error', code: 'rejected' })
+
+  const calls = faux.state.callCount
+  faux.setResponses(Array.from({ length: MAX_TURNS + 5 }, () => fauxAssistantMessage([fauxToolCall('get_diagram', {})], { stopReason: 'toolUse' })))
+  me.send({ type: 'chat', text: 'd', model: model() })
+  await settled(me, 9 + MAX_TURNS + 1)
+  assert.deepEqual(me.state.chat.at(-1), { role: 'error', code: 'limit' })
+  assert.equal(faux.state.callCount - calls, MAX_TURNS)
+
+  // 답을 기다리는 중에 멈추면 바로 다음 요청을 받을 수 있다.
+  faux.setResponses([() => new Promise((r) => setTimeout(() => r(fauxAssistantMessage('late')), 150)), fauxAssistantMessage('next')])
+  me.send({ type: 'chat_reset' })
+  await me.until(() => !me.state.chat.length)
+  me.send({ type: 'chat', text: 'e', model: model() })
+  await me.until(() => me.state.busy)
+  await new Promise((r) => setTimeout(r, 30))
+  me.send({ type: 'chat_stop' })
+  await settled(me, 1)
+  me.send({ type: 'chat', text: 'f', model: model() })
+  await settled(me, 3)
+  assert.deepEqual(me.state.chat.map((i) => ('text' in i ? i.text : i.role)), ['e', 'f', 'next'])
+  me.ws.close()
+})
+
+test('키는 본인만 읽는 파일에 저장하고, 응답에 담지 않는다', async () => {
+  const put = (provider: string, key: string, headers = {}) => fetch(`${server.origin}/api/ai/keys/${provider}`, { method: 'PUT', body: JSON.stringify({ key }), headers })
+  const saved = await (await put('openai', 'test-key-123456')).text()
+  assert.doesNotMatch(saved, /test-key/)
+  assert.ok(JSON.parse(saved).models.some((m: { id: string }) => m.id === 'openai/gpt-6.2-sol'))
+  assert.equal((await stat(join(dir, 'keys', 'credentials.json'))).mode & 0o777, 0o600)
+  assert.equal((await put('anthropic', 'sk-ant-oat01-example')).status, 400)
+  assert.equal((await put('unknown', 'test-key-123456')).status, 404)
+  assert.equal((await put('openai', 'test-key-123456', { origin: 'https://evil.example' })).status, 403)
+  const removed = await (await fetch(`${server.origin}/api/ai/keys/openai`, { method: 'DELETE' })).json()
+  assert.equal(removed.providers.find((p: { id: string }) => p.id === 'openai').connected, false)
 })

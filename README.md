@@ -5,8 +5,10 @@ AI와 함께 그리고, 아쉬운 몇 군데만 직접 고치는 다이어그램
 ```bash
 pnpm install
 pnpm dev     # http://localhost:4747
-claude mcp add --transport http any-draw http://localhost:4747/mcp
+claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Code로 그릴 때
 ```
+
+화면의 AI 패널(`C`)에 Anthropic, OpenAI, Google, OpenRouter 가운데 하나의 API 키를 넣으면 Claude Code 없이도 그릴 수 있다.
 
 그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다.
 

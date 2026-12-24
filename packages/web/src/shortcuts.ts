@@ -13,6 +13,7 @@ export const shortcuts = {
   emphasis: ['E'],
   remove: ['Delete', 'Backspace'],
   fit: ['0'],
+  chat: ['C'],
   cancel: ['Escape'],
   undo: ['Mod+Z'],
   redo: ['Mod+Shift+Z', 'Control+Y'],

@@ -6,6 +6,8 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@any-draw/core": "workspace:*",
+    "@earendil-works/pi-agent-core": "^1.11.0",
+    "@earendil-works/pi-ai": "^1.11.0",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/lucide": "^1.2.169",
     "@modelcontextprotocol/sdk": "^1.32.3",

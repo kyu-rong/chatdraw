@@ -36,7 +36,13 @@ export interface Doc {
   edges: Record<string, Edge>
 }
 
-export type Actor = { kind: 'human' | 'agent'; id: string; name: string }
+export type Actor = {
+  kind: 'human' | 'agent'
+  id: string
+  name: string
+  /** 내장 채팅의 AI를 부른 사람. 그 사람만 AI의 변경을 취소할 수 있다. */
+  onBehalfOf?: string
+}
 
 type Table = 'nodes' | 'edges'
 type Fields = Record<string, unknown>

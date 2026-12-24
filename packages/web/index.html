@@ -22,11 +22,36 @@
     <header>
       <input id="title" data-t-label="title" maxlength="80" spellcheck="false" />
       <span id="status" role="status"></span>
+      <button data-action="chat" aria-pressed="false"><span data-t="chat"></span></button>
       <div id="themes" role="group" data-t-label="theme"></div>
       <button id="png" data-t="savePng"></button>
       <button id="svg" data-t="saveSvg"></button>
       <select id="language" data-t-label="language"></select>
     </header>
+    <aside id="chat" data-t-label="chat" hidden>
+      <div id="chat-log" role="log" tabindex="0" data-t-label="chatLog"></div>
+      <form id="chat-keys" hidden>
+        <p data-t="keyIntro"></p>
+        <select id="chat-provider" data-t-label="provider"></select>
+        <input id="chat-key" type="password" autocomplete="off" spellcheck="false" required data-t-label="apiKey" placeholder="API key" />
+        <p id="chat-key-status" role="status"></p>
+        <div>
+          <button class="primary" data-t="saveKey"></button>
+          <button id="chat-disconnect" type="button" data-t="removeKey" hidden></button>
+        </div>
+        <p data-t="keyStorage"></p>
+      </form>
+      <form id="chat-form">
+        <textarea id="chat-input" rows="3" maxlength="4000" data-t-label="chatInput"></textarea>
+        <button id="chat-send" class="primary" data-t="sendChat"></button>
+        <button id="chat-stop" class="primary" type="button" data-t="stopChat" hidden></button>
+      </form>
+      <footer>
+        <select id="chat-model" data-t-label="model"></select>
+        <button id="chat-keys-open" data-t="keySettings"></button>
+        <button id="chat-new" data-t="newChat"></button>
+      </footer>
+    </aside>
     <nav data-t-label="tools">
       <button data-action="select" data-tool aria-pressed="true"><span data-t="select"></span></button>
       <button data-action="box" data-tool aria-pressed="false"><span data-t="box"></span></button>

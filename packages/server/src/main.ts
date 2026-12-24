@@ -1,9 +1,12 @@
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createAi } from './ai.ts'
 import { startServer } from './http.ts'
 
 const server = await startServer({
   dir: resolve('diagrams'),
   webRoot: join(import.meta.dirname, '../../web/dist'),
+  ai: createAi(join(homedir(), '.any-draw', 'credentials.json')),
   port: Number(process.env['PORT'] ?? 4747),
 })
 
