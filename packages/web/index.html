@@ -152,11 +152,15 @@
       <form id="chat-keys" hidden>
         <p data-t="keyIntro"></p>
         <select id="chat-provider" data-t-label="provider"></select>
+        <p id="chat-way"></p>
+        <button id="chat-login" class="primary" type="button"></button>
+        <a id="chat-login-link" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
+        <button id="chat-recheck" type="button" data-t="recheck"></button>
         <input id="chat-key" type="password" autocomplete="off" spellcheck="false" required data-t-label="apiKey" placeholder="API key" />
         <p id="chat-key-status" role="status"></p>
         <div>
-          <button class="primary" data-t="saveKey"></button>
-          <button id="chat-disconnect" type="button" data-t="removeKey" hidden></button>
+          <button id="chat-key-save" data-t="saveKey"></button>
+          <button id="chat-disconnect" type="button" data-t="disconnect" hidden></button>
         </div>
         <p data-t="keyStorage"></p>
       </form>
@@ -165,6 +169,7 @@
         <button id="chat-send" class="primary" data-t="sendChat"></button>
         <button id="chat-stop" class="primary" type="button" data-t="stopChat" hidden></button>
       </form>
+      <p id="chat-plan" hidden><span data-t="usingPlan"></span> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer" data-t="manageUsage"></a></p>
       <footer>
         <select id="chat-model" data-t-label="model"></select>
         <button id="chat-keys-open" data-t="keySettings"></button>

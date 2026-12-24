@@ -63,7 +63,18 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
     $<HTMLButtonElement>('#chat-stop').hidden = !busy
     $<HTMLButtonElement>('#chat-new').disabled = !items.length
     $('#chat footer').hidden = !connected
-    $('#chat-disconnect').hidden = !ai.providers.find((p) => p.id === provider.value)?.connected
+    const chosen = ai.providers.find((p) => p.id === provider.value)
+    const app = chosen?.id === 'claude-code'
+    const by = chosen?.connected
+    $('#chat-way').textContent = by ? t().connectedBy[by] : app ? t().wayAppMissing : chosen?.login ? t().wayLogin(chosen.login) : t().wayKey
+    const signIn = $('#chat-login')
+    signIn.hidden = !chosen?.login || by === 'login'
+    signIn.textContent = t().continueWith(chosen?.login ?? '')
+    $('#chat-recheck').hidden = !app
+    key.hidden = $('#chat-key-save').hidden = app
+    $('#chat-key-save').classList.toggle('primary', signIn.hidden)
+    $('#chat-disconnect').hidden = !by || app
+    $('#chat-plan').hidden = !model.value.startsWith('openai/') || ai.providers.find((p) => p.id === 'openai')?.connected !== 'login'
     input.placeholder = on.example() ?? t().chatPlaceholder
   }
 
@@ -83,16 +94,49 @@ export function setupChat(on: { send(message: ClientMessage): void; selected(): 
     controls()
   }
   const status = $('#chat-key-status')
+  const link = $<HTMLAnchorElement>('#chat-login-link')
+  const say = (message: string) => {
+    status.textContent = message
+    link.hidden = true
+  }
+  /** 가장 나중에 시작한 로그인만 화면에 알린다. */
+  let latest: object | undefined
+  async function signIn() {
+    const mine = (latest = {})
+    const path = `/api/ai/login/${provider.value}`
+    try {
+      say('')
+      const started = await fetch(path, { method: 'POST' })
+      if (!started.ok) throw new Error(await started.text())
+      const { url } = (await started.json()) as { url: string }
+      window.open(url, '_blank', 'noopener')
+      say(t().loginWaiting)
+      // 브라우저가 새 탭을 막았을 때 직접 열 수 있게 한다.
+      link.href = url
+      link.hidden = false
+      const finished = await fetch(path)
+      if (!finished.ok) throw new Error(await finished.text())
+      showAi((await finished.json()) as AiStatus)
+      if (mine !== latest) return
+      say('')
+      editingKeys = false
+      controls()
+    } catch (error) {
+      if (mine === latest) say(t().loginFailed((error as Error).message))
+    }
+  }
   async function request(method: 'GET' | 'PUT' | 'DELETE', path: string, body?: object) {
-    status.textContent = ''
+    say('')
     const response = await fetch(path, { method, body: body && JSON.stringify(body) }).catch(() => undefined)
     if (!response?.ok) return void (status.textContent = t().keyFailed)
     showAi((await response.json()) as AiStatus)
     return true
   }
 
-  model.onchange = () => localStorage.setItem('model', model.value)
-  provider.onchange = controls
+  model.onchange = () => (localStorage.setItem('model', model.value), controls())
+  provider.onchange = () => (say(''), controls())
+  $('#chat-login').onclick = () => void signIn()
+  $('#chat-recheck').onclick = () => void request('GET', '/api/ai')
   keys.onsubmit = async (e) => {
     e.preventDefault()
     if (!(await request('PUT', `/api/ai/keys/${provider.value}`, { key: key.value.trim() }))) return

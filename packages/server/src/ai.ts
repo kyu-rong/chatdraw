@@ -1,26 +1,39 @@
 import { randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createModels, type Credential, type CredentialStore, type Models } from '@earendil-works/pi-ai'
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic'
 import { googleProvider } from '@earendil-works/pi-ai/providers/google'
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
 import type { AiStatus } from '@any-draw/core'
+import { claudeCodeProvider } from './claude-code.ts'
 
 export interface Ai {
   models: Models
   credentials: CredentialStore
   /** 화면에 보여 줄 모델. 회사마다 첫 번째가 기본값이다. */
   offered: Record<string, string[]>
+  /** 제공사의 로그인을 시작하고 브라우저에서 열 주소를 돌려준다. done은 로그인이 끝나면 완료된다. */
+  login(provider: string): Promise<string>
+  loggingIn: Map<string, { stop: AbortController; done: Promise<unknown> }>
 }
 
 const offered = {
-  anthropic: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'],
+  'claude-code': ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-haiku-5-5'],
   openai: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-terra'],
   google: ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash'],
   openrouter: ['anthropic/claude-sonnet-5.6', 'openai/gpt-6.2-sol', 'google/gemini-4-hydrogen'],
+  anthropic: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'],
 }
+
+/**
+ * 브라우저 로그인을 제공하는 회사와 버튼에 적을 이름. 회사가 다른 앱의 로그인을 허용하는 곳만 넣는다.
+ * pi에는 Claude 로그인도 있지만 Anthropic이 다른 제품에 허용하지 않으므로, Claude 구독은 Claude Code를 거친다.
+ */
+export const logins: Record<string, string> = { openai: 'ChatGPT', openrouter: 'OpenRouter' }
+const LOGIN_MS = 5 * 60_000
 
 /** 키를 이 컴퓨터의 파일에만 저장한다. 파일은 본인만 읽을 수 있다. */
 export class FileCredentials implements CredentialStore {
@@ -67,7 +80,19 @@ export class FileCredentials implements CredentialStore {
   delete = (id: string) => this.write(async (all) => void delete all[id])
 }
 
-export function createAi(credentialsPath: string): Ai {
+/** OpenAI가 요구하는 설치별 고유 번호. 처음 로그인할 때 만든다. */
+function deviceId(path: string) {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    const id = randomUUID()
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+    writeFileSync(path, id, { mode: 0o600 })
+    return id
+  }
+}
+
+export function createAi(credentialsPath: string, claude?: string): Ai {
   const credentials = new FileCredentials(credentialsPath)
   const models = createModels({
     credentials,
@@ -75,13 +100,47 @@ export function createAi(credentialsPath: string): Ai {
     authContext: { env: async () => undefined, fileExists: async () => false },
     identity: { userAgent: { custom: 'any-draw' }, attribution: null },
   })
-  for (const provider of [anthropicProvider(), openaiProvider(), googleProvider(), openrouterProvider()]) models.setProvider(provider)
-  return { models, credentials, offered }
+  const anthropic = anthropicProvider()
+  for (const provider of [anthropic, openaiProvider(), googleProvider(), openrouterProvider()]) models.setProvider(provider)
+  models.setProvider(claudeCodeProvider(anthropic.getModels().filter((m) => offered['claude-code'].includes(m.id)), claude))
+
+  const loggingIn: Ai['loggingIn'] = new Map()
+  async function login(id: string) {
+    // 로그인 창을 닫고 다시 누른 경우. 돌아올 주소의 포트가 같으므로 앞의 것을 먼저 끝낸다.
+    const before = loggingIn.get(id)
+    before?.stop.abort()
+    await before?.done.catch(() => {})
+    const stop = new AbortController()
+    const url = Promise.withResolvers<string>()
+    const done = models.login(
+      id,
+      'oauth',
+      {
+        signal: AbortSignal.any([stop.signal, AbortSignal.timeout(LOGIN_MS)]),
+        notify: (event) => event.type === 'auth_url' && url.resolve(event.url),
+        // 주소를 직접 붙여 넣는 방법은 제공하지 않으므로, 브라우저가 돌아올 때까지 기다리기만 한다.
+        prompt: ({ signal }) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('Login cancelled')), { once: true })),
+      },
+      { agentName: 'any-draw', getDeviceId: () => deviceId(join(dirname(credentialsPath), 'device-id')) },
+    )
+    loggingIn.set(id, { stop, done })
+    done.catch(url.reject)
+    return url.promise
+  }
+  return { models, credentials, offered, login, loggingIn }
 }
 
 export async function aiStatus({ models, offered }: Ai): Promise<AiStatus> {
   const providers = await Promise.all(
-    Object.keys(offered).map(async (id) => ({ id, name: models.getProvider(id)?.name ?? id, connected: Boolean(await models.checkAuth(id)) })),
+    Object.keys(offered).map(async (id) => {
+      const auth = await models.checkAuth(id)
+      return {
+        id,
+        name: models.getProvider(id)?.name ?? id,
+        connected: !auth ? undefined : id === 'claude-code' ? 'app' as const : auth.type === 'oauth' ? 'login' as const : 'key' as const,
+        ...(logins[id] && { login: logins[id] }),
+      }
+    }),
   )
   return {
     providers,

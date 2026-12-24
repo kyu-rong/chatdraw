@@ -5,7 +5,7 @@ import { extname, join, normalize, sep } from 'node:path'
 import { CommandError, clientMessageSchema, type Actor, type ClientMessage, type ServerMessage } from '@any-draw/core'
 import type { IconLibrary } from '@any-draw/icons'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { aiStatus, type Ai } from './ai.ts'
+import { aiStatus, logins, type Ai } from './ai.ts'
 import { Chat } from './chat.ts'
 import { handleMcp } from './mcp.ts'
 import { ROOM_ID, Rooms } from './rooms.ts'
@@ -62,6 +62,18 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       }
       if (url.pathname === '/api/icons') return send(200, 'application/json', JSON.stringify(rooms.library.search(url.searchParams.get('q') ?? '', 24)))
       if (url.pathname === '/api/ai' && req.method === 'GET') return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
+      const account = url.pathname.match(/^\/api\/ai\/login\/([a-z]+)$/)?.[1]
+      if (account) {
+        if (!Object.hasOwn(logins, account)) return send(404, 'text/plain', 'Not found')
+        try {
+          if (req.method === 'POST') return send(200, 'application/json', JSON.stringify({ url: await ai.login(account) }))
+          // 로그인이 끝날 때까지 응답을 미룬다.
+          await ai.loggingIn.get(account)?.done
+          return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
+        } catch (error) {
+          return send(400, 'text/plain', (error as Error).message.slice(0, 300))
+        }
+      }
       const provider = url.pathname.match(/^\/api\/ai\/keys\/([a-z]+)$/)?.[1]
       if (provider) {
         if (!Object.hasOwn(ai.offered, provider)) return send(404, 'text/plain', 'Not found')
@@ -164,6 +176,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     origin,
     async close() {
       for (const chat of chats.values()) chat.stop()
+      for (const { stop } of ai.loggingIn.values()) stop.abort()
       for (const ws of sockets.clients) ws.terminate()
       http.closeAllConnections()
       http.close()

@@ -8,7 +8,14 @@ pnpm dev     # http://localhost:4747
 claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Code로 그릴 때
 ```
 
-화면의 AI 패널(`C`)에 Anthropic, OpenAI, Google, OpenRouter 가운데 하나의 API 키를 넣으면 Claude Code 없이도 그릴 수 있다.
+화면의 AI 패널(`C`)에서 이미 쓰는 AI를 연결한다.
+
+| 연결 | 방법 |
+|---|---|
+| Claude Code | 이 컴퓨터에 설치하고 로그인해 두면 자동으로 연결된다. API 키가 필요 없다. |
+| OpenAI | ChatGPT 계정으로 로그인하거나 API 키를 넣는다. |
+| OpenRouter | OpenRouter 계정으로 로그인하거나 API 키를 넣는다. |
+| Google, Anthropic | API 키를 넣는다. |
 
 그림은 실행한 폴더의 `diagrams/<이름>.anydraw.json`에 저장된다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.any-draw/icons`에 SVG 파일로 넣는다.
 

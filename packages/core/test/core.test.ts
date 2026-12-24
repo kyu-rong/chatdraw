@@ -383,3 +383,28 @@ test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 
     assert.deepEqual(live.doc, start)
   }
 })
+
+test('붙어 있는 두 노드 사이에 끼우면 화살표가 거꾸로 가지 않고, 사람이 옮긴 노드는 그대로 있다', () => {
+  for (const pinNext of [false, true]) {
+    const s = new Session(emptyDoc({ template: 'cloud' }))
+    s.submit(ai, [
+      { type: 'add_group', id: 'aws', label: 'AWS' },
+      { type: 'add_node', id: 'user', label: 'User' },
+      ...['app', 'pay', 'db', 'mail'].map((id): Command => ({ type: 'add_node', id, label: id, group: 'aws' })),
+      ...[['user', 'app'], ['app', 'pay'], ['app', 'db'], ['pay', 'mail']].map(([from, to]): Command => ({ type: 'connect', from: from!, to: to! })),
+    ])
+    const id = pinNext ? 'db' : 'mail'
+    s.submit(me, [{ type: 'move_node', id, x: s.doc.nodes[id]!.x + 20, y: s.doc.nodes[id]!.y + 60 }])
+    const before = s.doc.nodes
+    s.submit(ai, [
+      { type: 'add_node', id: 'redis', label: 'Redis', group: 'aws' },
+      { type: 'connect', from: 'app', to: 'redis' },
+      { type: 'connect', from: 'redis', to: 'db' },
+      { type: 'remove', id: 'app-db' },
+    ])
+    const { app, redis, db } = s.doc.nodes
+    for (const same of ['user', 'app', 'pay', id]) assert.deepEqual(s.doc.nodes[same], before[same])
+    if (!pinNext) assert.ok(app!.x + NODE_W <= redis!.x && redis!.x + NODE_W <= db!.x, '앱 → Redis → DB 순서')
+    noOverlap(s.doc)
+  }
+})

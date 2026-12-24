@@ -122,6 +122,7 @@ nav kbd { position: absolute; right: 4px; bottom: 0; margin: 0; font-size: 9px; 
 #chat-keys { display: grid; gap: 8px; }
 #chat-keys p { margin: 0; color: var(--muted); }
 #chat-keys select, #chat-keys input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+#chat-plan { margin: 0; padding: 0 10px; color: var(--muted); }
 #chat footer { display: flex; align-items: center; padding: 4px 8px 8px; }
 #chat-model { flex: 1; min-width: 0; border: 0; background: none; padding: 6px 2px; }
 .primary { background: var(--ink); color: #fff; }

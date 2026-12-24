@@ -28,9 +28,10 @@ export type ChatItem =
   | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[] }
   | { role: 'error'; code: 'key' | 'rejected' | 'limit' | 'provider'; text?: string }
 
-/** GET /api/ai의 응답. 키 자체는 절대 돌려주지 않는다. */
+/** GET /api/ai의 응답. 키와 로그인 정보는 절대 돌려주지 않는다. */
 export interface AiStatus {
-  providers: { id: string; name: string; connected: boolean }[]
+  /** app은 이 컴퓨터에 설치된 프로그램의 로그인이다. login은 브라우저 로그인을 제공하는 서비스의 이름이다. */
+  providers: { id: string; name: string; connected?: 'app' | 'login' | 'key'; login?: string }[]
   models: { id: string; name: string; provider: string }[]
 }
 

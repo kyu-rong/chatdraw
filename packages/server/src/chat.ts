@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
+import { cleanupSessionResources } from '@earendil-works/pi-ai'
 import type { ChatItem, ServerMessage, Session } from '@any-draw/core'
 import { z } from 'zod'
 import { agentTools, chatInstructions, describe, type AgentContext, type AgentTool } from './agent-tools.ts'
@@ -85,6 +86,8 @@ export class Chat {
     } catch (error) {
       if (agent === this.agent) this.push({ role: 'error', code: 'provider', text: (error as Error).message.slice(0, 300) })
     } finally {
+      // 횟수 제한으로 끝나면 제공사가 다음 도구 결과를 기다리고 있을 수 있다.
+      if (agent?.sessionId) cleanupSessionResources(agent.sessionId)
       if (agent === this.agent) {
         this.busy = false
         this.emit()

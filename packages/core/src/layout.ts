@@ -427,24 +427,31 @@ export function groupBoxes(doc: Doc): Map<string, Rect> {
   return out
 }
 
-/** 사람이 손댄 그림에 노드를 더한다. 연결된 노드 가까이에서, 어떤 그룹과도 어긋나지 않는 빈자리를 찾는다. */
+/**
+ * 사람이 손댄 그림에 노드를 더한다. 연결된 노드 가까이에서, 어떤 그룹과도 어긋나지 않는 빈자리를 찾는다.
+ * 붙어 있는 두 노드 사이에 끼우면 뒤 노드의 자리를 차지하고, 뒤 노드의 자리를 다시 찾는다. 그러지 않으면 화살표가 거꾸로 돌아간다.
+ */
 function arrangeNear(doc: Doc, targets: string[]): Doc {
   const placed = new Set(Object.keys(doc.nodes).filter((id) => !targets.includes(id)))
   const steps = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]
-  for (const id of flowOrder(doc, targets)) {
+  const queue = flowOrder(doc, targets)
+  /** 밀려난 노드 → 그 자리를 차지한 노드 */
+  const pushed = new Map<string, string>()
+  const [along, size] = doc.meta.down ? (['y', NODE_H] as const) : (['x', NODE_W] as const)
+  for (let id = queue.shift(); id; id = queue.shift()) {
     const node = doc.nodes[id]!
     const settled = { ...doc, nodes: Object.fromEntries([...placed].map((n) => [n, doc.nodes[n]!])) }
     const others = Object.values(settled.nodes)
     const { before, after } = neighbours(doc, id)
-    const prev = before.find((n) => placed.has(n))
+    const prev = pushed.get(id) ?? before.find((n) => placed.has(n))
     const near = prev ?? after.find((n) => placed.has(n)) ?? others.find((n) => n.group === node.group)?.id ?? others[0]?.id
     const anchor = near ? boxOf(doc.nodes[near]!) : { x: 0, y: 0, w: NODE_W, h: NODE_H }
     const ahead = !near ? 0 : near === prev || !after.includes(near) ? 1 : -1
     const origin = doc.meta.down ? { x: anchor.x, y: ahead > 0 ? anchor.y + anchor.h + DOWN_GAP : anchor.y + ahead * (NODE_H + DOWN_GAP) } : { x: ahead > 0 ? anchor.x + anchor.w + STEP_X - NODE_W : anchor.x + ahead * STEP_X, y: anchor.y }
     const spots = steps.flatMap((i) => steps.map((j) => ({ x: origin.x + i * STEP_X, y: origin.y + j * STEP_Y, far: Math.abs(i) * 1.5 + Math.abs(j) }))).sort((a, b) => a.far - b.far)
-    const fits = (p: Point) => {
-      if (collides(p, others)) return false
-      const next = { ...settled, nodes: { ...settled.nodes, [id]: { ...node, ...p } } }
+    const fits = (p: Point, rest = settled.nodes) => {
+      if (collides(p, Object.values(rest))) return false
+      const next = { ...settled, nodes: { ...rest, [node.id]: { ...node, ...p } } }
       const boxes = groupBoxes(next)
       const related = (a: string, b: string) => {
         for (let g: string | undefined = a; g; g = doc.groups[g]?.parent) if (g === b) return true
@@ -454,7 +461,25 @@ function arrangeNear(doc: Doc, targets: string[]): Doc {
         Object.values(next.nodes).every((n) => isInside(doc, n, group) || apart(boxOf(n), box)) &&
         [...boxes].every(([g, b]) => related(g, group) || related(group, g) || apart(b, box)))
     }
-    const { x, y } = spots.find(fits) ?? nearestFree(origin, 'y', others)
+    const following = prev && after.map((n) => doc.nodes[n]!).find((n) => {
+      const gap = n[along] - anchor[along] - (doc.meta.down ? anchor.h : anchor.w)
+      return placed.has(n.id) && !n.pinned && !pushed.has(n.id) && gap >= 0 && gap < size + MARGIN * 2
+    })
+    if (following) {
+      const { [following.id]: _, ...rest } = settled.nodes
+      if (fits(following, rest)) {
+        doc = withPositions(doc, new Map([[id, { x: following.x, y: following.y }]]))
+        placed.add(id)
+        placed.delete(following.id)
+        pushed.set(following.id, id)
+        queue.unshift(following.id)
+        continue
+      }
+    }
+    // 밀려난 노드는 원래 있던 선과 얽히기 쉬우므로, 가까운 자리 몇 곳을 견줘 본다.
+    const mess = (p: Point) => tangle(withPositions(doc, new Map([[node.id, p]])))
+    const options = pushed.has(id) ? spots.filter((p) => fits(p)).slice(0, 4).map((p) => ({ p, mess: mess(p) })) : []
+    const { x, y } = options.sort((a, b) => a.mess - b.mess)[0]?.p ?? spots.find((p) => fits(p)) ?? nearestFree(origin, 'y', others)
     doc = withPositions(doc, new Map([[id, { x, y }]]))
     placed.add(id)
   }

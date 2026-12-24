@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -19,7 +20,7 @@ const mcp = new Client({ name: 'test', version: '0' })
 
 before(async () => {
   dir = await mkdtemp(join(tmpdir(), 'any-draw-'))
-  const ai = createAi(join(dir, 'keys', 'credentials.json'))
+  const ai = createAi(join(dir, 'keys', 'credentials.json'), join(import.meta.dirname, 'fake-claude.mjs'))
   for (const [provider, ids] of Object.entries(ai.offered)) for (const id of ids) assert.ok(ai.models.getModel(provider, id), id)
   ;(ai.models as ReturnType<typeof createModels>).setProvider(faux.provider)
   ai.offered = { ...ai.offered, faux: [faux.getModel().id] }
@@ -317,5 +318,41 @@ test('키는 본인만 읽는 파일에 저장하고, 응답에 담지 않는다
   assert.equal((await put('unknown', 'test-key-123456')).status, 404)
   assert.equal((await put('openai', 'test-key-123456', { origin: 'https://evil.example' })).status, 403)
   const removed = await (await fetch(`${server.origin}/api/ai/keys/openai`, { method: 'DELETE' })).json()
-  assert.equal(removed.providers.find((p: { id: string }) => p.id === 'openai').connected, false)
+  assert.equal(removed.providers.find((p: { id: string }) => p.id === 'openai').connected, undefined)
+})
+
+test('Claude Code도 다른 제공사처럼 그리고, 도구는 any-draw가 실행한다', { timeout: 8000 }, async () => {
+  const me = browser('claude-code', 'user-aaaa')
+  const model = 'claude-code/claude-opus-5-6'
+  const ask = async (text: string) => {
+    await me.until(() => !me.state.busy)
+    me.send({ type: 'chat', text, model })
+    await me.until(() => me.state.busy)
+    await me.until(() => !me.state.busy)
+    return me.state.chat.at(-1)!
+  }
+  await me.until(() => me.state.doc)
+  assert.deepEqual(await ask('그려줘'), { role: 'assistant', text: '{"tools":4,"remembers":false,"nodes":[1,2]}' })
+  assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
+  me.send({ type: 'undo' })
+  await me.until(() => !Object.keys(me.state.doc!.nodes).length)
+
+  assert.deepEqual(await ask('또 그려줘'), { role: 'assistant', text: '{"tools":4,"remembers":true,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('실패'), { role: 'error', code: 'provider', text: 'usage limit reached' })
+  assert.deepEqual(await ask('반복'), { role: 'error', code: 'limit' })
+  await new Promise((r) => setTimeout(r, 200))
+  const running = spawnSync('ps', ['-axo', 'ppid,command'], { encoding: 'utf8' }).stdout.split('\n').filter((line) => line.trim().startsWith(`${process.pid} `) && line.includes('fake-claude.mjs'))
+  assert.deepEqual(running, [])
+  me.ws.close()
+})
+
+test('브라우저 로그인은 허용된 제공사에만 열고, 다시 시작하면 앞의 것을 끝낸다', { timeout: 8000 }, async () => {
+  const path = (id: string) => `${server.origin}/api/ai/login/${id}`
+  assert.equal((await fetch(path('anthropic'), { method: 'POST' })).status, 404)
+  const start = async () => new URL(((await (await fetch(path('openrouter'), { method: 'POST' })).json()) as { url: string }).url)
+  assert.equal((await start()).host, 'openrouter.ai')
+  const first = fetch(path('openrouter'))
+  await new Promise((r) => setTimeout(r, 50))
+  await start()
+  assert.equal((await first).status, 400)
 })
