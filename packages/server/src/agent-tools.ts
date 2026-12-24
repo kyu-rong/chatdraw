@@ -1,0 +1,106 @@
+import { CommandError, agentCommandSchema, templateOf, templates, type Actor, type Command, type Doc } from '@any-draw/core'
+import { z } from 'zod'
+import { iconSvg, searchIcons } from './icons.ts'
+import type { Rooms } from './rooms.ts'
+
+export interface AgentContext {
+  rooms: Rooms
+  actor: Actor
+  urlOf(diagram: string): string
+}
+
+/**
+ * AI가 쓰는 도구의 정의. MCP를 전혀 모른다.
+ * MCP 서버(mcp.ts)와 앞으로 붙일 내장 하네스(pi)가 같은 목록을 각자의 형식으로 감싼다.
+ */
+export interface AgentTool<S extends z.ZodObject = z.ZodObject> {
+  name: string
+  description: string
+  input: S
+  readOnly: boolean
+  run(input: z.infer<S>, ctx: AgentContext): Promise<unknown>
+}
+
+const tool = <S extends z.ZodObject>(t: AgentTool<S>) => t as unknown as AgentTool
+
+const diagram = z.string().describe('Diagram id, lowercase letters, digits and hyphens, e.g. "checkout"')
+
+/** AI에게는 좌표 대신 의미만 돌려준다. */
+const describe = (doc: Doc) => ({
+  ...doc.meta,
+  zones: templateOf(doc.meta.template).zones.map(({ id, hint }) => ({ id, hint })),
+  nodes: Object.values(doc.nodes).map(({ x: _x, y: _y, ...rest }) => rest),
+  edges: Object.values(doc.edges),
+})
+
+export const instructions = `any-draw is a diagram editor the user has open in a browser. Your edits appear there immediately and the user undoes a whole request with one Cmd+Z.
+
+How to work:
+1. open_diagram, picking the template that fits. Give the user the returned url.
+2. search_icons once with every product or concept you need.
+3. edit_diagram with all changes for the request in ONE call.
+
+Style rules:
+- Describe meaning (zones and connections). The engine handles coordinates; never try to control pixels.
+- 5 to 12 boxes. One main flow. Drop connections that do not help the reader.
+- Never express categories with color. "emphasis" marks at most one or two things that matter most.
+- Labels are short nouns in the user's language. Keep product names as they are.
+- Nodes with pinned: true were positioned by the user. Leave them where they are.`
+
+export const agentTools: AgentTool[] = [
+  tool({
+    name: 'open_diagram',
+    description: `Open or create a diagram and return its url and current contents. Templates:\n${Object.values(templates)
+      .map((t) => `- ${t.id}: ${t.useFor}`)
+      .join('\n')}\nThe template applies only while the diagram is empty.`,
+    input: z.object({
+      diagram,
+      template: z.enum(Object.keys(templates) as [string, ...string[]]).optional(),
+      title: z.string().trim().min(1).max(80).optional(),
+    }),
+    readOnly: false,
+    async run(input, { rooms, actor, urlOf }) {
+      const room = await rooms.open(input.diagram)
+      const commands: Command[] = []
+      if (Object.keys(room.doc.nodes).length === 0) {
+        if (input.template && input.template !== room.doc.meta.template) commands.push({ type: 'set_template', template: input.template })
+        if (input.title && input.title !== room.doc.meta.title) commands.push({ type: 'set_meta', title: input.title })
+      }
+      if (commands.length) room.submit(actor, commands)
+      return { url: urlOf(input.diagram), ...describe(room.doc) }
+    },
+  }),
+  tool({
+    name: 'get_diagram',
+    description: 'Read the current contents, including what the user changed by hand.',
+    input: z.object({ diagram }),
+    readOnly: true,
+    run: async (input, { rooms }) => describe((await rooms.open(input.diagram)).doc),
+  }),
+  tool({
+    name: 'search_icons',
+    description: 'Find icon ids for products (AWS services, databases, frameworks) and generic concepts (user, mail, clock). English only.',
+    input: z.object({ queries: z.array(z.string().max(60)).min(1).max(30) }),
+    readOnly: true,
+    run: async ({ queries }) => Object.fromEntries(queries.map((q) => [q, searchIcons(q)])),
+  }),
+  tool({
+    name: 'edit_diagram',
+    description: 'Apply changes atomically: if one is invalid, none are applied. Put every change for the user request in one call, boxes before the arrows that use them.',
+    input: z.object({
+      diagram,
+      request: z.string().min(1).max(500).describe("The user's request, verbatim. If you need several calls for one request, repeat it exactly so that one undo covers them all."),
+      changes: z.array(agentCommandSchema).min(1).max(200),
+    }),
+    readOnly: false,
+    async run(input, { rooms, actor }) {
+      const changes = input.changes as unknown as Command[]
+      for (const change of changes) {
+        if ('icon' in change && change.icon && !iconSvg(change.icon)) throw new CommandError(`Unknown icon "${change.icon}". Use an id from search_icons.`)
+      }
+      const room = await rooms.open(input.diagram)
+      room.submit(actor, changes, { request: input.request })
+      return describe(room.doc)
+    },
+  }),
+]
