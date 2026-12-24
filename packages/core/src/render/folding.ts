@@ -138,8 +138,10 @@ function reduce(doc: Doc, like?: Folding): Folding {
     const box = g.folded && boxes.get(g.id)
     groups[g.id] = box ? { ...g, template: 'free' } : g
     if (!box) continue
-    const { w, h } = like?.doc.nodes[g.id] ?? {}
-    nodes[g.id] = { id: g.id, label: g.label, group: g.id, ...place(box), ...(w && h && { w, h }) }
+    const slot = place(box)
+    const { w = Math.min(slot.w, CARD.w), h = Math.min(slot.h, CARD.h) } = like?.doc.nodes[g.id] ?? {}
+    // 옆에 펼쳐진 것이 있어 자리가 다 줄지 않아도 카드는 커지지 않는다. 접기 단추가 제자리에 있도록 왼쪽 위에 둔다.
+    nodes[g.id] = { id: g.id, label: g.label, group: g.id, x: slot.x, y: slot.y, w, h }
   }
   for (const n of Object.values(doc.nodes)) {
     const card = standIn(doc, n.id)

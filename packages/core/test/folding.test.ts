@@ -26,6 +26,8 @@ test('접은 그룹은 작은 카드가 되어도 순서를 지키고, 펴면 �
   let view = visible(s.doc)
   const was = groupBoxes(open)
   assert.ok(view.nodes['back']!.w! < was.get('back')!.w)
+  // 옆에 펼쳐진 것이 있어도 카드는 그만큼 커지지 않는다.
+  assert.ok(view.nodes['back']!.w! <= 260 && view.nodes['back']!.h! <= 120)
   const [ids, at] = [['user', 'front', 'back'], (doc: Doc, id: string) => groupBoxes(doc).get(id) ?? boxOf(doc.nodes[id]!)]
   const order = (doc: Doc, axis: 'x' | 'y') => ids.flatMap((a) => ids.map((b) => Math.sign(at(doc, a)[axis] - at(doc, b)[axis]))).join()
   for (const axis of ['x', 'y'] as const) assert.equal(order(view, axis), order(open, axis))

@@ -91,7 +91,7 @@ export class Editor {
       const hit = on?.id ?? this.targets.nodeAt(this.pointer)?.id ?? this.targets.hit(this.pointer, false)
       if (!hit) return this.onText(this.pointer)
       const part = on?.part
-      if (isCard(this.targets.shown, hit) && part !== 'name') return this.fold(hit)
+      if (isCard(this.targets.shown, hit) && part !== 'name' && part !== 'icon') return this.fold(hit)
       this.select(hit)
       if (part === 'icon') this.onIcon()
       else this.onEdit(hit, part)
