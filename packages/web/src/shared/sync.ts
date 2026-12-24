@@ -1,0 +1,91 @@
+import { applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@any-draw/core'
+import { t } from './i18n.ts'
+
+interface Events {
+  /** 화면에 보일 문서가 바뀌었다. change가 있으면 다른 참여자나 서버가 만든 변경이다. */
+  doc(change?: Change): void
+  cursor(actor: Actor, at?: { x: number; y: number }): void
+  status(text: string): void
+  chat(message: Extract<ServerMessage, { type: 'chat' }>): void
+}
+
+/**
+ * 내 변경은 바로 화면에 반영하고 서버에 보낸다.
+ * 화면 = 서버가 확정한 문서 + 아직 확정되지 않은 내 명령. 서버의 순서가 언제나 이긴다.
+ */
+export class SyncClient {
+  doc: Doc = emptyDoc()
+  ready = false
+  readonly self: Actor
+  private confirmed: Doc = this.doc
+  private pending: { txId: string; commands: Command[] }[] = []
+  private socket?: WebSocket
+  private retry = 0
+  private room: string
+  private on: Events
+
+  constructor(room: string, userId: string, on: Events) {
+    this.room = room
+    this.self = { kind: 'human', id: userId, name: '' }
+    this.on = on
+    this.connect()
+  }
+
+  submit(...commands: Command[]) {
+    execute(this.doc, commands, this.self) // 잘못된 명령은 보내기 전에 예외로 알린다.
+    const tx = { txId: crypto.randomUUID(), commands }
+    this.pending.push(tx)
+    this.send({ type: 'submit', ...tx })
+    this.refresh()
+  }
+  undo = () => this.send({ type: 'undo' })
+  redo = () => this.send({ type: 'redo' })
+  cursor = (x: number, y: number) => this.send({ type: 'cursor', x, y })
+
+  send(message: ClientMessage) {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message))
+  }
+
+  private refresh(change?: Change) {
+    this.doc = this.pending.reduce((doc, tx) => {
+      try {
+        return execute(doc, tx.commands, this.self)
+      } catch {
+        return doc // 다른 사람이 대상을 먼저 지웠다. 서버가 곧 reject를 보낸다.
+      }
+    }, this.confirmed)
+    this.on.doc(change)
+  }
+
+  private connect() {
+    const url = new URL(`/ws/${this.room}?user=${this.self.id}`, location.href)
+    url.protocol = url.protocol.replace('http', 'ws')
+    const socket = (this.socket = new WebSocket(url))
+    socket.onmessage = (event) => this.receive(JSON.parse(event.data) as ServerMessage)
+    socket.onclose = (event) => {
+      this.on.status(event.code === 1011 ? t().cannotOpen(event.reason) : t().reconnecting)
+      setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.retry++))
+    }
+  }
+
+  private receive(message: ServerMessage) {
+    if (message.type === 'welcome') {
+      this.retry = 0
+      this.ready = true
+      this.confirmed = message.doc
+      this.on.status('')
+      for (const tx of this.pending) this.send({ type: 'submit', ...tx })
+      this.refresh()
+    } else if (message.type === 'change') {
+      this.confirmed = applyPatches(this.confirmed, message.patches)
+      this.pending = this.pending.filter((tx) => tx.txId !== message.txId)
+      this.refresh(message)
+    } else if (message.type === 'reject') {
+      this.pending = this.pending.filter((tx) => tx.txId !== message.txId)
+      this.on.status(t().rejected)
+      this.refresh()
+    } else if (message.type === 'cursor') this.on.cursor(message.actor, message)
+    else if (message.type === 'chat') this.on.chat(message)
+    else this.on.cursor(message.actor)
+  }
+}

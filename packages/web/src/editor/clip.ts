@@ -1,0 +1,44 @@
+import { sectionOfGroup, templateIn, type Command, type Doc, type Edge, type Group, type Node } from '@any-draw/core'
+import type { Point } from './gesture.ts'
+import { lookOf } from './shapes.ts'
+
+export interface Clip {
+  nodes: Node[]
+  edges: Edge[]
+  /** 통째로 든 구역과 그 안의 그룹. 사본은 새 구역이 된다. */
+  groups?: Group[]
+}
+/** 도형과 그 사이의 선을 새 id로 한 벌 더 그리는 명령 */
+export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
+  const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
+  const cloned = new Set(groups.map((g) => g.id))
+  const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
+  // 영역은 새 구역 안에서만 뜻이 있다.
+  const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
+  return [
+    ...groups.flatMap(({ id, label, template, parent, icon, note, folded }): Command[] => [
+      template
+        ? { type: 'add_section', id: idOf(id), label, template }
+        : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }) },
+      ...(icon || folded ? [{ type: 'update_group', id: idOf(id), icon, folded } as Command] : []),
+    ]),
+    ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
+      ...n,
+      ...zoneIn({ ...n, zone: _zone, group }),
+      ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }),
+      type: 'draw_node',
+      id: idOf(n.id),
+      x: Math.round(n.x + by.x),
+      y: Math.round(n.y + by.y),
+      ...home(group),
+    })),
+    ...edges.flatMap(({ from, to, label, dashed, emphasis, ...e }): Command[] => {
+      // 자신에게 보내는 메시지는 시퀀스 안에서만 뜻이 있다.
+      const group = nodes.find((n) => n.id === from)?.group
+      if (from === to && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
+      const id = idOf(e.id)
+      const look = lookOf(e)
+      return [{ type: 'connect', id, from: idOf(from), to: idOf(to), label, dashed, emphasis }, ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : [])]
+    }),
+  ]
+}

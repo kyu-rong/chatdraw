@@ -1,0 +1,256 @@
+import { boxOf, isCard, visible, type Box } from '@any-draw/core'
+import { pathOf } from '../canvas/renderer.ts'
+import { calm, type View } from '../canvas/view.ts'
+import type { End, Frame, Gesture, Grip, Point, Tool } from './gesture.ts'
+import { PRESET, boxy, middle, within, zoneOf } from './shapes.ts'
+import type { Targets } from './targets.ts'
+
+const SELECT = '#2f5fe0'
+export const FLASH_MS = 1600
+
+/** 선택 표시를 그리는 데 필요한 편집기의 상태 */
+interface Overlay {
+  tool: Tool
+  selection: Set<string>
+  typing: boolean
+  gesture?: Gesture
+  hover?: string
+  toggle?: string
+  handle?: Point
+  grip?: Grip
+  end?: End
+  guides: { x?: number; y?: number }
+  flashes: Map<string, number>
+  cursors: Map<string, { name: string } & Point>
+}
+
+/** 선택한 것의 테두리와 손잡이, 안내선, 다른 사람의 커서를 그린다. 다시 그려야 하면 true이다. */
+export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets: Targets, state: Overlay): boolean {
+  const doc = visible(view.doc!)
+  const isNode = (id: string) => Boolean(doc.nodes[id]) && !isCard(doc, id)
+  const px = 1 / view.camera.zoom
+  const now = performance.now()
+  const g = state.gesture
+  const ring = (n: Box, color: string, gap: number, width: number) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width * px
+    ctx.beginPath()
+    ctx.roundRect(n.x - gap * px, n.y - gap * px, n.w + gap * 2 * px, n.h + gap * 2 * px, 3 * px)
+    ctx.stroke()
+  }
+  // 전환 중에는 테두리도 박스와 함께 움직인다.
+  const shift = (id: string) => view.poseOf({ id, kind: 'node' }) ?? { dx: 0, dy: 0 }
+  const outlined = (f: Frame, paint: () => void) => {
+    const c = middle(f)
+    ctx.save()
+    ctx.translate(c.x, c.y)
+    ctx.rotate((f.angle * Math.PI) / 180)
+    ctx.translate(-c.x, -c.y)
+    paint()
+    ctx.restore()
+  }
+  const ringNode = (id: string, color: string, gap: number, width: number) => {
+    const f = targets.frameOf(doc, [id])!
+    const { dx, dy } = shift(id)
+    const at = { ...f, x: f.x + dx, y: f.y + dy }
+    outlined(at, () => ring(at, color, gap, width))
+  }
+  const groupBox = (id: string) => view.scene.shapes.find((s) => (s.kind === 'group' || s.kind === 'zone') && s.id === id)?.bounds
+  const trace = (id: string, color: string) => {
+    const shape = view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)
+    ctx.strokeStyle = color
+    ctx.lineWidth = 4 * px
+    for (const p of shape?.prims ?? []) if (p.kind === 'path' && p.stroke) ctx.stroke(pathOf(p))
+  }
+  const dot = (p: Point, r: number, active = false) => {
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, r * px, 0, Math.PI * 2)
+    ctx.fillStyle = active ? SELECT : '#fff'
+    ctx.strokeStyle = SELECT
+    ctx.lineWidth = 1.5 * px
+    ctx.fill()
+    ctx.stroke()
+  }
+
+  for (const [id, until] of state.flashes) {
+    const left = (until - now) / FLASH_MS
+    if (left <= 0) {
+      state.flashes.delete(id)
+      continue
+    }
+    ctx.globalAlpha = calm.matches ? 0.6 : left
+    if (isNode(id)) ringNode(id, view.scene.theme.color.accent, 5, 2.5)
+    else if (isCard(doc, id)) ring(groupBox(id)!, view.scene.theme.color.accent, 5, 2.5)
+    else if (doc.edges[id]) trace(id, view.scene.theme.color.accent)
+  }
+  ctx.globalAlpha = 1
+
+  for (const n of Object.values(doc.nodes)) {
+    if (!n.link) continue
+    const b = targets.badgeOf(n)
+    const c = middle(b)
+    dot(c, 9)
+    ctx.beginPath()
+    ctx.moveTo(c.x - 3 * px, c.y + 3 * px)
+    ctx.lineTo(c.x + 3 * px, c.y - 3 * px)
+    ctx.moveTo(c.x - 1.5 * px, c.y - 3 * px)
+    ctx.lineTo(c.x + 3 * px, c.y - 3 * px)
+    ctx.lineTo(c.x + 3 * px, c.y + 1.5 * px)
+    ctx.stroke()
+  }
+
+  if (state.hover && !g && !state.selection.has(state.hover)) {
+    ctx.globalAlpha = 0.45
+    const box = groupBox(state.hover)
+    if (isNode(state.hover)) ringNode(state.hover, SELECT, 3, 1)
+    else if (box) ring(box, SELECT, 3, 1)
+    else if (doc.edges[state.hover]) trace(state.hover, SELECT)
+    ctx.globalAlpha = 1
+  }
+
+  const chosen = g?.kind === 'move' && g.copy ? g.nodes.map((n) => g.ids.get(n.id)!) : g?.kind === 'draw' ? [g.id] : [...state.selection]
+  const nodes = chosen.filter(isNode)
+  for (const id of chosen) {
+    const box = isNode(id) ? undefined : groupBox(id)
+    if (nodes.length > 1 && isNode(id)) ringNode(id, SELECT, 2, 1)
+    else if (box) (zoneOf(id) && targets.selected) || ring(box, SELECT, 4, 1.5)
+    else if (doc.edges[id]) {
+      ctx.globalAlpha = 0.35
+      trace(id, SELECT)
+      ctx.globalAlpha = 1
+    }
+  }
+  // 글자를 쓰는 동안에는 입력창이 그 자리를 대신한다.
+  const single = zoneOf(targets.selected) && !(g?.kind === 'move' && g.copy)
+  const frame = single ? targets.frameOf(doc) : targets.picked.zones.length || (state.typing && nodes.some((id) => doc.nodes[id]!.shape === 'text')) ? undefined : targets.frameOf(doc, nodes)
+  if (frame) {
+    const { dx, dy } = nodes.length === 1 ? shift(nodes[0]!) : { dx: 0, dy: 0 }
+    const at = { ...frame, x: frame.x + dx, y: frame.y + dy }
+    if (nodes.length > 1) ctx.setLineDash([4 * px, 4 * px])
+    outlined(at, () => ring(at, SELECT, 5, 1.2))
+    ctx.setLineDash([])
+    if (!g && !state.typing && state.tool === 'select' && !targets.picked.groups.length) {
+      for (const [grip, p] of targets.gripsOf(at)) {
+        if (grip === 'turn') dot(p, 5, state.grip === 'turn')
+        else {
+          const r = 4.5 * px
+          const here = { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2, angle: frame.angle }
+          outlined(here, () => {
+            ctx.beginPath()
+            ctx.roundRect(here.x, here.y, here.w, here.h, 2.5 * px)
+            ctx.fillStyle = state.grip === grip ? SELECT : '#fff'
+            ctx.strokeStyle = SELECT
+            ctx.lineWidth = 1.5 * px
+            ctx.fill()
+            ctx.stroke()
+          })
+        }
+      }
+    }
+    // 끄는 동안 크기와 각도를 숫자로 알려 준다.
+    if (g?.kind === 'draw' || g?.kind === 'resize' || g?.kind === 'turn') {
+      const b = nodes.length === 1 ? boxOf(doc.nodes[nodes[0]!]!) : frame
+      const text = g.kind === 'turn' ? `${Math.round((frame.angle + 360) % 360)}°` : `${Math.round(frame.w)} × ${Math.round(frame.h)}`
+      ctx.font = `600 ${11 * px}px 'Pretendard Variable', sans-serif`
+      const w = ctx.measureText(text).width + 12 * px
+      ctx.fillStyle = SELECT
+      ctx.beginPath()
+      ctx.roundRect(b.x + b.w / 2 - w / 2, b.y + b.h + 14 * px, w, 20 * px, 5 * px)
+      ctx.fill()
+      ctx.fillStyle = '#fff'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text, b.x + b.w / 2, b.y + b.h + 24.5 * px)
+      ctx.textAlign = 'start'
+      ctx.textBaseline = 'alphabetic'
+    }
+  }
+
+  const dotted = state.tool === 'select' && !g && !state.typing ? state.hover : undefined
+  if (dotted && isNode(dotted)) for (const h of targets.handlesOf(dotted)) dot(h, state.handle?.x === h.x && state.handle.y === h.y ? 6 : 3.5, state.handle?.x === h.x && state.handle.y === h.y)
+
+  // 접기 단추는 그림의 내용이 아니므로 내보낸 이미지에는 넣지 않는다.
+  if (!g && !state.typing)
+    for (const { id, x, y, r } of targets.toggles) {
+      const { color } = view.scene.theme
+      const active = state.toggle === id
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fillStyle = color.paper
+      ctx.strokeStyle = active ? SELECT : color.line
+      ctx.lineWidth = r / 7
+      ctx.fill()
+      ctx.stroke()
+      ctx.strokeStyle = active ? SELECT : color.muted
+      ctx.lineWidth = r / 5
+      ctx.beginPath()
+      ctx.moveTo(x - r * 0.45, y)
+      ctx.lineTo(x + r * 0.45, y)
+      if (isCard(doc, id)) (ctx.moveTo(x, y - r * 0.45), ctx.lineTo(x, y + r * 0.45))
+      ctx.stroke()
+    }
+  if (g?.kind === 'move' && g.by) {
+    const into = g.boxes.find((b) => b.id === g.into)
+    if (into && g.nodes.some((n) => n.group !== g.into)) ring(into.bounds, SELECT, 0, 2)
+  }
+  if (state.guides.x !== undefined || state.guides.y !== undefined) {
+    const a = view.toWorld(0, 0)
+    const b = view.toWorld(view.size.w, view.size.h)
+    ctx.strokeStyle = SELECT
+    ctx.lineWidth = px
+    ctx.setLineDash([4 * px, 4 * px])
+    ctx.beginPath()
+    if (state.guides.x !== undefined) (ctx.moveTo(state.guides.x, a.y), ctx.lineTo(state.guides.x, b.y))
+    if (state.guides.y !== undefined) (ctx.moveTo(a.x, state.guides.y), ctx.lineTo(b.x, state.guides.y))
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+  if (g?.kind === 'marquee') {
+    ctx.fillStyle = 'rgb(47 95 224 / 0.07)'
+    ctx.strokeStyle = SELECT
+    ctx.lineWidth = px
+    ctx.beginPath()
+    ctx.rect(g.start.x, g.start.y, g.at.x - g.start.x, g.at.y - g.start.y)
+    ctx.fill()
+    ctx.stroke()
+  }
+  if (g?.kind === 'connect' || g?.kind === 'rewire') {
+    const fixed = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
+    const from = doc.nodes[fixed]!
+    // 도형 위에서는 실제로 놓일 화살표가 그려져 있으므로 가리키는 도형만 표시한다.
+    if (g.over) ringNode(g.over, SELECT, 4, 1.5)
+    else {
+      const start = targets.portNear(fixed, g.at)
+      const [a, b] = g.kind === 'rewire' && g.end === 'from' ? [g.at, start] : [start, g.at]
+      const angle = Math.atan2(b.y - a.y, b.x - a.x)
+      ctx.strokeStyle = SELECT
+      ctx.lineWidth = 1.5 * px
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      for (const side of [-1, 1]) {
+        ctx.moveTo(b.x, b.y)
+        ctx.lineTo(b.x - Math.cos(angle + side * 0.5) * 10 * px, b.y - Math.sin(angle + side * 0.5) * 10 * px)
+      }
+      ctx.stroke()
+      if (g.kind === 'connect' && !within(g.at, boxOf(from), 40)) {
+        const { w, h } = PRESET[boxy(from)]
+        ctx.setLineDash([4 * px, 4 * px])
+        ring({ x: g.at.x - w / 2, y: g.at.y - h / 2, w, h }, SELECT, 0, 1)
+        ctx.setLineDash([])
+      }
+    }
+  }
+  if (!g && !state.typing) for (const [end, p] of targets.ends) dot(p, state.end === end ? 6.5 : 5, state.end === end)
+  for (const c of state.cursors.values()) {
+    ctx.fillStyle = '#555'
+    ctx.beginPath()
+    ctx.moveTo(c.x, c.y)
+    ctx.lineTo(c.x + 4 * px, c.y + 14 * px)
+    ctx.lineTo(c.x + 12 * px, c.y + 9 * px)
+    ctx.fill()
+    ctx.font = `${11 * px}px 'Pretendard Variable', sans-serif`
+    ctx.fillText(c.name, c.x + 12 * px, c.y + 22 * px)
+  }
+  return state.flashes.size > 0
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parse } from '../src/markdown.ts'
+import { parse } from '../src/chat/markdown.ts'
 
 test('AI 답의 굵은 글씨, 목록, 코드, 링크를 읽는다', () => {
   assert.deepEqual(parse('**주문**을 `SQS`에\n저장\n\n- 하나\n- [둘](https://a.b/c)\n3. 셋'), [

@@ -1,8 +1,8 @@
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { IconLibrary } from '@any-draw/icons'
-import { createAi } from './ai.ts'
-import { startServer } from './http.ts'
+import { createAi } from './ai/ai.ts'
+import { startServer } from './http/http.ts'
 
 const home = join(homedir(), '.any-draw')
 const server = await startServer({

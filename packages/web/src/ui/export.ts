@@ -1,0 +1,25 @@
+import { buildScene, iconsOf, toSvg, type Doc } from '@any-draw/core'
+import { drawScene, iconUrl, room } from '../canvas/renderer.ts'
+
+function download(blob: Blob, extension: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `${room}.${extension}`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+export function savePng(doc: Doc) {
+  const scene = buildScene(doc)
+  const [pad, scale, b] = [24, 2, scene.bounds]
+  const canvas = document.createElement('canvas')
+  const size = { w: b.w + pad * 2, h: b.h + pad * 2 }
+  canvas.width = size.w * scale
+  canvas.height = size.h * scale
+  drawScene(canvas.getContext('2d')!, scene, { x: b.x - pad, y: b.y - pad, zoom: 1 }, size, scale, () => {})
+  canvas.toBlob((blob) => blob && download(blob, 'png'))
+}
+export async function saveSvg(doc: Doc) {
+  const used = [...iconsOf(doc)]
+  const data = new Map(await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)))
+  download(new Blob([toSvg(buildScene(doc), (id) => data.get(id))], { type: 'image/svg+xml' }), 'svg')
+}
