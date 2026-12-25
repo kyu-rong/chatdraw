@@ -3,7 +3,7 @@ import type { Localized } from './locale.ts'
 
 /**
  * 테마는 질감만 바꾼다. 좌표와 강조 규칙은 테마가 바꿀 수 없다.
- * 강조색 자리는 accent 하나뿐이다. 그 밖의 색은 사람이 직접 고른 도형에만 쓴다.
+ * 강조색 자리는 accent 하나뿐이다. 그 밖의 색은 사람이 고르거나 AI가 종류를 나눌 때 상자 바탕에만 쓴다.
  */
 export interface Theme {
   id: string

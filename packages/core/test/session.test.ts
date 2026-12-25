@@ -139,3 +139,14 @@ test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 
     assert.deepEqual(live.doc, start)
   }
 })
+
+test('AI는 상자 바탕을 팔레트의 색으로 칠하고 지우며, 그 밖의 꾸밈은 바꾸지 못한다', () => {
+  const s = new Session(emptyDoc())
+  s.submit(ai, [{ type: 'add_node', id: 'pay', label: 'Stripe', fill: 'blue' }])
+  assert.equal(s.doc.nodes['pay']!.fill, 'blue')
+  s.submit(ai, [{ type: 'update_node', id: 'pay', fill: null }])
+  assert.equal(s.doc.nodes['pay']!.fill, undefined)
+  const parses = (command: object) => agentCommandSchema.safeParse(command).success
+  assert.ok(!parses({ type: 'add_node', id: 'a', label: 'A', fill: '#ff00ff' }))
+  assert.ok(!parses({ type: 'style', id: 'pay', stroke: 'red' }))
+})

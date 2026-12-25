@@ -58,6 +58,8 @@ const agentColumns = columns.describe('Erd template only. One line per column: n
 const relation = lookSchema.shape.relation.optional().describe('Between two tables only. "from" is the first side: users to orders is 1:N. Default 1:N')
 const members = z.array(id).min(1).max(3).optional().describe('Venn template only. Every circle this item belongs to')
 const look = lookSchema.partial().shape
+/** AI는 테마를 따라 바뀌는 색만 쓴다. */
+const agentFill = z.enum(['blue', 'green', 'yellow', 'red'])
 const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
 /** 그 대상에 해당하지 않는 꾸밈은 버린다. */
 const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
@@ -151,6 +153,7 @@ export const commands = {
       group: id.optional().describe('Innermost group or section that contains this box'),
       icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), or an id from search_icons'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
+      fill: agentFill.optional().describe('Pale background that tells kinds of boxes apart'),
       shape: flowShape,
       columns: agentColumns.optional(),
       in: members,
@@ -250,7 +253,7 @@ export const commands = {
   }),
 
   update_node: define({
-    description: 'Change a box. Pass null to clear note, icon or group.',
+    description: 'Change a box. Pass null to clear note, icon, fill or group.',
     audience: 'everyone',
     input: z.object({
       id,
@@ -260,6 +263,7 @@ export const commands = {
       group: id.nullish(),
       icon: icon.nullish(),
       emphasis: z.boolean().optional(),
+      fill: agentFill.nullish(),
       shape: flowShape,
       columns: agentColumns.nullish(),
       in: members,
@@ -287,7 +291,7 @@ export const commands = {
       if (strange && ctx.actor.kind === 'agent') checkZone(doc, undefined, key)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
       if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined || fields.columns !== undefined) ctx.rewrite(nodeId)
-      const next = patched(node, strange ? { ...fields, zone: null } : fields)
+      const next = patched(node, fitting(kindOf(node), strange ? { ...fields, zone: null } : fields))
       // 벤 다이어그램의 항목은 가운데를 기준으로 늘어나야 원에서 치우치지 않는다.
       const put = putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
       return node.columns && next.columns ? makeRoom(put, node) : put
