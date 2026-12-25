@@ -25,12 +25,29 @@ export const labelWidth = (text: string) => Math.min(WRAP, textWidth(text, LABEL
 
 export const fitsOnOneLine = (text: string) => labelWidth(text) < WRAP + 6
 
-const shapeOf = (text: string, width: number, { font }: Theme) => {
+interface Shape {
+  lines: string[]
+  w: number
+  h: number
+}
+const measure = (text: string, width: number, { font }: Theme): Shape => {
   const size = LABEL_SIZE * font.scale
   // Never cut a word to fit a narrow gap.
   const word = Math.max(...text.split(/\s+/).map((w) => (breaksAnywhere.test(w) ? 0 : textWidth(w, size))))
   const lines = balance(text, size, Math.max(width / font.advance, Math.min(word, WRAP / font.advance)), 3)
   return { lines, w: Math.max(...lines.map((l) => textWidth(l, size))) * font.advance + 6, h: lines.length * size * 1.25 }
+}
+
+/** Every label is placed again on each frame of a drag, so its shape is measured only once. */
+const measured = new WeakMap<Theme, Map<string, Shape>>()
+const shapeOf = (text: string, width: number, theme: Theme): Shape => {
+  let known = measured.get(theme)
+  // ponytail: starts over at 5000 entries. Drop the oldest ones if a diagram ever has that many labels.
+  if (!known || known.size >= 5000) measured.set(theme, (known = new Map()))
+  const key = `${width} ${text}`
+  let shape = known.get(key)
+  if (!shape) known.set(key, (shape = measure(text, width, theme)))
+  return shape
 }
 
 /** Puts a label beside the line instead of on it, where it covers no node, label or other line. */
