@@ -40,7 +40,8 @@ try {
   console.log(`any-draw  ${server.origin}
 Connect Claude Code: claude mcp add --transport http any-draw ${server.origin}/mcp`)
   open(server.origin)
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))
+  // SIGHUP은 터미널 창을 닫을 때 온다.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
   const url = `http://localhost:${port}`

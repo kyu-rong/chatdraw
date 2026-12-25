@@ -4,6 +4,7 @@ import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { IconLibrary } from '@any-draw/icons'
 import { start } from './harness.ts'
 
@@ -84,6 +85,17 @@ test('그림은 파일로 남고, 깨진 파일은 덮어쓰지 않는다', asyn
   await rooms.flush()
   assert.deepEqual((await new Rooms(own, library).open('ok')).doc, session.doc)
   assert.equal(await readFile(join(own, 'broken.anydraw.json'), 'utf8'), '{ <<<<<<< HEAD')
+})
+
+test('변경이 쉬지 않고 이어져도 도중에 저장한다', { timeout: 5000 }, async () => {
+  const me = browser('steady', 'user-aaaa')
+  await me.until(() => me.state.doc)
+  for (let i = 0; i < 12; i++) {
+    me.send({ type: 'submit', txId: `t${i}`, commands: [{ type: 'add_node', id: `n${i}`, label: `${i}` }] })
+    await sleep(60)
+  }
+  assert.ok(Object.keys(JSON.parse(await readFile(join(dir, 'steady.anydraw.json'), 'utf8')).nodes).length > 3)
+  me.ws.close()
 })
 
 test('그림에 쓴 아이콘은 보관함에서 사라져도 그림에 남는다', async () => {

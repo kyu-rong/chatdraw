@@ -97,7 +97,8 @@ export class Rooms {
       ;[before, last, byAgent] = [session.doc, Date.now(), agent]
       clearTimeout(this.working.get(id))
       this.working.set(id, setTimeout(() => this.rest(id, session), PAUSE_MS).unref())
-      clearTimeout(this.timers.get(id))
+      // 변경이 이어져도 미루지 않는다. 미루면 AI가 그리는 도중 갑자기 꺼졌을 때 그린 것을 모두 잃는다.
+      if (this.timers.has(id)) return
       this.timers.set(
         id,
         setTimeout(() => void this.save(id, session).catch((e) => console.error('Failed to save:', e)), 200),
