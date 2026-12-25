@@ -37,13 +37,13 @@ export function parse(source: string): Block[] {
 }
 
 /** 글자는 모두 텍스트로만 넣으므로, 답에 HTML이 섞여 있어도 실행되지 않는다. */
-export function markdown(source: string) {
+export function markdown(source: string, write: (text: string) => (Node | string)[]) {
   const box = document.createDocumentFragment()
   const fill = (to: HTMLElement, line: Inline[]) => {
     for (const { text, as, href } of line) {
       const el = as ? document.createElement(as) : href ? Object.assign(document.createElement('a'), { href, target: '_blank', rel: 'noopener noreferrer' }) : undefined
-      if (el) el.textContent = text
-      to.append(el ?? text)
+      if (el) el.append(...(as === 'strong' ? write(text) : [text]))
+      to.append(...(el ? [el] : write(text)))
     }
   }
   for (const block of parse(source)) {

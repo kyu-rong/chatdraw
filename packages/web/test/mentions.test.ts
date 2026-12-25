@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { mentions, type Named } from '../src/chat/mentions.ts'
+
+const names = new Map(['앱', 'DB', '주문 DB', '주문 서비스', 'Order (v2)', 'User'].map((label): [string, Named] => [label, { ids: [label], label }]))
+const read = (text: string) => mentions(text, names).map((p) => ('named' in p ? `[${p.named.label}]${p.tail}` : 'product' in p ? `<${p.product}>` : p.text))
+
+test('답에 나온 블록 이름과 제품 이름을 찾는다', () => {
+  assert.deepEqual(read('주문 서비스가 주문 DB에 저장합니다.'), ['[주문 서비스]가', ' ', '[주문 DB]에', ' 저장합니다.'])
+  assert.deepEqual(read('앱스토어, 웹앱, 앱에서는 앱.'), ['앱스토어, 웹앱, ', '[앱]에서는', ' ', '[앱].'])
+  assert.deepEqual(read('Send Order (v2) to Users, then User.'), ['<Send>', ' ', '[Order (v2)]', ' to ', '<Users>', ', then ', '[User].'])
+  assert.deepEqual(read('Redis를 Amazon SQS와 Next.js. HTTP는 AI'), ['<Redis>', '를 ', '<Amazon SQS>', '와 ', '<Next.js>', '. HTTP는 AI'])
+  assert.deepEqual(read('Go to Kafka. Segment the users'), ['Go to ', '<Kafka>', '. Segment the users'])
+  assert.deepEqual(mentions('Redis', new Map()), [{ product: 'Redis' }])
+  assert.deepEqual(mentions('', names), [])
+})

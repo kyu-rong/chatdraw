@@ -239,11 +239,17 @@ export class Editor {
     if ((g?.kind === 'connect' || g?.kind === 'rewire') && g.over && !doc.nodes[g.over]) g.over = undefined
     this.preview()
     if (change?.actor.kind === 'agent') {
-      const until = performance.now() + FLASH_MS
       // 자리만 밀린 것까지 강조하면 무엇이 새로 생겼는지 알 수 없다.
-      for (const p of change.patches) if (p.op === 'put' || (p.op === 'merge' && Object.keys(p.value).some((key) => key !== 'x' && key !== 'y'))) this.flashes.set(standIn(doc, p.id), until)
+      for (const p of change.patches) if (p.op === 'put' || (p.op === 'merge' && Object.keys(p.value).some((key) => key !== 'x' && key !== 'y'))) this.flash(p.id)
     }
     this.onChange()
+    this.view.repaint('overlay')
+  }
+
+  /** 잠깐 테두리를 밝혀 어디에 있는지 알린다. */
+  flash(...ids: string[]) {
+    const until = performance.now() + FLASH_MS
+    for (const id of ids) this.flashes.set(standIn(this.sync.doc, id), until)
     this.view.repaint('overlay')
   }
 

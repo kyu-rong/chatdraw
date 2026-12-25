@@ -61,6 +61,8 @@ export async function startServer(options: { dir: string; webRoot: string; port:
         const id = typeof name === 'string' && typeof svg === 'string' ? rooms.library.own.add(name, svg) : undefined
         return id ? send(200, 'application/json', JSON.stringify(id)) : send(400, 'text/plain', 'Not an SVG')
       }
+      const named = url.pathname === '/api/icons' && url.searchParams.get('name')
+      if (named) return send(200, 'application/json', JSON.stringify(rooms.library.pick(named) ?? null))
       if (url.pathname === '/api/icons') return send(200, 'application/json', JSON.stringify(rooms.library.search(url.searchParams.get('q') ?? '', 24)))
       if (url.pathname === '/api/ai' && req.method === 'GET') return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
       const account = url.pathname.match(/^\/api\/ai\/login\/([a-z]+)$/)?.[1]

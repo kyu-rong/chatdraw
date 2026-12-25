@@ -4,6 +4,7 @@ import { glyph } from '../shared/glyphs.ts'
 import { t } from '../shared/i18n.ts'
 import { keyOf } from '../ui/shortcuts.ts'
 import { markdown } from './markdown.ts'
+import { mentions, type Named } from './mentions.ts'
 
 const LOGOS: Record<string, string> = {
   'claude-code': 'logos:claude-icon',
@@ -33,6 +34,19 @@ function setupMenu(panel: HTMLElement, button: HTMLElement) {
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]>) => Object.assign(document.createElement(tag), props)
 const choice = (label: string, checked: boolean, pick: () => void) => make('button', { role: 'menuitemradio', ariaChecked: String(checked), textContent: label, onclick: pick })
 
+/** 제품 이름의 로고. 없으면 null이다. 같은 이름은 한 번만 물어본다. */
+const products = new Map<string, Promise<string | null>>()
+const productIcon = (name: string) => {
+  const known = products.get(name)
+  if (known) return known
+  const asked = fetch(`/api/icons?name=${encodeURIComponent(name)}`)
+    .then(async (r) => (r.ok ? ((await r.json()) as string | null) : null))
+    // 끊겼을 때 못 찾은 것으로 기억하지 않는다.
+    .catch(() => (products.delete(name), null))
+  products.set(name, asked)
+  return asked
+}
+
 /** 채팅 패널. 대화의 상태는 서버가 갖고, 여기서는 보여 주기만 한다. */
 export function setupChat(on: {
   send(message: ClientMessage): void
@@ -41,7 +55,10 @@ export function setupChat(on: {
   ideas(): { drawn: boolean; ideas: string[] }
   icon(id: string): string
   leave(): void
-  find(id: string): void
+  /** 그림에 있는 것을 고르고 보여 준다. */
+  find(...ids: string[]): void
+  /** 글에서 가리킬 수 있는 블록과 묶음 */
+  names(): Map<string, Named>
 }) {
   const log = $('#chat-log')
   const input = $<HTMLTextAreaElement>('#chat-input')
@@ -70,7 +87,39 @@ export function setupChat(on: {
     const want = levels.indexOf((localStorage.getItem('effort') ?? 'low') as Effort)
     return model()?.efforts.findLast((e) => levels.indexOf(e) <= want) ?? 'low'
   }
-  const logo = (id: string) => make('img', { src: on.icon(LOGOS[id] ?? ''), alt: '' })
+  const image = (icon: string) => make('img', { src: on.icon(icon), alt: '' })
+  const logo = (id: string) => image(LOGOS[id] ?? '')
+
+  let names = new Map<string, Named>()
+  /** 그림에 있는 이름은 누를 수 있는 블록으로, 제품 이름은 로고를 붙여 보여 준다. */
+  const write = (source: string) =>
+    mentions(source, names).map((piece) => {
+      if ('text' in piece) return piece.text
+      const box = make('span', { className: 'mention' })
+      if ('product' in piece) {
+        box.append(piece.product)
+        // 일반적인 그림은 문장 속 영어 낱말에도 붙으므로 제품 로고만 쓴다.
+        void productIcon(piece.product).then((icon) => icon && !icon.startsWith('lucide:') && box.prepend(image(icon)))
+        return box
+      }
+      const { ids, label, icon } = piece.named
+      const block = make('button', { title: t().showOnCanvas, onclick: () => on.find(...ids) })
+      if (icon) block.append(image(icon))
+      block.append(label)
+      box.append(block, piece.tail)
+      return box
+    })
+  /** 진행 기록의 줄에 그 블록의 아이콘을 붙인다. */
+  const dress = (box: Element) => {
+    const icons = new Map([...names.values()].flatMap(({ ids, icon }) => ids.map((id) => [id, icon])))
+    for (const button of box.querySelectorAll<HTMLElement>('li button')) {
+      const icon = icons.get(button.dataset['id']!)
+      const old = button.querySelector('img')
+      if (!icon) old?.remove()
+      else if (!old) button.querySelector('span')!.after(image(icon))
+      else if (old.getAttribute('src') !== on.icon(icon)) old.src = on.icon(icon)
+    }
+  }
 
   const text = (item: ChatItem) => {
     if (item.role === 'tool') return item.steps?.length && item.state === 'done' ? t().drew(item.steps.length) : t().tool(item.name, item.state) + (item.detail ? `: ${item.detail}` : '')
@@ -87,7 +136,8 @@ export function setupChat(on: {
     }
     const box = make('div', { className: item.role })
     if (item.role === 'tool') box.dataset['state'] = item.state
-    if (item.role !== 'assistant') box.textContent = text(item)
+    if (item.role === 'user') box.append(...write(item.text))
+    else if (item.role !== 'assistant') box.textContent = text(item)
     if (item.role === 'error') {
       const connecting = item.code === 'key' || item.code === 'rejected'
       box.append(make('button', { textContent: connecting ? t().connectAi : t().retry, onclick: () => (connecting ? editConnections(true) : send(asked())) }))
@@ -99,7 +149,7 @@ export function setupChat(on: {
         copy.innerHTML = glyph('done')
         setTimeout(() => (copy.innerHTML = glyph('copy')), 1500)
       }
-      box.append(markdown(item.text), copy)
+      box.append(markdown(item.text, write), copy)
     }
     return box
   }
@@ -109,11 +159,13 @@ export function setupChat(on: {
     for (const step of steps.slice(list.children.length)) {
       const button = document.createElement('button')
       button.append(Object.assign(document.createElement('span'), { textContent: t().step[step.type] ?? step.type }), ` ${step.text}`)
+      button.dataset['id'] = step.id
       button.onclick = () => on.find(step.id)
       const li = document.createElement('li')
       li.append(button)
       list.append(li)
     }
+    dress(box)
   }
   const row = (item: ChatItem, index: number) => {
     const old = log.children[index]
@@ -132,8 +184,22 @@ export function setupChat(on: {
   setInterval(() => busy && wait(), 1000)
   const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40
   const showDown = () => ($('#chat-down').hidden = log.hidden || atEnd())
+  /** 그림의 이름이나 아이콘이 바뀌면 지난 대화의 블록도 맞춘다. */
+  const relink = () => {
+    const next = on.names()
+    if (JSON.stringify([...next]) === JSON.stringify([...names])) return
+    const before = names
+    names = next
+    items.forEach((item, i) => {
+      const old = log.children[i]
+      if (!old) return
+      if (item.role === 'tool') dress(old)
+      else if (item.role !== 'error' && JSON.stringify(mentions(item.text, before)) !== JSON.stringify(mentions(item.text, names))) old.replaceWith(line(item))
+    })
+  }
   /** 캔버스에서 고른 것과 그림의 내용에 따라 달라지는 부분 */
   const guide = () => {
+    relink()
     const target = on.target()
     $('#chat-target').hidden = !target
     if (target) $('#chat-target').replaceChildren(make('span', { textContent: t().about(target) }))

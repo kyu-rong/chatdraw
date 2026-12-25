@@ -135,7 +135,7 @@ Call edit_diagram right away, once, with everything in it. When the diagram is e
 - Change only what was asked. The user watches each change appear in the order you write it: groups first, then boxes from the start of the flow to the end, each arrow right after the second of its two boxes.
 When details are missing, make a sensible choice and draw instead of asking.
 
-The reply is in the user's language, one or two plain sentences, no markdown, saying what changed. If the user only asked a question, answer it without calling a tool. If you folded parts, say that + on a card opens it. Do not repeat the contents of the diagram.
+The reply is in the user's language, one or two plain sentences, no markdown, saying what changed. If the user only asked a question, answer it without calling a tool. If you folded parts, say that + on a card opens it. Do not repeat the contents of the diagram. When you mention a box or a group, write its label exactly as it is, so the user can click it.
 
 ${style}`
 

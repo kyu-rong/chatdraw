@@ -3,6 +3,7 @@ import { buildScene, sampleDoc, standIn, templateOf, templates, themes, toSvg, t
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
+import type { Named } from './chat/mentions.ts'
 import { Editor } from './editor/editor.ts'
 import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
@@ -33,12 +34,25 @@ const title = $<HTMLInputElement>('#title')
 
 let editor: Editor | undefined
 /** 진행 기록에서 누른 것을 고르고 보이는 곳으로 옮긴다. 그 뒤에 지워졌으면 아무것도 하지 않는다. */
-const goTo = (id: string) => {
-  const shown = standIn(sync.doc, id)
-  const shape = view.scene.shapes.find((s) => s.id === shown)
+const goTo = (...ids: string[]) => {
+  const shown = new Set(ids.map((id) => standIn(sync.doc, id)))
+  const shape = view.scene.shapes.find((s) => shown.has(s.id))
   if (!shape) return
-  edit.select(id)
+  edit.select(...ids)
+  edit.flash(...ids)
   view.reveal(shape.bounds)
+}
+/** 채팅의 글에서 가리킬 수 있는 이름. 같은 이름은 하나로 모은다. */
+function names() {
+  const found = new Map<string, Named>()
+  if (!editor) return found
+  for (const { id, label, icon } of [...Object.values(sync.doc.nodes), ...Object.values(sync.doc.groups)]) {
+    const name = label.trim()
+    const same = found.get(name)
+    if (same) same.ids.push(id)
+    else if (name) found.set(name, { ids: [id], label: name, icon })
+  }
+  return found
 }
 /** AI에게 함께 보낼, 캔버스에서 고른 것의 이름 */
 function target() {
@@ -70,6 +84,7 @@ const chat = setupChat({
   icon: (id) => `/icons/${room}/${encodeURIComponent(id)}`,
   leave: () => overlay.focus(),
   find: goTo,
+  names,
 })
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
