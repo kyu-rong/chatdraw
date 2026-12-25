@@ -58,7 +58,10 @@ test('잘못된 변경은 AI가 고칠 수 있는 설명과 함께 거절한다'
   assert.ok(zone.error)
   assert.match(zone.text, /client, edge, service/)
   const icon = await call('edit_diagram', { diagram: 'bad', request: 'x', changes: [{ type: 'add_node', id: 'a', label: 'A', zone: 'data', icon: 'logos:nope' }] })
-  assert.match(icon.text, /search_icons/)
+  assert.deepEqual(JSON.parse(icon.text).iconsNotFound, ['logos:nope'])
+  const swap = await call('edit_diagram', { diagram: 'bad', request: 'y', changes: [{ type: 'update_node', id: 'a', icon: 'nope' }] })
+  assert.ok(swap.error)
+  assert.match(swap.text, /search_icons/)
   assert.ok((await call('get_diagram', { diagram: '../etc' })).error)
 })
 

@@ -24,7 +24,7 @@ export class Drawing {
   private pumping?: Promise<void>
   private draft: Draft
   private session: Session
-  private on: { step(step: DrawStep): void; undone(): void; hasIcon(icon: string): Promise<boolean> }
+  private on: { step(step: DrawStep): void; undone(): void; ready(change: Command): Promise<Command> }
 
   constructor(session: Session, draft: Draft, on: Drawing['on']) {
     this.session = session
@@ -61,9 +61,10 @@ export class Drawing {
 
   private async pump() {
     while (this.behind) {
-      const change = agentCommandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
+      const written = agentCommandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
+      const change = written && (await this.on.ready(written).catch(() => undefined))
       // 잘못된 변경을 만나면 미리 보여 주기만 그만둔다. 이유는 도구가 AI에게 알린다.
-      if (!change || ('icon' in change && change.icon && !(await this.on.hasIcon(change.icon)))) return void (this.broken = true)
+      if (!change) return void (this.broken = true)
       if (this.stopped) return
       const before = this.session.doc
       try {

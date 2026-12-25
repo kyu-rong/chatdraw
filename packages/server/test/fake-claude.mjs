@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Claude Code를 흉내 낸다. 실제 프로그램처럼 도구 호출을 조각내어 쓰고, MCP로 결과를 받아 온다.
 import { text } from 'node:stream/consumers'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const args = process.argv.slice(2)
 const out = (line) => console.log(JSON.stringify(line))
@@ -40,16 +41,19 @@ const { tools } = await rpc('tools/list')
 const calls = [
   { type: 'add_node', id: 'api', label: 'API' },
   { type: 'add_node', id: 'db', label: 'DB' },
-].map((change, i) => ({ id: `call-${i}`, name: 'edit_diagram', arguments: { changes: [change] } }))
+].map((change, i) => ({ id: `call-${i}`, name: 'edit_diagram', arguments: { changes: [change], start: { title: '늦게 온 제목', template: 'cloud' } } })) // AI는 틀을 맨 뒤에 쓰기도 한다.
 
 event({ type: 'message_start' })
 event({ type: 'content_block_start', index: 0, content_block: { type: 'thinking' } })
 event({ type: 'content_block_stop', index: 0 })
-calls.forEach((call, i) => {
+for (const [i, call] of calls.entries()) {
   event({ type: 'content_block_start', index: i + 1, content_block: { type: 'tool_use', id: call.id, name: `mcp__any-draw__${call.name}` } })
-  for (const part of JSON.stringify(call.arguments).match(/.{1,20}/g)) event({ type: 'content_block_delta', index: i + 1, delta: { partial_json: part } })
+  for (const part of JSON.stringify(call.arguments).match(/.{1,20}/g)) {
+    event({ type: 'content_block_delta', index: i + 1, delta: { partial_json: part } })
+    await sleep(5) // 받는 쪽이 쓰다 만 내용을 보게 한다.
+  }
   event({ type: 'content_block_stop', index: i + 1 })
-})
+}
 event({ type: 'message_delta', delta: { stop_reason: 'tool_use' } })
 event({ type: 'message_stop' })
 

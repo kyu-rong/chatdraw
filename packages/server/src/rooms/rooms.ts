@@ -61,6 +61,11 @@ export class Rooms {
     return this.icons.get(id)!.get(icon) ?? this.library.svg(icon)
   }
 
+  /** AI가 적은 이름이나 id에 맞는 아이콘의 id */
+  async findIcon(id: string, name: string): Promise<string | undefined> {
+    return (await this.icon(id, name)) ? name : this.library.pick(name)
+  }
+
   private path = (id: string) => join(this.dir, id + ENDING)
 
   private async load(id: string) {

@@ -40,10 +40,9 @@ const id = z
   .refine((v) => v !== '__proto__', 'reserved id')
 const label = z.string().trim().min(1).max(80)
 const note = z.string().trim().min(1).max(80)
-const icon = z
-  .string()
-  .max(120)
-  .refine((v) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v), 'not an icon id')
+/** AI는 이름만 적기도 한다. 서버가 id로 바꾼 뒤에 실행하므로, 그림에는 id만 남는다. */
+const icon = z.string().trim().min(1).max(120)
+const isIconId = (v: string) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v)
 const coord = z.number().finite().min(-1e6).max(1e6)
 const size = z.number().finite().min(8).max(20000)
 /** 사람이 그린 도형은 이름 없이 둘 수 있고, 테두리 없는 글자는 길게 쓸 수 있다. */
@@ -142,7 +141,7 @@ export const commands = {
       note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
       zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
       group: id.optional().describe('Innermost group or section that contains this box'),
-      icon: icon.optional().describe('Icon id returned by search_icons, e.g. logos:redis'),
+      icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), or an id from search_icons'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
       shape: flowShape,
       in: members,
@@ -570,7 +569,10 @@ const schemaFor = (names: CommandName[]) => {
 }
 const names = Object.keys(commands) as CommandName[]
 export const commandSchema = schemaFor(names)
-export const agentCommandSchema = schemaFor(names.filter((n) => commands[n].audience === 'everyone'))
+const agentNames = names.filter((n) => commands[n].audience === 'everyone')
+export const agentCommandSchema = schemaFor(agentNames)
+/** 내장 채팅은 틀을 그리기 전에 따로 정하므로, 그리는 도중에 바꾸는 명령이 없다. */
+export const chatCommandSchema = schemaFor(agentNames.filter((n) => n !== 'set_template'))
 
 /** AI가 다시 배치해 두 도형의 자리가 서로 크게 달라졌으면, 옛 자리에 맞춰 옮겨 둔 경로를 놓아준다. */
 function loosened(doc: Doc, before: Doc): Doc {
@@ -614,6 +616,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
     const spec = commands[type] as unknown as CommandSpec<z.ZodObject>
     if (spec.audience === 'human' && actor.kind !== 'human') throw new CommandError(`"${type}" is not available to agents`)
     try {
+      if ('icon' in input && input.icon && !isIconId(input.icon)) throw new CommandError(`"${input.icon}" is not an icon id`)
       doc = spec.run(doc, input, ctx)
     } catch (error) {
       if (error instanceof CommandError) throw new CommandError(`changes[${i}] ${type}: ${error.message}`)

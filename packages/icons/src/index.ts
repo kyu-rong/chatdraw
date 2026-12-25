@@ -7,6 +7,17 @@ export interface Icon {
   name: string
 }
 
+/** 있거나 없어도 같은 제품을 가리키는 말. "ecs"는 "aws-ecs"이고 "apache kafka"는 "kafka"이다. */
+const VENDORS = new Set(['aws', 'google', 'cloud', 'azure', 'microsoft', 'apache'])
+
+const wordsOf = (text: string) =>
+  text
+    .normalize('NFC')
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter(Boolean)
+    .map((word) => (word === 'amazon' ? 'aws' : word))
+
 /** 아이콘이 나오는 곳. 새 세트나 원격 저장소를 더할 때 이것만 구현한다. */
 export interface IconSource {
   /** 점수가 같을 때 앞세우는 정도 */
@@ -35,13 +46,26 @@ export class IconLibrary {
     }
   }
 
+  /**
+   * 이름이 가리키는 아이콘 하나. id를 그대로 주어도 된다.
+   * 엉뚱한 아이콘은 없는 것보다 나쁘므로, 비슷하기만 한 것은 고르지 않는다.
+   */
+  pick(query: string): string | undefined {
+    if (this.svg(query)) return query
+    const words = wordsOf(query.replace(/^\w+:/, ''))
+    const bare = words.filter((w) => !VENDORS.has(w))
+    const all = this.sources.toSorted((a, b) => b.rank - a.rank).flatMap((s) => s.list())
+    const named = (name: string) => name && all.find((i) => i.name.replaceAll('-', '') === name)?.id
+    const exact = named(words.join(''))
+    if (exact) return exact
+    if (bare.length < words.length) return named(bare.join('')) || undefined
+    // 회사 이름 없이 부르는 것은 한 낱말일 때만 믿는다. "api gateway"는 AWS의 제품이 아닐 수 있다.
+    return words.length === 1 ? all.find(({ name }) => name.split('-').length === 2 && VENDORS.has(name.split('-')[0]!) && name.split('-')[1] === words[0])?.id : undefined
+  }
+
   /** 검색어가 없으면 직접 넣은 아이콘을 보여 준다. */
   search(query: string, limit = 6): string[] {
-    const words = query
-      .normalize('NFC')
-      .toLowerCase()
-      .split(/[^\p{L}\p{M}\p{N}]+/u)
-      .filter(Boolean)
+    const words = wordsOf(query)
     if (words.length === 0)
       return this.own
         .list()

@@ -237,7 +237,7 @@ const en = {
       ? 'Fixing a mistake and trying again'
       : state === 'stopped'
         ? 'Stopped drawing'
-        : ({ open_diagram: 'Setting up the diagram', search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
+        : ({ search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
   hand: 'Pan',
   viewTools: 'History and zoom',
   undo: 'Undo',
@@ -493,7 +493,7 @@ const messages: Record<Lang, Messages> = {
         ? '잘못된 부분을 고쳐 다시 시도합니다'
         : state === 'stopped'
           ? '그리기를 멈췄습니다'
-          : ({ open_diagram: '그림 준비', search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
+          : ({ search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
     hand: '화면 끌기',
     viewTools: '되돌리기와 확대',
     undo: '실행 취소',

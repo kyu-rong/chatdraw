@@ -48,3 +48,19 @@ test('같은 이름으로 올려도 기존 파일을 덮어쓰지 않는다', as
   assert.equal(await readFile(join(dir, 'acme-logo.svg'), 'utf8'), svg(2))
   assert.equal(library.own.add('x', '<html/>'), undefined)
 })
+
+test('이름으로 하나를 고를 때는 확실한 것만 고른다', () => {
+  const expected: Record<string, string | undefined> = {
+    redis: 'logos:redis',
+    'Next.js': 'logos:nextjs-icon',
+    'credit card': 'lucide:credit-card',
+    'lucide:credit-card': 'lucide:credit-card',
+    'apache kafka': 'logos:kafka-icon',
+    'Amazon S3': 'logos:aws-s3',
+    ecs: 'logos:aws-ecs',
+    customer: undefined, // customer.io의 로고가 아니다.
+    'api gateway': undefined, // AWS의 제품이라는 말이 없다.
+    '': undefined,
+  }
+  for (const [name, id] of Object.entries(expected)) assert.equal(library.pick(name), id, name)
+})

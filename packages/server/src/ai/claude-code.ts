@@ -25,6 +25,7 @@ import {
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { replyOf } from './agent-tools.ts'
 
 /** `claude -p`가 한 줄씩 내보내는 소식 가운데 여기서 쓰는 것. */
 interface Line {
@@ -47,7 +48,7 @@ const PREFIX = `mcp__${SERVER}__`
 function promptOf({ messages }: TranscriptContext) {
   const talk = messages
     .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .map((m) => ({ role: m.role, text: contentText(m.content) }))
+    .map((m) => ({ role: m.role, text: contentText(m.content) || (m.role === 'assistant' ? replyOf(m.content) : '') }))
     .filter((m) => m.text)
   const last = talk.pop()?.text ?? ''
   return talk.length ? `<conversation>\n${talk.map((m) => `${m.role}: ${m.text}`).join('\n\n')}\n</conversation>\n\n${last}` : last
