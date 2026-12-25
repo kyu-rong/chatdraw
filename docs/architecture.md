@@ -191,7 +191,7 @@ Claude Code가 도구 호출을 쓴다 → pi에 응답 하나로 넘긴다 → 
 
 `packages/cli`만 npm에 올린다. 우리 패키지(`core`, `server`, `icons`)는 파일 하나로 묶고, 외부 패키지는 묶지 않고 설치할 때 받는다. pi가 로그인 코드를 실행 중에 자기 파일의 위치로 찾아 불러오므로, 함께 묶으면 로그인이 깨진다. 그래서 `core`, `server`, `icons`에 외부 패키지를 더하면 `cli`의 `dependencies`에도 더해야 한다.
 
-실수로 올리지 않도록 `private`으로 두었다. 라이선스를 정한 뒤에 푼다.
+화면 파일에는 외부 라이브러리와 글꼴이 함께 담긴다. `web`이나 `core`에 외부 패키지를 더하면 `packages/cli/THIRD-PARTY-LICENSES.txt`에도 그 라이선스를 더한다.
 
 ## 렌더링
 

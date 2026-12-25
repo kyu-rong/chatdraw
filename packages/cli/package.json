@@ -1,12 +1,17 @@
 {
   "name": "any-draw",
   "version": "0.1.0",
-  "private": true,
   "description": "Draw diagrams with the AI you already have, then fix them by hand.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyu-rong/any-draw.git"
+  },
   "bin": "./dist/main.js",
   "files": [
     "dist",
-    "web"
+    "web",
+    "THIRD-PARTY-LICENSES.txt"
   ],
   "type": "module",
   "dependencies": {

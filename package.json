@@ -1,6 +1,7 @@
 {
   "name": "any-draw-workspace",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "pnpm build && node packages/cli/src/main.ts diagrams --no-open",
@@ -9,7 +10,7 @@
     "lint": "vp lint --deny-warnings",
     "types": "vp lint --type-check -A all",
     "test": "node --test 'packages/*/test/*.test.ts'",
-    "build": "vp build packages/web && vp -C packages/cli pack src/main.ts --no-fixed-extension"
+    "build": "vp build packages/web && vp -C packages/cli pack src/main.ts --no-fixed-extension && cp README.md LICENSE packages/cli/"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
