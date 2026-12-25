@@ -24,18 +24,20 @@ const generator = rough.generator()
 export const scribble = (d: string, seed: number, amount = 1, once = false) =>
   generator.toPaths(generator.path(d, { seed, roughness: 0.9 * amount, bowing: 0.8 * amount, preserveVertices: true, disableMultiStroke: once })).map((p) => p.d)
 
-/** 그룹과 영역의 바탕색. 안쪽일수록 진해서 무엇이 무엇 안에 있는지 보인다. */
-export function shadeOf({ color }: Theme, depth: number) {
-  const ink = 1 - 0.957 ** Math.min(depth, 5)
+/** from 위에 to를 amount(0에서 1)만큼 섞은 색 */
+export function mix(from: string, to: string, amount: number) {
   const at = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
   return `#${[1, 3, 5]
     .map((i) =>
-      Math.round(at(color.paper, i) * (1 - ink) + at(color.ink, i) * ink)
+      Math.round(at(from, i) * (1 - amount) + at(to, i) * amount)
         .toString(16)
         .padStart(2, '0'),
     )
     .join('')}`
 }
+
+/** 그룹과 영역의 바탕색. 안쪽일수록 진해서 무엇이 무엇 안에 있는지 보인다. */
+export const shadeOf = ({ color }: Theme, depth: number) => mix(color.paper, color.ink, 1 - 0.957 ** Math.min(depth, 5))
 
 /** 사람이 고를 수 있는 색. 그림이 어수선해지지 않도록 채도를 낮췄다. */
 export const strokes: Record<string, string> = { red: '#c2352b', green: '#2c7a4b', blue: '#2563b8', orange: '#c46a12' }

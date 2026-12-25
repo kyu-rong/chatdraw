@@ -6,7 +6,7 @@ import { TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
 import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
 import { sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
-import { fills, scribble, shadeOf, strokes, themeOf, type Theme } from '../model/themes.ts'
+import { fills, mix, scribble, shadeOf, strokes, themeOf, type Theme } from '../model/themes.ts'
 import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
 import { routeEdges } from '../routing/router.ts'
 import { contentsOf, isCard, visible } from './folding.ts'
@@ -180,7 +180,7 @@ const roundedPolyline = (points: Pt[], radius: number) => {
   return `${d}L${points.at(-1)![0]} ${points.at(-1)![1]}`
 }
 
-function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, back: string, theme: Theme): Shape {
+function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, backs: Back[], theme: Theme): Shape {
   const { color, stroke, font } = theme
   const ink = strokeOf(edge, theme)
   const width = widthOf(edge, theme) * (edge.emphasis ? 1.6 : 1)
@@ -200,7 +200,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, back: str
   ]
   if (label) {
     const size = LABEL_SIZE * font.scale
-    prims.push({ kind: 'path', d: `M${label.x} ${label.y}h${label.w}v${label.h}h${-label.w}Z`, fill: back })
+    for (const { x, y, w, h, fill } of backs) prims.push({ kind: 'path', d: `M${x} ${y}h${w}v${h}h${-w}Z`, fill })
     label.lines.forEach((text, i) =>
       prims.push({
         kind: 'text',
@@ -240,19 +240,39 @@ interface Frame {
   id: string
   box: Box
   fill: string
+  /** 투명도까지 섞어 실제로 보이는 색 */
+  shown: string
   depth: number
 }
 const frameAt = (frames: Frame[], x: number, y: number) => frames.findLast(({ box: b }) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
 
+type Back = Box & { fill: string }
+/**
+ * 이름은 선을 가리는 바탕 위에 쓴다. 이름이 면의 가장자리에 걸쳐도 바탕이 눈에 띄지 않도록, 깔린 면을 이름의 자리만큼 똑같이 다시 칠한다.
+ * 아래에 까는 것일수록 안쪽으로 1씩 줄인다. 크기가 같으면 가장자리에 아래 색이 비친다.
+ * ponytail: 면의 둥근 모서리는 네모로 본다. 이름이 모서리에 딱 걸리면 몇 픽셀이 다르다.
+ */
+function backsOf(frames: Frame[], label: Label, paper: string): Back[] {
+  const under = frames.filter(({ box: b }) => b.x < label.x + label.w && b.x + b.w > label.x && b.y < label.y + label.h && b.y + b.h > label.y)
+  return [{ box: label, shown: paper }, ...under].flatMap(({ box, shown }, i): Back[] => {
+    const inset = under.length - i
+    const [x, y] = [Math.max(label.x + inset, box.x), Math.max(label.y + inset, box.y)]
+    const [w, h] = [Math.min(label.x + label.w - inset, box.x + box.w) - x, Math.min(label.y + label.h - inset, box.y + box.h) - y]
+    return w > 0 && h > 0 ? [{ x, y, w, h, fill: shown }] : []
+  })
+}
+
 function framesOf(doc: Doc, theme: Theme): Frame[] {
   const frames: Frame[] = []
-  const add = (id: string, box: Box, own?: string) => {
-    const depth = (frameAt(frames, box.x + box.w / 2, box.y + box.h / 2)?.depth ?? 0) + 1
-    frames.push({ id, box, depth, fill: own ?? shadeOf(theme, depth) })
+  const add = (id: string, box: Box, own?: string, opacity = 100) => {
+    const under = frameAt(frames, box.x + box.w / 2, box.y + box.h / 2)
+    const depth = (under?.depth ?? 0) + 1
+    const fill = own ?? shadeOf(theme, depth)
+    frames.push({ id, box, depth, fill, shown: opacity === 100 ? fill : mix(under?.shown ?? theme.color.paper, fill, opacity / 100) })
   }
   for (const [id, box] of zoneBoxes(doc)) {
     const fill = doc.zones[id]?.fill
-    if (fill !== 'none') add(`zone:${id}`, box, fill && (fills[fill] ?? fill))
+    if (fill !== 'none') add(`zone:${id}`, box, fill && (fills[fill] ?? fill), doc.zones[id]?.opacity)
   }
   // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 바탕이 있다.
   for (const [id, box] of groupBoxes(doc)) if (!isCard(doc, id) && !doc.groups[id]!.template) add(id, box)
@@ -423,11 +443,10 @@ export function buildScene(whole: Doc): Scene {
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
     const label = labels.get(id)
-    // 이름의 바탕은 그 자리의 바탕과 같은 색이어야 눈에 띄지 않는다.
-    const back = (label && frameAt(frames, label.x + label.w / 2, label.y + label.h / 2)?.fill) || theme.color.paper
-    const key = `${points.join()}|${label?.x},${label?.y},${label?.w}|${back}`
+    const backs = label ? backsOf(frames, label, theme.color.paper) : []
+    const key = `${points.join()}|${label?.x},${label?.y},${label?.w}|${backs.map((b) => Object.values(b).join()).join('|')}`
     let hit = edges.get(edge)
-    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, back, theme) }))
+    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, backs, theme) }))
     shapes.push(hit!.shape)
   }
   for (const node of stacked(doc)) {
