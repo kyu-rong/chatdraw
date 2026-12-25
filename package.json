@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm build && node packages/server/src/main.ts",
+    "dev": "pnpm build && node packages/cli/src/main.ts diagrams --no-open",
     "verify": "vp run -v ci",
     "format": "vp fmt --check",
     "lint": "vp lint --deny-warnings",
     "types": "vp lint --type-check -A all",
     "test": "node --test 'packages/*/test/*.test.ts'",
-    "build": "vp build packages/web"
+    "build": "vp build packages/web && vp -C packages/cli pack src/main.ts --no-fixed-extension"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
