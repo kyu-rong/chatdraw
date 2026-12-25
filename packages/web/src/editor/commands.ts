@@ -1,12 +1,12 @@
 import { boxOf, insideNode, sectionOf, sizeOf, standIn, type Command, type Look, type Node } from '@any-draw/core'
 import { cloneOf } from './clip.ts'
 import type { Gesture } from './gesture.ts'
-import { PRESET, boxy, hollow, lookOf, middle, touching, zoneOf } from './shapes.ts'
+import { FIRST_COLUMNS, PRESET, boxy, hollow, lookOf, middle, newTable, touching, zoneOf } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
 /** 하던 동작을 명령으로 옮긴다. 미리보기와 실제 반영이 같은 명령을 쓴다. */
 export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, final: boolean): Command[] {
-  if (g?.kind === 'draw' && g.box) return [{ type: 'draw_node', id: g.id, label: '', shape: g.shape, ...look, ...g.box }]
+  if (g?.kind === 'draw' && g.box) return [{ type: 'draw_node', id: g.id, label: '', shape: g.shape, ...look, ...(g.shape === 'rect' && newTable(at.doc)), ...g.box }]
   if (g?.kind === 'turn' && g.angle !== undefined) return [{ type: 'resize_node', id: g.node.id, x: g.node.x, y: g.node.y, ...sizeOf(g.node), angle: g.angle }]
   if (g?.kind === 'resize' && g.next) {
     const { frame: f, next } = g
@@ -78,7 +78,19 @@ function branches(at: Targets, { from, way: [dx, dy], ids }: Gesture & { kind: '
   for (let i = 1; place.some((p) => others.some((o) => touching({ ...p, ...size }, o, 8))); i++) place = spots(i % 2 ? (i + 1) / 2 : -i / 2)
   const faint = final ? {} : { opacity: 40 }
   return ids.flatMap(({ node, edge }, i): Command[] => [
-    { type: 'draw_node', id: node, label: '', shape, ...lookOf(from), ...faint, ...place[i]!, w: size.w, h: size.h, ...(from.group && { group: from.group }) },
+    {
+      type: 'draw_node',
+      id: node,
+      label: '',
+      shape,
+      ...(from.columns && { columns: FIRST_COLUMNS }),
+      ...lookOf(from),
+      ...faint,
+      ...place[i]!,
+      w: size.w,
+      h: size.h,
+      ...(from.group && { group: from.group }),
+    },
     { type: 'connect', id: edge, from: from.id, to: node },
     ...(final ? [] : [{ type: 'style', id: edge, ...faint } as Command]),
   ])

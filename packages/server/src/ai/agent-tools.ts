@@ -112,7 +112,7 @@ export function replyOf(content: readonly { type: string }[]) {
 const style = `Style rules:
 - Describe meaning (zones and connections). The engine handles coordinates; never try to control pixels.
 - One diagram holds as many figures as the user wants, each with its own structure. When the diagram already has content and the request is about something else or needs another structure, keep what is there and use add_section. When the user wants cases drawn separately, draw them all here. Never ask the user to create another diagram, and never delete a figure to make room.
-- A simple figure has no areas. When 6 boxes or fewer are enough, use the free template, give the boxes cells from left to right in the order things happen, and do not use add_group. Exceptions: the user asked for a boundary, named a kind of diagram, or chose the template, or the request itself says what is inside what (such as a VPC).
+- A simple figure has no areas. When 6 boxes or fewer are enough, use the free template, give the boxes cells from left to right in the order things happen, and do not use add_group. Exceptions: the user asked for a boundary, named a kind of diagram, asked for a database design, or chose the template, or the request itself says what is inside what (such as a VPC).
 - People hold about four things in mind at once, so a big subject needs layers. Up to about 14 boxes, draw them plainly. Beyond that, first divide the subject into 4 to 7 parts that a reader can name, make each part a group with at most 7 boxes, and put details only inside. Divide a part that needs more into inner groups. Connect parts through the few boxes that really talk to each other. Then, as the last commands, fold each part with update_group folded: true, so the reader sees the whole first and opens what they need. Do not fold if the user wants everything visible or the template has zones.
 - A group with folded: true shows as one card. Leave it folded when you edit inside it, unless the user asks to open it.
 - One main flow, written as arrows in the order things happen. Drop connections that do not help the reader.
@@ -131,7 +131,7 @@ Each message carries the current contents in <diagram> and, if any, the id the u
 How to work:
 Call edit_diagram right away, once, with everything in it. When the diagram is empty, begin with "start". Every extra call makes the user wait. Write nothing before the call.
 - For a new figure in a diagram that is not empty, pick its template with add_section: ${Object.keys(templates).join(', ')}.
-- Give each box that is a product, person, device or system an icon by name (not in flowchart or venn). The app finds the picture and leaves it out if there is none. Call search_icons only when the user asks for a particular icon.
+- Give each box that is a product, person, device or system an icon by name (not in flowchart, erd or venn). The app finds the picture and leaves it out if there is none. Call search_icons only when the user asks for a particular icon.
 - Change only what was asked. The user watches each change appear in the order you write it: groups first, then boxes from the start of the flow to the end, each arrow right after the second of its two boxes.
 When details are missing, make a sensible choice and draw instead of asking.
 

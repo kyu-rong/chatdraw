@@ -2,7 +2,7 @@ import { execute, foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, 
 import { measure, type Words } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
-import { lookOf, presetOf, zoneOf } from '../editor/shapes.ts'
+import { FIRST_COLUMNS, lookOf, newTable, presetOf, zoneOf } from '../editor/shapes.ts'
 import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
@@ -12,7 +12,7 @@ function withText(doc: Doc, id: string, part: Part, text: string): Doc {
   const zone = zoneOf(id)
   if (zone) return { ...doc, zones: { ...doc.zones, [zone]: { ...doc.zones[zone], id: zone, title: text } } }
   // 비어 있어도 글자가 놓일 자리는 있어야 한다.
-  const fields = part === 'note' ? { note: text || ' ' } : { label: text }
+  const fields = part === 'columns' ? { columns: text.split('\n') } : part === 'note' ? { note: text || ' ' } : { label: text }
   const [group, edge, node] = [doc.groups[id], doc.edges[id], doc.nodes[id]]
   if (group) return { ...doc, groups: { ...doc.groups, [id]: { ...group, ...fields } } }
   if (edge) return { ...doc, edges: { ...doc.edges, [id]: { ...edge, label: text || ' ' } } }
@@ -29,7 +29,7 @@ interface Session {
   /** 글자를 얹을 문서. 다 썼을 때와 같은 크기와 자리로 미리 맞춰, 끝내는 순간 그림이 움직이지 않게 한다. */
   base: (text: string) => Doc
   commit: (text: string) => void
-  hint: 'typing' | 'naming' | 'writing'
+  hint: 'typing' | 'table' | 'naming' | 'writing'
 }
 
 /**
@@ -45,7 +45,9 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
   /** 지금 고치는 글자가 그려질 줄들 */
   const written = () => {
     const shape = session && view.scene.shapes.find((s) => s.id === session!.id && s.kind !== 'area')
-    const lines = (shape?.prims ?? []).filter((p): p is Words => p.kind === 'text' && p.part === session!.part)
+    const words = (shape?.prims ?? []).filter((p): p is Words => p.kind === 'text' && p.part === session!.part)
+    // 컬럼은 한 줄이 이름, 타입, 키로 나뉘어 있다. 줄의 자리는 맨 앞의 것이 알려 준다.
+    const lines = session?.part === 'columns' ? words.filter((p, i) => p.y !== words[i - 1]?.y) : words
     return shape && lines.length ? { shape, lines } : undefined
   }
 
@@ -57,7 +59,8 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     const { zoom } = view.camera
     const first = lines[0]!
     // 캔버스에서는 잘려 보이던 긴 제목도 쓰는 동안에는 끝까지 보인다.
-    const texts = lines.length > 1 ? lines.map((line) => line.text) : (label.value || label.placeholder).split('\n')
+    const table = session!.part === 'columns'
+    const texts = lines.length > 1 && !table ? lines.map((line) => line.text) : (label.value || label.placeholder).split('\n')
     // 소수점 아래의 오차로 줄이 바뀌지 않게 조금 넉넉히 잡는다. 4px은 양옆의 여백이다.
     const width = Math.max(first.size / 2, ...texts.map((text) => measure({ ...first, text }, family).w)) * zoom + 5
     // 브라우저는 글자의 기준선과 높이를 화면의 픽셀에 맞춘다. 같은 픽셀에 맞춰야 글자가 움직이지 않는다.
@@ -79,7 +82,7 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
       color: first.color,
       opacity: String(shape.opacity ?? 1),
       textAlign: middle ? 'center' : 'left',
-      whiteSpace: lines.length > 1 ? 'pre-wrap' : 'pre',
+      whiteSpace: lines.length > 1 && !table ? 'pre-wrap' : 'pre',
       transformOrigin: c ? `${c.x - left}px ${c.y - top}px` : '',
       transform: c ? `rotate(${turned.angle}deg)` : '',
     })
@@ -104,7 +107,7 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     label.hidden = false
     label.dataset['hint'] = next.hint
     label.maxLength = next.hint === 'writing' ? 5000 : 80
-    label.placeholder = next.hint === 'writing' ? '' : next.part === 'note' ? t().noteHint : t().nameHint
+    label.placeholder = next.hint === 'writing' && next.part !== 'columns' ? '' : next.part === 'columns' ? t().columnHint : next.part === 'note' ? t().noteHint : t().nameHint
     label.value = value
     redraw()
     const size = written()?.lines[0]!.size
@@ -171,20 +174,21 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     if (e.key !== 'Escape' && (e.key !== 'Enter' || (hint === 'writing' && !e.metaKey && !e.ctrlKey))) return
     e.preventDefault()
     close(true)
-    if (hint === 'typing' && e.key === 'Enter' && e.shiftKey) edit.onEdit(id, 'note')
+    if ((hint === 'typing' || hint === 'table') && e.key === 'Enter' && e.shiftKey) edit.onEdit(id, sync.doc.nodes[id]?.columns ? 'columns' : 'note')
   }
 
   edit.onDraw = (at, shape, { from, keepEmpty }) => {
     const id = crypto.randomUUID()
     const source = from ? sync.doc.nodes[from] : undefined
-    const draw = (label: string): Command => ({ type: 'draw_node', id, label, shape, ...(source ? lookOf(source) : edit.look), ...presetOf(shape, at) })
+    const table = shape === 'rect' && (source ? source.columns && { columns: FIRST_COLUMNS } : newTable(sync.doc))
+    const draw = (label: string): Command => ({ type: 'draw_node', id, label, shape, ...(source ? lookOf(source) : edit.look), ...table, ...presetOf(shape, at) })
     const commit = (text: string) => {
       if (!text && !keepEmpty) return
       edit.run(draw(text), ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []))
       edit.select(id)
     }
     // 이름을 쓰는 동안에도 어떤 도형이 생길지 보이게 한다.
-    open({ id, part: 'name', hint: 'typing', base: () => (edit.show(draw('')), view.doc!), commit }, '')
+    open({ id, part: 'name', hint: table ? 'table' : 'typing', base: () => (edit.show(draw('')), view.doc!), commit }, '')
   }
 
   const write = (id: string, at: { x: number; y: number }, label: string): Command => ({ type: 'draw_node', id, label, shape: 'text', ...edit.look, x: Math.round(at.x), y: Math.round(at.y) })
@@ -203,7 +207,8 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     const edge = sync.doc.edges[id]
     const node = group ? undefined : visible(sync.doc).nodes[id]
     const noted = Boolean(node && node.shape !== 'text' && !node.set)
-    const part = wanted === 'note' && (noted || group?.note) ? 'note' : 'name'
+    // 테이블에서는 이름 다음에 설명 대신 컬럼을 고친다.
+    const part = node?.columns && wanted === 'columns' ? 'columns' : wanted === 'note' && (noted || group?.note) ? 'note' : 'name'
     /** 비울 수 없는 것은 비운 채로 끝내면 원래대로 둔다. */
     const start = (now: string, command: (text: string) => Command | false, hint: Session['hint'] = 'naming') =>
       open(
@@ -236,9 +241,21 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
       else start(group.label, (label) => label !== '' && { type: 'update_group', id, label })
     } else if (edge) start(edge.label ?? '', (label) => ({ type: 'update_edge', id, label: label || null }))
     else if (!node) return
+    else if (part === 'columns')
+      start(
+        node.columns!.join('\n'),
+        (text) => {
+          const columns = text
+            .split('\n')
+            .map((line) => line.trim().slice(0, 80))
+            .filter(Boolean)
+          return columns.length > 0 && { type: 'update_node', id, columns: columns.slice(0, 60) }
+        },
+        'writing',
+      )
     else if (part === 'note') start(node.note ?? '', (note) => ({ type: 'update_node', id, note: note || null }))
     else if (node.shape === 'text') start(node.label, (label) => (label ? { type: 'update_node', id, label } : { type: 'remove', id }), 'writing')
-    else start(node.label, (label) => (label !== '' || !node.set) && { type: 'update_node', id, label }, noted ? 'typing' : 'naming')
+    else start(node.label, (label) => (label !== '' || !node.set) && { type: 'update_node', id, label }, node.columns ? 'table' : noted ? 'typing' : 'naming')
   }
 
   return { close, drawText, place, redraw }

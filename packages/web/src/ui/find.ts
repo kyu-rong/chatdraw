@@ -11,7 +11,7 @@ export function setupFind(edit: Editor, view: View, sync: SyncClient) {
   let findAt = 0
   function seek(step: number) {
     const wanted = findQuery.value.trim().toLowerCase()
-    const found = wanted ? Object.values(sync.doc.nodes).filter((n) => `${n.label} ${n.note ?? ''}`.toLowerCase().includes(wanted)) : []
+    const found = wanted ? Object.values(sync.doc.nodes).filter((n) => `${n.label} ${n.note ?? ''} ${n.columns?.join(' ') ?? ''}`.toLowerCase().includes(wanted)) : []
     findAt = found.length ? (((step ? findAt + step : 0) % found.length) + found.length) % found.length : 0
     $('#find-count').textContent = wanted ? `${found.length ? findAt + 1 : 0} / ${found.length}` : ''
     const hit = found[findAt]

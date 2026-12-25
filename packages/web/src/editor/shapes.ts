@@ -1,4 +1,4 @@
-import { lookSchema, turn, type Box, type Look, type Node } from '@any-draw/core'
+import { lookSchema, turn, type Box, type Doc, type Look, type Node } from '@any-draw/core'
 import type { Boxy, Point } from './gesture.ts'
 
 /** 편집할 때 쓰는 도형의 크기, 자리, 꾸밈 계산 */
@@ -6,6 +6,9 @@ import type { Boxy, Point } from './gesture.ts'
 export const MIN = 16
 /** 끌지 않고 누르기만 했을 때의 크기 */
 export const PRESET: Record<Boxy, { w: number; h: number }> = { rect: { w: 176, h: 72 }, pill: { w: 176, h: 56 }, ellipse: { w: 176, h: 96 }, diamond: { w: 184, h: 120 } }
+export const FIRST_COLUMNS = ['id bigint PK']
+/** DB 설계에서 네모를 그리면 테이블이 된다. 어디를 눌러도 잡히도록 속을 채운다. */
+export const newTable = (doc: Doc) => doc.meta.template === 'erd' && { columns: FIRST_COLUMNS, fill: undefined }
 export const boxy = (n: Node): Boxy => (!n.shape || n.shape === 'text' ? 'rect' : n.shape)
 /** 속이 비어 뒤가 보이는 도형. 글자는 테두리가 없어도 속이 빈 것으로 보지 않는다. */
 export const hollow = (n: Node) => n.fill === 'none' && n.shape !== 'text'

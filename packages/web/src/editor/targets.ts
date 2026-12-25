@@ -9,6 +9,7 @@ import {
   sectionOf,
   sectionOfGroup,
   sizeOf,
+  TABLE,
   stacked,
   standIn,
   templateIn,
@@ -146,6 +147,8 @@ export class Targets {
         const h = prim.size * 1.3
         if (within(at, { x: prim.align === 'middle' ? prim.x - w / 2 : prim.x, y: prim.y - h / 2, w, h }, pad)) return { id: s.id, part: prim.part }
       }
+      // 테이블에서는 글자를 정확히 누르지 않아도 컬럼을 고친다.
+      if (this.shown.nodes[s.id]?.columns && at.y > TABLE.head) return { id: s.id, part: 'columns' }
     }
   }
 
@@ -167,10 +170,10 @@ export class Targets {
         ]
       : []
   }
-  /** 끌어 옮길 수 있는 선의 경로. 시퀀스의 메시지는 순서가 자리를 정하고, 카드에 닿은 선은 원래 끝이 보이지 않아 옮길 수 없다. */
+  /** 끌어 옮길 수 있는 선의 경로. 시퀀스의 메시지는 순서가, 자기를 가리키는 선은 도형이 자리를 정하고, 카드에 닿은 선은 원래 끝이 보이지 않아 옮길 수 없다. */
   pathOf(id: string): { edge: Edge; points: Pt[] } | undefined {
     const [edge, seen] = [this.sync.doc.edges[id], this.shown.edges[id]]
-    if (!edge || seen?.from !== edge.from || seen.to !== edge.to || messagesWith(this.shown, edge)) return
+    if (!edge || edge.from === edge.to || seen?.from !== edge.from || seen.to !== edge.to || messagesWith(this.shown, edge)) return
     const points = this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.points
     return points && { edge, points }
   }
@@ -228,8 +231,14 @@ export class Targets {
     if (nodes.length === 1) return { x: nodes[0]!.x, y: nodes[0]!.y, ...sizeOf(nodes[0]!), angle: nodes[0]!.angle ?? 0 }
     return { ...around(nodes.map(boxOf)), angle: 0 }
   }
+  /** 테이블의 크기는 컬럼에서 정해지므로 끌어서 바꿀 수 없다. */
+  private get fixed() {
+    const { nodes } = this.picked
+    return nodes.length > 0 && nodes.every((n) => n.columns)
+  }
   /** 네 모서리와 회전 손잡이의 자리 */
   gripsOf(f: Frame): [Grip, Point][] {
+    if (this.fixed) return []
     const px = 1 / this.view.camera.zoom
     const pad = 5 * px
     const c = middle(f)
@@ -244,7 +253,7 @@ export class Targets {
     return spots.map(([g, p]) => [g, spin(p, c, f.angle)])
   }
   gripAt(p: Point, touch = false): Grip | undefined {
-    if (this.chosen.tool !== 'select' || this.picked.groups.length || (this.picked.zones.length && this.chosen.selection.size > 1)) return
+    if (this.fixed || this.chosen.tool !== 'select' || this.picked.groups.length || (this.picked.zones.length && this.chosen.selection.size > 1)) return
     const f = this.frameOf(this.shown)
     if (!f) return
     const px = 1 / this.view.camera.zoom

@@ -43,6 +43,35 @@ export function nearestFree(want: Point, axis: 'x' | 'y', others: Node[], forwar
   }
 }
 
+/** 테이블이 커지면 아래와 오른쪽에 있던 것을 그만큼 민다. 원래 간격보다 더 벌리지는 않는다. */
+export function makeRoom(doc: Doc, was: Node): Doc {
+  const old = boxOf(was)
+  const at = new Map<string, Point>()
+  const placed = (n: Node) => ({ ...boxOf(n), ...at.get(n.id) })
+  for (const [axis, size, other, breadth] of [
+    ['y', 'h', 'x', 'w'],
+    ['x', 'w', 'y', 'h'],
+  ] as const) {
+    const grown = [{ from: old, to: boxOf(doc.nodes[was.id]!) }]
+    const rest = Object.values(doc.nodes)
+      .filter((n) => n.id !== was.id && !n.set)
+      .sort((a, b) => a[axis] - b[axis])
+    for (const n of rest) {
+      const box = placed(n)
+      let to = box[axis]
+      for (const g of grown) {
+        const gap = box[axis] - (g.from[axis] + g.from[size])
+        if (gap < 0 || box[other] >= g.to[other] + g.to[breadth] || box[other] + box[breadth] <= g.to[other]) continue
+        to = Math.max(to, g.to[axis] + g.to[size] + Math.min(gap, 40))
+      }
+      if (to === box[axis]) continue
+      at.set(n.id, { x: box.x, y: box.y, [axis]: to })
+      grown.push({ from: box, to: placed(n) })
+    }
+  }
+  return withPositions(doc, at)
+}
+
 export const withPositions = (doc: Doc, positions: Map<string, Point>): Doc => {
   const nodes = { ...doc.nodes }
   for (const [id, p] of positions) {

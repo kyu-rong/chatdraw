@@ -20,7 +20,11 @@ export interface Look {
   size?: number
   /** 화살촉이 있는 쪽 */
   heads?: 'none' | 'end' | 'both'
+  /** 테이블 사이의 관계. 화살촉 대신 양 끝에 하나인지 여럿인지 그린다. */
+  relation?: Relation
 }
+export const relations = ['1:1', '1:N', 'N:M'] as const
+export type Relation = (typeof relations)[number]
 
 const color = z.string().regex(/^([a-z]{3,10}|#[0-9a-f]{6})$/)
 export const lookSchema = z.object({
@@ -33,12 +37,13 @@ export const lookSchema = z.object({
   opacity: z.number().min(0).max(100),
   size: z.number().min(6).max(400),
   heads: z.enum(['none', 'end', 'both']),
+  relation: z.enum(relations),
 })
 /** 대상마다 꾸밀 수 있는 것이 다르다. */
 export const lookKeys = {
   shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
   text: ['stroke', 'size', 'opacity'],
-  edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'opacity'],
+  edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'relation', 'opacity'],
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** 여는 순간 스크립트가 실행되는 주소를 막는다. */
@@ -53,6 +58,8 @@ export interface Node extends Look {
   label: string
   /** 이름 아래에 작게 쓰는 설명. 역할이나 기술 이름을 담는다. */
   note?: string
+  /** DB 테이블의 컬럼. 한 줄은 "user_id bigint FK"처럼 적는다. */
+  columns?: string[]
   x: number
   y: number
   w?: number

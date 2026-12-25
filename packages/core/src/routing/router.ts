@@ -57,6 +57,9 @@ interface Around {
   bottom: number
   left: number
   right: number
+  /** 사이에 있는 도형들의 바로 옆. 막힌 길은 여기로 비켜 간다. */
+  xs: number[]
+  ys: number[]
 }
 
 /** 변이 이미 정해졌으면 그 변을 쓰는 후보만 모은다. */
@@ -83,6 +86,13 @@ function detours(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
   const { right, left, down, up } = gaps(a, b)
   if (Math.max(down, up) >= GAP) {
     const [ahead, sign]: [PortSide, number] = down >= GAP ? ['b', 1] : ['t', -1]
+    for (const x of around.xs)
+      add(ahead, ahead === 'b' ? 't' : 'b', (s, e) => [
+        [s[0], s[1] + sign * GAP],
+        [x, s[1] + sign * GAP],
+        [x, e[1] - sign * GAP],
+        [e[0], e[1] - sign * GAP],
+      ])
     for (const [side, x] of [
       ['l', around.left],
       ['r', around.right],
@@ -101,6 +111,13 @@ function detours(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
   }
   if (Math.max(right, left) >= GAP) {
     const [ahead, sign]: [PortSide, number] = right >= GAP ? ['r', 1] : ['l', -1]
+    for (const y of around.ys)
+      add(ahead, ahead === 'r' ? 'l' : 'r', (s, e) => [
+        [s[0] + sign * GAP, s[1]],
+        [s[0] + sign * GAP, y],
+        [e[0] - sign * GAP, y],
+        [e[0] - sign * GAP, e[1]],
+      ])
     for (const [side, y] of [
       ['t', around.top],
       ['b', around.bottom],
@@ -258,11 +275,12 @@ class Surroundings {
   }
 
   /** 두 노드 사이에 걸친 장애물을 모두 피할 수 있는 우회 높이 */
-  around(from: Node, to: Node) {
+  around(from: Node, to: Node): Around {
     const [a, b] = [boxOf(from), boxOf(to)]
     const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x + a.w, b.x + b.w)]
     const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y + a.h, b.y + b.h)]
     let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
+    const [xs, ys]: [number[], number[]] = [[], []]
     let low = 0
     for (let high = this.byX.length; low < high;) {
       const mid = (low + high) >> 1
@@ -275,10 +293,12 @@ class Surroundings {
       top = Math.min(top, n.y)
       bottom = Math.max(bottom, n.y + n.h)
       if (n.y >= y1 || n.y + n.h <= y0) continue
+      xs.push(n.x - CLEAR, n.x + n.w + CLEAR)
+      ys.push(n.y - CLEAR, n.y + n.h + CLEAR)
       left = Math.min(left, n.x)
       right = Math.max(right, n.x + n.w)
     }
-    return { left: left - GAP, right: right + GAP, top: top - GAP, bottom: bottom + GAP }
+    return { left: left - GAP, right: right + GAP, top: top - GAP, bottom: bottom + GAP, xs, ys }
   }
 }
 
@@ -326,6 +346,19 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
   return best!
 }
 
+/** 자기를 가리키는 선. 오른쪽 위 모서리에 고리로 그려 다른 선이 드나드는 변의 가운데를 비워 둔다. */
+function loopAt(n: Node): Pt[] {
+  const { x, y, w } = boxOf(n)
+  const [right, top] = [x + w + 22, y - 22]
+  return [
+    [x + w, y + 20],
+    [right, y + 20],
+    [right, top],
+    [x + w - 28, top],
+    [x + w - 28, y],
+  ]
+}
+
 /**
  * 모든 연결선의 경로를 계산한다. 먼저 어느 변으로 나갈지 정하고,
  * 같은 변을 쓰는 선끼리 포트를 벌린 뒤 최종 경로를 구한다.
@@ -333,7 +366,8 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
 export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const place = new Surroundings(doc)
   const messages = drawnMessages(doc)
-  const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to] && !messages.has(e.id))
+  const drawn = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to] && !messages.has(e.id))
+  const edges = drawn.filter((e) => e.from !== e.to)
   const sides = new Map<string, Route>()
   /** 사람이 옮긴 선 */
   const manual = new Set<string>()
@@ -367,6 +401,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   }
 
   const routes = new Map([...messages].map(([id, { points }]) => [id, points]))
+  for (const e of drawn) if (e.from === e.to) routes.set(e.id, loopAt(doc.nodes[e.from]!))
   for (const points of routes.values()) place.draw(points)
   // 사람이 옮긴 선을 먼저 그어, 나머지가 피해 가게 한다.
   for (const edge of manual.size ? edges.sort((a, b) => Number(manual.has(b.id)) - Number(manual.has(a.id))) : edges) {

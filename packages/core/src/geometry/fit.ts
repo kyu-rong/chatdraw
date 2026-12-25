@@ -32,7 +32,7 @@ export function fitText(node: Node, w: number, font: Theme['font']) {
 }
 
 /** 크기를 사람이 정하지 않은 상자인지. 엔진은 폭만 정하고 높이는 건드리지 않는다. */
-export const autoSized = (n: Node) => !n.pinned && n.h === undefined && n.shape !== 'text' && n.shape !== 'ellipse'
+export const autoSized = (n: Node) => !n.pinned && !n.columns && n.h === undefined && n.shape !== 'text' && n.shape !== 'ellipse'
 
 /** 조금만 넓히면 줄바꿈이 줄어드는 상자의 폭. 테마를 바꿔도 같은 폭이어야 배치가 흔들리지 않는다. */
 export function widthFor(node: Node): number {

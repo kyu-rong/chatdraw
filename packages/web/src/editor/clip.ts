@@ -33,9 +33,9 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       ...home(group),
     })),
     ...edges.flatMap(({ from, to, label, dashed, emphasis, route, labelAt, ...e }): Command[] => {
-      // 자신에게 보내는 메시지는 시퀀스 안에서만 뜻이 있다.
-      const group = nodes.find((n) => n.id === from)?.group
-      if (from === to && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
+      // 자신에게 보내는 메시지는 시퀀스 안에서만, 자기를 가리키는 관계는 테이블에서만 뜻이 있다.
+      const { group, columns } = nodes.find((n) => n.id === from) ?? {}
+      if (from === to && !columns && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
       const id = idOf(e.id)
       const look = lookOf(e)
       return [

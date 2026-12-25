@@ -180,6 +180,23 @@ export const templates: Record<string, Template> = {
       ],
     },
   },
+  erd: {
+    id: 'erd',
+    title: { en: 'Database', ko: 'DB 설계' },
+    about: { en: 'Tables, columns and relations', ko: '테이블과 컬럼, 그 사이의 관계' },
+    example: { en: 'Design the database of an online store', ko: '쇼핑몰의 DB를 설계해줘' },
+    useFor:
+      'Database design: tables, columns and foreign keys (ERD, schema, SQL DDL). add_node for each table with "columns": the primary key first, then the rest in order. label is the table name in snake_case English and note is what it holds in the user\'s language. For every foreign key, connect the referenced table to the table that holds the key, with relation; no label. Split a many-to-many into a join table. A table that refers to itself is connected to itself. No icons',
+    flow: 'layers',
+    zones: [],
+    sample: {
+      nodes: [['a'], ['b'], ['c']],
+      links: [
+        ['a', 'b'],
+        ['b', 'c'],
+      ],
+    },
+  },
   venn: {
     id: 'venn',
     title: { en: 'Venn diagram', ko: '벤 다이어그램' },

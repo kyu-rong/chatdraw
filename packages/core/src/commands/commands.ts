@@ -3,6 +3,7 @@ import { zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, sizeOf } from '../geometry/geometry.ts'
 import { messagesWith } from '../geometry/messages.ts'
 import { arrange, besideOf, type Cell, type Request } from '../layout/index.ts'
+import { makeRoom } from '../layout/spacing.ts'
 import { langs } from '../model/locale.ts'
 import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey } from '../model/sections.ts'
@@ -52,6 +53,9 @@ const checkLabel = (text: string | undefined, kind: string | undefined) => {
 }
 const shape = z.enum(shapes)
 const flowShape = z.enum(['rect', 'pill', 'diamond']).optional().describe('Flowchart template only. pill: start or end, diamond: decision, rect: step (default)')
+const columns = z.array(z.string().trim().min(1).max(80)).min(1).max(60)
+const agentColumns = columns.describe('Erd template only. One line per column: name, type, then PK, FK or UK if it is one, e.g. "user_id bigint FK"')
+const relation = lookSchema.shape.relation.optional().describe('Between two tables only. "from" is the first side: users to orders is 1:N. Default 1:N')
 const members = z.array(id).min(1).max(3).optional().describe('Venn template only. Every circle this item belongs to')
 const look = lookSchema.partial().shape
 const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
@@ -101,6 +105,10 @@ const checkSets = (doc: Doc, ids: string[] | undefined, key: SectionKey) => {
 const checkShape = (doc: Doc, wanted: string | undefined, key: SectionKey) => {
   if (wanted && wanted !== 'rect' && templateIn(doc, key).id !== 'flowchart') throw new CommandError(`"${wanted}" is only for the flowchart template`)
 }
+const checkColumns = (doc: Doc, wanted: unknown, key: SectionKey) => {
+  if (wanted && templateIn(doc, key).id !== 'erd') throw new CommandError('"columns" is only for the erd template')
+}
+const tablesAt = (doc: Doc, { from, to }: { from: string; to: string }) => Boolean(doc.nodes[from]?.columns && doc.nodes[to]?.columns)
 /** undefined는 "그대로", null은 "지우기" */
 const patched = <T extends object>(target: T, fields: Record<string, unknown>): T => {
   const next = { ...target } as Record<string, unknown>
@@ -121,7 +129,7 @@ function stepFor(doc: Doc, edge: { id?: string; from: string; to: string }, prev
     ?.map((m) => m.edge)
     .filter((e) => e.id !== edge.id)
   if (!messages) {
-    if (edge.from === edge.to) throw new CommandError('Self connections are only for the sequence template')
+    if (edge.from === edge.to && !tablesAt(doc, edge)) throw new CommandError('Self connections are only for the sequence and erd templates')
     if (prev !== undefined) throw new CommandError('"after" is only for messages of the sequence template')
     return undefined
   }
@@ -144,6 +152,7 @@ export const commands = {
       icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), or an id from search_icons'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
       shape: flowShape,
+      columns: agentColumns.optional(),
       in: members,
       cell: z
         .object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) })
@@ -157,6 +166,7 @@ export const commands = {
       checkSets(doc, input.in, key)
       if (!input.in) checkZone(doc, input.zone, key)
       checkShape(doc, input.shape, key)
+      checkColumns(doc, input.columns, key)
       ctx.arrange(input.id, cell)
       const figure = input.in && doc.nodes[input.in[0]!]!.group
       if (input.in)
@@ -209,6 +219,7 @@ export const commands = {
       shape: shape.optional(),
       angle: z.number().optional(),
       note: note.optional(),
+      columns: columns.optional(),
       icon: icon.optional(),
       emphasis: z.boolean().optional(),
       link: linkSchema.optional(),
@@ -250,6 +261,7 @@ export const commands = {
       icon: icon.nullish(),
       emphasis: z.boolean().optional(),
       shape: flowShape,
+      columns: agentColumns.nullish(),
       in: members,
     }),
     run(doc, { id: nodeId, ...fields }, ctx) {
@@ -259,6 +271,7 @@ export const commands = {
       const was = sectionOf(doc, node)
       const key = fields.group === undefined ? was : sectionOfGroup(doc, fields.group ?? undefined)
       checkShape(doc, fields.shape, key)
+      if (ctx.actor.kind === 'agent') checkColumns(doc, fields.columns, key)
       if (fields.in) {
         checkSets(doc, fields.in, key)
         if (node.set) throw new CommandError(`"${nodeId}" is a circle, not an item`)
@@ -273,10 +286,11 @@ export const commands = {
       const strange = key !== was && !fields.zone && !templateIn(doc, key).zones.some((z) => z.id === node.zone)
       if (strange && ctx.actor.kind === 'agent') checkZone(doc, undefined, key)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
-      if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined) ctx.rewrite(nodeId)
+      if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined || fields.columns !== undefined) ctx.rewrite(nodeId)
       const next = patched(node, strange ? { ...fields, zone: null } : fields)
       // 벤 다이어그램의 항목은 가운데를 기준으로 늘어나야 원에서 치우치지 않는다.
-      return putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
+      const put = putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
+      return node.columns && next.columns ? makeRoom(put, node) : put
     },
   }),
 
@@ -315,7 +329,8 @@ export const commands = {
         return putEdge(doc, patched(edgeOf(doc, target), fitting('edge', rest)))
       }
       const node = nodeOf(doc, target)
-      return putNode(doc, patched(node, fitting(kindOf(node), fields)))
+      // 테이블은 언제나 네모이다.
+      return putNode(doc, patched(node, fitting(kindOf(node), node.columns ? { ...fields, shape: undefined } : fields)))
     },
   }),
 
@@ -410,6 +425,7 @@ export const commands = {
       from: id,
       to: id,
       label: label.optional().describe('Short. Omit if both ends already make it obvious.'),
+      relation,
       dashed: z.boolean().optional().describe('Asynchronous or optional relation'),
       emphasis: z.boolean().optional(),
       after,
@@ -422,19 +438,20 @@ export const commands = {
       for (let i = 2; !input.id && step !== undefined && Object.hasOwn(doc.edges, edgeId); i++) edgeId = `${base}-${i}`
       requireNew(doc, edgeId)
       ctx.rewire(sectionOf(doc, doc.nodes[input.from]!))
-      return putEdge(doc, patched({ id: edgeId, from: input.from, to: input.to } as Edge, { ...input, id: edgeId, step }))
+      return putEdge(doc, patched({ id: edgeId, from: input.from, to: input.to } as Edge, { ...input, id: edgeId, step, relation: tablesAt(doc, input) ? (input.relation ?? '1:N') : undefined }))
     },
   }),
 
   update_edge: define({
     description: 'Change an arrow, or connect it to other boxes with from and to. Pass null to clear the label.',
     audience: 'everyone',
-    input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), dashed: z.boolean().optional(), emphasis: z.boolean().optional(), after }),
+    input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), relation, dashed: z.boolean().optional(), emphasis: z.boolean().optional(), after }),
     run(doc, { id: edgeId, after: prev, ...fields }, ctx) {
       const was = edgeOf(doc, edgeId)
       // 다른 도형에 이으면 옮겨 둔 경로가 맞지 않는다.
       const moved = (fields.from ?? was.from) !== was.from || (fields.to ?? was.to) !== was.to
-      const edge = patched(was, { ...fields, ...(moved && { route: null, labelAt: null }) })
+      const relation = tablesAt(doc, { ...was, ...fields } as Edge) ? (fields.relation ?? was.relation ?? '1:N') : null
+      const edge = patched(was, { ...fields, relation, ...(moved && { route: null, labelAt: null }) })
       if (!fields.from && !fields.to && prev === undefined) {
         if (fields.label !== undefined && was.step !== undefined) ctx.rewire(sectionOf(doc, doc.nodes[was.from]!))
         return putEdge(doc, edge)
@@ -641,6 +658,7 @@ export function sampleDoc(template: string): Doc {
         id,
         label: '-',
         ...(shape && { shape }),
+        ...(template === 'erd' && { columns: ['id', 'name'] }),
         ...where(at),
         ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }),
       })),

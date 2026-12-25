@@ -50,6 +50,11 @@ const choices: Partial<Record<Key, [Value, string][]>> = {
     ['end', 'endHead'],
     ['both', 'bothHeads'],
   ],
+  relation: [
+    ['1:1', 'oneToOne'],
+    ['1:N', 'oneToMany'],
+    ['N:M', 'manyToMany'],
+  ],
   size: [
     [14, 'small'],
     [20, 'normal'],
@@ -89,7 +94,8 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   const apply = (key: Key, value: Value) => {
     sliding = false
     const { [key]: _old, ...rest } = edit.look
-    edit.look = value === '' ? rest : { ...rest, [key]: value }
+    // 관계는 그 두 테이블의 일이므로 다음에 그릴 선에 이어 쓰지 않는다.
+    if (key !== 'relation') edit.look = value === '' ? rest : { ...rest, [key]: value }
     const commands = commandsFor(key, value === '' ? null : value)
     if (commands.length) edit.run(...commands)
     render()
@@ -139,7 +145,18 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     const valueOf = (item: Node | Edge | Look, key: Key): Value =>
       (item as Look)[key] ??
       ('id' in item && zoneOf(item.id) && key === 'fill' ? 'none' : undefined) ??
-      { stroke: '', fill: '', weight: 1, line: 'dashed' in item && item.dashed ? 'dashed' : 'solid', rough: theme.id === 'sketch' ? 1 : 0, corners: 'round', opacity: 100, size: 20, heads: 'end' }[key]
+      {
+        stroke: '',
+        fill: '',
+        weight: 1,
+        line: 'dashed' in item && item.dashed ? 'dashed' : 'solid',
+        rough: theme.id === 'sketch' ? 1 : 0,
+        corners: 'round',
+        opacity: 100,
+        size: 20,
+        heads: 'end',
+        relation: '',
+      }[key]
     /** 여럿을 골랐는데 값이 서로 다르면 아무것도 누른 것으로 표시하지 않는다. */
     const shared = (key: Key) => {
       const among = drawing ? items : items.filter((item) => has(kindOf(item as Node), key))
@@ -166,6 +183,10 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       dot.style.background = now === undefined ? '' : colorOf(key, now)
       dot.dataset['value'] = now === undefined ? 'mixed' : String(now)
     }
+    // 테이블 사이의 선은 화살촉 대신 관계를 고른다.
+    const related = !drawing && edges.length > 0 && edges.every((e) => e.relation)
+    $('[data-look="relation"]').closest('section')!.hidden = !related
+    if (related) $('[data-look="heads"]').closest('section')!.hidden = true
     // 원에는 모서리가 없다.
     if (drawing ? edit.tool === 'ellipse' || edit.tool === 'pill' : !zones.length && nodes.every((n) => n.shape === 'ellipse' || n.shape === 'pill' || n.shape === 'text'))
       $('[data-look="corners"]').closest('section')!.hidden = true

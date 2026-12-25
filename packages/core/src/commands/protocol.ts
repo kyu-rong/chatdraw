@@ -86,6 +86,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         id,
         label: z.string(),
         note: z.string().optional(),
+        columns: z.array(z.string()).optional(),
         group: id.optional(),
         x: z.number(),
         y: z.number(),

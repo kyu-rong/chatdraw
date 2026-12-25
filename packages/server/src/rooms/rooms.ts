@@ -213,7 +213,12 @@ export class Rooms {
         if (known?.updated === updated) return known
         // 깨진 파일도 보여 준다. 열면 무엇이 잘못됐는지 알려 준다.
         const info = await this.read(join(this.dir, f)).then(
-          ({ doc }) => ({ id, updated, title: doc.meta.title, words: [...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((n) => [n.label, n.note ?? '']).filter(Boolean) }),
+          ({ doc }) => ({
+            id,
+            updated,
+            title: doc.meta.title,
+            words: [...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((n) => [n.label, n.note ?? '', ...('columns' in n ? (n.columns ?? []) : [])]).filter(Boolean),
+          }),
           () => ({ id, updated, title: id, words: [] }),
         )
         this.infos.set(id, info)

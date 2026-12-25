@@ -2,6 +2,7 @@ import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
 import { ICON, ICON_GAP, fitText } from '../geometry/fit.ts'
 import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { lifelines } from '../geometry/messages.ts'
+import { TABLE, columnOf, tableOf } from '../geometry/table.ts'
 import { TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
 import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
@@ -12,7 +13,7 @@ import { routeEdges } from '../routing/router.ts'
 import { contentsOf, isCard, visible } from './folding.ts'
 
 /** 사람이 그 자리에서 고칠 수 있는 글자. 그 밖의 글자(접은 카드의 요약)는 저절로 만들어진다. */
-export type Part = 'name' | 'note'
+export type Part = 'name' | 'note' | 'columns'
 
 /** 렌더러가 아는 유일한 어휘. Canvas든 SVG든 이 세 가지만 그릴 줄 알면 된다. */
 export type Prim =
@@ -102,6 +103,40 @@ export const isDark = (hex: string) => {
   return r! * 0.299 + g! * 0.587 + b! * 0.114 < 130
 }
 
+/** 테이블의 이름과 컬럼. 줄마다 이름을 먼저 두어, 고칠 때 그 줄의 자리를 알 수 있게 한다. */
+function tablePrims(node: Node, theme: Theme, ink: string, muted: string): Prim[] {
+  const { font } = theme
+  const { w, type, key } = tableOf(node)
+  const text = (value: string, x: number, y: number, size: number, right: number, style: { weight: number; color: string; part: Part }): Prim => ({
+    kind: 'text',
+    text: wrap(value, size * font.scale, (right - x) / font.advance + 1, 1)[0] ?? '',
+    x,
+    y,
+    size: size * font.scale,
+    align: 'start',
+    ...style,
+  })
+  const left = TABLE.pad + (node.icon ? TABLE.icon + 8 : 0)
+  const after = left + textWidth(node.label, TABLE.title * font.scale) * font.advance * 1.06 + TABLE.gap / 2
+  const right = w - TABLE.pad
+  return [
+    ...(node.icon ? [{ kind: 'icon', x: TABLE.pad, y: (TABLE.head - TABLE.icon) / 2, size: TABLE.icon, icon: node.icon } as Prim] : []),
+    text(node.label, left, TABLE.head / 2, TABLE.title, right, { weight: font.weight, color: ink, part: 'name' }),
+    ...(node.note && after < right ? [text(node.note, after, TABLE.head / 2, TABLE.note, right, { weight: 400, color: muted, part: 'note' })] : []),
+    ...traced(theme, `M0 ${TABLE.head}H${w}`, seedOf(`${node.id}:head`), { stroke: strokeOf(node, theme), width: theme.stroke.width }, node.rough),
+    ...node.columns!.flatMap((line, i): Prim[] => {
+      const column = columnOf(line)
+      const y = TABLE.head + 3 + (i + 0.5) * TABLE.row
+      const main = column.keys.includes('PK')
+      return [
+        text(column.name, TABLE.pad, y, TABLE.text, right, { weight: main ? 700 : 500, color: ink, part: 'columns' }),
+        ...(column.type ? [text(column.type, type, y, TABLE.text, right, { weight: 400, color: muted, part: 'columns' })] : []),
+        ...(column.keys ? [text(column.keys, key, y, TABLE.key, right, { weight: 600, color: main ? ink : muted, part: 'columns' })] : []),
+      ]
+    }),
+  ]
+}
+
 function nodePrims(node: Node, theme: Theme): Prim[] {
   const { color, font } = theme
   if (node.shape === 'text') {
@@ -148,6 +183,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
       })),
     ]
   }
+  if (node.columns) return [...body, ...tablePrims(node, theme, ink, muted)]
   const { room, title, note, size, small } = fitText(node, w, font)
   const lines = [
     ...title.map((text) => ({ text, size, weight: font.weight, color: ink, part: 'name' as const })),
@@ -193,10 +229,18 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, backs: Ba
     const wing = (side: number) => `${tx - ux * 9 * head + uy * 5 * head * side} ${ty - uy * 9 * head - ux * 5 * head * side}`
     return { kind: 'path', d: `M${wing(1)}L${tx} ${ty}L${wing(-1)}`, stroke: ink, width }
   }
+  /** 하나인 쪽은 짧은 막대, 여럿인 쪽은 세 갈래로 그린다. */
+  const endAt = ([tx, ty]: Pt, [px, py]: Pt, many: boolean): Prim => {
+    const len = Math.hypot(tx - px, ty - py) || 1
+    const [ux, uy] = [(tx - px) / len, (ty - py) / len]
+    const at = (back: number, side: number) => `${tx - ux * back * head + uy * side * head} ${ty - uy * back * head - ux * side * head}`
+    return { kind: 'path', d: many ? `M${at(0, 7)}L${at(12, 0)}L${at(0, -7)}` : `M${at(9, 6)}L${at(9, -6)}`, stroke: ink, width }
+  }
   const prims: Prim[] = [
     ...traced(theme, roundedPolyline(points, stroke.radius), seedOf(edge.id), { stroke: ink, width, ...(dash && { dash }) }, edge.rough),
-    ...(edge.heads === 'none' ? [] : [headAt(points.at(-1)!, points.at(-2)!)]),
-    ...(edge.heads === 'both' ? [headAt(points[0]!, points[1]!)] : []),
+    ...(edge.relation
+      ? [endAt(points[0]!, points[1]!, edge.relation === 'N:M'), endAt(points.at(-1)!, points.at(-2)!, edge.relation !== '1:1')]
+      : [...(edge.heads === 'none' ? [] : [headAt(points.at(-1)!, points.at(-2)!)]), ...(edge.heads === 'both' ? [headAt(points[0]!, points[1]!)] : [])]),
   ]
   if (label) {
     const size = LABEL_SIZE * font.scale

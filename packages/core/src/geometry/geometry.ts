@@ -1,4 +1,5 @@
 import { NODE_H, NODE_W, type Node } from '../model/model.ts'
+import { tableOf } from './table.ts'
 import { textOf, textWidth, wrap } from './text.ts'
 
 export interface Box {
@@ -15,6 +16,10 @@ export const baseOf = ({ shape }: Pick<Node, 'shape'>) => (shape === 'diamond' ?
 /** 돌리기 전의 크기. AI가 만든 박스는 크기를 정하지 않으므로 기본값을 쓴다. */
 export const sizeOf = (n: Node) => {
   if (n.shape === 'text') return textSize(n)
+  if (n.columns) {
+    const { w, h } = tableOf(n)
+    return { w, h }
+  }
   const base = baseOf(n)
   return { w: n.w ?? base.w, h: n.h ?? base.h }
 }
