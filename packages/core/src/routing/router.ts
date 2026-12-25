@@ -5,7 +5,7 @@ import { drawnMessages } from '../geometry/messages.ts'
 import type { Doc, Edge, Node } from '../model/model.ts'
 import { widest } from '../model/themes.ts'
 import { bentPath, crossesOwn } from './bends.ts'
-import { labelsOf } from './labels.ts'
+import { fitsOnOneLine, labelsOf } from './labels.ts'
 
 const GAP = 24
 const PORT_STEP = 18
@@ -451,6 +451,6 @@ export function flaws(doc: Doc): number {
     place.draw(points)
   }
   // 글자 폭이 가장 넓은 테마에서도 가려지지 않아야 한다.
-  for (const label of labelsOf(doc, routes, widest).values()) total += label.hidden
+  for (const [id, label] of labelsOf(doc, routes, widest)) total += label.hidden + (label.lines.length > 1 && fitsOnOneLine(doc.edges[id]!.label!) ? 1 : 0)
   return total
 }

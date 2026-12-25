@@ -1,7 +1,7 @@
 import type { Doc, Edge, Node } from '../model/model.ts'
 import { sectionOf, sectionsOf, slice, templateIn, type SectionKey } from '../model/sections.ts'
 import { boxOf, type Box, type Pt } from './geometry.ts'
-import { textWidth, wrap } from './text.ts'
+import { balance, textWidth } from './text.ts'
 
 export const LOOP = { w: 32, h: 18 }
 const SIZE = 12
@@ -30,7 +30,7 @@ export function messagesOf(part: Doc): Message[] {
     .filter((e) => ids.has(e.from) && ids.has(e.to))
     .sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
     .map((edge) => {
-      const lines = edge.label ? wrap(edge.label, SIZE, WIDEST, 2) : []
+      const lines = edge.label ? balance(edge.label, SIZE, WIDEST, 2) : []
       const h = lines.length * SIZE * 1.3
       y += 24 + Math.max(16, h)
       const at = y

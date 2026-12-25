@@ -2,10 +2,10 @@ import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
-import { textWidth, wrap } from '../geometry/text.ts'
+import { balance, breaksAnywhere, textWidth } from '../geometry/text.ts'
 import type { Doc } from '../model/model.ts'
 import { pointAt } from './bends.ts'
-import type { Theme } from '../model/themes.ts'
+import { widest, type Theme } from '../model/themes.ts'
 
 type Segment = readonly [Pt, Pt]
 const segmentsOf = (points: Pt[]): Segment[] => points.slice(1).map((p, i) => [points[i]!, p])
@@ -16,17 +16,26 @@ export interface Label extends Box {
   hidden: number
 }
 export const LABEL_SIZE = 12
+/** Labels longer than this take more than one line. */
+const WRAP = 170
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+
+/** Width of a label on one line in the widest theme, up to where labels wrap anyway. */
+export const labelWidth = (text: string) => Math.min(WRAP, textWidth(text, LABEL_SIZE * widest.font.scale) * widest.font.advance) + 6
+
+export const fitsOnOneLine = (text: string) => labelWidth(text) < WRAP + 6
 
 const shapeOf = (text: string, width: number, { font }: Theme) => {
   const size = LABEL_SIZE * font.scale
-  const lines = wrap(text, size, width / font.advance, 3)
+  // Never cut a word to fit a narrow gap.
+  const word = Math.max(...text.split(/\s+/).map((w) => (breaksAnywhere.test(w) ? 0 : textWidth(w, size))))
+  const lines = balance(text, size, Math.max(width / font.advance, Math.min(word, WRAP / font.advance)), 3)
   return { lines, w: Math.max(...lines.map((l) => textWidth(l, size))) * font.advance + 6, h: lines.length * size * 1.25 }
 }
 
 /** 이름을 선 위에 덮지 않고 선 옆에 둔다. 노드, 다른 이름, 다른 선을 가리지 않는 자리를 고른다. */
 function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Box>, borders: Grid<Box>, theme: Theme): Label {
-  const shapes = [170, 84, 56].map((width) => shapeOf(text, width, theme))
+  const shapes = [WRAP, 84, 56].map((width) => shapeOf(text, width, theme))
   let best: Omit<Label, 'hidden'> | undefined
   let bestCost = Infinity
   for (const [a, b] of segmentsOf(points)) {
@@ -87,7 +96,7 @@ export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map
   for (const [id, points] of routes) {
     const { label: text, labelAt } = doc.edges[id]!
     if (!text || !labelAt || messages.has(id)) continue
-    const { lines, w, h } = shapeOf(text, 170, theme)
+    const { lines, w, h } = shapeOf(text, WRAP, theme)
     const [x, y] = pointAt(points, labelAt.t)
     const label = { x: x + labelAt.dx - w / 2, y: y + labelAt.dy - h / 2, w, h, lines, hidden: 0 }
     labels.set(id, label)

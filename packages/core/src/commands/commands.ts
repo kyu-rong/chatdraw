@@ -457,7 +457,9 @@ export const commands = {
       const relation = tablesAt(doc, { ...was, ...fields } as Edge) ? (fields.relation ?? was.relation ?? '1:N') : null
       const edge = patched(was, { ...fields, relation, ...(moved && { route: null, labelAt: null }) })
       if (!fields.from && !fields.to && prev === undefined) {
-        if (fields.label !== undefined && was.step !== undefined) ctx.rewire(sectionOf(doc, doc.nodes[was.from]!))
+        const key = sectionOf(doc, doc.nodes[was.from]!)
+        // These two structures leave room for the label itself.
+        if (fields.label !== undefined && (was.step !== undefined || templateIn(doc, key).flow === 'free')) ctx.rewire(key)
         return putEdge(doc, edge)
       }
       const step = stepFor(doc, edge, prev)

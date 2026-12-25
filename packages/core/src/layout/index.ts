@@ -5,7 +5,7 @@ import { type Doc } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
-import { arrangeFree, type Cell } from './free.ts'
+import { arrangeFree, openUp, type Cell } from './free.ts'
 import { arrangeLanes, layoutLanes } from './lanes.ts'
 import { arrangeNear, layoutGroup } from './layers.ts'
 import { settle } from './sections.ts'
@@ -65,7 +65,8 @@ function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewir
   for (const id of targets) bare.nodes[id] = withWidth(doc.nodes[id]!, baseOf(doc.nodes[id]!).w)
   if (flow === 'sequence') return [...new Set([...targets, ...rewritten])].reduce(widen, joinSequence(doc, targets))
   const placed = targets.length ? place(bare, targets, cells) : doc
-  return [...new Set([...targets, ...rewritten])].reduce(widen, placed)
+  const wide = [...new Set([...targets, ...rewritten])].reduce(widen, placed)
+  return flow === 'free' && (targets.length || rewired) ? openUp(wide) : wide
 }
 
 /** 이웃과 붙거나 남의 그룹에 닿지 않을 때만 제자리에서 폭을 바꾼다. */
