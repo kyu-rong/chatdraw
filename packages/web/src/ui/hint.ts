@@ -3,7 +3,7 @@ import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import { held } from './shortcuts.ts'
 
-/** 지금 할 수 있는 조작을 도구 막대 아래에 한 줄로 알려 준다. */
+/** Shows what can be done right now in one line below the toolbar. */
 export function showHint(edit: Editor) {
   const label = $('#label')
   const writing = label.dataset['hint'] as 'typing' | 'table' | 'naming' | 'writing'

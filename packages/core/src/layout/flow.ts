@@ -1,7 +1,7 @@
 import { NODE_H, NODE_W, type Doc } from '../model/model.ts'
 import { DOWN_GAP, STEP_X, STEP_Y, type Point } from './spacing.ts'
 
-/** 연결에서 앞뒤 순서를 읽고 겹치지 않게 쌓는다. */
+/** Reads the order from the connections and stacks blocks without overlap. */
 
 export const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
 
@@ -15,7 +15,7 @@ export function neighbours(doc: Doc, id: string) {
   return { before, after }
 }
 
-/** 선행 노드가 먼저 오도록 정렬한다. 순환이 있으면 처음 만난 순서를 따른다. */
+/** Sorts so that predecessors come first. In a cycle, it follows the order in which nodes were met. */
 export function flowOrder(doc: Doc, ids: string[]): string[] {
   const wanted = new Set(ids)
   const seen = new Set<string>()
@@ -32,7 +32,7 @@ export function flowOrder(doc: Doc, ids: string[]): string[] {
 
 export type Link = [from: string, to: string]
 
-/** 되돌아가는 연결을 뺀다. 순환이 생기면 먼저 적힌 연결이 흐름을 정하고, 나중 것을 응답으로 본다. */
+/** Removes connections that go back. In a cycle, the connection written first sets the flow and the later one counts as a response. */
 function forward(all: Link[]): Link[] {
   const next = new Map<string, string[]>()
   const reaches = (from: string, to: string, seen = new Set<string>()): boolean => from === to || (next.get(from) ?? []).some((id) => !seen.has(id) && (seen.add(id), reaches(id, to, seen)))
@@ -43,7 +43,7 @@ function forward(all: Link[]): Link[] {
   })
 }
 
-/** 흐름에서 몇 번째 열에 놓일지 정한다. step은 연결 하나가 차지하는 열의 수다. */
+/** Decides which column of the flow each node goes in. step is the number of columns one connection takes. */
 export function columnsOf(ids: string[], all: Link[], step: (link: Link) => number = () => 1): Map<string, number> {
   const links = forward(all)
   const rank = new Map<string, number>()
@@ -52,7 +52,7 @@ export function columnsOf(ids: string[], all: Link[], step: (link: Link) => numb
     return rank.get(id)!
   }
   ids.forEach(visit)
-  // 들어오는 선이 없는 노드는 맨 앞이 아니라 자신이 쓰이는 곳 바로 앞에 둔다.
+  // A node with no incoming arrow goes right before the place it is used, not at the very front.
   for (const id of ids) {
     const next = links.filter(([from]) => from === id)
     if (next.length && !links.some(([, to]) => to === id)) rank.set(id, Math.min(...next.map((l) => rank.get(l[1])! - step(l))))
@@ -66,9 +66,9 @@ interface Block {
   h: number
 }
 
-/** 크기가 다른 덩어리들을 열로 나누고, 연결된 것끼리 높이가 비슷해지도록 쌓는다. */
+/** Splits blocks of different sizes into columns and stacks them so that connected ones are at similar heights. */
 export function stack(input: Block[], links: Link[], down: boolean, extra: number) {
-  // 아래로 흐르는 배치는 가로와 세로를 바꿔 같은 계산을 한 뒤 되돌린다.
+  // A downward layout swaps the axes, does the same calculation and swaps them back.
   const blocks = down ? input.map((b) => ({ id: b.id, w: b.h, h: b.w })) : input
   const between = down ? DOWN_GAP + extra / 2 : STEP_X - NODE_W + extra
   const rank = columnsOf(
@@ -101,7 +101,7 @@ export function stack(input: Block[], links: Link[], down: boolean, extra: numbe
       for (const b of blocks) mid.set(b.id, mid.get(b.id)! + shift)
     }
   }
-  // 조금 어긋난 상자는 앞 상자와 줄을 맞춘다. 화살표가 짧게 꺾이지 않는다. 그러려고 옆 상자와는 조금 더 붙어도 된다.
+  // Align a slightly offset box with the one before it, so the arrow has no short bend. For this it may sit a little closer to its neighbors.
   const tight = gap * 0.6
   columns.forEach((blocks, i) =>
     blocks.forEach((b, k) => {

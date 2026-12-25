@@ -8,7 +8,7 @@ import type { Targets } from './targets.ts'
 const SELECT = '#2f5fe0'
 export const FLASH_MS = 1600
 
-/** 선택 표시를 그리는 데 필요한 편집기의 상태 */
+/** The editor state needed to draw the selection */
 interface Overlay {
   tool: Tool
   selection: Set<string>
@@ -27,7 +27,7 @@ interface Overlay {
   cursors: Map<string, { name: string } & Point>
 }
 
-/** 선택한 것의 테두리와 손잡이, 안내선, 다른 사람의 커서를 그린다. 다시 그려야 하면 true이다. */
+/** Draws borders and handles of the selection, guides and other people's cursors. Returns true if it must be drawn again. */
 export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets: Targets, state: Overlay): boolean {
   const doc = visible(view.doc!)
   const isNode = (id: string) => Boolean(doc.nodes[id]) && !isCard(doc, id)
@@ -41,7 +41,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     ctx.roundRect(n.x - gap * px, n.y - gap * px, n.w + gap * 2 * px, n.h + gap * 2 * px, 3 * px)
     ctx.stroke()
   }
-  // 전환 중에는 테두리도 박스와 함께 움직인다.
+  // During a transition, the borders move together with the boxes.
   const shift = (id: string) => view.poseOf({ id, kind: 'node' }) ?? { dx: 0, dy: 0 }
   const outlined = (f: Frame, paint: () => void) => {
     const c = middle(f)
@@ -117,7 +117,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     ctx.globalAlpha = 1
   }
 
-  // 그 자리에서 고칠 수 있는 글자임을 옅은 밑줄로 알린다.
+  // A faint underline shows that the text can be edited in place.
   const words = g || state.typing ? undefined : view.scene.shapes.find((s) => s.id === state.words?.id && s.kind !== 'area')
   if (words) {
     const { turned, x, y } = words
@@ -154,7 +154,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
       ctx.globalAlpha = 1
     }
   }
-  // 글자를 쓰는 동안에는 입력창이 그 자리를 대신한다.
+  // While editing text, the input takes its place.
   const single = zoneOf(targets.selected) && !(g?.kind === 'move' && g.copy)
   const frame = single ? targets.frameOf(doc) : targets.picked.zones.length || (state.typing && nodes.some((id) => doc.nodes[id]!.shape === 'text')) ? undefined : targets.frameOf(doc, nodes)
   if (frame) {
@@ -181,7 +181,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
         }
       }
     }
-    // 끄는 동안 크기와 각도를 숫자로 알려 준다.
+    // Shows the size or angle as a number while dragging.
     if (g?.kind === 'draw' || g?.kind === 'resize' || g?.kind === 'turn') {
       const b = nodes.length === 1 ? boxOf(doc.nodes[nodes[0]!]!) : frame
       const text = g.kind === 'turn' ? `${Math.round((frame.angle + 360) % 360)}°` : `${Math.round(frame.w)} × ${Math.round(frame.h)}`
@@ -203,7 +203,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   const dotted = state.tool === 'select' && !g && !state.typing ? state.hover : undefined
   if (dotted && isNode(dotted)) for (const h of targets.handlesOf(dotted)) dot(h, state.handle?.x === h.x && state.handle.y === h.y ? 6 : 3.5, state.handle?.x === h.x && state.handle.y === h.y)
 
-  // 접기 단추는 그림의 내용이 아니므로 내보낸 이미지에는 넣지 않는다.
+  // The fold button is not part of the diagram, so it is left out of exported images.
   if (!g && !state.typing)
     for (const { id, x, y, r } of targets.toggles) {
       const { color } = view.scene.theme
@@ -251,7 +251,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   if (g?.kind === 'connect' || g?.kind === 'rewire') {
     const fixed = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
     const from = doc.nodes[fixed]!
-    // 도형 위에서는 실제로 놓일 화살표가 그려져 있으므로 가리키는 도형만 표시한다.
+    // Over a shape the actual arrow is already drawn, so only the target shape is marked.
     if (g.over) ringNode(g.over, SELECT, 4, 1.5)
     else {
       const start = targets.portNear(fixed, g.at)
@@ -275,7 +275,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
       }
     }
   }
-  // 끌어서 옮길 수 있는 부분의 가운데에 작은 점을 둔다.
+  // A small dot marks the middle of a part that can be dragged.
   const path = (!g || g.kind === 'bend') && !state.typing && targets.selected ? targets.pathOf(targets.selected) : undefined
   path?.points.slice(1).forEach(([x, y], i) => {
     const [px_, py] = path.points[i]!

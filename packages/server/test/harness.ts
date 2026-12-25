@@ -11,7 +11,7 @@ import { IconLibrary } from '@any-draw/icons'
 import { WebSocket } from 'ws'
 import { createAi, startServer } from '../src/index.ts'
 
-/** 테스트 파일마다 서버를 따로 띄운다. 파일끼리 동시에 돌아도 서로 영향을 주지 않는다. */
+/** Starts a separate server for each test file, so files can run in parallel without affecting each other. */
 export async function start() {
   const faux = fauxProvider({ provider: 'faux' })
   const mcp = new Client({ name: 'test', version: '0' })

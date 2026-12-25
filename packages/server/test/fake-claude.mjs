@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code를 흉내 낸다. 실제 프로그램처럼 도구 호출을 조각내어 쓰고, MCP로 결과를 받아 온다.
+// Imitates Claude Code. Like the real program, it writes tool calls in pieces and gets the results through MCP.
 import { text } from 'node:stream/consumers'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -10,7 +10,7 @@ if (args[0] === 'auth') {
   process.exit()
 }
 const prompt = await text(process.stdin)
-if (prompt.endsWith('실패')) {
+if (prompt.endsWith('fail')) {
   out({ type: 'result', is_error: true, result: 'usage limit reached' })
   process.exit(1)
 }
@@ -24,8 +24,8 @@ const rpc = async (method, params) => {
   return (await response.json()).result
 }
 const event = (event) => out({ type: 'stream_event', event })
-// 도구를 끝없이 부른다. 연결이 끊기면 오류로 종료되지 않고 남아 있으므로, any-draw가 직접 끝내야 한다.
-if (prompt.endsWith('반복')) {
+// Calls tools endlessly. When disconnected it stays alive instead of exiting with an error, so any-draw has to end it.
+if (prompt.endsWith('loop')) {
   setInterval(() => {}, 1000)
   process.on('unhandledRejection', () => {})
   for (let i = 0; ; i++) {
@@ -41,7 +41,7 @@ const { tools } = await rpc('tools/list')
 const calls = [
   { type: 'add_node', id: 'api', label: 'API' },
   { type: 'add_node', id: 'db', label: 'DB' },
-].map((change, i) => ({ id: `call-${i}`, name: 'edit_diagram', arguments: { changes: [change], start: { title: '늦게 온 제목', template: 'cloud' } } })) // AI는 틀을 맨 뒤에 쓰기도 한다.
+].map((change, i) => ({ id: `call-${i}`, name: 'edit_diagram', arguments: { changes: [change], start: { title: 'Late title', template: 'cloud' } } })) // The AI sometimes writes the frame last.
 
 event({ type: 'message_start' })
 event({ type: 'content_block_start', index: 0, content_block: { type: 'thinking' } })
@@ -50,7 +50,7 @@ for (const [i, call] of calls.entries()) {
   event({ type: 'content_block_start', index: i + 1, content_block: { type: 'tool_use', id: call.id, name: `mcp__any-draw__${call.name}` } })
   for (const part of JSON.stringify(call.arguments).match(/.{1,20}/g)) {
     event({ type: 'content_block_delta', index: i + 1, delta: { partial_json: part } })
-    await sleep(5) // 받는 쪽이 쓰다 만 내용을 보게 한다.
+    await sleep(5) // Lets the receiver see unfinished content.
   }
   event({ type: 'content_block_stop', index: i + 1 })
 }

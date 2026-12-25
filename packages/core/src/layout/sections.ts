@@ -6,11 +6,11 @@ import { sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections
 import type { Request } from './index.ts'
 import { SCREEN, withPositions, type Point } from './spacing.ts'
 
-/** 한 장에 놓인 구역끼리의 자리 */
+/** The positions of sections relative to each other on one canvas */
 
 const SECTION_GAP = 56
 
-/** 이번에 고친 구역은 원래 있던 자리에 두고, 자리를 빼앗긴 구역과 새 구역의 자리를 찾는다. 사람이 손댄 구역은 옮기지 않는다. */
+/** Keeps the sections changed now where they were, and finds places for displaced and new ones. Sections touched by a person never move. */
 export function settle(doc: Doc, before: Doc, touched: Set<SectionKey>, sides: Request['sides']): Doc {
   const main = slice(doc, undefined)
   const mainBoxes = [...Object.values(main.nodes).map(boxOf), ...groupBoxes(main).values(), ...zoneBoxes(main).values(), ...sequenceBoxes(main)]
@@ -39,7 +39,7 @@ export function settle(doc: Doc, before: Doc, touched: Set<SectionKey>, sides: R
   return withPositions(doc, moved)
 }
 
-/** 이미 있는 것의 오른쪽이나 아래에서, 전체가 화면에 가장 크게 보이는 빈자리를 고른다. */
+/** Picks the free spot to the right of or below what exists where the whole appears largest on screen. */
 function placeSection({ w, h }: Box, settled: Box[], side?: 'right' | 'below'): Point {
   if (!settled.length) return { x: 0, y: 0 }
   const all = around(settled)

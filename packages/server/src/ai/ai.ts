@@ -13,11 +13,11 @@ import { claudeCodeProvider } from './claude-code.ts'
 export interface Ai {
   models: Models
   credentials: CredentialStore
-  /** 화면에 보여 줄 모델. 회사마다 첫 번째가 기본값이다. */
+  /** Models to show. The first one of each provider is the default. */
   offered: Record<string, string[]>
-  /** ChatGPT로 로그인한 계정이 쓸 수 있는 모델. 요금제마다 달라서 OpenAI에 물어본 결과를 둔다. */
+  /** Models available to the account logged in with ChatGPT. They depend on the plan, so this holds what OpenAI answered. */
   chatgpt?: string[]
-  /** 제공사의 로그인을 시작하고 브라우저에서 열 주소를 돌려준다. done은 로그인이 끝나면 완료된다. */
+  /** Starts a provider's login and returns the address to open in the browser. done resolves when the login ends. */
   login(provider: string): Promise<string>
   loggingIn: Map<string, { stop: AbortController; done: Promise<unknown> }>
 }
@@ -31,13 +31,13 @@ const offered = {
 }
 
 /**
- * 브라우저 로그인을 제공하는 회사와 버튼에 적을 이름. 회사가 다른 앱의 로그인을 허용하는 곳만 넣는다.
- * pi에는 Claude 로그인도 있지만 Anthropic이 다른 제품에 허용하지 않으므로, Claude 구독은 Claude Code를 거친다.
+ * Providers with browser login, and the name on their button. Only those that allow login from other apps are listed.
+ * pi also has a Claude login, but Anthropic does not allow it in other products, so Claude subscriptions go through Claude Code.
  */
 export const logins: Record<string, string> = { openai: 'ChatGPT', openrouter: 'OpenRouter' }
 const LOGIN_MS = 5 * 60_000
 
-/** 키를 이 컴퓨터의 파일에만 저장한다. 파일은 본인만 읽을 수 있다. */
+/** Stores keys only in a file on this computer, readable only by its owner. */
 export class FileCredentials implements CredentialStore {
   private path: string
   private last: Promise<unknown> = Promise.resolve()
@@ -55,7 +55,7 @@ export class FileCredentials implements CredentialStore {
     }
   }
 
-  // ponytail: 한 프로세스 안에서만 순서를 지킨다. 여러 서버를 동시에 띄우게 되면 파일 잠금을 쓴다.
+  // ponytail: keeps order only within one process. Use a file lock if several servers ever run at once.
   private write<T>(change: (all: Record<string, Credential>) => Promise<T>): Promise<T> {
     const next = this.last
       .catch(() => {})
@@ -84,7 +84,7 @@ export class FileCredentials implements CredentialStore {
   delete = (id: string) => this.write(async (all) => void delete all[id])
 }
 
-/** OpenAI가 요구하는 설치별 고유 번호. 처음 로그인할 때 만든다. */
+/** A unique number per installation, required by OpenAI. It is created at the first login. */
 function deviceId(path: string) {
   try {
     return readFileSync(path, 'utf8')
@@ -100,7 +100,7 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
   const credentials = new FileCredentials(credentialsPath)
   const models = createModels({
     credentials,
-    // 셸에 있던 키로 요금이 나가지 않도록, 사용자가 화면에서 직접 넣은 키만 쓴다.
+    // Only keys entered in the app are used, so that a key in the shell is never charged by surprise.
     authContext: { env: async () => undefined, fileExists: async () => false },
     identity: { userAgent: { custom: 'any-draw' }, attribution: null },
   })
@@ -115,7 +115,7 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
 
   const loggingIn: Ai['loggingIn'] = new Map()
   async function login(id: string) {
-    // 로그인 창을 닫고 다시 누른 경우. 돌아올 주소의 포트가 같으므로 앞의 것을 먼저 끝낸다.
+    // The login window was closed and the button pressed again. The return address uses the same port, so end the earlier login first.
     const before = loggingIn.get(id)
     before?.stop.abort()
     await before?.done.catch(() => {})
@@ -127,7 +127,7 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
       {
         signal: AbortSignal.any([stop.signal, AbortSignal.timeout(LOGIN_MS)]),
         notify: (event) => event.type === 'auth_url' && url.resolve(event.url),
-        // 주소를 직접 붙여 넣는 방법은 제공하지 않으므로, 브라우저가 돌아올 때까지 기다리기만 한다.
+        // Pasting the address by hand is not offered, so it just waits for the browser to return.
         prompt: ({ signal }) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('Login cancelled')), { once: true })),
       },
       { agentName: 'any-draw', getDeviceId: () => deviceId(join(dirname(credentialsPath), 'device-id')) },
@@ -139,7 +139,7 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
   return { models, credentials, offered, login, loggingIn }
 }
 
-/** 목록을 받지 못했을 때 보여 줄 모델 */
+/** Models to show when the list could not be fetched */
 const CHATGPT_MODELS = ['gpt-6-sol', 'gpt-6-astra', 'gpt-6-luna']
 
 async function chatgptModels({ models }: Ai): Promise<string[]> {
@@ -184,7 +184,7 @@ export async function aiStatus(ai: Ai): Promise<AiStatus> {
   }
 }
 
-/** 화면에 내놓은 모델 가운데 키가 있는 것만 돌려준다. */
+/** Of the models on offer, returns only those with a key. */
 export async function findModel(ai: Ai, id: string) {
   const { models, offered } = ai
   const [provider = '', ...rest] = id.split('/')

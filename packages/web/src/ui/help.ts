@@ -3,7 +3,7 @@ import { t } from '../shared/i18n.ts'
 import { held, keyOf, shortcuts, type Shortcut } from './shortcuts.ts'
 
 const help = $<HTMLDialogElement>('#help')
-/** 조작과 단축키를 모두 보여 주는 창 */
+/** The dialog that lists all controls and shortcuts */
 export function showHelp() {
   const section = (title: string, rows: (readonly [string, string])[]) => {
     const box = document.createElement('section')

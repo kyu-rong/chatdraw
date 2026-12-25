@@ -4,7 +4,7 @@ import type { Gesture } from './gesture.ts'
 import { FIRST_COLUMNS, PRESET, boxy, hollow, lookOf, middle, newTable, touching, zoneOf } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
-/** 하던 동작을 명령으로 옮긴다. 미리보기와 실제 반영이 같은 명령을 쓴다. */
+/** Turns a gesture into commands. The preview and the actual change use the same ones. */
 export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, final: boolean): Command[] {
   if (g?.kind === 'draw' && g.box) return [{ type: 'draw_node', id: g.id, label: '', shape: g.shape, ...look, ...(g.shape === 'rect' && newTable(at.doc)), ...g.box }]
   if (g?.kind === 'turn' && g.angle !== undefined) return [{ type: 'resize_node', id: g.node.id, x: g.node.x, y: g.node.y, ...sizeOf(g.node), angle: g.angle }]
@@ -15,7 +15,7 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
     const [kx, ky] = [next.w / f.w, next.h / f.h]
     return g.nodes.map((n) => {
       const size = sizeOf(n)
-      // 옆으로 누운 도형은 가로와 세로가 바뀌어 있다.
+      // For a shape lying on its side, width and height are swapped.
       const [w, h] = (n.angle ?? 0) % 180 ? [size.w * ky, size.h * kx] : [size.w * kx, size.h * ky]
       const c = { x: next.x + (n.x + size.w / 2 - f.x) * kx, y: next.y + (n.y + size.h / 2 - f.y) * ky }
       return { type: 'resize_node', id: n.id, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w: Math.max(8, Math.round(w)), h: Math.max(8, Math.round(h)) }
@@ -40,25 +40,25 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
   const { by } = g
   if (g.copy) return cloneOf(g, by, g.ids, at.doc)
   const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: { ...box, x: Math.round(box.x + by.x), y: Math.round(box.y + by.y) } }))
-  // 구역에 속한 것은 빈 곳에 놓아도 그 구역에 남는다. 그래야 옮긴 뒤에도 같은 그림으로 배치된다.
+  // Something in a section stays in it even when dropped on empty space, so that it is still laid out in the same figure.
   const homeOf = (n: Node) => g.into ?? sectionOf(at.doc, n)
   return zones.concat(
     g.nodes.flatMap((n): Command[] => [
       { type: 'move_node', id: n.id, x: Math.round(n.x + by.x), y: Math.round(n.y + by.y) },
-      // 끄는 동안에는 소속을 바꾸지 않는다. 테두리가 마우스를 따라 출렁이지 않게 하기 위해서다.
+      // Membership does not change while dragging, so that borders do not sway with the mouse.
       ...(final && g.boxes.length && !g.whole && n.group !== homeOf(n) ? [{ type: 'update_node', id: n.id, group: homeOf(n) ?? null } as Command] : []),
     ]),
   )
 }
 
-/** 도형을 지우면 선도 함께 사라지므로 선부터 지운다. 카드는 한 덩어리로 보이므로 안에 든 것까지 지운다. */
+/** Removing a shape removes its arrows too, so the arrows go first. A card looks like one piece, so its contents are removed as well. */
 export function removalOf(at: Targets, picked: Iterable<string>): Command[] {
   const { edges, groups } = at.doc
   const ids = [...picked].flatMap((id) => (groups[id]?.folded ? [...at.nodesIn([id]).map((n) => n.id), ...Object.keys(groups).filter((g) => g !== id && standIn(at.doc, g) === id), id] : [id]))
   return ids.sort((a, b) => Number(Boolean(edges[b])) - Number(Boolean(edges[a]))).map((id) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)!, hidden: true } : { type: 'remove', id }))
 }
 
-/** 고른 도형 옆에 같은 모양을 나란히 만들어 잇는 명령. 다른 도형과 겹치지 않는 자리를 찾는다. */
+/** Commands that place a shape of the same kind next to the selected one and connect them. Finds a spot that overlaps nothing. */
 function branches(at: Targets, { from, way: [dx, dy], ids }: Gesture & { kind: 'grow' }, final: boolean): Command[] {
   const shape = boxy(from)
   const size = from.shape === 'text' ? PRESET.rect : sizeOf(from)

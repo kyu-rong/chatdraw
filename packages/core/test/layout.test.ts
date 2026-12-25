@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { NODE_W, Session, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Command } from '../src/index.ts'
 import { ai, cloud, groupsFit, me, noOverlap, shop, web } from './helpers.ts'
 
-test('영역 순서대로 겹치지 않게 배치한다', () => {
+test('places nodes in zone order without overlap', () => {
   const s = web()
   s.submit(ai, shop)
   const { web: w, api, worker, pg } = s.doc.nodes
@@ -12,7 +12,7 @@ test('영역 순서대로 겹치지 않게 배치한다', () => {
   noOverlap(s.doc)
 })
 
-test('사람이 옮긴 노드는 AI가 요소를 추가해도 그대로 있다', () => {
+test('a node moved by a person stays put when the AI adds elements', () => {
   const s = web()
   s.submit(ai, shop)
   s.submit(me, [{ type: 'move_node', id: 'api', x: 333, y: -210 }])
@@ -27,14 +27,14 @@ test('사람이 옮긴 노드는 AI가 요소를 추가해도 그대로 있다',
   noOverlap(s.doc)
 })
 
-test('워크플로우는 레인으로 나뉘고 과정이 왼쪽에서 오른쪽으로 흐른다', () => {
+test('a workflow is split into lanes and its process flows from left to right', () => {
   const doc = execute(
     emptyDoc({ template: 'workflow' }),
     [
-      { type: 'add_node', id: 'buyer', label: '구매자', zone: 'actor' },
-      { type: 'add_node', id: 'order', label: '주문', zone: 'process' },
-      { type: 'add_node', id: 'pay', label: '결제', zone: 'process' },
-      { type: 'add_node', id: 'receipt', label: '영수증', zone: 'output' },
+      { type: 'add_node', id: 'buyer', label: 'Buyer', zone: 'actor' },
+      { type: 'add_node', id: 'order', label: 'Order', zone: 'process' },
+      { type: 'add_node', id: 'pay', label: 'Payment', zone: 'process' },
+      { type: 'add_node', id: 'receipt', label: 'Receipt', zone: 'output' },
       { type: 'connect', from: 'buyer', to: 'order' },
       { type: 'connect', from: 'order', to: 'pay' },
       { type: 'connect', from: 'pay', to: 'receipt' },
@@ -48,7 +48,7 @@ test('워크플로우는 레인으로 나뉘고 과정이 왼쪽에서 오른쪽
   assert.equal(n['pay']!.x, n['receipt']!.x)
 })
 
-test('중첩 그룹은 흐름대로 놓이고, 남의 노드를 감싸지 않는다', () => {
+test('nested groups follow the flow and never wrap nodes of others', () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(ai, cloud)
   const n = s.doc.nodes
@@ -56,13 +56,13 @@ test('중첩 그룹은 흐름대로 놓이고, 남의 노드를 감싸지 않는
   assert.ok(along('x') || along('y'))
   noOverlap(s.doc)
   groupsFit(s.doc)
-  // 나눠서 그려도 한 번에 그린 것과 같다.
+  // Drawing in parts gives the same result as drawing at once.
   const parts = new Session(emptyDoc({ template: 'cloud' }))
   for (const c of cloud) parts.submit(ai, [c])
   assert.deepEqual(parts.doc, s.doc)
 })
 
-test('사람이 손댄 뒤에는 그룹이 있어도 새 노드의 자리만 찾는다', () => {
+test("after a person's edit, only new nodes are placed, even with groups", () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(ai, cloud)
   s.submit(me, [{ type: 'move_node', id: 'user', x: s.doc.nodes['user']!.x, y: s.doc.nodes['user']!.y - 90 }])
@@ -78,7 +78,7 @@ test('사람이 손댄 뒤에는 그룹이 있어도 새 노드의 자리만 찾
   groupsFit(s.doc)
 })
 
-test('레인에서 갈라지는 결과물은 옆으로 늘리지 않고 세로로 쌓는다', () => {
+test('outputs that branch in a lane stack vertically instead of growing sideways', () => {
   const doc = execute(
     emptyDoc({ template: 'workflow' }),
     [
@@ -94,7 +94,7 @@ test('레인에서 갈라지는 결과물은 옆으로 늘리지 않고 세로�
   noOverlap(doc)
 })
 
-test('레인 안의 순서는 선이 서로 가로지르지 않게 정한다', () => {
+test('the order within a lane keeps arrows from crossing', () => {
   const doc = execute(
     emptyDoc({ template: 'workflow' }),
     [
@@ -113,7 +113,7 @@ test('레인 안의 순서는 선이 서로 가로지르지 않게 정한다', (
   assert.ok(tangle(doc) < tangle({ ...doc, nodes: { ...doc.nodes, x: { ...doc.nodes['y']!, id: 'x' }, y: { ...doc.nodes['x']!, id: 'y' } } }))
 })
 
-test('모든 구조의 미리보기 예시가 실제로 그려진다', () => {
+test('the preview example of every structure really draws', () => {
   for (const t of Object.values(templates)) {
     const doc = sampleDoc(t.id)
     const circles = t.flow === 'sets' ? t.sample.groups!.length : 0
@@ -122,7 +122,7 @@ test('모든 구조의 미리보기 예시가 실제로 그려진다', () => {
   }
 })
 
-test('단계가 많으면 화면에 크게 보이는 방향으로 흐른다', () => {
+test('a flow with many steps runs in the direction that appears larger on screen', () => {
   const chain = (n: number) =>
     execute(
       emptyDoc({ template: 'cloud' }),
@@ -133,7 +133,7 @@ test('단계가 많으면 화면에 크게 보이는 방향으로 흐른다', ()
   assert.equal(chain(7)['n6']!.x, chain(7)['n0']!.x)
 })
 
-test('붙어 있는 두 노드 사이에 끼우면 화살표가 거꾸로 가지 않고, 사람이 옮긴 노드는 그대로 있다', () => {
+test('inserting between two adjacent nodes keeps arrows forward and leaves nodes moved by a person alone', () => {
   for (const pinNext of [false, true]) {
     const s = new Session(emptyDoc({ template: 'cloud' }))
     s.submit(ai, [
@@ -158,23 +158,23 @@ test('붙어 있는 두 노드 사이에 끼우면 화살표가 거꾸로 가지
     ])
     const { app, redis, db } = s.doc.nodes
     for (const same of ['user', 'app', 'pay', id]) assert.deepEqual(s.doc.nodes[same], before[same])
-    if (!pinNext) assert.ok(app!.x + NODE_W <= redis!.x && redis!.x + NODE_W <= db!.x, '앱 → Redis → DB 순서')
+    if (!pinNext) assert.ok(app!.x + NODE_W <= redis!.x && redis!.x + NODE_W <= db!.x, 'order App → Redis → DB')
     noOverlap(s.doc)
   }
 })
 
-test('다 그린 뒤 화살표가 테두리에 묻히거나 이름이 상자에 가려지지 않게 간격을 고친다', () => {
+test('after drawing, widens the spacing so that no arrow is hidden by a border and no label by a box', () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(ai, [
     { type: 'add_group', id: 'aws', label: 'AWS' },
     ...['api', 'queue', 'worker', 'db'].map((id): Command => ({ type: 'add_node', id, label: id, group: 'aws' })),
-    { type: 'add_node', id: 'pg', label: '결제사' },
+    { type: 'add_node', id: 'pg', label: 'Payment provider' },
     ...[
       ['api', 'queue'],
       ['queue', 'worker'],
       ['worker', 'db'],
       ['worker', 'pg'],
-    ].map(([from, to]): Command => ({ type: 'connect', from: from!, to: to!, label: '결제 요청' })),
+    ].map(([from, to]): Command => ({ type: 'connect', from: from!, to: to!, label: 'Pay request' })),
   ])
   assert.equal(flaws(s.doc), 0)
 
@@ -182,8 +182,8 @@ test('다 그린 뒤 화살표가 테두리에 묻히거나 이름이 상자에 
   flow.submit(ai, [
     ...['actor', 'process', 'output'].flatMap((zone) => [0, 1, 2, 3].map((i): Command => ({ type: 'add_node', id: `${zone}${i}`, label: `${zone} ${i}`, zone }))),
     ...[0, 1, 2, 3].flatMap((i): Command[] => [
-      { type: 'connect', from: `actor${i}`, to: `process${i}`, label: '장비 지급과 설정 지원' },
-      { type: 'connect', from: `process${i}`, to: `output${i}`, label: '확인 완료' },
+      { type: 'connect', from: `actor${i}`, to: `process${i}`, label: 'Set up equipment' },
+      { type: 'connect', from: `process${i}`, to: `output${i}`, label: 'Confirmed' },
     ]),
     ...[0, 1, 2].map((i): Command => ({ type: 'connect', from: `process${i}`, to: `process${i + 1}` })),
   ])
@@ -191,15 +191,15 @@ test('다 그린 뒤 화살표가 테두리에 묻히거나 이름이 상자에 
   noOverlap(flow.doc)
 })
 
-test('노드를 모두 지워도 배치가 실패하지 않는다', () => {
+test('layout does not fail when every node is removed', () => {
   const s = new Session(emptyDoc({ template: 'workflow' }))
   s.submit(ai, [{ type: 'add_node', id: 'a', label: 'A', zone: 'actor' }])
   s.submit(ai, [{ type: 'remove', id: 'a' }])
   assert.deepEqual(s.doc.nodes, {})
 })
 
-test('플로우 차트는 아래로 흐르고, 되돌아가는 화살표가 다른 도형을 지나지 않는다', () => {
-  const node = (id: string, shape?: 'pill' | 'diamond'): Command => ({ type: 'add_node', id, label: '정보가 맞는가?', ...(shape && { shape }) })
+test('a flowchart runs downward, and arrows going back do not cross other shapes', () => {
+  const node = (id: string, shape?: 'pill' | 'diamond'): Command => ({ type: 'add_node', id, label: 'Are the details right?', ...(shape && { shape }) })
   const link = (from: string, to: string, label?: string): Command => ({ type: 'connect', from, to, ...(label && { label }) })
   const changes = [
     node('s', 'pill'),
@@ -214,12 +214,12 @@ test('플로우 차트는 아래로 흐르고, 되돌아가는 화살표가 다�
     node('e2', 'pill'),
     link('s', 'in'),
     link('in', 'ok'),
-    link('ok', 'home', '예'),
-    link('ok', 'many', '아니요'),
-    link('many', 'lock', '예'),
-    link('many', 'forgot', '아니요'),
-    link('forgot', 'mail', '예'),
-    link('forgot', 'in', '아니요'),
+    link('ok', 'home', 'Yes'),
+    link('ok', 'many', 'No'),
+    link('many', 'lock', 'Yes'),
+    link('many', 'forgot', 'No'),
+    link('forgot', 'mail', 'Yes'),
+    link('forgot', 'in', 'No'),
     link('home', 'e'),
     link('lock', 'e2'),
     link('mail', 'e2'),
@@ -229,7 +229,7 @@ test('플로우 차트는 아래로 흐르고, 되돌아가는 화살표가 다�
   assert.ok(s.doc.nodes['s']!.y < s.doc.nodes['in']!.y && s.doc.nodes['in']!.y < s.doc.nodes['ok']!.y)
   assert.equal(flaws(s.doc), 0)
   docSchema.parse(s.doc)
-  // 사람이 손댄 뒤에 넣은 마름모도 겹치지 않는다.
+  // A diamond added after a person's edit does not overlap anything either.
   s.submit(me, [{ type: 'move_node', id: 'e', x: 900, y: 900 }])
   s.submit(ai, [node('more', 'diamond'), link('home', 'more')])
   const more = boxOf(s.doc.nodes['more']!)

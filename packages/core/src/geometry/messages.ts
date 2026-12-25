@@ -5,10 +5,10 @@ import { balance, textWidth } from './text.ts'
 
 export const LOOP = { w: 32, h: 18 }
 const SIZE = 12
-/** 메시지 이름의 최대 폭. 넘으면 두 줄로 쓴다. */
+/** The maximum width of a message label. Longer ones take two lines. */
 const WIDEST = 220
 
-/** 메시지 하나. y는 화살표의 높이이다. */
+/** One message. y is the height of its arrow. */
 export interface Message {
   edge: Edge
   y: number
@@ -20,7 +20,7 @@ export interface Message {
 export const people = (part: Doc): Node[] => Object.values(part.nodes).filter((n) => n.shape !== 'text')
 export const middle = (n: Node) => boxOf(n).x + boxOf(n).w / 2
 
-/** 메시지는 step 순서로 놓인다. step은 순서만 뜻하고, 사이에 끼울 때는 중간 값을 쓴다. */
+/** Messages are placed in step order. step only means order, and inserting between two uses a value in the middle. */
 export function messagesOf(part: Doc): Message[] {
   const all = people(part)
   const ids = new Set(all.map((n) => n.id))
@@ -35,7 +35,7 @@ export function messagesOf(part: Doc): Message[] {
       y += 24 + Math.max(16, h)
       const at = y
       if (edge.from === edge.to) y += LOOP.h
-      // 글자 폭이 넓은 테마에서도 모자라지 않게 조금 넉넉히 잡는다.
+      // Leaves a little extra so that themes with wider text have enough room too.
       return { edge, y: at, lines, w: Math.max(0, ...lines.map((l) => textWidth(l, SIZE))) * 1.06 + 6, h }
     })
 }
@@ -54,14 +54,14 @@ const pointsOf = (part: Doc, { edge, y }: Message): Pt[] => {
         [b, y],
       ]
 }
-/** 이름은 화살표 바로 위에, 자신에게 보내는 메시지는 고리 옆에 쓴다. */
+/** The label goes right above the arrow, or beside the loop for a message to itself. */
 const labelOf = (part: Doc, m: Message): Box => {
   const [a, b] = [middle(part.nodes[m.edge.from]!), middle(part.nodes[m.edge.to]!)]
   return m.edge.from === m.edge.to ? { x: a + LOOP.w + 6, y: m.y + LOOP.h / 2 - m.h / 2, w: m.w, h: m.h } : { x: (a + b) / 2 - m.w / 2, y: m.y - m.h - 4, w: m.w, h: m.h }
 }
 
 const isSequence = (doc: Doc, key: SectionKey) => templateIn(doc, key).flow === 'sequence'
-/** 시퀀스로 그린 구역들 */
+/** The sections drawn as sequences */
 const sequencesIn = (doc: Doc): { part: Doc; messages: Message[] }[] =>
   [undefined, ...sectionsOf(doc).map((g) => g.id)]
     .filter((key) => isSequence(doc, key))
@@ -72,7 +72,7 @@ export interface Drawn {
   points: Pt[]
   label?: Box & { lines: string[]; hidden: number }
 }
-/** 모든 메시지의 선과 이름의 자리. 일반 연결선과 달리 순서가 자리를 정한다. */
+/** The lines and label positions of all messages. Unlike ordinary arrows, their order decides their position. */
 export function drawnMessages(doc: Doc): Map<string, Drawn> {
   return new Map(
     sequencesIn(doc).flatMap(({ part, messages }) =>
@@ -85,7 +85,7 @@ const bottomOf = (part: Doc, messages: Message[]) => {
   const last = messages.at(-1)
   return last ? last.y + (last.edge.from === last.edge.to ? LOOP.h : 0) + 28 : Math.max(...people(part).map((n) => boxOf(n).y + boxOf(n).h)) + 48
 }
-/** 참여자마다 아래로 내려오는 선 */
+/** The line that runs down from each participant */
 export const lifelines = (doc: Doc): { id: string; x: number; y: number; h: number }[] =>
   sequencesIn(doc).flatMap(({ part, messages }) =>
     people(part).map((n) => {
@@ -94,7 +94,7 @@ export const lifelines = (doc: Doc): { id: string; x: number; y: number; h: numb
     }),
   )
 
-/** 시퀀스에서 상자 말고도 자리를 차지하는 것(메시지, 이름, 아래로 내려오는 선) */
+/** What takes up space in a sequence besides boxes (messages, labels and the lines running down) */
 export function sequenceBoxes(part: Doc): Box[] {
   if (!isSequence(part, undefined) || !people(part).length) return []
   const messages = messagesOf(part)
@@ -103,7 +103,7 @@ export function sequenceBoxes(part: Doc): Box[] {
   return [{ x: boxes[0]!.x, y, w: boxes[0]!.w, h: bottomOf(part, messages) - y }, ...messages.map((m) => labelOf(part, m))]
 }
 
-/** 그 화살표가 속한 시퀀스의 메시지들. 시퀀스의 화살표가 아니면 undefined이다. */
+/** The messages of the sequence the arrow belongs to, or undefined if it is not in a sequence. */
 export function messagesWith(doc: Doc, { from, to }: Pick<Edge, 'from' | 'to'>): Message[] | undefined {
   const [a, b] = [doc.nodes[from]!, doc.nodes[to]!]
   const key = sectionOf(doc, a)

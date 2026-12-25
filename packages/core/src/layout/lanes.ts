@@ -6,12 +6,12 @@ import { zoneTrack } from './columns.ts'
 import { columnsOf, flowOrder, neighbours, type Link } from './flow.ts'
 import { DOWN_GAP, LANE_STEP, LANE_W, STEP_X, STEP_Y, nearestFree, withPositions, type Layout, type Point } from './spacing.ts'
 
-/** 영역이 가로줄로 놓이는 구조(업무 흐름) */
+/** Structures whose zones are horizontal lanes (business processes) */
 
 export function arrangeLanes(doc: Doc, targets: string[]): Doc {
   const zones = templateOf(doc.meta.template).zones.map((z) => z.id)
   const lane = (n: Node) => zones.indexOf(n.zone!)
-  // along: 흐름이 나아가는 축, across: 레인이 나란히 놓이는 축
+  // along: the axis the flow moves on, across: the axis the lanes are stacked on
   const [along, across, step, laneStep] = doc.meta.down ? (['y', 'x', NODE_H + DOWN_GAP, LANE_W] as const) : (['x', 'y', STEP_X, LANE_STEP] as const)
   const placed = new Set(Object.keys(doc.nodes).filter((id) => !targets.includes(id)))
   for (const id of flowOrder(doc, targets)) {
@@ -19,7 +19,7 @@ export function arrangeLanes(doc: Doc, targets: string[]): Doc {
     const track = zoneTrack(doc, node.zone!, across, laneStep, placed)
     doc = track.doc
     const { before, after } = neighbours(doc, id)
-    // 바로 옆 레인으로 넘어가는 흐름은 같은 순서에 두어 화살표가 곧게 가게 한다.
+    // A flow that crosses to the next lane stays at the same step, so the arrow is straight.
     const offset = (other: Node) => (Math.abs(lane(other) - lane(node)) === 1 ? 0 : step)
     const from = before.filter((n) => placed.has(n)).map((n) => doc.nodes[n]!)
     const to = after.filter((n) => placed.has(n)).map((n) => doc.nodes[n]!)
@@ -37,13 +37,13 @@ export function arrangeLanes(doc: Doc, targets: string[]): Doc {
   return doc
 }
 
-/** 레인 안에서 순서가 같은 노드는 흐름과 직각으로 쌓는다. */
+/** Nodes at the same step in a lane are stacked at a right angle to the flow. */
 export function layoutLanes(doc: Doc, down: boolean): (extra: number) => Layout {
   const zones = templateOf(doc.meta.template).zones.map((z) => z.id)
   const nodes = Object.values(doc.nodes)
   const lane = (id: string) => zones.indexOf(doc.nodes[id]!.zone!)
   const links = Object.values(doc.edges).map((e): Link => [e.from, e.to])
-  // 옆 레인으로 하나만 이어지면 같은 순서에 두어 화살표가 곧게 가게 한다.
+  // If it continues to just one node in the next lane, keep the same step so the arrow is straight.
   const straight = ([from, to]: Link) => Math.abs(lane(from) - lane(to)) === 1 && links.filter((l) => l[0] === from && lane(l[1]) === lane(to)).length === 1
   const rank = columnsOf(
     nodes.map((n) => n.id),
@@ -51,7 +51,7 @@ export function layoutLanes(doc: Doc, down: boolean): (extra: number) => Layout 
     (l) => (straight(l) ? 0 : 1),
   )
   const first = Math.min(...rank.values())
-  // 폭은 앞에서 모두 같게 맞췄다.
+  // The widths were made equal earlier.
   const { w } = sizeOf(nodes[0]!)
   const steps = (extra: number) =>
     (down ? [NODE_H + DOWN_GAP + extra / 2, w + 32, w + LANE_W - NODE_W + extra] : [w + STEP_X - NODE_W + extra, STEP_Y, LANE_STEP + extra / 2]) as [number, number, number]
@@ -75,8 +75,8 @@ export function layoutLanes(doc: Doc, down: boolean): (extra: number) => Layout 
     }
     return at
   }
-  // 레인 안에서 자리를 바꿔 보며 선이 덜 얽히는 순서를 찾는다.
-  // ponytail: 모든 자리를 시험하므로 큰 그림에서는 건너뛴다. 필요해지면 바뀐 선만 다시 계산한다.
+  // Swaps places within a lane to find the order with the least tangled arrows.
+  // ponytail: tries every place, so large diagrams skip this. If they need it, recompute only the arrows that changed.
   let best = nodes.length <= 24 ? tangle(withPositions(doc, placeAll())) : 0
   for (let pass = 0; best && pass < 2; pass++) {
     for (const n of nodes) {

@@ -5,9 +5,9 @@ import { tangle } from '../routing/router.ts'
 import { flowOrder, neighbours, stack, type Link } from './flow.ts'
 import { DOWN_GAP, MARGIN, STEP_X, STEP_Y, collides, nearestFree, withPositions, type Layout, type Point } from './spacing.ts'
 
-/** 그룹이 겹겹이 있는 구조(클라우드, 플로우 차트) */
+/** Structures with nested groups (cloud, flowchart) */
 
-/** 그룹을 안쪽부터 배치해 하나의 덩어리로 만들고, 바깥에서는 그 덩어리를 노드처럼 다룬다. */
+/** Lays out groups from the inside, turning each into one block that the outer level treats like a node. */
 export function layoutGroup(doc: Doc, down: boolean, extra: number, group?: string): Layout {
   const nodes = Object.values(doc.nodes)
   const inner = new Map(
@@ -33,7 +33,7 @@ export function layoutGroup(doc: Doc, down: boolean, extra: number, group?: stri
     if (block) for (const [child, q] of block.at) out.set(child, { x: p.x + GROUP.pad + q.x, y: p.y + GROUP.head + q.y })
     else out.set(id, p)
   }
-  // 그룹 안의 노드와 이어진 바깥 노드는, 그룹의 가운데가 아니라 그 노드와 나란히 놓는다. 여럿과 이어졌으면 조금만 옮기면 되는 쪽에 맞춘다.
+  // An outer node connected to a node inside a group lines up with that node, not with the middle of the group. If it connects to several, match the one that needs the smallest move.
   const [side, span] = down ? (['x', 'w'] as const) : (['y', 'h'] as const)
   for (const n of own) {
     const partners = [...new Set(neighbours(doc, n.id).before.concat(neighbours(doc, n.id).after))]
@@ -50,14 +50,14 @@ export function layoutGroup(doc: Doc, down: boolean, extra: number, group?: stri
 }
 
 /**
- * 사람이 손댄 그림에 노드를 더한다. 연결된 노드 가까이에서, 어떤 그룹과도 어긋나지 않는 빈자리를 찾는다.
- * 붙어 있는 두 노드 사이에 끼우면 뒤 노드의 자리를 차지하고, 뒤 노드의 자리를 다시 찾는다. 그러지 않으면 화살표가 거꾸로 돌아간다.
+ * Adds nodes to a diagram touched by a person. Finds a free spot near the connected nodes that conflicts with no group.
+ * A node inserted between two adjacent ones takes the place of the later one, which then gets a new place. Otherwise the arrow would run backwards.
  */
 export function arrangeNear(doc: Doc, targets: string[]): Doc {
   const placed = new Set(Object.keys(doc.nodes).filter((id) => !targets.includes(id)))
   const steps = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]
   const queue = flowOrder(doc, targets)
-  /** 밀려난 노드 → 그 자리를 차지한 노드 */
+  /** Displaced node → the node that took its place */
   const pushed = new Map<string, string>()
   const [along, step] = doc.meta.down ? (['y', NODE_H] as const) : (['x', NODE_W] as const)
   for (let id = queue.shift(); id; id = queue.shift()) {
@@ -108,7 +108,7 @@ export function arrangeNear(doc: Doc, targets: string[]): Doc {
         continue
       }
     }
-    // 밀려난 노드는 원래 있던 선과 얽히기 쉬우므로, 가까운 자리 몇 곳을 견줘 본다.
+    // A displaced node easily tangles with existing arrows, so compare several nearby spots.
     const mess = (p: Point) => tangle(withPositions(doc, new Map([[node.id, p]])))
     const options = pushed.has(id)
       ? spots

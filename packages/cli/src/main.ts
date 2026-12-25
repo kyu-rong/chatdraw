@@ -13,13 +13,13 @@ const port = Number(process.env['PORT'] ?? 4747)
 function open(url: string) {
   if (values['no-open'] || !process.stdout.isTTY) return
   const [command, ...args] = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open']
-  // 열지 못해도 주소는 이미 보여 주었다.
+  // If it cannot be opened, the address has already been printed.
   spawn(command!, [...args, url], { stdio: 'ignore', detached: true })
     .on('error', () => {})
     .unref()
 }
 
-/** 이미 켜 둔 any-draw가 있으면 하나 더 켜지 않고 그것을 연다. */
+/** If any-draw is already running, open it instead of starting another one. */
 const running = async (url: string) => {
   try {
     return Array.isArray(await (await fetch(`${url}/api/diagrams`, { signal: AbortSignal.timeout(2000) })).json())
@@ -30,19 +30,19 @@ const running = async (url: string) => {
 
 try {
   const server = await startServer({
-    // 어느 폴더에서 켜도 같은 그림이 보이게 한다.
+    // Show the same diagrams no matter which folder it is started from.
     dir: resolve(positionals[0] ?? join(home, 'diagrams')),
     webRoot: join(import.meta.dirname, '../web'),
     ai: createAi(join(home, 'credentials.json')),
     icons: new IconLibrary(join(home, 'icons')),
     port,
-    // 개발할 때는 앞에 선 Vite의 주소를 알려야 한다.
+    // During development Vite stands in front, so its address is the one to announce.
     origin: process.env['ANY_DRAW_ORIGIN'],
   })
   console.log(`any-draw  ${server.origin}
 Connect Claude Code: claude mcp add --transport http any-draw ${server.origin}/mcp`)
   open(server.origin)
-  // SIGHUP은 터미널 창을 닫을 때 온다.
+  // SIGHUP arrives when the terminal window is closed.
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error

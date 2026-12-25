@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { agentTools, instructions, type AgentContext } from '../ai/agent-tools.ts'
 
-/** 도구 정의를 MCP 형식으로 감싼다. 상태는 모두 Rooms에 있으므로 요청마다 새로 만들어도 된다. */
+/** Wraps the tool definitions in MCP format. All state is in Rooms, so it can be created for every request. */
 export async function handleMcp(req: IncomingMessage, res: ServerResponse, ctx: AgentContext) {
   const server = new McpServer({ name: 'any-draw', version: '0.0.0' }, { instructions })
   for (const tool of agentTools) {

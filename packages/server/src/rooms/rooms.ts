@@ -8,31 +8,31 @@ import { z } from 'zod'
 
 export const ROOM_ID = /^[a-z0-9][a-z0-9-]{0,62}$/
 
-/** 새 그림에 붙이는 id. 사람이 정한 이름이 아니므로 제목으로 쓰지 않는다. */
+/** The id of a new diagram. No person chose it, so it is not used as a title. */
 export const newId = () => `d-${randomUUID().slice(0, 8)}`
 const NEW_ID = /^d-[0-9a-f]{8}$/
 
 const ENDING = '.anydraw.json'
-/** 이만큼 손을 떼면 작업을 멈춘 것으로 보고 그때의 그림을 보관한다. */
+/** After this long without changes, the work counts as paused and the diagram is kept as a version. */
 const PAUSE_MS = 3 * 60_000
-/** AI의 변경 사이가 이보다 길면 다른 요청으로 본다. */
+/** A longer pause than this between changes by the AI means a different request. */
 const REQUEST_GAP_MS = 30_000
-/** 이름 없는 기록은 최근 것만 남긴다. 이름 붙인 기록은 지우지 않는다. */
+/** Only recent unnamed versions are kept. Named versions are never removed. */
 const KEPT = 100
 
 const versionSchema = z.object({ version: z.object({ why: z.enum(['pause', 'ai', 'restore', 'named']), name: z.string().optional() }) })
 const iconsSchema = z.object({ icons: z.record(z.string(), z.string()).default({}) })
 
-/** 그림 하나가 파일 하나다. 프로젝트 폴더에 두고 Git으로 관리할 수 있다. */
+/** One file per diagram. It can live in a project folder and be managed with Git. */
 export class Rooms {
   private rooms = new Map<string, Promise<Session>>()
   private timers = new Map<string, NodeJS.Timeout>()
   private writes = new Map<string, Promise<void>>()
-  /** 그림마다 거기에 쓴 아이콘의 원본. 바뀌지 않는 자료라서 편집 기록과 동기화에는 넣지 않는다. */
+  /** The original icons used in each diagram. They never change, so they stay out of the edit history and sync. */
   private icons = new Map<string, Map<string, string>>()
-  /** 그림마다 마지막으로 보관한 모습 */
+  /** The last version kept of each diagram */
   private kept = new Map<string, Promise<Doc | undefined>>()
-  /** 아직 보관하지 않은 작업이 있는 그림 */
+  /** Diagrams with work that has not been kept as a version yet */
   private working = new Map<string, NodeJS.Timeout>()
   private infos = new Map<string, DiagramInfo>()
   private dir: string
@@ -49,19 +49,19 @@ export class Rooms {
     if (!room) {
       room = this.load(id)
       this.rooms.set(id, room)
-      // 깨진 파일을 고친 뒤 다시 열 수 있도록 실패는 기억하지 않는다.
+      // Failures are not remembered, so that a broken file can be fixed and opened again.
       room.catch(() => this.rooms.delete(id))
     }
     return room
   }
 
-  /** 그림이 가진 원본을 먼저 쓰고, 아직 쓰지 않은 아이콘은 보관함에서 찾는다. */
+  /** Uses the original kept in the diagram first, and looks in the library for icons not used yet. */
   async icon(id: string, icon: string): Promise<string | undefined> {
     await this.open(id)
     return this.icons.get(id)!.get(icon) ?? this.library.svg(icon)
   }
 
-  /** AI가 적은 이름이나 id에 맞는 아이콘의 id */
+  /** The id of the icon that matches a name or id from the AI */
   async findIcon(id: string, name: string): Promise<string | undefined> {
     return (await this.icon(id, name)) ? name : this.library.pick(name)
   }
@@ -92,12 +92,12 @@ export class Rooms {
       keep()
       const agent = actor.kind === 'agent'
       const asked = agent && (!byAgent || Date.now() - last > REQUEST_GAP_MS)
-      // 다시 손대기 시작할 때와 AI가 고치기 직전의 그림을 남긴다.
+      // Keeps the diagram as it was when work resumes and right before the AI edits it.
       if (asked || !this.working.has(id)) void this.keep(id, before, asked ? 'ai' : 'pause')
       ;[before, last, byAgent] = [session.doc, Date.now(), agent]
       clearTimeout(this.working.get(id))
       this.working.set(id, setTimeout(() => this.rest(id, session), PAUSE_MS).unref())
-      // 변경이 이어져도 미루지 않는다. 미루면 AI가 그리는 도중 갑자기 꺼졌을 때 그린 것을 모두 잃는다.
+      // Saving is not postponed while changes keep coming. Otherwise a sudden shutdown while the AI draws would lose everything drawn.
       if (this.timers.has(id)) return
       this.timers.set(
         id,
@@ -113,7 +113,7 @@ export class Rooms {
       .catch(() => {})
       .then(async () => {
         await mkdir(this.dir, { recursive: true })
-        // 쓰는 도중 종료되어도 기존 파일이 깨지지 않도록 임시 파일을 거친다.
+        // Goes through a temporary file, so that stopping midway does not break the existing file.
         const temp = `${this.path(id)}.tmp`
         const used = iconsOf(session.doc)
         const icons = Object.fromEntries([...this.icons.get(id)!].filter(([icon]) => used.has(icon)))
@@ -124,7 +124,7 @@ export class Rooms {
     return write
   }
 
-  // ─ 작업 기록 ─────────────────────────────
+  // ─ Versions ─────────────────────────────
 
   private past = (id: string) => join(this.dir, '.history', id)
 
@@ -134,7 +134,7 @@ export class Rooms {
     void this.keep(id, session.doc, 'pause')
   }
 
-  /** 그때의 그림을 파일로 남긴다. 비어 있거나 마지막 기록과 같으면 남기지 않는다. */
+  /** Keeps the current diagram as a file, unless it is empty or the same as the last version. */
   private keep(id: string, doc: Doc, why: VersionInfo['why'], name?: string) {
     const last = this.kept.get(id) ?? this.latest(id)
     const icons = Object.fromEntries([...this.icons.get(id)!])
@@ -159,7 +159,7 @@ export class Rooms {
     return kept
   }
 
-  /** 새것부터 늘어놓은 기록의 시각 */
+  /** Times of the versions, newest first */
   private async times(id: string) {
     const files = await readdir(this.past(id)).catch(() => [])
     return files.flatMap((f) => (/^\d+\.json$/.test(f) ? [parseInt(f)] : [])).sort((a, b) => b - a)
@@ -187,7 +187,7 @@ export class Rooms {
     )
     return found.flat()
   }
-  /** 지금 그림에 이름을 붙여 남긴다. */
+  /** Keeps the current diagram under a name. */
   async name(id: string, name: string) {
     await this.keep(id, (await this.open(id)).doc, 'named', name)
   }
@@ -199,9 +199,9 @@ export class Rooms {
     session.restore(actor, doc)
   }
 
-  // ─ 목록 ─────────────────────────────
+  // ─ List ─────────────────────────────
 
-  /** 최근에 고친 것부터 늘어놓은 모든 그림 */
+  /** All diagrams, most recently changed first */
   async list(): Promise<DiagramInfo[]> {
     await this.saveAll()
     const files = (await readdir(this.dir).catch(() => [])).filter((f) => f.endsWith(ENDING) && ROOM_ID.test(f.slice(0, -ENDING.length)))
@@ -211,7 +211,7 @@ export class Rooms {
         const updated = (await stat(join(this.dir, f))).mtimeMs
         const known = this.infos.get(id)
         if (known?.updated === updated) return known
-        // 깨진 파일도 보여 준다. 열면 무엇이 잘못됐는지 알려 준다.
+        // Broken files are listed too. Opening one explains what is wrong.
         const info = await this.read(join(this.dir, f)).then(
           ({ doc }) => ({
             id,
@@ -227,7 +227,7 @@ export class Rooms {
     )
     return infos.sort((a, b) => b.updated - a.updated)
   }
-  /** 저장된 그림이나 기록 하나를 이미지로 그린다. */
+  /** Draws a stored diagram or one of its versions as an image. */
   async picture(id: string, at?: number) {
     const { doc, icons } = await this.read(at ? join(this.past(id), `${at}.json`) : this.path(id))
     return toSvg(buildScene(doc), (icon, ink) => {

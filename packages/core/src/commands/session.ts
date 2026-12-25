@@ -5,15 +5,15 @@ export interface Change {
   seq: number
   actor: Actor
   patches: Patch[]
-  /** 낙관적으로 먼저 그린 클라이언트가 자기 변경을 알아보는 표시 */
+  /** Lets a client that drew optimistically recognize its own change */
   txId?: string
 }
 
-/** 아직 끝나지 않은 AI의 변경 묶음 */
+/** A batch of changes from the AI that is not finished yet */
 export interface Draft {
-  /** 지금까지 도착한 변경 전체로 다시 그린다. 그리는 도중 사용자가 취소했으면 아무것도 하지 않고 false를 돌려준다. */
+  /** Redraws with every change that has arrived so far. If the user canceled midway, it does nothing and returns false. */
   update(commands: Command[]): boolean
-  /** 이 묶음이 그린 것을 모두 되돌린다. */
+  /** Reverts everything this batch has drawn. */
   discard(): void
 }
 
@@ -25,8 +25,8 @@ interface Entry {
 }
 
 /**
- * 하나의 그림에 대한 단일 진실 원천. 변경 순서는 여기서만 정해진다.
- * 네트워크와 파일을 모르므로 서버, 테스트, 단독 실행 앱에서 그대로 쓸 수 있다.
+ * The single source of truth for one diagram. The order of changes is decided only here.
+ * It knows nothing about the network or files, so the server, tests and standalone apps can all use it as is.
  */
 export class Session {
   doc: Doc
@@ -52,15 +52,15 @@ export class Session {
   }
 
   /**
-   * AI가 변경을 쓰는 동안 도착한 데까지 보여 준다.
-   * 이어 붙이지 않고 매번 처음 문서에서 다시 실행하므로, 다 그린 모양이 한 번에 그린 것과 같다.
+   * Shows as much as has arrived while the AI is still writing its changes.
+   * It runs again from the original document each time instead of appending, so the finished diagram is the same as one drawn in a single step.
    */
   draft(actor: Actor, request: string): Draft {
     const base = this.doc
     let drawn = base
     let entry: Entry | undefined
     const show = (after: Doc) => {
-      // 그리는 동안 사람이 고친 것은 새로 그린 결과 위에 그대로 얹는다.
+      // Edits made by people during the drawing are put back on top of the new result.
       const next = repair(applyPatches(after, diff(drawn, this.doc)))
       drawn = after
       this.commit(actor, next)
@@ -76,7 +76,7 @@ export class Session {
       },
       discard: () => {
         if (!entry || !this.done.includes(entry)) return
-        // 같은 요청의 앞선 변경과 합쳐져 있으면 앞선 변경은 남긴다.
+        // If it was merged with an earlier change of the same request, keep the earlier change.
         if (entry.before === base) this.done.splice(this.done.indexOf(entry), 1)
         else entry.after = base
         this.commit(actor, revert(this.doc, base, drawn))
@@ -84,7 +84,7 @@ export class Session {
     }
   }
 
-  /** 보관해 둔 그림으로 통째로 바꾼다. 다른 변경처럼 한 번에 취소할 수 있다. */
+  /** Replaces the whole diagram with a stored one. Like any other change, it can be undone in one step. */
   restore(actor: Actor, doc: Doc) {
     this.record(actor, this.doc, doc)
     this.commit(actor, doc)
@@ -92,18 +92,18 @@ export class Session {
 
   private record(actor: Actor, before: Doc, after: Doc, request?: string): Entry {
     const last = this.done.at(-1)
-    // AI가 요청 하나를 여러 번에 나눠 처리해도 실행 취소는 한 번이면 되도록 합친다.
+    // Merged so that a request the AI handled in several steps is still undone in one.
     const continues = request !== undefined && last?.request === request && last.actor.id === actor.id && last.after === before
     const entry = continues ? last : { actor, request, before, after }
     entry.after = after
     if (!continues) this.done.push(entry)
-    // ponytail: 최근 200건만 보관한다. 더 길게 필요해지면 patch 로그로 바꾼다.
+    // ponytail: keeps only the latest 200 entries. Switch to a patch log if a longer history is needed.
     if (this.done.length > 200) this.done.shift()
     this.undone = this.undone.filter((e) => !owns(actor, e))
     return entry
   }
 
-  /** 자신과 자신이 부른 AI, 그리고 요청자를 알 수 없는 MCP의 AI가 만든 변경만 되돌린다. 다른 사람의 작업은 취소하지 않는다. */
+  /** Undoes only changes made by the user, by the AI they called, or by an MCP agent whose requester is unknown. The work of others is never undone. */
   undo = (actor: Actor) => this.step(actor, this.done, this.undone)
   redo = (actor: Actor) => this.step(actor, this.undone, this.done)
 

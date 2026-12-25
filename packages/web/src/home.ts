@@ -4,7 +4,7 @@ import { getHotkeyManager } from '@tanstack/hotkeys'
 import { $ } from './shared/dom.ts'
 import { ago, setupLanguage, t, titleOf } from './shared/i18n.ts'
 
-/** 첫 화면. 모든 그림을 최근에 고친 것부터 보여 준다. */
+/** The home screen. Shows all diagrams, most recently changed first. */
 const search = $<HTMLInputElement>('#search')
 let diagrams: DiagramInfo[] | undefined
 let failed = false
@@ -13,7 +13,7 @@ function card({ id, title, updated }: DiagramInfo, found?: string) {
   const link = document.createElement('a')
   link.href = `/d/${id}`
   const picture = Object.assign(new Image(), { alt: '', loading: 'lazy', src: `/thumbs/${id}.svg?${Math.round(updated)}` })
-  // 깨진 파일은 그림 없이 이름만 보여 준다.
+  // A broken file shows only its name, without a picture.
   picture.onerror = () => picture.removeAttribute('src')
   const name = document.createElement('strong')
   name.textContent = titleOf(title)
@@ -51,7 +51,7 @@ search.onkeydown = (e) => {
 }
 getHotkeyManager().register('N', () => $('#new').click())
 getHotkeyManager().register('/', () => search.focus())
-// 다른 탭에서 그리고 돌아왔을 때 새로 고치지 않아도 되게 한다. 뒤로 가기로 돌아온 화면도 마찬가지이다.
+// Refreshes by itself when coming back after drawing in another tab, or with the back button.
 document.addEventListener('visibilitychange', () => document.hidden || void load())
 addEventListener('pageshow', (e) => e.persisted && void load())
 const translate = () => {

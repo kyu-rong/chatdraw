@@ -4,8 +4,8 @@ import { Session, boxOf, buildScene, columnOf, crossesOwn, docSchema, emptyDoc, 
 import { ai, me } from './helpers.ts'
 
 const store: Command[] = [
-  { type: 'add_node', id: 'users', label: 'users', note: '회원', columns: ['id bigint PK', 'email varchar(255) UK', 'name varchar(50)', 'created_at timestamp'] },
-  { type: 'add_node', id: 'orders', label: 'orders', note: '주문', columns: ['id bigint PK', 'user_id bigint FK', 'status varchar(20)'] },
+  { type: 'add_node', id: 'users', label: 'users', note: 'Members', columns: ['id bigint PK', 'email varchar(255) UK', 'name varchar(50)', 'created_at timestamp'] },
+  { type: 'add_node', id: 'orders', label: 'orders', note: 'Order', columns: ['id bigint PK', 'user_id bigint FK', 'status varchar(20)'] },
   { type: 'add_node', id: 'products', label: 'products', columns: ['id bigint PK', 'name varchar(100)', 'price integer', 'stock integer', 'category_id bigint FK', 'created_at timestamp'] },
   { type: 'add_node', id: 'items', label: 'order_items', columns: ['order_id bigint PK, FK', 'product_id bigint PK,FK', 'quantity integer'] },
   { type: 'add_node', id: 'pay', label: 'payments', columns: ['id bigint PK', 'order_id bigint FK UK'] },
@@ -16,13 +16,13 @@ const store: Command[] = [
   { type: 'connect', id: 'self', from: 'users', to: 'users' },
 ]
 
-test('컬럼 한 줄을 이름, 타입, 키로 읽는다', () => {
+test('reads a column line as name, type and keys', () => {
   assert.deepEqual(columnOf('order_id bigint PK, FK'), { name: 'order_id', type: 'bigint', keys: 'PK FK' })
   assert.deepEqual(columnOf(' price numeric(10, 2) '), { name: 'price', type: 'numeric(10, 2)', keys: '' })
   assert.deepEqual(columnOf('id'), { name: 'id', type: '', keys: '' })
 })
 
-test('테이블은 컬럼 수만큼 길어지고 겹치지 않으며, 선에 관계가 남는다', () => {
+test('a table grows with its columns without overlap, and arrows keep their relation', () => {
   const session = new Session(emptyDoc({ template: 'erd' }))
   session.submit(ai, store)
   const nodes = Object.values(session.doc.nodes)
@@ -55,10 +55,10 @@ test('테이블은 컬럼 수만큼 길어지고 겹치지 않으며, 선에 관
   const after = sizeOf(session.doc.nodes['pay']!)
   assert.ok(after.h > before.h && after.w > before.w)
   const texts = buildScene(session.doc).shapes.flatMap((s) => s.prims.flatMap((p) => (p.kind === 'text' ? [p.text] : [])))
-  for (const text of ['orders', '주문', 'user_id', 'varchar(255)', 'PK FK']) assert.ok(texts.includes(text), text)
+  for (const text of ['orders', 'Order', 'user_id', 'varchar(255)', 'PK FK']) assert.ok(texts.includes(text), text)
 })
 
-test('컬럼을 늘리면 아래 테이블을 밀어 내고, 닿지 않는 것은 그대로 둔다', () => {
+test('adding columns pushes the table below, and leaves alone what it does not reach', () => {
   const session = new Session(emptyDoc({ template: 'erd' }))
   const at = (id: string, x: number, y: number): Command => ({ type: 'draw_node', id, label: id, x, y, columns: ['id bigint PK'] })
   session.submit(me, [at('a', 0, 0), at('b', 20, 100), at('c', 0, 200), at('far', 900, 100), at('low', 0, 900)])
@@ -68,7 +68,7 @@ test('컬럼을 늘리면 아래 테이블을 밀어 내고, 닿지 않는 것�
   assert.deepEqual([a!.y, far!.y, low!.y], [0, 100, 900])
 })
 
-test('위아래가 막혀 있어도 선이 사이에 있는 도형을 비켜 간다', () => {
+test('an arrow goes around a shape in between even when it is blocked above and below', () => {
   const session = new Session(emptyDoc())
   session.submit(me, [
     ...Object.entries({
@@ -85,7 +85,7 @@ test('위아래가 막혀 있어도 선이 사이에 있는 도형을 비켜 간
   assert.ok(!crossesOwn(points, [boxOf(session.doc.nodes['carts']!)]), JSON.stringify(points))
 })
 
-test('컬럼은 DB 설계에서만 AI가 쓸 수 있다', () => {
+test('the AI can use columns only in a database design', () => {
   const session = new Session(emptyDoc())
   assert.throws(() => session.submit(ai, [{ type: 'add_node', id: 'a', label: 'a', columns: ['id'] }]), /erd template/)
 })

@@ -2,11 +2,11 @@ import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geo
 import type { EdgeRoute, LabelSpot, Node } from '../model/model.ts'
 
 /**
- * 사람이 옮긴 선의 경로. 선은 늘 가로와 세로로만 꺾이므로 양 끝의 변과 꺾이는 자리만 알면 다시 그릴 수 있다.
- * 꺾이는 자리는 두 도형의 가운데에서 잰 거리로 저장한다. 그래서 함께 옮기면 모양이 그대로이고, 하나만 옮겨도 따라온다.
+ * The path of an arrow moved by a person. Arrows bend only horizontally and vertically, so the sides at both ends and the bends are enough to draw it again.
+ * Bends are stored as distances from the midpoint between the two shapes. So the shape is kept when both move together, and the path follows when only one moves.
  */
 
-/** 선의 끝에서 꺾기 전까지 곧게 나가는 길이 */
+/** How far an arrow runs straight from its end before bending */
 const STUB = 24
 const flat = (side: PortSide) => side === 'l' || side === 'r'
 const outward = (side: PortSide) => (side === 'r' || side === 'b' ? 1 : -1)
@@ -15,10 +15,10 @@ const middleOf = (a: Node, b: Node): Pt => {
   const [p, q] = [boxOf(a), boxOf(b)]
   return [(p.x + p.w / 2 + q.x + q.w / 2) / 2, (p.y + p.h / 2 + q.y + q.h / 2) / 2]
 }
-/** i번째로 꺾이는 자리가 가로 좌표이면 0, 세로 좌표이면 1 */
+/** 0 if the i-th bend is a horizontal coordinate, 1 if vertical */
 const axisAt = (from: PortSide, i: number) => (flat(from) === (i % 2 === 0) ? 0 : 1)
 
-/** 저장한 경로를 지금 도형의 자리에서 다시 그린다. */
+/** Draws a stored path again from the current positions of the shapes. */
 export function bentPath(a: Node, b: Node, { from, to, via }: EdgeRoute, offsetA = 0, offsetB = 0): Pt[] {
   const [s, e] = [portOf(a, from, offsetA), portOf(b, to, offsetB)]
   const middle = middleOf(a, b)
@@ -32,7 +32,7 @@ export function bentPath(a: Node, b: Node, { from, to, via }: EdgeRoute, offsetA
   return [...points, flat(to) ? [x, e[1]] : [e[0], y], e]
 }
 
-/** 도형을 가로지르는 선은 읽을 수 없다. 도형을 크게 옮겨 이렇게 되면 엔진이 다시 길을 찾는다. */
+/** An arrow that crosses a shape is unreadable. If a large move causes this, the engine finds a new path. */
 export const crossesOwn = (points: Pt[], ends: Box[]) =>
   points
     .slice(1)
@@ -40,7 +40,7 @@ export const crossesOwn = (points: Pt[], ends: Box[]) =>
       ends.some((b) => Math.min(x, points[i]![0]) < b.x + b.w - 1 && Math.max(x, points[i]![0]) > b.x + 1 && Math.min(y, points[i]![1]) < b.y + b.h - 1 && Math.max(y, points[i]![1]) > b.y + 1),
     )
 
-/** 화면에 보이는 경로에서 leg번째 부분을 at으로 옮긴 경로. 양 끝에 붙은 부분을 옮기면 끝은 그대로 두고 그 앞에서 꺾는다. */
+/** The path with its leg-th part moved to at. For a part attached to an end, the end stays and a bend is added before it. */
 export function bend(a: Node, b: Node, points: Pt[], leg: number, at: number): EdgeRoute {
   const last = points.length - 2
   const [from, to] = [sideTo(points[0]!, points[1]!), sideTo(points.at(-1)!, points.at(-2)!)]
@@ -58,7 +58,7 @@ export function bend(a: Node, b: Node, points: Pt[], leg: number, at: number): E
 
 const lengths = (points: Pt[]) => points.slice(1).map(([x, y], i) => Math.hypot(x - points[i]![0], y - points[i]![1]))
 
-/** 경로의 처음(0)과 끝(1) 사이에 있는 점 */
+/** A point between the start (0) and the end (1) of a path */
 export function pointAt(points: Pt[], t: number): Pt {
   const parts = lengths(points)
   let left = parts.reduce((sum, l) => sum + l, 0) * t
@@ -73,7 +73,7 @@ export function pointAt(points: Pt[], t: number): Pt {
   return points[0]!
 }
 
-/** 이름의 가운데를 at에 둘 때 저장할 값. 가장 가까운 선 위의 점에 매달아, 선이 움직이면 이름도 따라온다. */
+/** The value to store when the middle of a label goes to at. It hangs from the nearest point on the line, so the label follows when the line moves. */
 export function spotFor(points: Pt[], at: Pt): LabelSpot {
   const parts = lengths(points)
   const total = parts.reduce((sum, l) => sum + l, 0) || 1

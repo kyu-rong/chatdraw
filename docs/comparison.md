@@ -1,50 +1,51 @@
-# 기존 도구 비교
+# Comparison with other tools
 
-2026-12-24에 공식 README와 로컬에 설치된 Archify 2.17을 기준으로 확인했다. "언급 없음"은 읽은 문서에 없다는 뜻이며, 기능이 없다는 뜻은 아니다.
+Checked on 2026-12-26 against the official READMEs: Archify 3.4.0, Excalidraw MCP 0.3.2, draw.io MCP (latest commit) and Eraser Diagrams 0.8.2. "Not mentioned" means the documents we read do not say, not that the feature is missing.
 
-| | Archify | Excalidraw MCP | draw.io MCP | Eraser Diagrams | any-draw 프로토타입 |
+| | Archify | Excalidraw MCP | draw.io MCP | Eraser Diagrams | any-draw |
 |---|---|---|---|---|---|
-| **배치** | 유형별 렌더러, 아키텍처는 AI가 위치 지정 | 언급 없음 | AI 좌표, ELK와 자체 자동 배치 | AI가 좌표 지정 | 템플릿 + 엔진, 사람이 옮긴 위치 보존 |
-| **색** | 종류 7개마다 다른 색 | 제한하는 테마 언급 없음 | 강제하는 기능 언급 없음 | 허용 색 제한 가능 | 무채색 + 강조색 하나, 종류가 나뉠 때만 옅은 바탕색 최대 3가지 |
-| **아이콘** | 브랜드 107개(Simple Icons) | 언급 없음 | 도형 1만 개 이상, AWS·GCP·K8s 포함 | 이름으로 지정, 범위 언급 없음 | 제품 로고와 일반 아이콘 검색 |
-| **직접 편집** | HTML 뷰어 | 전체 화면 편집 | draw.io 편집기 | GUI 편집기 언급 없음 | 같은 화면에서 AI와 동시 편집 |
-| **AI 연결** | 스킬 | 원격·로컬 MCP | 원격·로컬 MCP, 스킬 | CLI, Node API | 로컬 MCP |
-| **라이선스** | MIT | MIT | AGPL-3.0 | MIT | MIT |
+| **Layout** | The AI decides. Architecture diagrams can opt into automatic placement | The AI gives coordinates | Mermaid, PlantUML and CSV are laid out by the server. For draw.io XML, the AI gives coordinates, with optional ELK layout and libavoid routing | The AI gives coordinates, the engine routes connections | Templates and an engine. Positions set by a person are kept |
+| **Color** | 8 presets, light and dark | A palette suggested to the AI | A calm default theme, other themes and styles by prompt | Palette or any CSS color, can be restricted | Neutral with one accent. Up to three pale backgrounds when boxes are of different kinds |
+| **Icons** | 107 built-in brand marks | Not mentioned | Search over 10,000+ shapes, including AWS, Azure, GCP and Kubernetes, plus an icon service | By name, from a hosted catalog | Search over product logos and general icons, plus your own SVGs |
+| **Editing by hand** | Direct Edit inside the generated HTML | Fullscreen editing | draw.io editor | Edited as data and rendered again. No graphical editor mentioned | Same canvas as the AI, at the same time |
+| **AI connection** | Skill | Remote and local MCP | Remote and local MCP, plugins | CLI, Node API | Built-in chat with your own AI, local MCP |
+| **License** | Apache-2.0 | MIT | AGPL-3.0 | MIT | MIT |
 
-## 차용한 점
+## What we borrowed
 
-- **Archify:** 유형마다 정해진 구조를 두고 잘못된 입력을 고칠 수 있는 설명과 함께 거절한다.
-- **Excalidraw:** `R`, `A`, `V` 단축키로 바로 그리는 흐름과 손그림 질감.
-- **draw.io:** 아이콘을 먼저 검색하고 정확한 이름으로 사용하게 하는 도구 구성.
-- **Eraser:** 연결선 경로와 이름의 위치를 엔진이 맡는 분담.
+- **Archify:** a fixed structure for each kind of diagram, and rejecting invalid input with an explanation that helps to fix it.
+- **Excalidraw:** drawing right away with the `R`, `A` and `V` shortcuts, and the hand-drawn look.
+- **draw.io:** having the AI search for icons and use their exact names.
+- **Eraser:** leaving arrow paths and label positions to the engine.
 
-## 조작 비교
+## Interaction
 
-2026-12-24에 Excalidraw 0.18.1, tldraw 5.7.0, draw.io 웹을 직접 조작해 확인했다. 확인하지 않은 칸은 `-`로 둔다.
+Tried by hand on 2026-12-24 with Excalidraw 0.18.1, tldraw 5.7.0 and draw.io on the web. These were still the latest releases of Excalidraw and tldraw on 2026-12-26. `-` means not checked.
 
-| 조작 | Excalidraw | tldraw | draw.io | any-draw |
+| Action | Excalidraw | tldraw | draw.io | any-draw |
 |---|---|---|---|---|
-| 빈 곳 두 번 클릭 | 글자 | 글자 | 도형 고르는 창 | 글자 |
-| 범위 선택 | 전부 들어온 것만 | 걸치기만 해도 선택 | - | 전부 들어온 것만 |
-| 화살표를 고르면 | 양 끝 손잡이 | 양 끝 손잡이 | - | 양 끝 손잡이, 다른 도형에 다시 연결 |
-| 화살표를 빈 곳에 놓으면 | 떠 있는 화살표 | - | - | 새 도형을 만들어 연결 |
-| `Cmd`+방향키 | 흐린 미리보기 후 손을 떼면 추가 | - | - | Excalidraw와 같음 |
-| 오른쪽 클릭 | 편집 메뉴 | 편집 메뉴 | - | 편집 메뉴 |
+| Double-click on empty space | Text | Text | Shape picker | Text |
+| Area selection | Only what is fully inside | Anything it touches | - | Only what is fully inside |
+| Selecting an arrow | Handles at both ends | Handles at both ends | - | Handles at both ends, to connect it to another shape |
+| Dropping an arrow on empty space | Loose arrow | - | - | Creates a new shape and connects it |
+| `Cmd` + arrow key | Faint preview, added on release | - | - | Same as Excalidraw |
+| Right-click | Edit menu | Edit menu | - | Edit menu |
 
-any-draw의 화살표는 항상 두 도형을 잇는다. 연결이 끊긴 화살표가 있으면 AI가 구조를 읽을 수 없고, 도형을 옮길 때 따라오지도 않기 때문이다.
+An arrow in any-draw always connects two shapes. With loose arrows, the AI could not read the structure, and the arrows would not follow when shapes move.
 
-## 피한 점
+## What we avoid
 
-- 종류를 색으로 구분하지 않는다. 영역의 테두리와 제목으로 구분한다.
-- 그라데이션, 그림자, 발광 효과를 쓰지 않는다.
-- AI에게 픽셀 좌표를 맡기지 않는다.
+- Many colors at once. Zones and titles tell most things apart, and color is a quiet addition.
+- Gradients, shadows and glow.
+- Leaving pixel coordinates to the AI.
 
-## 코드 사용 원칙
+## Use of code
 
-draw.io MCP는 AGPL이므로 코드를 가져오지 않고 공개된 기능 설명만 참고했다. 위 도구의 코드는 이 저장소에 들어 있지 않다. 손그림 효과에는 MIT 라이브러리인 Rough.js를 사용한다.
+draw.io MCP is under the AGPL, so we took no code from it and only read its public documentation. No code from the tools above is in this repository. The hand-drawn look uses Rough.js, an MIT library.
 
-## 출처
+## Sources
 
+- https://github.com/tt-a1i/archify
 - https://github.com/excalidraw/excalidraw-mcp
 - https://github.com/jgraph/drawio-mcp
 - https://github.com/eraserlabs/eraser-diagrams

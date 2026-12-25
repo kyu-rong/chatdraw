@@ -1,35 +1,35 @@
-# 설계
+# Architecture
 
-## 한 문장 요약
+## In one sentence
 
-사람, Claude Code, 내장 하네스가 모두 같은 **명령**을 보내고, 하나뿐인 **Session**이 순서를 정해 모두에게 **변경분**을 돌려준다.
+People, Claude Code and the built-in harness all send the same **commands**. A single **Session** puts them in order and sends the resulting **changes** back to everyone.
 
 ```text
-마우스·키보드 ─ WebSocket ─┐
-Claude Code ─── MCP ───────┼→ 명령 → Session(순서 결정, 실행 취소) → 변경분 → 모든 화면
-내장 채팅 ─ pi 하네스 ─────┘                │
-                                            └→ 파일
+mouse, keyboard ── WebSocket ─┐
+Claude Code ────── MCP ───────┼→ commands → Session (order, undo) → changes → every screen
+built-in chat ─── pi harness ─┘                 │
+                                                └→ file
 ```
 
-## 패키지와 의존 방향
+## Packages and dependency direction
 
 ```text
 web ──→ core ←── server ──→ icons
                    ↑
-                  cli (web의 빌드 결과를 함께 담는다)
+                  cli (also ships the built web files)
 ```
 
-| 패키지 | 책임 | 알지 못하는 것 |
+| Package | Responsible for | Knows nothing about |
 |---|---|---|
-| `core` | 문서, 명령, 배치, 라우팅, 테마, 화면 구성 | 브라우저, 네트워크, 파일, AI |
-| `icons` | 고를 수 있는 아이콘의 검색과 원본 SVG | 그림, 네트워크 |
-| `server` | 저장, 동기화, AI 도구 | 화면 |
-| `web` | 입력을 명령으로 바꾸고 화면 구성을 캔버스에 그림 | AI, 파일 |
-| `cli` | `npx any-draw`로 켜는 실행 파일. 저장할 곳과 포트를 정하고 브라우저를 연다 | 그림, AI |
+| `core` | Document, commands, layout, routing, themes, scene | Browser, network, files, AI |
+| `icons` | Searching the icon library and the original SVGs | Diagrams, network |
+| `server` | Storage, sync, AI tools | Screen |
+| `web` | Turning input into commands and drawing the scene on a canvas | AI providers, files |
+| `cli` | The `npx any-draw` executable. Picks the folder and port, then opens the browser | Diagrams, AI |
 
-### 폴더와 의존 방향
+### Folders and dependency direction
 
-각 패키지의 폴더는 층을 이룬다. 오른쪽에 있는 폴더만 왼쪽에 있는 폴더를 불러올 수 있다. 반대 방향의 import와 순환 의존은 `pnpm lint`와 CI에서 실패한다. 순서는 `vite.config.ts`의 `layers`가 정하므로, 폴더를 새로 만들면 여기에도 넣는다.
+The folders of each package form layers. A folder can import only from the ones to its left. Imports in the other direction and circular imports fail in `pnpm lint` and CI. The order is set by `layers` in `vite.config.ts`, so add new folders there too.
 
 ```text
 core    model → geometry → routing → layout → commands → render
@@ -37,201 +37,215 @@ server  rooms → ai → http
 web     shared → canvas → editor → ui → chat
 ```
 
-| 폴더 | 책임 |
+| Folder | Responsible for |
 |---|---|
-| `core/model` | 문서의 형식, 구조(템플릿), 테마, 언어, 구역 |
-| `core/geometry` | 도형과 글자의 크기, 그룹과 영역의 테두리, 메시지와 원의 도형 계산 |
-| `core/routing` | 선의 경로와 이름의 자리 |
-| `core/layout` | 구조마다의 배치. `index.ts`가 방식을 고르고 나머지 파일이 하나씩 맡는다 |
-| `core/commands` | 명령, 실행 취소, 서버와 주고받는 형식 |
-| `core/render` | 화면에 그릴 도형, 접기, SVG |
-| `server/rooms` | 그림의 저장과 동시 편집 |
-| `server/ai` | AI 제공사 연결, 채팅, AI 도구, 실시간 그리기 |
-| `server/http` | 주소 처리와 MCP |
-| `web/shared` | 서버 연결, 번역, 아이콘 모양 |
-| `web/canvas` | 확대와 이동, 캔버스에 그리기 |
-| `web/editor` | 무엇을 가리키는지(`targets`), 끌기(`editor`), 맞춤(`snapping`), 명령으로 바꾸기(`commands`), 선택 표시(`overlay`), 복사(`clip`) |
-| `web/ui` | 꾸미기 막대, 메뉴, 대화 상자, 글자 입력, 단축키 |
-| `web/chat` | 채팅 패널 |
+| `core/model` | Document format, structures (templates), themes, languages, sections |
+| `core/geometry` | Sizes of shapes and text, borders of groups and zones, geometry of messages, circles and tables |
+| `core/routing` | Paths of arrows and places for their labels |
+| `core/layout` | Layout of each structure. `index.ts` picks the method, and each other file handles one |
+| `core/commands` | Commands, undo, and the protocol with the server |
+| `core/render` | Shapes to draw, folding, SVG |
+| `server/rooms` | Storing diagrams and editing them together |
+| `server/ai` | AI providers, chat, AI tools, live drawing |
+| `server/http` | HTTP routes and MCP |
+| `web/shared` | Server connection, translations, interface icons |
+| `web/canvas` | Zooming, panning and drawing on the canvas |
+| `web/editor` | What is pointed at (`targets`), dragging (`editor`), snapping (`snapping`), turning gestures into commands (`commands`), selection marks (`overlay`), copying (`clip`) |
+| `web/ui` | Styling bar, menus, dialogs, text input, shortcuts |
+| `web/chat` | Chat panel |
 
-패키지의 `src`에 바로 놓인 파일(`index.ts`, `main.ts` 등)은 폴더를 이어 붙이는 곳이라 모든 폴더를 불러올 수 있다. 폴더 안에서는 이 파일들을 불러올 수 없다.
+Files directly in the `src` of a package (`index.ts`, `main.ts` and so on) tie the folders together, so they can import from all of them. Files inside folders cannot import these.
 
-## 확장 지점
+## Where to extend
 
-| 추가하려는 것 | 고칠 곳 | 자동으로 따라오는 것 |
+| To add | Change | What follows by itself |
 |---|---|---|
-| 새 편집 기능 | `core/commands/commands.ts`에 항목 하나 | 입력 검증, MCP 스키마, 실행 취소, 동기화 |
-| 새 배치 방식 | `core/layout`에 파일 하나, `layout/index.ts`에서 고르는 조건 | 구역마다 따로 배치, 명령 끝에 한 번만 실행 |
-| 새 테마 | `core/model/themes.ts`에 항목 하나 | 편집기 버튼, PNG와 SVG 출력 |
-| 새 템플릿 | `core/model/templates.ts`에 항목 하나 | 구조 선택 화면과 미리보기, AI의 템플릿 선택지, 영역 배치 |
-| 새 언어 | `core/model/locale.ts`에 한 줄, 이후 타입 검사가 알려 주는 번역 | 화면, 영역 제목, AI의 언어 선택지 |
-| 새 단축키 | `web/ui/shortcuts.ts`의 표 | 운영체제별 키, 버튼의 키 표시 |
-| 새 도형 | `core/model/model.ts`의 `shapes`, `core/geometry/geometry.ts`의 `depth`, `core/render/scene.ts`의 `outlineOf`, 도구 막대에 넣으려면 `web`의 단축키, 아이콘, 이름 | 선택, 크기 조절, 회전, 연결점, PNG와 SVG 출력 |
-| 새 아이콘 출처(세트, 원격 저장소) | `icons`에서 `IconSource` 구현 하나 | AI와 사람의 아이콘 검색 |
-| 새 출력 형식 | `Prim` 세 종류(path, text, icon)를 그리는 함수 | 모든 테마와 도형 |
-| 새 AI 연결 방식 | `server/ai/agent-tools.ts`의 목록을 감싸는 어댑터 | 모든 도구와 사용 지침 |
+| An editing feature | One entry in `core/commands/commands.ts` | Input validation, MCP schema, undo, sync |
+| A layout method | One file in `core/layout`, and the condition that picks it in `layout/index.ts` | Laying out each section on its own, running once after the commands |
+| A theme | One entry in `core/model/themes.ts`. A new font also needs `web/style.css` and `THIRD-PARTY-LICENSES.txt` | Theme list, PNG and SVG export |
+| A template | One entry in `core/model/templates.ts` | Structure picker and its preview, the choices given to the AI, zone layout |
+| A language | One line in `core/model/locale.ts`, then the translations the type checker asks for | Interface, zone titles, the language choices given to the AI |
+| A shortcut | The table in `web/ui/shortcuts.ts` | Keys per operating system, marks on buttons, help |
+| A shape | `shapes` in `core/model/model.ts`, `depth` in `core/geometry/geometry.ts`, `outlineOf` in `core/render/scene.ts`. For the toolbar, also the shortcut, icon and name in `web` | Selecting, resizing, rotating, connection points, PNG and SVG export |
+| An icon source (a set or a remote store) | One implementation of `IconSource` in `icons` | Icon search for the AI and people |
+| An export format | A function that draws the three kinds of `Prim` (path, text, icon) | All themes and shapes |
+| A way to connect an AI | An adapter around the list in `server/ai/agent-tools.ts` | All tools and their instructions |
 
-## 주요 결정
+## Key decisions
 
-### 서버가 순서를 정한다 (CRDT를 쓰지 않는다)
+### The server decides the order (no CRDT)
 
-클라이언트는 자기 명령을 먼저 화면에 반영하고 서버에 보낸다. 화면은 항상 `서버가 확정한 문서 + 아직 확정되지 않은 내 명령`이다.
+A client shows its own commands at once and sends them to the server. The screen is always `the document confirmed by the server + my commands not confirmed yet`.
 
-- 배치 엔진이 "빈자리 찾기"처럼 현재 상태에 의존하므로, 한곳에서 순서대로 실행해야 겹치지 않는다.
-- 충돌은 속성 단위로 나중 것이 이긴다. 한 명이 이름을, 다른 한 명이 위치를 바꾸면 둘 다 남는다.
-- 대가: 오프라인에서 오래 편집한 뒤 합치는 용도에는 맞지 않는다. 그 요구가 생기면 Yjs 같은 CRDT를 다시 검토한다.
+- The layout engine depends on the current state, for example to find a free spot. Running commands in order in one place keeps shapes from overlapping.
+- Conflicts are settled per property, and the last change wins. If one person changes a name and another the position, both stay.
+- The cost: it does not suit long offline editing that is merged later. If that is ever needed, consider a CRDT such as Yjs.
 
-### 실행 취소는 문서 전체가 아니라 변경만 되돌린다
+### Undo reverts changes, not the whole document
 
-변경 전후 문서를 보관했다가 차이를 거꾸로 적용한다. 그 뒤에 다른 사람이 다시 고친 속성은 건드리지 않는다. 자신과 AI의 변경만 취소할 수 있다. AI가 한 요청을 여러 번에 나눠 처리해도 `request`가 같고 연속되어 있으면 한 번에 취소된다.
+The session keeps the document before and after each change and applies the difference in reverse. Properties that someone else changed since then are left alone. People can undo only their own changes and those of the AI. When the AI handles one request in several steps, consecutive changes with the same `request` are undone together.
 
-내장 채팅의 AI는 `onBehalfOf`로 요청자를 함께 넘기므로 요청한 사람만 취소할 수 있다. MCP로 연결한 AI는 요청자를 알 수 없어 누구나 취소할 수 있다.
+The AI in the built-in chat passes on who asked (`onBehalfOf`), so only that person can undo its work. An AI connected over MCP does not say who asked, so anyone can undo it.
 
-### 작업 기록은 그림 전체를 파일로 남긴다
+### Versions are whole files
 
-실행 취소는 서버를 끄면 사라지므로, 오래 두고 볼 것은 `diagrams/.history/<id>/<시각>.json`에 따로 남긴다. 다시 고치기 시작할 때, 3분 동안 손을 떼었을 때, AI가 고치기 직전에 남기고, 바뀐 것이 없으면 건너뛴다. 이름 없는 기록은 그림마다 최근 100개만 둔다. 형식이 그림 파일과 같아서 같은 코드로 읽고 그린다. 되돌리기도 변경 하나로 들어가므로 `Cmd+Z`로 취소된다.
+Undo is lost when the server stops, so anything worth keeping goes to `diagrams/.history/<id>/<time>.json`. A version is kept when work resumes, after 3 minutes without changes, and right before the AI edits. It is skipped if nothing changed. Only the latest 100 unnamed versions of each diagram are kept, and named ones are never removed. Versions use the same format as diagrams, so the same code reads and draws them. Restoring is a change like any other, so `Cmd+Z` undoes it.
 
-### 내장 하네스는 도구 목록을 감싸기만 한다
+### The built-in harness only wraps the tools
 
 ```text
-채팅 메시지 → Chat(대화, 멈춤, 횟수 제한) → pi Agent(반복, 도구 실행) → pi-ai(제공사별 통신)
-                                               └→ agent-tools.ts → 명령 → Session
+message → Chat (conversation, stopping, call limit) → pi Agent (loop, running tools) → pi-ai (providers)
+                                                        └→ agent-tools.ts → commands → Session
 ```
 
-- 도구의 정의는 MCP와 같다. `chat.ts`가 pi 형식으로 바꾸면서 `diagram`과 `request`를 빼고 서버가 채운다. AI는 열려 있는 그림만 고칠 수 있고, 요청 하나는 항상 한 번에 취소된다.
-- **AI를 한 번만 부르고 끝낸다.** 도구를 실행하는 시간은 0.1초도 안 되고, 걸리는 시간은 거의 AI의 응답을 기다리는 시간이다. 그래서 채팅의 `edit_diagram`은 틀(`start`), 변경(`changes`), 다 그린 뒤 보여 줄 답(`reply`)을 함께 받는다. 성공하면 답을 보여 주고 끝내며, 틀린 것이 있을 때만 다시 부른다.
-  - `start`와 `reply`는 필수로 알린다. 선택으로 두면 AI가 빠뜨리거나 여러 번에 나눠 그린다. 그래도 `reply`를 빠뜨리면 그림은 살리고 한 번 더 부르며, 빈 그림에서 `start`를 빠뜨리면 거절한다.
-  - 아이콘은 이름만 받아 `IconLibrary.pick`이 찾는다. 엉뚱한 것을 붙이지 않도록 확실한 것만 고르고, 없으면 비워 둔다. MCP에는 못 찾은 이름을 `iconsNotFound`로 알린다.
-- 요청마다 현재 그림과 선택한 항목을 함께 보낸다. 사람이 손으로 고친 내용을 AI가 다시 읽는 왕복이 줄어든다. 대가로 대화가 길어질수록 입력 토큰이 늘어나며, 지금은 "새 대화"로 비운다.
-- 요청 하나에서 AI를 최대 12번 부른다. 도구 호출이 끝없이 반복되며 요금이 나가는 것을 막는다.
-- 키는 `~/.any-draw/credentials.json`에 본인만 읽을 수 있게 저장한다. 셸의 환경 변수는 읽지 않고, 응답에도 키를 담지 않는다.
-- 로그인은 회사가 다른 앱에 허용한 방식만 쓴다.
-  - **ChatGPT, OpenRouter:** pi의 브라우저 로그인을 그대로 쓴다. ChatGPT 요금제 연동은 오픈소스와 로컬에서 실행하는 앱에 열려 있고, 유료 제품이나 원격 서비스는 OpenAI에 신청해야 한다.
-  - **Claude 구독:** Anthropic이 다른 제품의 Claude 로그인을 허용하지 않으므로, 사용자가 설치하고 로그인한 Claude Code를 수정 없이 실행한다. 로그인 정보는 읽지 않는다. 판매하려면 상용 약관에 동의해야 하고 사용량을 되팔 수 없다.
+- The tools are the same as for MCP. `chat.ts` turns them into pi's format, leaves out `diagram` and `request`, and lets the server fill those in. The AI can edit only the open diagram, and one request is always undone in one step.
+- **One call to the AI is enough.** Running a tool takes less than 0.1 seconds, and nearly all the time goes to waiting for the AI. So `edit_diagram` in the chat takes the frame (`start`), the changes (`changes`) and the reply to show at the end (`reply`) together. The AI is called again only if something was wrong.
+  - `start` and `reply` are declared as required. If they were optional, the AI would leave them out or draw in several calls. If `reply` is still missing, the drawing is kept and the AI is called once more. If `start` is missing on an empty diagram, the call is rejected.
+  - The AI gives icons by name, and `IconLibrary.pick` finds them. It accepts only a certain match, so that a box never gets a wrong logo, and otherwise leaves the icon out. Over MCP, the names it could not find are returned as `iconsNotFound`.
+- Each request carries the current diagram and selection, which saves the AI from reading the diagram again after a person edits it. The cost is that input grows with the conversation. For now, "New chat" clears it.
+- One request calls the AI at most 12 times, so that endless tool calls cannot run up costs.
+- Keys are stored in `~/.any-draw/credentials.json`, readable only by the owner. Environment variables of the shell are not read, and responses never contain keys.
+- Models differ in the thinking levels they offer, so `aiStatus` reads the levels from pi's model data. The model and level are sent with every message, so they can change in the middle of a conversation.
 
-- 추론 강도는 모델마다 고를 수 있는 단계가 달라, `aiStatus`가 pi의 모델 정보에서 단계를 읽어 화면에 알려 준다. 보내는 말마다 모델과 강도를 함께 보내므로 대화 도중에 바꿀 수 있다.
-- ChatGPT로 로그인하면 요금제마다 쓸 수 있는 모델이 달라 OpenAI에 목록을 물어본다. 받지 못하면 `CHATGPT_MODELS`를 보여 준다.
+### Logins follow what each company allows
 
-### Claude Code도 제공사 하나로 다룬다
+Checked against the official pages on 2026-12-26. Check them again before selling anything.
 
-`claude-code.ts`는 `claude -p`를 pi의 제공사로 감싼다. Claude Code는 스스로 도구를 부르며 반복하지만, any-draw에서는 pi가 반복을 맡아야 실시간 그리기, 횟수 제한, 실행 취소가 다른 모델과 똑같이 동작한다.
+- **ChatGPT:** pi signs in with OpenAI's [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) flow. Using a ChatGPT plan this way is open to open-source and locally hosted apps. Paid or remotely hosted apps have to apply to OpenAI. The available models depend on the plan, so any-draw asks OpenAI for the list and falls back to `CHATGPT_MODELS`.
+- **OpenRouter:** pi's browser login is used as is.
+- **Claude subscription:** Anthropic does not let other products offer Claude login or route requests through a user's plan credentials. So any-draw runs the unmodified Claude Code that the user installed and logged in to, and never reads the login. [Offering Claude Code in a product](https://code.claude.com/docs/en/legal-and-compliance) requires agreeing to the Commercial Terms, and usage cannot be resold.
+- **Google and Anthropic API:** API keys only.
 
+### Claude Code is one more provider
+
+`claude-code.ts` wraps `claude -p` as a provider for pi. Claude Code normally calls tools and loops on its own. In any-draw pi has to run the loop, so that live drawing, the call limit and undo work the same as with other models.
+
+```text
+Claude Code writes a tool call → it is passed to pi as one response → pi runs the tool → the held MCP request gets the result → Claude Code continues
 ```
-Claude Code가 도구 호출을 쓴다 → pi에 응답 하나로 넘긴다 → pi가 도구를 실행한다 → 붙잡아 둔 MCP 요청에 결과를 돌려준다 → Claude Code가 이어서 쓴다
-```
 
-- 요청마다 프로세스를 새로 실행하고 이전 대화는 글로 넘긴다. 도중에 다른 회사의 모델로 바꿔도 대화가 이어진다.
-- 파일과 명령을 다루는 기본 도구, 사용자의 다른 MCP와 훅은 모두 끈다.
+- Every request starts a new process, and the earlier conversation is passed as text. The conversation continues even after switching to another company's model.
+- The built-in tools for files and commands are turned off, and the user's other MCP servers and hooks are not loaded.
 
-### AI가 쓰는 대로 그린다
+### Drawing while the AI writes
 
-내장 채팅은 `edit_diagram`의 내용이 다 도착하기 전에, 완성된 변경부터 `drawing.ts`로 그림에 옮긴다. `Session.draft`는 변경을 이어 붙이지 않고 매번 처음 문서에서 도착한 변경 전체를 다시 실행한다. 이어 붙이면 일부 템플릿에서 배치가 한 번에 그린 것과 달라지기 때문이다. 그동안 사람이 고친 것은 결과 위에 다시 얹는다.
+The built-in chat does not wait for the whole `edit_diagram` call. `drawing.ts` puts each change on the diagram as soon as it is complete. `Session.draft` does not append changes. Each time, it runs all changes that have arrived again from the original document, because in some templates appending gives a different layout from drawing at once. Edits made by people in the meantime are put back on top.
 
-- 최종 판단은 그대로 도구가 한다. 하나라도 잘못되면 그리던 것을 모두 지우고 AI에게 이유를 알린다.
-- 멈추면 그린 데까지 남기고, 그리는 도중 실행 취소하면 모두 지우고 요청도 멈춘다.
-- 한 번에 도착한 변경(Google 모델 등)은 최대 약 1.5초에 나눠 보여 준다.
-- `start`가 변경보다 뒤에 오면 다 도착할 때까지 기다렸다가 그린다.
-- 한 메시지에서 `edit_diagram`이 첫 도구일 때만 미리 그린다. 앞선 도구가 그림을 바꿀 수 있기 때문이다.
-- MCP에는 도구 호출이 완성된 채 도착하므로 적용하지 않았다.
+- The tool still makes the final decision. If any change is invalid, everything drawn so far is removed and the AI is told why.
+- Stopping keeps what has been drawn. Undoing while it draws removes everything and stops the request.
+- Changes that arrive all at once (as with Google models) are spread over at most about 1.5 seconds.
+- If `start` comes after the changes, drawing waits until everything has arrived.
+- Live drawing happens only when `edit_diagram` is the first tool call in a message, because an earlier tool could change the diagram.
+- Over MCP, tool calls arrive complete, so this does not apply.
 
-### AI에게 좌표를 주지 않는다
+### The AI never sees coordinates
 
-`audience: 'human'`인 명령은 MCP 스키마에 나타나지 않는다. AI는 영역과 연결 관계만 정하고 위치는 엔진이 계산한다. 사람이 옮긴 노드는 `pinned`가 되어, 사용자가 명시적으로 요청하지 않는 한 AI의 이동 명령이 거절된다.
+Commands with `audience: 'human'` do not appear in the MCP schema. The AI decides zones and connections, and the engine computes positions. A node moved by a person becomes `pinned`, and the AI's command to move it is rejected unless the user explicitly asked.
 
-### 그리기 전에 사람이 구조를 고른다
+### People can pick the structure first
 
-빈 화면에서 고른 구조는 `meta.chosen`으로 남고, 그 뒤에는 AI가 템플릿을 바꾸는 명령이 거절된다. 내장 채팅과 MCP가 같은 명령을 쓰므로 어느 쪽에서 그려도 지켜진다. 미리보기는 `sampleDoc`이 실제 배치 엔진으로 그리므로 결과와 어긋나지 않는다.
+A structure picked on the empty canvas is stored as `meta.chosen`, and from then on the AI cannot change the template. The built-in chat and MCP use the same commands, so this holds for both. The previews come from the real layout engine (`sampleDoc`), so they always match the result.
 
-### 배치는 처음에는 전체를, 손댄 뒤에는 빈자리만 계산한다
+### Layout: everything at first, only free spots after a person's edit
 
-`cloud`와 `workflow`는 사람이 옮긴 노드가 없으면 매번 전체를 다시 배치한다. 그래서 AI가 여러 번에 나눠 그려도 한 번에 그린 것과 같은 모양이 된다. 사람이 하나라도 옮기면 기존 노드는 그대로 두고 새 노드의 자리만 찾는다. 붙어 있는 두 노드 사이에 끼울 때만 뒤 노드를 옮긴다. 그러지 않으면 화살표가 거꾸로 돌아간다. 사람이 옮긴 노드는 이때도 움직이지 않는다.
+Until a person moves something, every structure except `free` is laid out again as a whole after each change. That is why drawing in several steps gives the same result as drawing at once. After a person moves anything, existing nodes stay and only new nodes get a place. The one exception is inserting between two adjacent nodes, which moves the later one, since otherwise the arrow would run backwards. Nodes moved by a person stay put even then.
 
-- 가로와 세로 방향을 모두 배치해 보고 화면에 더 크게 보이는 쪽을 쓴다.
-- 상자의 폭은 글자에 맞춘다. 조금 넓혀서 줄바꿈이 줄어들면 최대 64px까지 넓히고(`fit.ts`), 그래도 두 줄이면 두 줄의 길이를 고르게 나눈다. 열을 맞추는 구조에서는 모든 상자를 같은 폭으로 넓힌다. 사람이 옮기거나 크기를 정한 상자는 바꾸지 않는다.
-- 다 배치한 뒤 `flaws`가 가려진 화살표 이름, 상자를 지나는 선, 서로 겹치거나 테두리에 묻힌 선을 센다. 하나라도 있으면 간격을 조금씩 넓혀 다시 배치하고 가장 적은 것을 고른다.
-- 플로우 차트는 `cloud`와 같은 계산을 쓰되 항상 아래로 흐른다. 되돌아가는 화살표가 어느 길로 가도 다른 도형을 지날 때만, 층 사이의 빈 곳으로 나가 돌아가는 길(`detours`)을 더 찾는다.
-- 벤 다이어그램(`layout/sets.ts`)은 항목이 속한 원만 저장한다. 모든 글자가 제 영역 안에 들어갈 때까지 원을 키운다. 원은 3개까지다. 4개부터는 원만으로 모든 교집합을 나타낼 수 없다.
-- DB 설계(`geometry/table.ts`)의 테이블은 컬럼을 `user_id bigint FK` 같은 줄의 목록으로 저장한다. 크기는 내용에서 계산하므로 저장하지 않는다. 테이블 사이의 선에는 화살촉 대신 `relation`(1:1, 1:N, N:M)이 있다.
-- 벤 다이어그램은 그룹마다 하나씩, 한 장에 여러 개를 놓는다. 원의 크기를 모두 맞추고 화면에 가장 크게 보이는 열의 수로 늘어놓는다. 강조한 항목이 있는 부분은 색칠한다(`areaOf`). SQL 조인처럼 어디가 답인지 보여 줄 때 쓴다.
-- 한 장에 여러 구조를 붙인다(`sections.ts`). `template`을 가진 그룹이 구역 하나이다. 엔진은 구역을 떼어 별도의 문서처럼 배치하고(`slice`, `merge`), 구역끼리 겹치지 않게 놓는다(`settle`). 사람이 손댄 구역은 옮기지 않는다. 구역 안의 영역은 `구역--영역`으로 저장한다.
-- 그룹과 구역을 접으면 작은 카드가 된다(`folding.ts`). 저장된 좌표는 늘 모두 편 상태이고 화면만 줄이므로, 배치 엔진과 AI는 접힘을 모르고 펴면 정확히 원래대로 돌아온다. 가로와 세로를 따로, 순서가 바뀌지 않게 줄인다. 편집기는 화면의 좌표로 일하고 `unfoldedMoves`가 저장할 좌표로 바꾼다. 카드에 닿는 선은 상대마다 하나로 합친다.
-- 사람이 옮긴 선은 양 끝의 변과 꺾이는 자리(`Edge.route`), 옮긴 이름은 선 위의 점과 거리(`Edge.labelAt`)로 저장한다. 엔진은 그것을 먼저 그리고 나머지가 피하게 한다. 선이 자기 도형을 가로지르게 되면 저장한 값은 둔 채 엔진이 길을 찾고, 다른 도형에 잇거나 AI가 크게 다시 배치하면 지운다(`routing/bends.ts`).
-- 시퀀스(`geometry/messages.ts`, `layout/sequence.ts`)에서는 순서(`Edge.step`)가 메시지의 자리를 정하므로 일반 경로 탐색을 거치지 않는다. AI에게는 `step` 대신 "이 메시지 다음"(`after`)으로 순서를 말하게 한다.
-- 그룹(리전, VPC 등)은 안쪽부터 배치해 하나의 덩어리로 다룬다. 테두리는 저장하지 않고 안에 든 노드에서 계산하므로 노드를 옮기면 따라온다.
-- 템플릿의 영역(주체, 과정 등)도 처음에는 안에 든 노드에서 계산한다. 사람이 옮기거나 크기를 바꾸면 보이는 영역 전부의 자리를 `doc.zones`에 저장해, 다른 영역이 따라 움직이지 않게 한다. 이름, 꾸미기, 삭제 여부도 여기에 저장한다. 나중에 AI가 노드를 더하면 그 노드를 감싸도록 테두리만 넓어진다.
-- 레인 안의 순서는 자리를 바꿔 보며 실제 선 교차를 세어 정한다. 노드가 24개를 넘으면 시간이 오래 걸려 건너뛴다.
+- **Direction:** `cloud` and `workflow` are laid out both rightward and downward, and the one that appears larger on screen is used. A flowchart always runs downward.
+- **Box width** fits the text (`fit.ts`). If widening by up to 64px saves a line break, the box widens. If the text still takes two lines, they are split evenly. In structures with aligned columns, all boxes widen together. Boxes that a person moved or resized do not change.
+- **Checking the result:** `flaws` counts hidden labels, labels that wrap although they would fit on one line, lines through boxes, and lines that overlap each other or a border. If it finds any, the layout is tried again with wider spacing and the best one is kept.
+- **Free layout:** the AI gives rough cells, and `openUp` pushes columns apart until the labels between neighboring boxes fit on one line.
+- **Lanes:** the order within a lane is found by swapping places and counting how the real arrows cross. Above 24 nodes this takes too long and is skipped.
+- **Detours:** if an arrow going back would cross a shape on every path, the router also looks for a way around the outside (`detours`).
+- **Groups** (region, VPC and so on) are laid out from the inside, each as one block. Borders are not stored. They are computed from the nodes inside, so they follow when nodes move.
+- **Zones** of a template (actors, process and so on) are also computed from the nodes inside at first. Once a person moves or resizes one, the places of all visible zones are stored in `doc.zones`, so that the others do not move along. Titles, styling and removal are stored there too. If the AI later adds a node, only the border widens to wrap it.
+- **Sections** (`sections.ts`): one canvas can hold several structures. Each group with a `template` is a section. The engine lays it out as a separate document (`slice`, `merge`) and then places the sections without overlap (`settle`). Sections touched by a person do not move. Zones inside a section are stored as `section--zone`.
+- **Venn diagrams** (`layout/sets.ts`) store only which circles an item belongs to. The circles grow until every text fits in its area. The limit is 3 circles, since 4 circles cannot show every intersection. Each group is one figure. All figures on a canvas get the same circle size and are arranged in the number of columns that appears largest. Areas with emphasized items are shaded (`areaOf`), which is how SQL joins show their answer.
+- **Sequences** (`geometry/messages.ts`, `layout/sequence.ts`): the order (`Edge.step`) decides where a message goes, so the router is not involved. The AI gives the order as "after this message" (`after`) instead of `step`.
+- **Database tables** (`geometry/table.ts`) store columns as lines such as `user_id bigint FK`. The size follows from the content and is not stored. Arrows between tables have a `relation` (1:1, 1:N, N:M) instead of arrowheads.
 
-### 그림은 아이콘의 원본을 직접 가진다
+### Folding changes only the view
 
-그림에 쓴 아이콘의 SVG를 그림 파일의 `icons`에 함께 저장한다. 아이콘 세트에서 이름이 바뀌거나 빠져도, 다른 컴퓨터에서 열어도 그림은 그대로다. 보관함(`IconLibrary`)은 새로 고를 때만 쓴다.
+A folded group or section shows as a small card (`folding.ts`). Stored coordinates are always those of the unfolded state, so the layout engine and the AI know nothing about folding, and unfolding restores everything exactly. The two axes shrink separately without changing the order. The editor works in view coordinates, and `unfoldedMoves` turns them into stored ones. Lines touching a card are merged into one per other end.
 
-- 원본은 바뀌지 않는 자료이므로 편집 기록, 실행 취소, 동기화 메시지에는 넣지 않는다. 화면은 `/icons/<그림>/<id>`에서 받는다.
-- 사용자의 SVG는 `~/.any-draw/icons`에 둔다. 화면에서 추가하거나 폴더에 직접 넣는다. id에 내용의 해시가 들어 있어, 파일을 고치면 새 아이콘이 되고 기존 그림은 예전 모양을 유지한다.
-- SVG에는 스크립트를 넣을 수 있다. 화면에는 항상 이미지로만 넣고, 주소를 직접 열어도 실행되지 않도록 CSP로 막는다.
+### Arrows moved by a person are kept relative to their shapes
 
-### 테마는 질감만 바꾼다
+A moved path is stored as the sides at both ends and its bends (`Edge.route`), and a moved label as a point on the line and a distance (`Edge.labelAt`). The engine draws these first and routes the rest around them. If a stored path would cross its own shape, the engine finds another path for the time being but keeps the stored one. Connecting the arrow to another shape, or a large move by the AI, removes it (`routing/bends.ts`).
 
-그룹과 영역은 테두리를 긋지 않고 옅은 면으로 칠하며, 안쪽일수록 진하다. 테두리를 그으면 나란히 가는 연결선과 구분되지 않기 때문이다. 연결선은 `Surroundings.apart`가 그룹의 가장자리와 다른 선에서 12px 떼어 본다. 자리가 없으면 겹친 채로 둔다.
+### Diagrams keep their own icons
 
-`Theme`에는 강조색 자리가 하나뿐이라 테마가 색을 늘릴 수 없다. 글자 폭은 실측하지 않고 어림하므로 서버와 모든 브라우저에서 같은 결과가 나온다.
+The SVGs used in a diagram are stored in its file under `icons`. The diagram stays the same if an icon set renames or drops an icon, or if it is opened on another computer. The library (`IconLibrary`) is used only for picking new icons.
 
-### 꾸미기는 사람만 한다
+- Originals never change, so they stay out of the edit history, undo and sync messages. The page loads them from `/icons/<diagram>/<id>`.
+- The user's own SVGs live in `~/.any-draw/icons`. They are added in the app or put in the folder directly. The id contains a hash of the contents, so an edited file becomes a new icon and existing diagrams keep the old one.
+- An SVG can contain scripts. The page shows SVGs only as images, and a CSP keeps scripts from running even when the address is opened directly.
 
-선의 색, 굵기, 크기, 회전, 순서를 바꾸는 명령은 `audience: 'human'`이라 AI에게 보이지 않는다. AI는 상자의 바탕색(`fill`)만 팔레트의 네 가지 중에서 고를 수 있다. 종류가 나뉠 때만 쓰고 한 그림에 세 가지를 넘기지 않도록 지침으로 정한다.
+### Themes change only the look
 
-- 정하지 않은 모양은 저장하지 않는다. 그래서 테마를 바꾸면 따라 바뀌고, 이전 파일도 똑같이 보인다. 색은 이름이나 `#rrggbb`만 받는다.
-- 도형의 기하 계산은 `core/geometry/geometry.ts`에만 있다. 선은 도형의 모양과 각도에 상관없이 실제 테두리에 붙는다.
-- 끄는 동안의 미리보기와 놓았을 때의 반영은 같은 명령을 쓴다. 놓을 때 한 번만 보내므로 실행 취소도 한 번이다.
-- 대상마다 꾸밀 수 있는 것은 `core/model/model.ts`의 `lookKeys`가 정한다. 명령과 속성 패널이 이 표를 함께 쓴다.
-- 테두리 없는 글자(`shape: 'text'`)는 크기를 저장하지 않고 내용과 글자 크기에서 계산한다. 폭을 정했을 때만 그 폭에서 줄을 바꾼다.
-- 배경이 투명한 도형은 테두리나 글자를 눌러야 선택된다. 감싸는 용도로 그린 큰 네모가 안쪽의 도형을 가리지 않게 하기 위해서다.
+Switching the theme never changes coordinates. Themes differ in fonts, colors, corners and how hand-drawn the lines look. Each theme has one accent color. Text width is an estimate, not a measurement, so the server and every browser get the same result in every theme.
 
-### 화면 언어와 그림 언어를 나눈다
+Groups and zones are pale areas without a border, darker further in. A border would look like the arrows running beside it. `Surroundings.apart` keeps arrows 12px away from group edges and other arrows where there is room.
 
-버튼과 안내는 보는 사람의 언어를 따르고 브라우저에 저장한다. 영역 제목은 그림에 저장된 `meta.lang`을 따르므로, 같은 그림은 누가 열어도 똑같이 보인다. AI가 읽는 도구 설명과 오류 메시지는 영어로만 둔다.
+### Styling is mostly for people
 
-손그림 글꼴(Gaegu)은 라틴 문자와 한글만 지원한다. 일본어나 중국어 등은 시스템 글꼴로 표시되므로, 그 언어를 추가할 때 글꼴도 함께 정해야 한다. 오른쪽에서 왼쪽으로 쓰는 언어는 화면 배치까지 확인해야 한다.
+Commands that change line color, line width, size, rotation and order are `audience: 'human'`, so the AI does not see them. The AI can set only the background of a box (`fill`), from four palette colors. Its instructions tell it to do so only when boxes are of different kinds, and to use at most three colors per diagram.
 
-## npm 패키지
+- Styling that was not set is not stored. So it follows the theme, and older files look the same as before. Colors are names or `#rrggbb` only. Named colors turn dark on a dark theme.
+- The geometry of shapes is only in `core/geometry/geometry.ts`. Arrows attach to the real border whatever the shape and angle.
+- The preview during a drag and the final change use the same commands. They are sent once, on release, so one undo reverts them.
+- `lookKeys` in `core/model/model.ts` decides what can be styled on each kind of target. The commands and the styling bar share this table.
+- The size of borderless text (`shape: 'text'`) is computed from its content and font size. Lines wrap only if a width was set.
+- A shape with a transparent background is selected by its border or text, so that a large box drawn around others does not cover them.
 
-`packages/cli`만 npm에 올린다. 우리 패키지(`core`, `server`, `icons`)는 파일 하나로 묶고, 외부 패키지는 묶지 않고 설치할 때 받는다. pi가 로그인 코드를 실행 중에 자기 파일의 위치로 찾아 불러오므로, 함께 묶으면 로그인이 깨진다. 그래서 `core`, `server`, `icons`에 외부 패키지를 더하면 `cli`의 `dependencies`에도 더해야 한다.
+### Interface language and diagram language are separate
 
-화면 파일에는 외부 라이브러리와 글꼴이 함께 담긴다. `web`이나 `core`에 외부 패키지를 더하면 `packages/cli/THIRD-PARTY-LICENSES.txt`에도 그 라이선스를 더한다.
+Buttons and hints follow the viewer's language, which is stored in the browser. Zone titles follow `meta.lang` stored in the diagram, so everyone sees the same diagram. Tool descriptions and errors read by the AI are in English only.
 
-## 렌더링
+The bundled fonts were chosen for Latin and Korean. Other scripts may fall back to system fonts, so adding a language also means choosing fonts for it. Right-to-left languages also need a check of the interface layout.
 
-이미 적용한 것:
+## Development server
 
-- 바뀌지 않은 노드는 객체가 그대로이므로 `WeakMap`으로 도형을 재사용한다.
-- `Path2D`를 도형마다 한 번만 만든다.
-- 경로와 이름 자리를 정할 때 공간 인덱스(`grid.ts`)로 가까운 노드와 선만 비교하고, 이미 찾은 후보보다 나빠지면 바로 그만둔다.
-- 화면 밖 도형은 그리지 않는다.
-- 그림과 선택 표시를 캔버스 두 장으로 나눠, 커서가 움직일 때 그림을 다시 그리지 않는다.
-- 한 프레임에 한 번만 그리고, 화면 구성도 그때 한 번만 계산한다.
-- 변경 전환은 이전 도형과 새 도형을 옮기고 겹쳐 그리는 방식이다. 전환 중에 경로를 다시 계산하지 않는다. 운영체제에서 동작 줄이기를 켜면 전환하지 않는다.
+`pnpm dev` starts Vite on port 4747 and the any-draw server on port 4748. Vite serves the interface and passes `/api`, `/ws`, `/mcp` and the other server routes on (`packages/web/vite.config.ts`). CSS changes apply in place, other interface changes reload the page, and server changes restart only the server. A restart clears the chat, because conversations live in memory.
 
-노드 하나를 끌 때의 화면 구성 시간(Apple Silicon Mac, Node 24, 중앙값):
+## npm package
 
-| 노드 | 연결선 | 시간 |
+Only `packages/cli` is meant for npm. Our own packages (`core`, `server`, `icons`) are bundled into one file, and external packages are installed as dependencies. pi loads its login code at runtime by file location, so bundling it would break login. When you add an external package to `core`, `server` or `icons`, add it to the `dependencies` of `cli` too.
+
+The web files include external libraries and fonts. When you add one to `web` or `core`, add its license to `packages/cli/THIRD-PARTY-LICENSES.txt`.
+
+## Rendering
+
+What is already done:
+
+- Unchanged nodes stay the same objects, so a `WeakMap` reuses their shapes.
+- `Path2D` objects are created once per shape, and arrow labels are measured once per theme.
+- A spatial index (`grid.ts`) limits routing and label placement to nearby nodes and lines, and a candidate is dropped as soon as it is worse than the best one.
+- Shapes outside the view are not drawn.
+- The diagram and the selection are on two canvases, so moving the cursor does not redraw the diagram.
+- Each frame draws once and builds the scene at most once.
+- Transitions move and fade the old and new shapes without computing paths again. They are off when the operating system asks for reduced motion.
+
+Time to build the scene while dragging one node (Apple Silicon Mac, Node 24, median, measured on 2026-12-26 with `node packages/core/test/bench.ts`):
+
+| Nodes | Arrows | Time |
 |---|---|---|
-| 20 | 21 | 0.5ms |
-| 100 | 120 | 1.3ms |
-| 500 | 637 | 5.2ms |
-| 1000 | 1291 | 9.4ms |
+| 20 | 21 | 0.6ms |
+| 100 | 120 | 1.7ms |
+| 500 | 637 | 6.7ms |
+| 1000 | 1291 | 12.5ms |
 
-60fps의 한 프레임은 약 16.7ms다. 배치가 불규칙하고 이름이 긴 그림을 브라우저에서 끌면 그리기까지 합쳐 500개는 약 9ms, 1000개는 약 19ms가 걸린다. 1000개에서도 60fps가 필요해지면 움직인 노드 주변의 선만 다시 계산한다. 위 표의 수치는 캔버스에 그리는 시간을 포함하지 않는다. 브라우저에서는 주소에 `?perf`를 붙이고 개발자 도구의 Performance 탭에서 `any-draw:scene`, `any-draw:draw` 구간을 본다.
+A frame at 60fps is about 16.7ms. The table does not include drawing on the canvas, so 1000 nodes may drop below 60fps. If that matters, recompute only the arrows near the moved node. To measure in the browser, add `?perf` to the address and look for `any-draw:scene` and `any-draw:draw` in the Performance tab.
 
-## 학습 순서
+## Where to start reading
 
-1. **하네스:** 같은 도구 목록을 감싸는 `mcp.ts`와 `chat.ts`를 비교한다. MCP에서는 Claude Code가 맡던 대화, 반복, 멈춤, 오류 처리, 횟수 제한을 `chat.ts`에서는 직접 맡는다. `server/test`는 대본대로 답하는 가짜 AI로 이 동작을 비용 없이 확인한다.
-2. **캔버스 최적화:** `grid.ts`가 비교 대상을 줄이는 방법을 읽고, 움직인 노드 주변의 선만 다시 계산하도록 바꿔 본다. `bench.ts`로 전후를 비교한다.
-3. **공동 편집:** 서버를 외부에 열기 위한 인증, 재접속 시 빠진 변경만 받기, 여러 서버로 나누는 방법을 다룬다.
+1. **Harness:** compare `mcp.ts` and `chat.ts`, which wrap the same tools. Over MCP, Claude Code handles the conversation, loop, stopping, errors and limits. `chat.ts` handles them itself. The tests in `server/test` check this for free with a scripted AI.
+2. **Canvas performance:** see how `grid.ts` narrows down what to compare, then try recomputing only the arrows near the moved node. Compare with `bench.ts`.
+3. **Editing together:** `core/commands/session.ts` and `web/shared/sync.ts`. Still open are authentication, receiving only the missed changes after reconnecting, and running several servers.
 
-## 아직 하지 않은 것
+## Not done yet
 
-- 채팅 내용은 메모리에만 있어 서버를 다시 켜면 사라진다. 오래된 대화를 요약해 줄이는 기능도 없다.
-- any-draw가 AI를 유료로 제공하는 방식은 아직 없다. 지금은 본인의 로그인이나 API 키만 쓸 수 있다.
-- 외부 공개: 서버는 `localhost`에서만 열린다. 참여자 ID를 클라이언트가 정하므로 인증 없이 공개하면 안 된다.
-- 열려 있는 그림의 파일을 밖에서 고쳐도 화면에 반영되지 않고, 다음 저장 때 덮어쓴다.
-- SVG에 글꼴을 내장하지 않는다. 글꼴이 없는 환경에서는 다르게 보인다.
-- 제품 로고의 상표 조건은 판매 전에 회사별로 확인해야 한다. 아이콘 파일의 라이선스와 별개다.
+- Conversations live only in memory and are lost when the server restarts. Long ones are not summarized.
+- any-draw does not sell AI usage. Only the user's own login or API key works.
+- The server listens only on `localhost`. Clients choose their own participant id, so it must not be exposed without authentication.
+- If the file of an open diagram is changed from outside, the screen does not update and the next save overwrites it.
+- SVG exports do not embed fonts, so they look different where the fonts are missing.
+- Trademark terms for product logos have to be checked with each company before selling anything. They are separate from the licenses of the icon files.

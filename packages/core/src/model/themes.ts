@@ -2,32 +2,32 @@ import rough from 'roughjs'
 import type { Localized } from './locale.ts'
 
 /**
- * 테마는 질감만 바꾼다. 좌표와 강조 규칙은 테마가 바꿀 수 없다.
- * 강조색 자리는 accent 하나뿐이다. 그 밖의 색은 사람이 고르거나 AI가 종류를 나눌 때 상자 바탕에만 쓴다.
+ * A theme changes only the look. It cannot change coordinates or the rules for emphasis.
+ * There is a single accent color. Other colors appear only as box backgrounds, when a person picks them or the AI tells kinds apart.
  */
 export interface Theme {
   id: string
   title: Localized
-  /** advance: 기본 글꼴과 비교한 글자 폭의 비율 */
+  /** advance: text width relative to the default font */
   font: { family: string; scale: number; weight: number; advance: number }
   color: { paper: string; surface: string; ink: string; muted: string; line: string; accent: string; grid?: string }
   stroke: {
     width: number
-    /** 0이면 상자의 모서리도 각지게 그린다. */
+    /** 0 draws the corners of boxes sharp as well. */
     radius: number
-    /** 사람이 정하지 않았을 때의 손그림 정도 */
+    /** How hand-drawn it looks when no person has chosen */
     rough: 0 | 1
-    /** 반듯한 경로를 받아 이 테마의 질감을 입힌 경로로 바꾼다. */
+    /** Takes a clean path and returns one with the look of this theme. */
     trace(d: string, seed: number, amount?: number, once?: boolean): string[]
   }
 }
 
 const generator = rough.generator()
-/** 선을 손으로 그은 듯 흩뜨린다. 끊긴 선은 두 번 그으면 무늬가 어긋나므로 한 번만 긋는다. */
+/** Makes a line look hand-drawn. Drawing a dashed line twice would misalign its pattern, so it is drawn only once. */
 export const scribble = (d: string, seed: number, amount = 1, once = false) =>
   generator.toPaths(generator.path(d, { seed, roughness: 0.9 * amount, bowing: 0.8 * amount, preserveVertices: true, disableMultiStroke: once })).map((p) => p.d)
 
-/** from 위에 to를 amount(0에서 1)만큼 섞은 색 */
+/** The color from with to mixed in by amount (0 to 1) */
 export function mix(from: string, to: string, amount: number) {
   const at = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
   return `#${[1, 3, 5]
@@ -39,18 +39,18 @@ export function mix(from: string, to: string, amount: number) {
     .join('')}`
 }
 
-/** 그룹과 영역의 바탕색. 안쪽일수록 진해서 무엇이 무엇 안에 있는지 보인다. */
+/** Background of groups and zones. It gets darker further in, to show what is inside what. */
 export const shadeOf = ({ color }: Theme, depth: number) => mix(color.paper, color.ink, 1 - 0.957 ** Math.min(depth, 5))
 
-/** 사람이 느끼는 밝기. 0에서 255 */
+/** Perceived brightness, 0 to 255 */
 const lightOf = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return r! * 0.299 + g! * 0.587 + b! * 0.114
 }
-/** 어두운 배경 위의 글자는 밝게 쓴다. */
+/** Text on a dark background is light. */
 export const isDark = (hex: string) => lightOf(hex) < 130
 
-/** 사람이 고를 수 있는 색. 그림이 어수선해지지 않도록 채도를 낮췄다. 같은 이름이라도 어두운 바탕에서는 어두운 색으로 칠한다. */
+/** Colors a person can pick. Their saturation is low to keep diagrams calm. The same name gives a dark color on a dark background. */
 interface Palette {
   strokes: Record<string, string>
   fills: Record<string, string>
@@ -65,7 +65,7 @@ const night: Palette = {
 }
 export const paletteOf = ({ color }: Theme) => (isDark(color.paper) ? night : day)
 
-/** 검은색뿐인 로고는 어두운 바탕에서 사라지므로 ink로 칠한다. 다른 색이 섞인 로고는 그대로 둔다. */
+/** A purely black logo would vanish on a dark background, so it is painted with ink. Logos with other colors are left alone. */
 export function inked(svg: string, ink: string) {
   const paint = /((?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*)(#[0-9a-f]{3,8}\b|[a-z]+\b(?!\())/gi
   const full = (hex: string) => (hex.length < 6 ? `#${[...hex.slice(1, 4)].map((c) => c + c).join('')}` : hex)
@@ -175,8 +175,8 @@ export const themes: Record<string, Theme> = {
 export const themeOf = (id: string): Theme => themes[id] ?? themes['clean']!
 
 /**
- * 상자의 크기를 정할 때 견주는 글꼴. 기본 글꼴과, 글자가 자리를 가장 많이 차지하는 글꼴이다.
- * 이보다 넓은 글꼴을 쓰는 테마를 더하면 기존 그림의 상자 크기가 달라진다.
+ * Fonts to compare when deciding the size of a box: the default one and the one whose text takes the most room.
+ * Adding a theme with a wider font than this changes the box sizes in existing diagrams.
  */
 const roomy = ({ font }: Theme) => font.scale * font.advance
 export const widest = Object.values(themes).reduce((a, b) => (roomy(b) > roomy(a) ? b : a))

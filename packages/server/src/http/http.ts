@@ -19,12 +19,12 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
 }
 
-/** 사용자가 넣은 SVG의 주소를 직접 열어도 스크립트가 실행되지 않고 바깥 주소를 부르지 못하게 한다. */
+/** Keeps a user's SVG from running scripts or calling other addresses, even when its address is opened directly. */
 const ICON_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
 
 /**
- * 다른 웹사이트가 사용자의 브라우저를 통해 이 로컬 서버를 조작하지 못하게 한다.
- * Host 검사는 DNS rebinding을, Origin 검사는 교차 출처 요청을 막는다.
+ * Keeps other websites from controlling this local server through the user's browser.
+ * The Host check blocks DNS rebinding, and the Origin check blocks cross-origin requests.
  */
 const isLocal = (req: IncomingMessage) => {
   const host = req.headers.host ?? ''
@@ -70,7 +70,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
         if (!Object.hasOwn(logins, account)) return send(404, 'text/plain', 'Not found')
         try {
           if (req.method === 'POST') return send(200, 'application/json', JSON.stringify({ url: await ai.login(account) }))
-          // 로그인이 끝날 때까지 응답을 미룬다.
+          // Holds the response until the login ends.
           await ai.loggingIn.get(account)?.done
           return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
         } catch (error) {
@@ -83,7 +83,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
         if (req.method === 'DELETE') await ai.credentials.delete(provider)
         else if (req.method === 'PUT') {
           const key = ((await readJson(req)) as { key?: unknown } | undefined)?.key
-          // sk-ant-oat는 Claude 구독의 로그인 토큰이다. 다른 제품에서 쓰는 것이 허용되지 않아 받지 않는다.
+          // sk-ant-oat is the login token of a Claude subscription. Using it in other products is not allowed, so it is refused.
           if (typeof key !== 'string' || !/^[\x21-\x7e]{8,500}$/.test(key) || key.startsWith('sk-ant-oat')) return send(400, 'text/plain', 'Invalid key')
           await ai.credentials.modify(provider, async () => ({ type: 'api_key', key }))
         } else return send(405, 'text/plain', 'Method not allowed')
@@ -117,7 +117,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
   http.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const id = url.pathname.match(/^\/ws\/(.+)$/)?.[1] ?? ''
-    // ponytail: 클라이언트가 자기 id를 정한다. 로컬 전용이라 충분하며, 외부에 열 때는 인증으로 바꾼다.
+    // ponytail: clients choose their own id. That is enough for local use, and authentication must replace it before opening to others.
     const user = url.searchParams.get('user') ?? ''
     if (!isLocal(req) || !ROOM_ID.test(id) || !USER_ID.test(user)) return void socket.destroy()
     sockets.handleUpgrade(req, socket, head, (ws) => {

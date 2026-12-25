@@ -6,12 +6,12 @@ import { ai, me } from './helpers.ts'
 
 const box = (id: string, x: number, y: number): Command => ({ type: 'draw_node', id, label: id, x, y })
 const run = (doc: Doc, ...commands: Command[]) => execute(doc, commands, me)
-const two = (x: number, y: number) => run(emptyDoc(), box('a', 0, 0), box('b', x, y), { type: 'connect', id: 'e', from: 'a', to: 'b', label: '이름' })
+const two = (x: number, y: number) => run(emptyDoc(), box('a', 0, 0), box('b', x, y), { type: 'connect', id: 'e', from: 'a', to: 'b', label: 'Name' })
 const path = (doc: Doc) => routeEdges(doc).get('e')!
 const moved = (doc: Doc, leg: number, at: number) => run(doc, { type: 'bend_edge', id: 'e', route: bend(doc.nodes['a']!, doc.nodes['b']!, path(doc), leg, at) })
 const square = (points: Pt[]) => points.slice(1).every(([x, y], i) => x === points[i]![0] || y === points[i]![1])
 
-test('선의 가운데를 끌면 그 자리에서 꺾이고, 두 도형을 함께 옮겨도 모양이 그대로이다', () => {
+test('dragging the middle of an arrow bends it there, and moving both shapes together keeps its form', () => {
   const doc = moved(two(500, 200), 1, 220)
   assert.deepEqual(
     path(doc).map((p) => p[0]),
@@ -25,12 +25,12 @@ test('선의 가운데를 끌면 그 자리에서 꺾이고, 두 도형을 함�
   assert.deepEqual(docSchema.parse(JSON.parse(JSON.stringify(doc))), doc)
 })
 
-test('곧은 선과 끝에 붙은 부분도 끌 수 있다', () => {
+test('straight arrows and the parts attached to an end can be dragged too', () => {
   const straight = two(500, 0)
   assert.equal(path(straight).length, 2)
   const up = path(moved(straight, 0, -80))
   assert.ok(square(up) && up.length === 6 && up[2]![1] === -80 && up[3]![1] === -80, JSON.stringify(up))
-  assert.deepEqual(path(moved(straight, 0, 36)), path(straight), '제자리로 돌려놓으면 다시 곧아진다')
+  assert.deepEqual(path(moved(straight, 0, 36)), path(straight), 'putting it back makes it straight again')
   const bent = two(500, 200)
   for (const leg of [0, 2]) {
     const points = path(moved(bent, leg, 130))
@@ -39,14 +39,14 @@ test('곧은 선과 끝에 붙은 부분도 끌 수 있다', () => {
   }
 })
 
-test('옮긴 경로가 자기 도형을 지나게 되면 엔진이 다시 길을 찾는다', () => {
+test('when a moved path would cross its own shape, the engine finds a new one', () => {
   const doc = moved(two(500, 200), 1, 220)
   const far = run(doc, { type: 'move_node', id: 'b', x: -500, y: 200 })
   const { route: _route, ...edge } = far.edges['e']!
   assert.deepEqual(path(far), path({ ...far, edges: { e: edge } }))
 })
 
-test('옮긴 이름은 선을 따라다니고, 다른 도형에 이으면 자리를 다시 찾는다', () => {
+test('a moved label follows its arrow, and finds a new place when the arrow connects to another shape', () => {
   const doc = two(500, 0)
   const at = (d: Doc) => {
     const p = buildScene(d)
@@ -65,7 +65,7 @@ test('옮긴 이름은 선을 따라다니고, 다른 도형에 이으면 자리
   assert.equal(other.edges['e']!.labelAt, undefined)
 })
 
-test('옮긴 선은 한 번에 취소되고, AI가 도형을 크게 옮기면 놓아준다', () => {
+test('a moved arrow is undone in one step, and released when the AI moves a shape far away', () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(ai, [
     { type: 'add_node', id: 'a', label: 'A' },
@@ -88,7 +88,7 @@ test('옮긴 선은 한 번에 취소되고, AI가 도형을 크게 옮기면 �
   assert.equal(Boolean(s.doc.edges['e']!.route), gap(s.doc) <= 48)
 })
 
-test('카드에 합쳐진 선에서 원래 선들을 찾는다', () => {
+test('finds the original arrows behind a line merged at a card', () => {
   const doc = run(
     emptyDoc(),
     { type: 'add_group', id: 'g', label: 'G' },

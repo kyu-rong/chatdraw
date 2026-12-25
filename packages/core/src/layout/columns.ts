@@ -4,9 +4,9 @@ import { templateOf } from '../model/templates.ts'
 import { flowOrder, mean, neighbours } from './flow.ts'
 import { STEP_X, STEP_Y, nearestFree, roomiest, sized, withPositions, type Point } from './spacing.ts'
 
-/** 영역이 왼쪽에서 오른쪽으로 놓이는 구조(서비스, 데이터 흐름) */
+/** Structures whose zones run from left to right (services, data flow) */
 
-/** 영역의 기준 좌표를 구한다. 새 영역이면 이웃 영역 사이에 끼우고, 뒤쪽 영역만 밀어낸다. */
+/** Finds the base coordinate of a zone. A new zone goes between its neighbors, and only the zones after it are pushed. */
 export function zoneTrack(doc: Doc, zone: string, axis: 'x' | 'y', step: number, placed: Set<string>) {
   const zones = templateOf(doc.meta.template).zones.map((z) => z.id)
   const index = zones.indexOf(zone)
@@ -35,7 +35,7 @@ export function arrangeColumns(doc: Doc, targets: string[]): Doc {
     const linked = [...before, ...after].filter((n) => placed.has(n)).map((n) => doc.nodes[n]!.y)
     const column = [...placed].map((n) => doc.nodes[n]!).filter((n) => n.x === track.at)
     const want = linked.length ? mean(linked) : column.length ? Math.max(...column.map((n) => n.y)) + STEP_Y : 0
-    // 같은 열에서는 간격이 일정하도록 첫 노드 기준의 눈금에 맞춘다.
+    // Within a column, snap to a scale based on the first node to keep the gaps even.
     const origin = column[0]?.y ?? want
     const y = origin + Math.round((want - origin) / STEP_Y) * STEP_Y
     const p = nearestFree(
@@ -49,7 +49,7 @@ export function arrangeColumns(doc: Doc, targets: string[]): Doc {
   return fresh ? balanceColumns(doc) : doc
 }
 
-/** 열의 순서와 높이는 그대로 두고, 상자의 폭과 화살표 이름에 맞춰 열 사이를 벌린다. */
+/** Keeps the order and height of each column, and spreads the columns to fit the box widths and arrow labels. */
 export function spreadColumns(doc: Doc): Doc {
   const even = sized(doc, true)
   const xs = [...new Set(Object.values(even.nodes).map((n) => n.x))].sort((a, b) => a - b)
@@ -57,7 +57,7 @@ export function spreadColumns(doc: Doc): Doc {
   return roomiest((extra) => withPositions(even, new Map(Object.values(even.nodes).map((n) => [n.id, { x: xs[0]! + xs.indexOf(n.x) * (step + extra), y: n.y }]))))
 }
 
-/** 처음 그릴 때만 실행한다. 열마다 연결된 순서대로 정렬하고 세로 가운데를 맞춘다. */
+/** Runs only for the first drawing. Sorts each column by its connections and centers the columns vertically. */
 function balanceColumns(doc: Doc): Doc {
   const columns = Map.groupBy(Object.values(doc.nodes), (n) => n.x)
   const xs = [...columns.keys()].sort((a, b) => a - b)

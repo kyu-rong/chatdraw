@@ -1,4 +1,4 @@
-/** lucide 아이콘(ISC)에서 화면에 쓰는 것만 옮겼다. 글자색을 따른다. */
+/** Only the lucide icons (ISC) used in the interface. They follow the text color. */
 const line = (d: string) => `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${d}"/>`
 const bodies: Record<string, string> = {
   home: line('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'),

@@ -2,29 +2,29 @@ import type { Doc, Group, Node, ZoneFrame } from './model.ts'
 import { templateOf, type Template } from './templates.ts'
 
 /**
- * 한 장에 여러 구조를 그린다. 구조(template)를 가진 그룹이 구역 하나이고, 어느 구역에도 들지 않은 것은
- * 문서의 구조(meta.template)를 따른다. 배치 엔진은 구역을 하나씩 떼어 별도의 문서처럼 다루므로 구역의 존재를 모른다.
+ * One canvas can hold several structures. Each group with a structure (template) is one section, and anything outside a section
+ * follows the structure of the document (meta.template). The layout engine receives sections one by one as separate documents, so it does not know that they exist.
  */
 export type SectionKey = string | undefined
 
-/** 그룹이 속한 구역. 구역 자신이면 그 id이다. */
+/** The section a group belongs to. For the section itself, its own id. */
 export function sectionOfGroup(doc: Doc, group: string | undefined): SectionKey {
   for (let g = group; g; g = doc.groups[g]?.parent) if (doc.groups[g]?.template) return g
   return undefined
 }
 export const sectionOf = (doc: Doc, node: Node): SectionKey => sectionOfGroup(doc, node.group)
-/** 접은 구역을 대신하는 카드(folding.ts)는 안에 배치할 것이 없으므로 빼고 센다. */
+/** Leaves out cards that stand for folded sections (folding.ts), since they have nothing to lay out inside. */
 export const sectionsOf = (doc: Doc): Group[] => Object.values(doc.groups).filter((g) => g.template && !doc.nodes[g.id])
 export const templateIn = (doc: Doc, key: SectionKey): Template => templateOf((key && doc.groups[key]?.template) || doc.meta.template)
 
-/** 구역마다 같은 이름의 영역이 있을 수 있어, 저장하고 화면에 쓸 때는 구역의 id를 앞에 붙인다. */
+/** Sections can have zones with the same name, so the section id is put in front when storing and drawing them. */
 export const zoneKey = (key: SectionKey, zone: string) => (key ? `${key}--${zone}` : zone)
 export function zoneAt(id: string): { section: SectionKey; zone: string } {
   const at = id.lastIndexOf('--')
   return at < 0 ? { section: undefined, zone: id } : { section: id.slice(0, at), zone: id.slice(at + 2) }
 }
 
-// 같은 노드를 떼어 내면 늘 같은 객체가 나와야 크기를 다시 재지 않는다.
+// Slicing the same node must always give the same object, or its size would be measured again.
 const loose = new WeakMap<Node, Node>()
 const looseOf = (n: Node, key: SectionKey): Node => {
   if (!key || n.group !== key) return n
@@ -36,7 +36,7 @@ const looseOf = (n: Node, key: SectionKey): Node => {
   return out
 }
 
-/** 구역 하나만 담은 문서 */
+/** A document holding just one section */
 export function slice(doc: Doc, key: SectionKey): Doc {
   if (!Object.values(doc.groups).some((g) => g.template)) return doc
   const nodes = Object.fromEntries(
@@ -65,7 +65,7 @@ export function slice(doc: Doc, key: SectionKey): Doc {
   }
 }
 
-/** 떼어 내 배치한 구역을 제자리에 돌려놓는다. */
+/** Puts a section that was laid out separately back in place. */
 export function merge(doc: Doc, key: SectionKey, part: Doc): Doc {
   if (!sectionsOf(doc).length) return part
   const nodes = { ...doc.nodes }

@@ -30,7 +30,7 @@ import { around, hollow, middle, spin, within, zoneOf } from './shapes.ts'
 
 const scratch = document.createElement('canvas').getContext('2d')!
 
-/** 무엇을 가리키고 골랐는지 알아낸다. 문서와 선택을 읽기만 하고 고치지 않는다. */
+/** Finds out what is pointed at and selected. It only reads the document and the selection. */
 export class Targets {
   private view: View
   private sync: SyncClient
@@ -45,7 +45,7 @@ export class Targets {
     return this.sync.doc
   }
 
-  /** 하나만 골랐을 때의 대상 */
+  /** The target when exactly one thing is selected */
   get selected() {
     return this.chosen.selection.size === 1 ? [...this.chosen.selection][0] : undefined
   }
@@ -64,21 +64,21 @@ export class Targets {
     const nodes = this.nodesIn(this.chosen.selection)
     return nodes.length ? around(nodes.map(boxOf)) : undefined
   }
-  /** 접은 그룹을 카드로 바꾼, 화면에 보이는 문서. 가리키고 고르는 일은 모두 이 문서를 따른다. */
+  /** The document as shown, with folded groups as cards. Pointing and selecting always follow this one. */
   get shown() {
     return visible(this.sync.doc)
   }
-  /** 시퀀스 안의 묶음은 메시지의 자리를 정하므로 따로 접지 않는다. */
+  /** Groups inside a sequence decide where messages go, so they do not fold on their own. */
   foldable = (id: string) => {
     const { doc } = this.sync
     return Boolean(doc.groups[id] && (doc.groups[id].template || templateIn(doc, sectionOfGroup(doc, id)).flow !== 'sequence'))
   }
-  /** 그룹의 왼쪽 위 모서리에 다는 접기 단추. 접어도 이 모서리는 움직이지 않아 같은 자리를 눌러 다시 펼 수 있다. 멀리서 보아도 누를 수 있는 크기를 지킨다. */
+  /** The fold button at the top left corner of a group. That corner stays put when folding, so the same spot unfolds it. It keeps a clickable size when zoomed out. */
   get toggles() {
     const r = Math.max(9, 7 / this.view.camera.zoom)
     return this.view.scene.shapes.flatMap((s) => {
       if (s.kind !== 'group' || !this.foldable(s.id) || s.bounds.w < r * 4) return []
-      // 구역은 테두리가 없으므로 제목 바로 앞에 둔다.
+      // A section has no border, so the button goes right before its title.
       const inset = this.sync.doc.groups[s.id]!.template ? { x: 10, y: 24 } : { x: 0, y: 0 }
       return [{ id: s.id, r, x: s.bounds.x + inset.x, y: s.bounds.y + inset.y }]
     })
@@ -90,13 +90,13 @@ export class Targets {
     return this.view.scene.shapes.filter((s) => s.kind === 'zone')
   }
 
-  /** 선을 잇거나 이름을 고칠 대상. 속이 빈 큰 도형보다 그 안의 도형을 먼저 고른다. */
+  /** The target for connecting an arrow or editing a name. Prefers a shape inside a large empty one. */
   nodeAt(p: Point, pad = 0): Node | undefined {
     const under = stacked(this.shown).filter((n) => insideNode(n, [p.x, p.y], pad))
     const area = (n: Node) => sizeOf(n).w * sizeOf(n).h
     return under.findLast((n) => !hollow(n)) ?? under.sort((a, b) => area(a) - area(b))[0]
   }
-  /** 속이 빈 도형은 테두리와 글자를 눌러야 잡힌다. 안쪽을 누르면 뒤에 있는 것이 잡힌다. */
+  /** An empty shape is grabbed by its border or text. Clicking inside grabs what is behind it. */
   grabs(n: Node, p: Point): boolean {
     const at: [number, number] = [p.x, p.y]
     const near = 6 / this.view.camera.zoom
@@ -106,11 +106,11 @@ export class Targets {
     const c = { x: n.x + w / 2, y: n.y + h / 2 }
     return Boolean(n.label || n.icon) && Math.abs(p.x - c.x) < Math.min(w / 2, 70) && Math.abs(p.y - c.y) < Math.min(h / 2, 24)
   }
-  /** 빈 안쪽을 눌렀을 때 고를 영역이나 그룹. 끌면 범위 선택이 먼저다. */
+  /** The zone or group to select when its empty inside is clicked. A drag selects an area first. */
   areaAt(p: Point) {
     return this.view.scene.shapes.findLast((s) => (s.kind === 'zone' || s.kind === 'group') && within(p, s.bounds))?.id
   }
-  /** 영역과 그룹은 제목 줄과 테두리로 잡는다. 이미 골랐으면 안쪽을 끌어도 움직인다. */
+  /** Zones and groups are grabbed by their title row and border. Once selected, dragging the inside moves them too. */
   hit(p: Point, inside = true): string | undefined {
     const node = stacked(this.shown).findLast((n) => this.grabs(n, p))
     if (node) return node.id
@@ -119,7 +119,7 @@ export class Targets {
     return this.view.scene.shapes.findLast(
       (s) =>
         (s.kind === 'edge' &&
-          // 여러 선을 합친 굵은 선은 저장된 선이 아니므로 고르지 않는다.
+          // A thick line that merges several arrows is not a stored arrow, so it cannot be selected.
           this.sync.doc.edges[s.id] &&
           within(p, s.bounds, reach) &&
           s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), p.x, p.y) : scratch.isPointInPath(pathOf(q), p.x, p.y)))) ||
@@ -129,10 +129,10 @@ export class Targets {
     )?.id
   }
 
-  /** 바로 아래에 보이는 글자나 아이콘. 두 번 누르면 그것을 고친다. */
+  /** The text or icon right under the pointer. A double click edits it. */
   partAt(p: Point): { id: string; part: Part | 'icon' } | undefined {
     const node = this.nodeAt(p)
-    // 불투명한 도형 뒤에 있는 글자는 보이지 않는다. 벤 다이어그램의 원은 비쳐 보인다.
+    // Text behind an opaque shape is not visible. Circles of a Venn diagram are see-through.
     const cover = node && !hollow(node) && !node.set ? node.id : undefined
     const { shapes, theme } = this.view.scene
     const pad = 3 / this.view.camera.zoom
@@ -147,18 +147,18 @@ export class Targets {
         const h = prim.size * 1.3
         if (within(at, { x: prim.align === 'middle' ? prim.x - w / 2 : prim.x, y: prim.y - h / 2, w, h }, pad)) return { id: s.id, part: prim.part }
       }
-      // 테이블에서는 글자를 정확히 누르지 않아도 컬럼을 고친다.
+      // In a table, the column is edited even if the click misses the text.
       if (this.shown.nodes[s.id]?.columns && at.y > TABLE.head) return { id: s.id, part: 'columns' }
     }
   }
 
-  /** 선의 끝이 붙을 도형. 테두리 바로 바깥에서도 붙는다. */
+  /** The shape an arrow end attaches to. It also attaches just outside the border. */
   dock(p: Point) {
     const node = this.nodeAt(p) ?? this.nodeAt(p, 12 / this.view.camera.zoom)
-    // 접은 그룹에는 선을 이을 도형이 보이지 않는다.
+    // The shapes inside a folded group are not visible, so nothing can be connected to it.
     return node && isCard(this.shown, node.id) ? undefined : node
   }
-  /** 하나만 고른 화살표의 양 끝. 끌면 다른 도형에 다시 잇는다. */
+  /** Both ends of the arrow when it is the only selection. Dragging one connects it to another shape. */
   get ends(): [End, Point][] {
     const id = this.chosen.tool === 'select' ? this.selected : undefined
     const edge = id ? this.sync.doc.edges[id] : undefined
@@ -170,14 +170,14 @@ export class Targets {
         ]
       : []
   }
-  /** 끌어 옮길 수 있는 선의 경로. 시퀀스의 메시지는 순서가, 자기를 가리키는 선은 도형이 자리를 정하고, 카드에 닿은 선은 원래 끝이 보이지 않아 옮길 수 없다. */
+  /** The path of an arrow that can be dragged. Order decides a message in a sequence and the shape decides an arrow to itself. An arrow touching a card has a hidden end, so none of these can be moved. */
   pathOf(id: string): { edge: Edge; points: Pt[] } | undefined {
     const [edge, seen] = [this.sync.doc.edges[id], this.shown.edges[id]]
     if (!edge || edge.from === edge.to || seen?.from !== edge.from || seen.to !== edge.to || messagesWith(this.shown, edge)) return
     const points = this.view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)?.points
     return points && { edge, points }
   }
-  /** 누른 곳이 그 선의 이름인지, 몇 번째 곧은 부분인지 */
+  /** Whether the click was on the label of the arrow, or on which straight part */
   legAt(id: string, p: Point): Leg | undefined {
     const path = this.pathOf(id)
     if (!path) return
@@ -193,7 +193,7 @@ export class Targets {
     })
     return { edge, points, leg: far.indexOf(Math.min(...far)) }
   }
-  /** 접은 카드에 닿아 여러 선이 하나로 합쳐진 굵은 선 */
+  /** A thick line that merges several arrows at a folded card */
   bundleAt(p: Point): string | undefined {
     const reach = 6 / this.view.camera.zoom
     scratch.lineWidth = reach * 2
@@ -202,14 +202,14 @@ export class Targets {
     )?.id
   }
 
-  /** 도형에서 그 점과 가장 가까운 쪽의 테두리 */
+  /** The border on the side of the shape closest to the point */
   portNear(id: string, p: Point): Point {
     const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.shown.nodes[id]!, side, 0))
     const [x, y] = ports.reduce((a, b) => (Math.hypot(a[0] - p.x, a[1] - p.y) <= Math.hypot(b[0] - p.x, b[1] - p.y) ? a : b))
     return { x, y }
   }
 
-  /** 박스 둘레의 연결점. 끌면 화살표가 된다. */
+  /** Connection points around a box. Dragging one makes an arrow. */
   handlesOf(id: string): Point[] {
     const { x, y, w, h } = boxOf(this.shown.nodes[id]!)
     const out = 14 / this.view.camera.zoom
@@ -231,12 +231,12 @@ export class Targets {
     if (nodes.length === 1) return { x: nodes[0]!.x, y: nodes[0]!.y, ...sizeOf(nodes[0]!), angle: nodes[0]!.angle ?? 0 }
     return { ...around(nodes.map(boxOf)), angle: 0 }
   }
-  /** 테이블의 크기는 컬럼에서 정해지므로 끌어서 바꿀 수 없다. */
+  /** The size of a table follows from its columns, so it cannot be dragged. */
   private get fixed() {
     const { nodes } = this.picked
     return nodes.length > 0 && nodes.every((n) => n.columns)
   }
-  /** 네 모서리와 회전 손잡이의 자리 */
+  /** Positions of the four corners and the rotation handle */
   gripsOf(f: Frame): [Grip, Point][] {
     if (this.fixed) return []
     const px = 1 / this.view.camera.zoom
@@ -259,7 +259,7 @@ export class Targets {
     const px = 1 / this.view.camera.zoom
     const spot = this.gripsOf(f).find(([, g]) => Math.hypot(g.x - p.x, g.y - p.y) <= (touch ? 16 : 8) * px)
     if (spot) return spot[0]
-    // 모서리 사이의 테두리를 끌면 한쪽으로만 늘어난다.
+    // Dragging the border between corners stretches it in one direction.
     const q = spin(p, middle(f), -f.angle)
     const [near, far] = [2 * px, 7 * px]
     const beside = (v: number, from: number, size: number) => v > from && v < from + size
@@ -273,7 +273,7 @@ export class Targets {
     }
   }
 
-  /** 주소가 있는 도형의 오른쪽 위에 다는 표시. 누르면 새 탭에서 연다. */
+  /** The mark at the top right of a shape with a link. Clicking opens it in a new tab. */
   badgeOf(n: Node): Box {
     const px = 1 / this.view.camera.zoom
     const { w, h } = sizeOf(n)
@@ -281,7 +281,7 @@ export class Targets {
     return { x: c.x - 9 * px, y: c.y - 9 * px, w: 18 * px, h: 18 * px }
   }
 
-  /** 그룹이나 영역을 고르면 안에 든 박스를 모두 옮긴다. 벤 다이어그램의 원은 그 원에만 속한 항목을 데리고 간다. */
+  /** Selecting a group or zone moves every box inside. A Venn circle takes along the items that belong only to it. */
   nodesIn(ids: Iterable<string>): Node[] {
     const { groups } = this.sync.doc
     const wanted = new Set(ids)
@@ -307,7 +307,7 @@ export class Targets {
         .map((n) => sectionOf(doc, n)),
     )
     const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
-    // 카드를 복사하면 카드가 하나 더 생겨야 한다. 안의 것만 복사하면 원래 카드 속에 숨는다.
+    // Copying a card must create another card. Copying only the contents would hide them inside the original.
     return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.chosen.selection.has(standIn(doc, g.id)))
   }
 }

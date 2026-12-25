@@ -4,7 +4,7 @@ import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { ago, lang, t } from '../shared/i18n.ts'
 
-/** 작업 기록 창. 날짜별로 미리 보고 그때의 그림으로 되돌린다. 창을 여는 함수를 돌려준다. */
+/** The versions dialog. Previews the diagram by date and restores it. Returns a function that opens it. */
 export function setupHistory(user: string) {
   const dialog = $<HTMLDialogElement>('#history')
   const list = $('#history-list')

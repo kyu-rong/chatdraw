@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { NODE_H, NODE_W, Session, emptyDoc, groupBoxes, type Actor, type Command, type Doc } from '../src/index.ts'
 
-export const me: Actor = { kind: 'human', id: 'me', name: '나' }
+export const me: Actor = { kind: 'human', id: 'me', name: 'Me' }
 
 export const ai: Actor = { kind: 'agent', id: 'claude', name: 'Claude' }
 
@@ -39,7 +39,7 @@ export const cloud: Command[] = [
   { type: 'connect', from: 'job', to: 'db' },
   { type: 'connect', from: 'db', to: 'app', label: 'back' },
 ]
-/** 그룹은 자기 노드를 모두 감싸고, 남의 노드는 하나도 감싸지 않는다. */
+/** A group wraps all of its own nodes and none of the others. */
 export const groupsFit = (doc: Doc) => {
   for (const [id, box] of groupBoxes(doc))
     for (const n of Object.values(doc.nodes)) {
@@ -53,9 +53,9 @@ export const groupsFit = (doc: Doc) => {
 
 export const pay = (group?: string): Command[] => [
   ...['user', 'shop', 'card'].map((id): Command => ({ type: 'add_node', id, label: id, ...(group && { group }) })),
-  { type: 'connect', from: 'user', to: 'shop', label: '결제' },
-  { type: 'connect', from: 'shop', to: 'card', label: '승인 요청' },
-  { type: 'connect', from: 'card', to: 'shop', label: '승인', dashed: true },
-  { type: 'connect', from: 'shop', to: 'shop', label: '저장' },
-  { type: 'connect', from: 'shop', to: 'user', label: '완료', dashed: true },
+  { type: 'connect', from: 'user', to: 'shop', label: 'Payment' },
+  { type: 'connect', from: 'shop', to: 'card', label: 'Request approval' },
+  { type: 'connect', from: 'card', to: 'shop', label: 'Approve', dashed: true },
+  { type: 'connect', from: 'shop', to: 'shop', label: 'Save' },
+  { type: 'connect', from: 'shop', to: 'user', label: 'Done', dashed: true },
 ]

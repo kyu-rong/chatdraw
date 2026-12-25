@@ -1,4 +1,4 @@
-// 실행: node packages/core/test/bench.ts
+// Run: node packages/core/test/bench.ts
 import { buildScene, emptyDoc, execute, type Doc, type Edge, type Node } from '../src/index.ts'
 
 const make = (count: number): Doc => {
@@ -21,5 +21,5 @@ for (const count of [20, 100, 500, 1000]) {
     buildScene(doc)
     times.push(performance.now() - t)
   }
-  console.log(`노드 ${count}개, 연결선 ${Object.keys(doc.edges).length}개: 끌기 한 프레임 ${times.sort((a, b) => a - b)[4]!.toFixed(1)}ms`)
+  console.log(`${count} nodes, ${Object.keys(doc.edges).length} arrows: one drag frame ${times.sort((a, b) => a - b)[4]!.toFixed(1)}ms`)
 }

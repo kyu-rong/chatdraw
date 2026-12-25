@@ -6,7 +6,7 @@ export interface Held {
   shift: string
 }
 
-/** 문장 구조와 복수형은 언어마다 다르므로, 값이 들어가는 문구는 함수로 둔다. */
+/** Sentence structure and plurals differ by language, so texts that contain values are functions. */
 const en = {
   canvas: 'Diagram canvas',
   title: 'Diagram title',
@@ -540,10 +540,10 @@ let current: Lang = pickLang(saved ? [saved] : navigator.languages)
 
 export const lang = () => current
 export const t = () => messages[current]
-/** 화면의 언어와 관계없이 찾을 수 있도록 모은, 기능의 모든 이름 */
+/** Every name of a feature, collected so that it can be found in any interface language */
 export const namesOf = (key: keyof Messages) => Object.values(messages).map((m) => String(m[key]))
 
-/** 버튼에 붙은 단축키 표시를 지우지 않도록 글자만 있는 요소를 바꾼다. */
+/** Changes only elements that hold just text, so that shortcut marks on buttons are not removed. */
 function translatePage() {
   document.documentElement.lang = current
   for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(t()[el.dataset['t'] as keyof Messages])
@@ -553,9 +553,9 @@ function translatePage() {
   }
 }
 
-/** 이름을 붙이지 않은 그림은 화면의 언어로 부른다. */
+/** An untitled diagram is named in the interface language. */
 export const titleOf = (title: string) => (title === emptyDoc().meta.title ? t().untitled : title)
-/** "3시간 전"처럼 지금부터 얼마나 지났는지 */
+/** How long ago it was, such as "3 hours ago" */
 export function ago(at: number) {
   const seconds = (at - Date.now()) / 1000
   const units: [Intl.RelativeTimeFormatUnit, number][] = [

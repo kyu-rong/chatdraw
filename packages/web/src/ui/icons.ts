@@ -5,7 +5,7 @@ import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
 
-/** 아이콘을 찾아 고르거나 추가하는 창. 창을 여는 함수를 돌려준다. */
+/** The dialog for finding or adding icons. Returns a function that opens it. */
 export function setupIcons(edit: Editor, sync: SyncClient) {
   const icons = $<HTMLDialogElement>('#icons')
   const query = $<HTMLInputElement>('#icon-query')
@@ -20,7 +20,7 @@ export function setupIcons(edit: Editor, sync: SyncClient) {
   const findIcons = async () => {
     const turn = ++searching
     const found = (await (await fetch(`/api/icons?q=${encodeURIComponent(query.value)}`)).json()) as string[]
-    if (turn !== searching) return // 늦게 도착한 이전 검색 결과
+    if (turn !== searching) return // Results of an earlier search that arrived late
     iconNote.textContent = found.length ? '' : query.value.trim() ? t().noIcon : t().addIconHint
     $('#icon-results').replaceChildren(
       ...found.map((id) => {
@@ -39,7 +39,7 @@ export function setupIcons(edit: Editor, sync: SyncClient) {
   $('#icon-add').onclick = () => iconFile.click()
   iconFile.onchange = async () => {
     const file = iconFile.files?.[0]
-    iconFile.value = '' // 같은 파일을 다시 골라도 알 수 있게 한다.
+    iconFile.value = '' // Notices even when the same file is chosen again.
     if (!file) return
     const res = await fetch('/api/icons', { method: 'POST', body: JSON.stringify({ name: file.name, svg: await file.text() }) }).catch(() => undefined)
     if (res?.ok) setIcon((await res.json()) as string)

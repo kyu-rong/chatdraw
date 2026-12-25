@@ -1,6 +1,6 @@
 import type { Localized } from './locale.ts'
 
-/** 고르는 화면의 미리보기에 쓰는 작은 예시. [이름, 영역 또는 그룹] */
+/** A small example for the preview on the picker. [name, zone or group] */
 interface Sample {
   groups?: [id: string, parent?: string][]
   nodes: [id: string, where?: string, shape?: 'pill' | 'diamond'][]
@@ -10,28 +10,28 @@ interface Sample {
 export interface Zone {
   id: string
   title: Localized
-  /** AI가 요소를 어느 영역에 넣을지 판단하는 기준 */
+  /** How the AI decides which zone an element belongs in */
   hint: string
 }
 
 /**
- * 템플릿은 완성된 그림이 아니라 "무엇을 어디쯤 두는가"에 대한 규칙이다.
- * columns: 영역이 왼쪽에서 오른쪽으로 놓인다. lanes: 영역이 위에서 아래로 놓이고 흐름이 오른쪽으로 간다.
- * layers: 연결 방향대로 층을 나누고, AI가 선언한 그룹(리전, VPC 등)을 겹겹이 감싼다.
- * sets: 원을 겹쳐 놓고, 항목을 속한 원들이 겹치는 곳에 넣는다.
- * sequence: 참여자를 가로로 늘어놓고, 메시지를 일어난 순서대로 아래로 쌓는다.
- * free: 영역이 없고 AI가 준 대략적인 칸(cell)을 엔진이 정돈한다.
+ * A template is not a finished diagram but a set of rules about what goes roughly where.
+ * columns: zones run from left to right. lanes: zones are stacked from top to bottom and the flow runs to the right.
+ * layers: splits nodes into layers along the connections and nests the groups declared by the AI (region, VPC and so on).
+ * sets: overlaps circles and puts each item where the circles it belongs to overlap.
+ * sequence: lines up participants horizontally and stacks messages downward in the order they happen.
+ * free: has no zones, and the engine tidies the rough cells given by the AI.
  */
 export interface Template {
   id: string
   title: Localized
-  /** 고르는 화면의 설명과, 채팅 입력창의 예시 문장 */
+  /** The description on the picker, and the example sentence in the chat input */
   about: Localized
   example: Localized
-  /** AI가 템플릿을 고르는 기준 */
+  /** How the AI chooses a template */
   useFor: string
   flow: 'columns' | 'lanes' | 'layers' | 'sets' | 'sequence' | 'free'
-  /** 화면 크기와 상관없이 항상 아래로 흐른다. */
+  /** Always flows downward, whatever the screen size. */
   down?: true
   zones: Zone[]
   sample: Sample

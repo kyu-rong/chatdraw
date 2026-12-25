@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Grid, NODE_H, NODE_W, Session, buildScene, emptyDoc, execute, routeEdges, type Command } from '../src/index.ts'
 import { ai, cloud, me, shop, web } from './helpers.ts'
 
-test('테마를 바꿔도 노드 위치는 같다', () => {
+test('changing the theme keeps the node positions', () => {
   const s = web()
   s.submit(ai, shop)
   const at = () =>
@@ -15,7 +15,7 @@ test('테마를 바꿔도 노드 위치는 같다', () => {
   assert.deepEqual(at(), clean)
 })
 
-test('연결선은 관계없는 노드를 통과하지 않는다', () => {
+test('arrows do not pass through unrelated nodes', () => {
   const doc = execute(
     emptyDoc(),
     [
@@ -34,11 +34,11 @@ test('연결선은 관계없는 노드를 통과하지 않는다', () => {
   })
 })
 
-test('연결선 이름은 노드도 자기 선도 가리지 않는다', () => {
+test('arrow labels cover neither nodes nor their own arrow', () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(
     ai,
-    cloud.map((c) => (c.type === 'connect' ? { ...c, label: '요청 전달' } : c)),
+    cloud.map((c) => (c.type === 'connect' ? { ...c, label: 'Forward request' } : c)),
   )
   const routes = routeEdges(s.doc)
   for (const shape of buildScene(s.doc).shapes.filter((x) => x.kind === 'edge')) {
@@ -55,14 +55,14 @@ test('연결선 이름은 노드도 자기 선도 가리지 않는다', () => {
   }
 })
 
-test('같은 줄에 있는 노드를 건너뛸 때는 옆으로 돌아간다', () => {
+test('an arrow that skips a node in the same row goes around it', () => {
   const at = (id: string, y: number): Command => ({ type: 'draw_node', id, label: id, x: 0, y })
   const doc = execute(emptyDoc(), [at('a', 0), at('b', 200), at('c', 400), { type: 'connect', from: 'a', to: 'c' }], me)
   const points = routeEdges(doc).get('a-c')!
   assert.ok(points.some(([x]) => x < 0 || x > NODE_W))
 })
 
-test('공간 인덱스는 전체를 훑은 것과 같은 것을 한 번씩 찾는다', () => {
+test('the spatial index finds the same things as a full scan, each of them once', () => {
   let seed = 5
   const random = (max: number) => ((seed = (seed * 48271) % 2147483647) % (max * 2)) - max
   const boxes = Array.from({ length: 300 }, (_, i) => {
@@ -81,14 +81,14 @@ test('공간 인덱스는 전체를 훑은 것과 같은 것을 한 번씩 찾�
   }
 })
 
-test('돌아가는 선은 겹겹의 그룹 가장자리와 다른 선에서 떨어지고, 자기 도형을 지나지 않는다', () => {
+test('arrows that go around stay clear of nested group borders and other arrows, and do not cross their own shapes', () => {
   const box = (id: string, y: number): Command => ({ type: 'draw_node', id, label: id, x: 0, y })
   const lines = ['one', 'two', 'three']
   const drawn = execute(
     emptyDoc(),
     [
-      { type: 'add_group', id: 'out', label: '바깥' },
-      { type: 'add_group', id: 'in', label: '안', parent: 'out' },
+      { type: 'add_group', id: 'out', label: 'Outer' },
+      { type: 'add_group', id: 'in', label: 'Inner', parent: 'out' },
       box('a', 0),
       box('b', 200),
       box('c', 400),
@@ -101,7 +101,7 @@ test('돌아가는 선은 겹겹의 그룹 가장자리와 다른 선에서 떨�
   assert.equal(frames.length, 2)
   assert.ok(
     frames.every((f) => f.prims.every((p) => p.kind !== 'path' || !p.stroke)),
-    '테두리는 긋지 않고 면으로만 칠한다',
+    'areas are filled without a border',
   )
   const sides = frames.flatMap(({ bounds: b }) => [b.x, b.x + b.w])
   const routes = routeEdges(doc)

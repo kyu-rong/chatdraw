@@ -12,30 +12,30 @@ import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
 import { routeEdges } from '../routing/router.ts'
 import { contentsOf, isCard, visible } from './folding.ts'
 
-/** 사람이 그 자리에서 고칠 수 있는 글자. 그 밖의 글자(접은 카드의 요약)는 저절로 만들어진다. */
+/** Text a person can edit in place. Other text (the summary on a folded card) is generated. */
 export type Part = 'name' | 'note' | 'columns'
 
-/** 렌더러가 아는 유일한 어휘. Canvas든 SVG든 이 세 가지만 그릴 줄 알면 된다. */
+/** The only vocabulary a renderer knows. Canvas or SVG, it only has to draw these three. */
 export type Prim =
   | { kind: 'path'; d: string; stroke?: string; fill?: string; width?: number; dash?: number[] }
   | { kind: 'text'; x: number; y: number; text: string; size: number; weight: number; color: string; align: 'start' | 'middle'; part?: Part }
-  /** ink: 검은색뿐인 로고를 이 색으로 칠한다. */
+  /** ink: paint a purely black logo with this color. */
   | { kind: 'icon'; x: number; y: number; size: number; icon: string; ink?: string }
 
-/** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
+/** Coordinates in prims are relative to (x, y), so moving a node does not rebuild its prims. */
 export interface Shape {
   id: string
-  /** area는 벤 다이어그램에서 색칠한 부분과 시퀀스에서 아래로 내려오는 선이다. 따로 고르거나 옮길 수 없다. */
+  /** area is a shaded part of a Venn diagram, or the line running down in a sequence. It cannot be selected or moved on its own. */
   kind: 'zone' | 'group' | 'edge' | 'node' | 'area'
   x: number
   y: number
   bounds: Box
   prims: Prim[]
-  /** 연결선이 지나는 점. 처음과 끝은 도형에 닿는다. */
+  /** The points an arrow passes through. The first and last touch the shapes. */
   points?: Pt[]
-  /** 0에서 1. 없으면 1이다. */
+  /** 0 to 1, or 1 if missing. */
   opacity?: number
-  /** (cx, cy)를 중심으로 돌린다. 좌표는 x, y와 같은 기준이다. */
+  /** Rotated around (cx, cy), in the same coordinates as x and y. */
   turned?: { angle: number; cx: number; cy: number }
 }
 
@@ -59,7 +59,7 @@ const traced = (theme: Theme, d: string, seed: number, style: { stroke: string; 
   return paths.map((path) => ({ kind: 'path', d: path, ...style }))
 }
 
-/** 꼭짓점을 차례로 이은 닫힌 도형. 모서리를 r만큼 둥글린다. */
+/** A closed shape through the given vertices, with corners rounded by r. */
 function polygon(points: Pt[], r: number) {
   const corner = (i: number) => {
     const [p, c, n] = [points.at(i - 1)!, points[i]!, points[(i + 1) % points.length]!]
@@ -80,7 +80,7 @@ function outlineOf(node: Node, theme: Theme) {
     const r = Math.min(w, h) / 2
     return `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`
   }
-  // 선은 테마와 상관없이 마름모의 둥근 꼭짓점에 붙는다. 그래서 마름모는 사람이 정했을 때만 각지게 그린다.
+  // Arrows attach to the rounded vertices of a diamond in every theme, so a diamond is drawn sharp only when a person asks for it.
   const sharp = node.corners ? node.corners === 'sharp' : !theme.stroke.radius && node.shape !== 'diamond'
   const radius = sharp ? 0 : cornerOf({ w, h }, theme.stroke.radius || 8)
   if (node.shape === 'diamond')
@@ -99,12 +99,12 @@ function outlineOf(node: Node, theme: Theme) {
 const strokeOf = (item: Look & { emphasis?: boolean }, theme: Theme) => (item.stroke ? (paletteOf(theme).strokes[item.stroke] ?? item.stroke) : item.emphasis ? theme.color.accent : theme.color.ink)
 const dashOf = ({ line, dashed }: Look & { dashed?: boolean }, width: number) => (line === 'dotted' ? [0.5, width * 2 + 3] : line === 'dashed' || (dashed && !line) ? [6, 5] : undefined)
 const widthOf = (item: Look, theme: Theme) => theme.stroke.width * [1, 2, 3.5][(item.weight ?? 1) - 1]!
-/** 도형 위에 쓰는 글자색. 사람이 칠한 색 위에서는 테마가 아니라 그 색에 맞춘다. */
+/** Color of text on a shape. On a color painted by a person it follows that color, not the theme. */
 const wordsOn = ({ color }: Theme, own?: string) => (!own || (!isDark(own) && !isDark(color.paper)) ? [color.ink, color.muted] : isDark(own) ? ['#ffffff', '#ffffffcc'] : ['#1c1c1c', '#555555'])
-/** 어두운 바탕에 놓는 아이콘에는 검은 로고를 대신 칠할 색을 붙인다. */
+/** Gives icons on a dark background the color that replaces a black logo. */
 const iconOn = (back: string, ink: string, at: { x: number; y: number; size: number; icon: string }): Prim => ({ kind: 'icon', ...at, ...(isDark(back) && { ink }) })
 
-/** 테이블의 이름과 컬럼. 줄마다 이름을 먼저 두어, 고칠 때 그 줄의 자리를 알 수 있게 한다. */
+/** The name and columns of a table. The name comes first in each line, so that editing can find where the line is. */
 function tablePrims(node: Node, theme: Theme, ink: string, muted: string, back: string): Prim[] {
   const { font } = theme
   const { w, type, key } = tableOf(node)
@@ -142,7 +142,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   const { color, font } = theme
   if (node.shape === 'text') {
     const { size, lines, w } = textOf(node)
-    // 글꼴마다 다른 글자 폭을 크기로 맞춰, 테마를 바꿔도 차지하는 자리가 같다.
+    // Font sizes make up for differences in text width, so text takes the same space in every theme.
     return lines.map((text, i) => ({
       kind: 'text',
       text,
@@ -158,7 +158,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
   const fill = node.fill === 'none' ? undefined : node.fill ? (paletteOf(theme).fills[node.fill] ?? node.fill) : color.surface
-  // 벤 다이어그램의 원은 비쳐 보여야 겹친 곳이 저절로 진해진다.
+  // Circles of a Venn diagram must be see-through, so that overlaps get darker by themselves.
   const tint = !node.set || !fill ? fill : node.fill ? `${fill}99` : `${color.ink}0d`
   const width = widthOf(node, theme) * (node.emphasis ? 1.8 : 1)
   const dash = dashOf(node, width)
@@ -223,7 +223,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, backs: Ba
   const ink = strokeOf(edge, theme)
   const width = widthOf(edge, theme) * (edge.emphasis ? 1.6 : 1)
   const dash = dashOf(edge, width)
-  // 굵은 선에서는 화살촉도 함께 커져야 방향이 보인다.
+  // Arrowheads have to grow with thick lines for the direction to stay visible.
   const head = Math.max(1, Math.sqrt(width / stroke.width / (edge.emphasis ? 1.6 : 1)))
   const headAt = ([tx, ty]: Pt, [px, py]: Pt): Prim => {
     const len = Math.hypot(tx - px, ty - py) || 1
@@ -231,7 +231,7 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, backs: Ba
     const wing = (side: number) => `${tx - ux * 9 * head + uy * 5 * head * side} ${ty - uy * 9 * head - ux * 5 * head * side}`
     return { kind: 'path', d: `M${wing(1)}L${tx} ${ty}L${wing(-1)}`, stroke: ink, width }
   }
-  /** 하나인 쪽은 짧은 막대, 여럿인 쪽은 세 갈래로 그린다. */
+  /** Draws a short bar on the side of one, and a crow's foot on the side of many. */
   const endAt = ([tx, ty]: Pt, [px, py]: Pt, many: boolean): Prim => {
     const len = Math.hypot(tx - px, ty - py) || 1
     const [ux, uy] = [(tx - px) / len, (ty - py) / len]
@@ -279,14 +279,14 @@ function edgeShape(edge: Edge, points: Pt[], label: Label | undefined, backs: Ba
 }
 
 /**
- * 그룹과 영역은 면으로만 그린다. 테두리를 그으면 나란히 가는 연결선과 구분되지 않는다.
- * 뒤에 있는 것부터 늘어놓는다.
+ * Groups and zones are drawn as areas only. With a border, they would look like the arrows running beside them.
+ * Listed from back to front.
  */
 interface Frame {
   id: string
   box: Box
   fill: string
-  /** 투명도까지 섞어 실제로 보이는 색 */
+  /** The color actually seen, with opacity mixed in */
   shown: string
   depth: number
 }
@@ -294,9 +294,9 @@ const frameAt = (frames: Frame[], x: number, y: number) => frames.findLast(({ bo
 
 type Back = Box & { fill: string }
 /**
- * 이름은 선을 가리는 바탕 위에 쓴다. 이름이 면의 가장자리에 걸쳐도 바탕이 눈에 띄지 않도록, 깔린 면을 이름의 자리만큼 똑같이 다시 칠한다.
- * 아래에 까는 것일수록 안쪽으로 1씩 줄인다. 크기가 같으면 가장자리에 아래 색이 비친다.
- * ponytail: 면의 둥근 모서리는 네모로 본다. 이름이 모서리에 딱 걸리면 몇 픽셀이 다르다.
+ * A label sits on a background that hides the line. To keep the background unnoticed even when the label crosses the edge of an area, the areas underneath are painted again exactly where the label is.
+ * Each lower layer is inset by one more pixel. At equal sizes, the color below would show at the edges.
+ * ponytail: rounded corners of areas are treated as square. A label right on a corner is off by a few pixels.
  */
 function backsOf(frames: Frame[], label: Label, paper: string): Back[] {
   const under = frames.filter(({ box: b }) => b.x < label.x + label.w && b.x + b.w > label.x && b.y < label.y + label.h && b.y + b.h > label.y)
@@ -320,7 +320,7 @@ function framesOf(doc: Doc, theme: Theme): Frame[] {
     const fill = doc.zones[id]?.fill
     if (fill !== 'none') add(`zone:${id}`, box, fill && (paletteOf(theme).fills[fill] ?? fill), doc.zones[id]?.opacity)
   }
-  // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 바탕이 있다.
+  // A section shows only its title. The backgrounds of zones and groups are already inside.
   for (const [id, box] of groupBoxes(doc)) if (!isCard(doc, id) && !doc.groups[id]!.template) add(id, box)
   return frames
 }
@@ -335,7 +335,7 @@ function zoneShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
     const width = zone?.weight ? widthOf(zone, theme) : 1
     const dash = zone && dashOf(zone, width)
     const fill = frames.find((f) => f.id === `zone:${id}`)?.fill
-    // 사람이 선을 꾸몄거나 바탕을 없앴을 때만 테두리를 긋는다.
+    // A border is drawn only when a person styled the line or removed the background.
     const lined = zone && (zone.stroke || zone.weight || zone.line || zone.rough || !fill)
     const size = 12 * theme.font.scale
     const [title] = wrap(zone?.title ?? zones.find((z) => z.id === at.zone)!.title[doc.meta.lang], size, Math.max(24, w - 28) / theme.font.advance, 1)
@@ -365,7 +365,7 @@ function zoneShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
   })
 }
 
-/** 접은 그룹. 멀리서도 읽히게 이름을 자리에 맞춰 크게 쓰고, 그 아래에 무엇이 들었는지 적는다. */
+/** A folded group. The name is as large as fits, to be readable from afar, with what is inside written below. */
 function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] {
   const { color, font, stroke } = theme
   const size = Math.min(24, Math.max(14, Math.min(w / 12, h / 5))) * font.scale
@@ -408,7 +408,7 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
   return open.map(([id, box]): Shape => {
     const group = doc.groups[id]!
     const fill = frames.find((f) => f.id === id)?.fill
-    // 벤 다이어그램에서는 그룹의 제목이 곧 그림의 제목이다.
+    // In a Venn diagram, the title of the group is the title of the figure.
     const figure = Boolean(group.template) || templateIn(doc, sectionOfGroup(doc, id)).flow === 'sets'
     const size = (figure ? 16 : 12.5) * theme.font.scale
     const small = 13 * theme.font.scale
@@ -462,7 +462,7 @@ const lifelineShapes = (doc: Doc, theme: Theme): Shape[] =>
     prims: traced(theme, `M0 0V${h}`, seedOf(id), { stroke: theme.color.muted, width: 1, dash: [4, 5] }),
   }))
 
-/** 벤 다이어그램에서 강조한 항목이 있는 부분을 색칠한다. */
+/** Shades the areas of a Venn diagram that hold emphasized items. */
 function areaShapes(doc: Doc, theme: Theme): Shape[] {
   const circles = Object.values(doc.nodes).filter((n) => n.set)
   const marked = Object.values(doc.nodes).filter((n) => n.in?.length && n.emphasis)

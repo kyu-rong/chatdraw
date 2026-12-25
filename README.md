@@ -42,7 +42,7 @@ pnpm dev      # http://localhost:4747, diagrams are saved in ./diagrams, code ch
 pnpm verify   # format, lint, types, tests and build
 ```
 
-The design documents are in Korean: [architecture](docs/architecture.md), [comparison with other tools](docs/comparison.md).
+Design documents: [architecture](docs/architecture.md), [comparison with other tools](docs/comparison.md).
 
 ## License
 

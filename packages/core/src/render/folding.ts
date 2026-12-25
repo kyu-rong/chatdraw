@@ -6,31 +6,31 @@ import type { Doc, Edge, Group, Node, ZoneFrame } from '../model/model.ts'
 import { sectionsOf, slice, zoneAt } from '../model/sections.ts'
 
 /**
- * 접은 그룹은 작은 카드 한 장으로 보이고, 카드만 차지하던 빈 공간도 함께 줄어든다.
- * 저장된 좌표는 늘 모두 편 상태이고 화면만 줄인다. 그래서 배치 엔진과 AI는 접힘을 모르고, 펴면 정확히 원래대로 돌아온다.
- * 가로와 세로를 각각 순서가 바뀌지 않게 줄이므로 무엇이 무엇의 왼쪽이고 위쪽이었는지는 그대로 남는다.
+ * A folded group shows as one small card, and the empty space that only the card took shrinks with it.
+ * Stored coordinates are always those of the unfolded state, and only the view shrinks. So the layout engine and the AI know nothing about folding, and unfolding restores everything exactly.
+ * Each axis shrinks without changing the order, so what was to the left of or above something stays that way.
  */
 export interface Folding {
-  /** 화면에 보일 문서. 접은 그룹은 그 id를 가진 노드 하나로, 카드에 닿는 선은 상대마다 하나로 줄어든다. */
+  /** The document to show. A folded group becomes one node with its id, and the arrows touching the card become one per other end. */
   doc: Doc
-  /** 숨은 것까지 모든 노드를 화면의 좌표로. 숨은 것은 카드를 따라다닌다. */
+  /** Every node in view coordinates, hidden ones included. Hidden nodes follow their card. */
   nodes: Record<string, Node>
   x: Axis
   y: Axis
 }
 interface Axis {
-  /** 저장된 좌표를 화면의 좌표로 */
+  /** From stored to view coordinates */
   at(v: number): number
   back(v: number): number
 }
 type Span = [from: number, to: number]
 
 const CARD = { w: 260, h: 120 }
-/** 줄이지 않는 둘레. 도형 사이의 간격과 선이 지나갈 길을 남긴다. */
+/** A margin that never shrinks. It keeps the gaps between shapes and room for arrows. */
 const AIR = 32
 const foldings = new WeakMap<Doc, Folding>()
 
-/** 화면에서 그것을 대신하는 카드의 id. 보이는 것이면 자신의 id이다. */
+/** The id of the card that stands for it on screen, or its own id if it is visible. */
 export function standIn(doc: Doc, id: string): string {
   let out = id
   for (let g = doc.nodes[id]?.group ?? (doc.groups[id] && id); g; g = doc.groups[g]?.parent) if (doc.groups[g]?.folded) out = g
@@ -39,25 +39,25 @@ export function standIn(doc: Doc, id: string): string {
 
 const BUNDLE = 'bundle:'
 const between = (a: string, b: string) => [a, b].sort().join('|')
-/** 카드에 닿아 한 줄로 합쳐진 선의 원래 선들. 합친 선이 아니면 비어 있다. */
+/** The original arrows merged into one line at a card, or empty if the line is not merged. */
 export const bundled = (doc: Doc, id: string): Edge[] => (id.startsWith(BUNDLE) ? Object.values(doc.edges).filter((e) => BUNDLE + between(standIn(doc, e.from), standIn(doc, e.to)) === id) : [])
 
 const within = (doc: Doc, group: string | undefined, card: string) => {
   for (let g = group; g; g = doc.groups[g]?.parent) if (g === card) return true
   return false
 }
-/** 카드에 적을, 접은 그룹에 든 것. 안에 그룹이 있으면 그 이름이, 없으면 박스의 이름이 내용을 더 잘 요약한다. */
+/** What the card says is inside the folded group. Names of inner groups summarize it better, or names of boxes if there are none. */
 export const contentsOf = (doc: Doc, card: string): { count: number; names: string[] } => {
   const nodes = Object.values(doc.nodes).filter((n) => n.shape !== 'text' && within(doc, n.group, card))
   const parts = [...Object.values(doc.groups).filter((g) => g.parent === card), ...nodes.filter((n) => n.group === card)]
   return { count: nodes.length, names: parts.map((p) => p.label).filter(Boolean) }
 }
 
-/** 카드만 지나는 구간을 카드가 작아지는 만큼 줄인다. 옮기는 거리는 정수여서 간격과 줄 맞춤이 그대로 남는다. */
+/** Shrinks the stretches that only cards cross, by as much as the cards shrink. Shifts are integers, so gaps and alignment are kept. */
 function axisOf(rigid: Span[], cards: Span[], size: number): Axis {
   const points = [...new Set([...rigid, ...cards].flat())].sort((a, b) => a - b)
   const out = points.slice(0, 1)
-  // ponytail: 구간마다 모두 훑는다. 접은 그림에서만 하는 일이고, 수천 개를 넘으면 정렬해 훑는 방식으로 바꾼다.
+  // ponytail: scans everything for each stretch. It runs only for folded diagrams, so switch to a sorted sweep beyond several thousand nodes.
   for (let i = 1; i < points.length; i++) {
     const [from, to] = [points[i - 1]!, points[i]!]
     const over = ([a, b]: Span) => a <= from && b >= to
@@ -104,7 +104,7 @@ function axesOf(doc: Doc, boxes: Map<string, Box>): Pick<Folding, 'x' | 'y'> {
 }
 
 const same = { at: (v: number) => v, back: (v: number) => v }
-/** 끄는 동안에는 like의 줄인 모양을 그대로 쓴다. 옮길 때마다 다시 줄이면 다른 것이 함께 출렁인다. */
+/** While dragging, reuse the shrunken shape of like. Shrinking again on every move would make everything else sway. */
 export function foldingOf(doc: Doc, like?: Doc): Folding {
   let out = foldings.get(doc)
   if (!out) {
@@ -116,7 +116,7 @@ export function foldingOf(doc: Doc, like?: Doc): Folding {
 export const visible = (doc: Doc): Doc => foldingOf(doc).doc
 
 const shifted = new WeakMap<Node, Node>()
-/** 같은 만큼 옮긴 노드는 늘 같은 객체여야 글자를 다시 재지 않는다. */
+/** Nodes shifted by the same amount must be the same object, or their text would be measured again. */
 const shift = (n: Node, dx: number, dy: number): Node => {
   if (!dx && !dy) return n
   const [x, y] = [n.x + dx, n.y + dy]
@@ -140,7 +140,7 @@ function reduce(doc: Doc, like?: Folding): Folding {
     if (!box) continue
     const slot = place(box)
     const { w = Math.min(slot.w, CARD.w), h = Math.min(slot.h, CARD.h) } = like?.doc.nodes[g.id] ?? {}
-    // 옆에 펼쳐진 것이 있어 자리가 다 줄지 않아도 카드는 커지지 않는다. 접기 단추가 제자리에 있도록 왼쪽 위에 둔다.
+    // A card does not grow even when something unfolded beside it keeps the space from shrinking fully. It stays at the top left so the fold button does not move.
     nodes[g.id] = { id: g.id, label: g.label, group: g.id, x: slot.x, y: slot.y, w, h }
   }
   for (const n of Object.values(doc.nodes)) {
@@ -159,7 +159,7 @@ function reduce(doc: Doc, like?: Folding): Folding {
     if (from === e.from && to === e.to) edges[e.id] = e
     else if (from !== to) {
       const key = between(from, to)
-      // 옮긴 경로는 원래 도형 사이에서만 맞는다.
+      // A path moved by hand only fits between its original shapes.
       const { route: _route, labelAt: _labelAt, ...line } = e
       bundles.set(key, [...(bundles.get(key) ?? []), { ...line, from, to }])
     }
@@ -187,13 +187,13 @@ function reduce(doc: Doc, like?: Folding): Folding {
   return { doc: { ...doc, nodes, edges, groups, zones }, nodes: all, x, y }
 }
 
-/** 화면의 좌표로 만든 명령을 저장할 좌표로 바꾼다. */
+/** Turns a command made in view coordinates into stored coordinates. */
 export function unfoldedMoves(doc: Doc, commands: Command[]): Command[] {
   const { doc: view, nodes, x, y } = foldingOf(doc)
   if (view === doc) return commands
   const boxes = groupBoxes(doc)
   const back = (p: { x: number; y: number }) => ({ x: Math.round(x.back(p.x)), y: Math.round(y.back(p.y)) })
-  // 여러 개를 한꺼번에 붙일 때는 서로의 간격이 그대로여야 하므로 왼쪽 위 모서리만 바꾼다.
+  // When several are pasted at once their spacing must be kept, so only the top left corner is converted.
   const drawn = commands.filter((c) => c.type === 'draw_node')
   const corner = { x: Math.min(...drawn.map((c) => c.x)), y: Math.min(...drawn.map((c) => c.y)) }
   const home = back(corner)
@@ -206,12 +206,12 @@ export function unfoldedMoves(doc: Doc, commands: Command[]): Command[] {
     const now = (c.type === 'move_node' || c.type === 'resize_node') && nodes[c.id]
     if (!now) return c
     const card = standIn(doc, c.id)
-    // 돌린 도형은 눈에 보이는 테두리를, 접힌 것은 카드를 기준으로 옮긴다.
+    // A rotated shape moves by its visible border, and a folded one by its card.
     const [from, real] = [boxOf(view.nodes[card]!), card === c.id ? boxOf(doc.nodes[card]!) : boxes.get(card)!]
     const to = back({ x: from.x + c.x - now.x, y: from.y + c.y - now.y })
     return { ...c, x: Math.round(doc.nodes[c.id]!.x + to.x - real.x), y: Math.round(doc.nodes[c.id]!.y + to.y - real.y) }
   })
 }
 
-/** 접은 그룹을 대신해 화면에 놓인 카드인가 */
+/** Whether it is a card standing for a folded group */
 export const isCard = (view: Doc, id: string) => Boolean(view.nodes[id] && view.groups[id])

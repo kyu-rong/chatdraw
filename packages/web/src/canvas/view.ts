@@ -1,7 +1,7 @@
 import { buildScene, type Box, type Doc, type Scene, type Shape } from '@any-draw/core'
 import { drawScene, type Camera, type Pose, type Writing } from './renderer.ts'
 
-/** 주소에 ?perf를 붙이면 구간별 시간을 performance.measure로 남긴다. */
+/** With ?perf in the address, records the time of each stage with performance.measure. */
 const profiling = new URLSearchParams(location.search).has('perf')
 const timed = <T>(name: string, run: () => T): T => {
   if (!profiling) return run()
@@ -19,14 +19,14 @@ const looksSame = (a: Shape, b: Shape) => a.opacity === b.opacity && (a.prims ==
 
 interface Motion {
   start: number
-  /** 노드는 이전 자리에서 미끄러져 오고, 선과 테두리는 이전 모습에서 서서히 바뀐다. */
+  /** Nodes slide in from their old position, and arrows and borders fade from their old look. */
   moves: Map<string, { dx: number; dy: number; enter: boolean; old?: Shape }>
   leaving: Shape[]
 }
 
 /**
- * 캔버스 두 장을 쓴다. base는 그림, overlay는 선택 표시와 커서처럼 자주 바뀌는 것.
- * 커서가 움직일 때 그림 전체를 다시 그리지 않기 위해서다.
+ * Uses two canvases: base for the diagram, and overlay for what changes often, such as the selection and cursors.
+ * That way a moving cursor does not redraw the whole diagram.
  */
 export class View {
   camera: Camera = { x: 0, y: 0, zoom: 1 }
@@ -37,26 +37,26 @@ export class View {
   private glide?: { start: number; from: Camera; to: Camera }
   size = { w: 0, h: 0 }
   writing?: Writing
-  /** 지금 보여 주는 문서. 끄는 동안에는 아직 저장하지 않은 모습이다. */
+  /** The document being shown. During a drag, it includes changes that are not saved yet. */
   doc?: Doc
   private dirty = { base: false, overlay: false }
   private frame = 0
   private base: CanvasRenderingContext2D
   private overlay: CanvasRenderingContext2D
-  /** true를 돌려주면 다음 프레임에도 다시 부른다. */
+  /** Returning true calls it again on the next frame. */
   private paintOverlay: (ctx: CanvasRenderingContext2D) => boolean
 
   constructor(base: HTMLCanvasElement, overlay: HTMLCanvasElement, paintOverlay: (ctx: CanvasRenderingContext2D) => boolean) {
     this.base = base.getContext('2d', { alpha: false })!
     this.overlay = overlay.getContext('2d')!
     this.paintOverlay = paintOverlay
-    // 첫 문서가 관찰자보다 먼저 도착해도 화면 가운데를 계산할 수 있어야 한다.
+    // The middle of the screen must be known even if the first document arrives before the observer runs.
     this.resize()
     new ResizeObserver(() => this.resize()).observe(base)
     document.fonts.addEventListener('loadingdone', () => this.repaint())
   }
 
-  /** 마우스가 한 프레임에 여러 번 움직여도, 화면 구성은 실제로 필요할 때 한 번만 계산한다. */
+  /** However often the mouse moves in a frame, the scene is built only once, when it is needed. */
   get scene(): Scene {
     if (this.stale) {
       this.stale = false
@@ -76,7 +76,7 @@ export class View {
       ctx.canvas.width = this.size.w * devicePixelRatio
       ctx.canvas.height = this.size.h * devicePixelRatio
     }
-    // 화면에 맞춰 둔 그림은 패널을 열고 닫을 때도 맞춘다. 사용자가 확대하거나 옮긴 화면은 그림이 가려질 때만 건드린다.
+    // A diagram fitted to the screen is fitted again when a panel opens or closes. A view the user zoomed or moved changes only if the diagram would be covered.
     if (this.fitted === this.target || (whole && !this.contains(this.scene.bounds))) this.fit()
     this.repaint()
   }
@@ -86,7 +86,7 @@ export class View {
     const before = animate && this.hasScene && !calm.matches ? this.scene : undefined
     this.doc = doc
     this.stale = true
-    // ponytail: 도형이 많으면 전환 없이 바로 바꾼다. 큰 그림에서도 필요해지면 화면 안의 도형만 움직인다.
+    // ponytail: with many shapes, changes appear without a transition. If large diagrams need it, animate only the shapes in view.
     if (before && before.shapes.length < 400) this.motion = this.plan(before, this.scene)
     this.repaint()
   }
@@ -100,7 +100,7 @@ export class View {
       old.delete(key)
       if (!from) moves.set(key, { dx: 0, dy: 0, enter: true })
       else if (shape.kind === 'node') {
-        // 움직이는 도중에 또 바뀌면 지금 보이는 자리에서 이어서 움직인다.
+        // If it changes again midway, continue from the position on screen.
         const now = this.poseOf(from)
         const [dx, dy] = [from.x + (now?.dx ?? 0) - shape.x, from.y + (now?.dy ?? 0) - shape.y]
         const same = looksSame(from, shape)
@@ -128,7 +128,7 @@ export class View {
     }
   }
 
-  /** 한 프레임에 여러 번 불러도 한 번만 그린다. */
+  /** However often it is called in a frame, it draws only once. */
   repaint(layer: 'base' | 'overlay' = 'base') {
     this.dirty.overlay = true
     if (layer === 'base') this.dirty.base = true
@@ -142,7 +142,7 @@ export class View {
       const { start, from, to } = this.glide
       const t = ease(Math.min(1, (performance.now() - start) / MOTION_MS))
       const zoom = from.zoom * (to.zoom / from.zoom) ** t
-      // 화면 가운데가 곧게 움직이도록 가운데 점을 기준으로 잇는다.
+      // Interpolates from the center, so that the middle of the screen moves in a straight line.
       const mid = (axis: 'x' | 'y', size: number) => (from[axis] + size / 2 / from.zoom) * (1 - t) + (to[axis] + size / 2 / to.zoom) * t - size / 2 / zoom
       this.camera = t === 1 ? to : { zoom, x: mid('x', this.size.w), y: mid('y', this.size.h) }
       if (t === 1) this.glide = undefined
@@ -168,13 +168,13 @@ export class View {
   toWorld = (sx: number, sy: number) => ({ x: this.camera.x + sx / this.camera.zoom, y: this.camera.y + sy / this.camera.zoom })
   toScreen = (x: number, y: number) => ({ x: (x - this.camera.x) * this.camera.zoom, y: (y - this.camera.y) * this.camera.zoom })
 
-  /** 그림 전체를 화면에 맞춘 카메라. 그 뒤에 움직였으면 지금 카메라와 다르다. */
+  /** The camera that fits the whole diagram. If the view has moved since, it differs from the current camera. */
   private fitted?: Camera
   private get target() {
     return this.glide?.to ?? this.camera
   }
 
-  /** 손으로 움직이는 즉시 자동 이동을 멈춘다. */
+  /** Moving by hand stops automatic movement at once. */
   private look(camera: Camera) {
     this.glide = undefined
     this.camera = camera
@@ -191,7 +191,7 @@ export class View {
   }
   private shown = false
 
-  /** 사람이 화면을 직접 움직였다. AI가 그리는 동안 화면을 다시 가져가지 않는다. */
+  /** The person moved the view, so do not take it back while the AI draws. */
   steered = false
 
   pan(dx: number, dy: number) {
@@ -208,14 +208,14 @@ export class View {
     const zoom = Math.min(4, Math.max(0.05, want))
     return { zoom, x: at.x - sx / zoom, y: at.y - sy / zoom }
   }
-  /** 버튼과 단축키로 확대할 때는 화면 가운데를 기준으로 부드럽게 바꾼다. */
+  /** Zooming with buttons or shortcuts changes smoothly around the middle of the screen. */
   zoomTo = (zoom: number) => this.glideTo(this.zoomed(this.size.w / 2, this.size.h / 2, zoom))
 
-  /** 화면의 그 점을 그대로 둔 채 확대한다. */
+  /** Zooms while keeping that point of the screen in place. */
   closeUp = (p: { x: number; y: number }, zoom: number) => this.glideTo(this.zoomed(p.x, p.y, zoom))
 
   has = (p: { x: number; y: number }) => p.x > 0 && p.y > 0 && p.x < this.size.w && p.y < this.size.h
-  /** 화면 밖에 있으면 보이는 곳까지만 옮긴다. 확대 비율은 그대로 둔다. */
+  /** If it is off screen, moves just far enough to show it. The zoom stays the same. */
   reveal(b: Box) {
     const { x, y, zoom } = this.camera
     const [w, h, pad] = [this.size.w / zoom, this.size.h / zoom, 88 / zoom]

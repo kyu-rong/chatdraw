@@ -4,7 +4,7 @@ import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
 import { NODE_H, NODE_W, type Doc, type Node } from '../model/model.ts'
 import { flaws } from '../routing/router.ts'
 
-/** 배치 방식들이 함께 쓰는 간격과 빈자리 찾기 */
+/** Spacing and free spot search shared by the layout methods */
 
 export type Point = { x: number; y: number }
 
@@ -26,13 +26,13 @@ export const DOWN_GAP = 64
 
 export const LANE_W = NODE_W + 72
 
-/** 노트북에서 그림이 보이는 넓이. 배치 방향을 고르는 기준으로만 쓴다. */
+/** The area in which a diagram is visible on a laptop. Used only to choose the direction of the layout. */
 export const SCREEN = { w: 1080, h: 640 }
 
 export const collides = (p: Point, others: Node[], { w, h } = { w: NODE_W, h: NODE_H }) =>
   others.some((n) => !apart({ x: p.x - MARGIN, y: p.y - MARGIN, w: w + MARGIN * 2, h: h + MARGIN * 2 }, boxOf(n)))
 
-/** 원하는 자리에서 가까운 순서로 빈자리를 찾는다. 캔버스가 무한하므로 반드시 끝난다. */
+/** Looks for a free spot, nearest first. The canvas is infinite, so it always ends. */
 export function nearestFree(want: Point, axis: 'x' | 'y', others: Node[], forwardOnly = false): Point {
   const step = axis === 'x' ? STEP_X : STEP_Y
   for (let i = 0; ; i++) {
@@ -43,7 +43,7 @@ export function nearestFree(want: Point, axis: 'x' | 'y', others: Node[], forwar
   }
 }
 
-/** 테이블이 커지면 아래와 오른쪽에 있던 것을 그만큼 민다. 원래 간격보다 더 벌리지는 않는다. */
+/** When a table grows, pushes what is below and to the right by that much. It never makes a gap larger than it was. */
 export function makeRoom(doc: Doc, was: Node): Doc {
   const old = boxOf(was)
   const at = new Map<string, Point>()
@@ -88,7 +88,7 @@ export const withWidth = (n: Node, w: number): Node => {
   return w === base ? rest : { ...rest, w }
 }
 
-/** 다 배치한 모양에서 가려진 이름이나 겹친 선이 있으면 간격을 조금씩 넓혀 보고, 가장 잘 보이는 것을 고른다. */
+/** If labels are hidden or lines overlap in the finished layout, tries wider spacing step by step and picks the clearest. */
 export function roomiest(at: (extra: number) => Doc): Doc {
   let best = at(0)
   let least = flaws(best)
@@ -101,7 +101,7 @@ export function roomiest(at: (extra: number) => Doc): Doc {
   return best
 }
 
-/** 글자에 맞는 폭을 정한다. 열을 맞추는 구조에서는 모든 상자의 폭을 같게 한다. */
+/** Decides widths that fit the text. Structures with aligned columns give every box the same width. */
 export function sized(doc: Doc, even: boolean): Doc {
   const nodes = Object.values(doc.nodes)
   const widths = nodes.map((n) => (autoSized(n) ? widthFor(n) : sizeOf(n).w))

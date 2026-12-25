@@ -2,13 +2,13 @@ import type { Box } from '@any-draw/core'
 import type { Frame, Gesture, Point } from './gesture.ts'
 import { MIN, around, middle, spin } from './shapes.ts'
 
-/** 다른 도형의 변이나 가운데와 거의 맞으면 정확히 맞춘다. Cmd(Ctrl)를 누르면 끈다. */
+/** Aligns exactly when nearly in line with a side or the middle of another shape. Holding Cmd (Ctrl) turns it off. */
 export interface Magnet {
-  /** 맞출 수 있는 선의 자리 */
+  /** Positions of lines to align with */
   lines(axis: 'x' | 'y'): number[]
-  /** 이 거리보다 가까우면 맞춘다. 0이면 맞추지 않는다. */
+  /** Aligns when closer than this distance. 0 turns it off. */
   reach: number
-  /** 맞춘 자리를 적어 둔다. 화면에 점선으로 보여 준다. */
+  /** Records where it aligned, to show as a dotted line. */
   guides: { x?: number; y?: number }
 }
 
@@ -43,13 +43,13 @@ export function snap(magnet: Magnet, p: Point, grip: string = 'ns ew'): Point {
   return out
 }
 
-/** 맞은편 변(Alt를 누르면 가운데)을 고정하고 크기를 바꾼다. 기울어진 도형은 기울어진 방향 그대로 늘린다. */
+/** Resizes with the opposite side fixed (or the middle with Alt). A rotated shape grows along its own direction. */
 export function resized(magnet: Magnet, g: Gesture & { kind: 'resize' }, p: Point, { shift, alt }: { shift: boolean; alt: boolean }): Frame {
   const { frame: f, grip } = g
   const c = middle(f)
   const at = f.angle ? p : snap(magnet, { x: p.x - g.hold.x, y: p.y - g.hold.y }, grip)
   const q = f.angle ? spin(at, c, -f.angle) : at
-  // 글자는 모서리를 끌면 커지고, 옆을 끌면 줄이 바뀐다.
+  // Dragging a corner of text scales it, and dragging a side rewraps the lines.
   const keep = shift || (g.nodes[0]?.shape === 'text' && g.nodes.length === 1 && grip !== 'e' && grip !== 'w')
   const target = f.angle ? { x: q.x - g.hold.x, y: q.y - g.hold.y } : q
   const [sx, sy] = [grip.includes('e') ? 1 : grip.includes('w') ? -1 : 0, grip.includes('s') ? 1 : grip.includes('n') ? -1 : 0]
@@ -57,7 +57,7 @@ export function resized(magnet: Magnet, g: Gesture & { kind: 'resize' }, p: Poin
   const fixed = { x: alt ? c.x : c.x - (sx * f.w) / 2, y: alt ? c.y : c.y - (sy * f.h) / 2 }
   let w = sx ? Math.max(MIN, (target.x - fixed.x) * sx * both) : f.w
   let h = sy ? Math.max(MIN, (target.y - fixed.y) * sy * both) : f.h
-  // 기울어진 도형이 섞여 있으면 비율을 지켜야 모양이 찌그러지지 않는다.
+  // If the selection includes a rotated shape, the ratio must be kept or the shape would be distorted.
   if (keep || (g.nodes.length > 1 && g.nodes.some((n) => (n.angle ?? 0) % 90))) {
     const k = sx && sy ? Math.max(w / f.w, h / f.h) : sx ? w / f.w : h / f.h
     ;[w, h] = [f.w * k, f.h * k]

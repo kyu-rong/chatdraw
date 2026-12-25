@@ -1,10 +1,10 @@
 import type { Node } from '../model/model.ts'
 import { insideNode, sizeOf, turn, type Pt } from './geometry.ts'
 
-/** 고른 원에만 들고 나머지 원에는 닿지 않는지 */
+/** Whether a point is inside the chosen circles and touches none of the others */
 export const only = (circles: Node[], ids: string[], p: Pt, pad: number) => circles.every((c) => insideNode(c, p, ids.includes(c.id) ? -pad : pad) === ids.includes(c.id))
 
-/** 속한 원에만 들고 나머지 원에는 들지 않는 부분의 윤곽. 원마다 그 부분에 닿은 호를 찾아 끝과 끝을 잇는다. */
+/** The outline of the area inside the given circles and outside the others. It finds the arcs of each circle that touch the area and joins them end to end. */
 export function areaOf(circles: Node[], ids: string[]): Pt[][] {
   const STEPS = 180
   const arcs: Pt[][] = []
@@ -19,7 +19,7 @@ export function areaOf(circles: Node[], ids: string[]): Pt[][] {
         at(i),
         0,
       )
-    /** 닿는 곳과 닿지 않는 곳의 경계를 좁혀 간다. */
+    /** Narrows down the boundary between where it touches and where it does not. */
     const edge = (yes: number, no: number) => {
       for (let k = 0; k < 14; k++) on((yes + no) / 2) ? (yes = (yes + no) / 2) : (no = (yes + no) / 2)
       return at(yes)

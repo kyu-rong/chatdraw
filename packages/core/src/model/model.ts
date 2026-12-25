@@ -4,23 +4,23 @@ import type { Lang } from './locale.ts'
 export const shapes = ['rect', 'pill', 'ellipse', 'diamond', 'text'] as const
 export type ShapeName = (typeof shapes)[number]
 
-/** 사람이 직접 꾸민 모양. 정하지 않은 것은 테마를 따른다. 색은 이름이나 #rrggbb로 적고, 이름은 테마의 색으로 풀린다. */
+/** Styling chosen by a person. Anything not set follows the theme. Colors are names or #rrggbb, and names resolve to the colors of the theme. */
 export interface Look {
   stroke?: string
-  /** none이면 비어 있어 뒤가 보인다. */
+  /** none means empty, so what is behind shows through. */
   fill?: string
   weight?: 1 | 2 | 3
   line?: 'solid' | 'dashed' | 'dotted'
-  /** 손으로 그은 듯한 정도 */
+  /** How hand-drawn it looks */
   rough?: 0 | 1 | 2
   corners?: 'sharp' | 'round'
-  /** 0에서 100 */
+  /** 0 to 100 */
   opacity?: number
-  /** 테두리 없는 글자의 크기 */
+  /** Size of borderless text */
   size?: number
-  /** 화살촉이 있는 쪽 */
+  /** Which ends have an arrowhead */
   heads?: 'none' | 'end' | 'both'
-  /** 테이블 사이의 관계. 화살촉 대신 양 끝에 하나인지 여럿인지 그린다. */
+  /** The relation between two tables. Instead of arrowheads, each end shows whether it is one or many. */
   relation?: Relation
 }
 export const relations = ['1:1', '1:N', 'N:M'] as const
@@ -39,58 +39,58 @@ export const lookSchema = z.object({
   heads: z.enum(['none', 'end', 'both']),
   relation: z.enum(relations),
 })
-/** 대상마다 꾸밀 수 있는 것이 다르다. */
+/** What can be styled differs by target. */
 export const lookKeys = {
   shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
   text: ['stroke', 'size', 'opacity'],
   edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'relation', 'opacity'],
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
-/** 여는 순간 스크립트가 실행되는 주소를 막는다. */
+/** Blocks addresses that would run a script when opened. */
 export const linkSchema = z
   .string()
   .max(2000)
   .regex(/^https?:\/\/\S+$/i)
 
-/** 문서는 불변이다. 바뀌지 않은 노드는 객체 동일성이 유지되므로 diff와 렌더 캐시가 이를 이용한다. */
+/** Documents are immutable. Unchanged nodes keep their object identity, which diff and the render cache rely on. */
 export interface Node extends Look {
   id: string
   label: string
-  /** 이름 아래에 작게 쓰는 설명. 역할이나 기술 이름을 담는다. */
+  /** A description in small text under the name, holding a role or a technology. */
   note?: string
-  /** DB 테이블의 컬럼. 한 줄은 "user_id bigint FK"처럼 적는다. */
+  /** Columns of a database table. Each is one line, such as "user_id bigint FK". */
   columns?: string[]
   x: number
   y: number
   w?: number
   h?: number
   shape?: ShapeName
-  /** 시계 방향으로 돌린 각도(도) */
+  /** Clockwise rotation in degrees */
   angle?: number
-  /** 겹쳤을 때의 순서. 클수록 위에 있다. */
+  /** Order when shapes overlap. Higher is on top. */
   z?: number
   link?: string
   zone?: string
-  /** 이 노드를 감싸는 가장 안쪽 그룹 */
+  /** The innermost group around this node */
   group?: string
-  /** 벤 다이어그램의 원. 값은 이름을 쓰는 쪽이다. 가운데는 겹치는 자리라 비워 둔다. */
+  /** A circle of a Venn diagram. The value is the side the name is written on. The middle is left empty because circles overlap there. */
   set?: 'top' | 'bottom'
-  /** 이 항목이 속한 원의 id. 둘 이상이면 겹치는 곳에 놓인다. */
+  /** Ids of the circles this item belongs to. With two or more, it goes where they overlap. */
   in?: string[]
   icon?: string
   emphasis?: boolean
-  /** 사람이 자리를 정했다는 표시. 엔진과 AI는 이 노드를 옮기지 않는다. */
+  /** Marks that a person chose the position. The engine and the AI never move this node. */
   pinned?: boolean
 }
 
 export interface EdgeRoute {
-  /** 선이 나가는 변과 들어오는 변 */
+  /** The sides the arrow leaves from and arrives at */
   from: 'l' | 'r' | 't' | 'b'
   to: 'l' | 'r' | 't' | 'b'
-  /** 꺾이는 자리. 가로와 세로가 번갈아 나오며, 두 도형의 가운데에서 잰 거리이다. */
+  /** Where it bends. Horizontal and vertical alternate, as distances from the midpoint between the two shapes. */
   via: number[]
 }
-/** 이름을 매단 선 위의 점(0에서 1)과, 거기서 이름의 가운데까지의 거리 */
+/** The point on the line that holds the label (0 to 1), and the distance from there to the middle of the label */
 export interface LabelSpot {
   t: number
   dx: number
@@ -104,31 +104,31 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   label?: string
   dashed?: boolean
   emphasis?: boolean
-  /** 시퀀스에서의 순서. 크기 비교에만 쓴다. */
+  /** Order in a sequence. Used only for comparison. */
   step?: number
-  /** 사람이 옮긴 경로. 없으면 엔진이 길을 찾는다. */
+  /** A path moved by a person. Without it, the engine finds one. */
   route?: EdgeRoute
-  /** 사람이 옮긴 이름의 자리 */
+  /** The position of a label moved by a person */
   labelAt?: LabelSpot
 }
 
-/** 리전, VPC, 클러스터처럼 다른 것을 감싸는 경계. 크기는 저장하지 않고 안에 든 노드에서 계산한다. */
+/** A boundary around other things, such as a region, a VPC or a cluster. Its size is computed from the nodes inside instead of stored. */
 export interface Group {
   id: string
   label: string
-  /** 제목 아래의 설명. 벤 다이어그램에서만 쓴다. */
+  /** Description under the title. Used only in Venn diagrams. */
   note?: string
   icon?: string
   parent?: string
-  /** 구조를 가진 그룹은 한 장 안에서 따로 배치되는 구역이다. */
+  /** A group with its own structure is a section, laid out separately on the same canvas. */
   template?: string
-  /** 접어서 카드 한 장으로 보인다. */
+  /** Folded, so it shows as a single card. */
   folded?: boolean
-  /** 구역의 흐름이 아래로 간다. */
+  /** The section flows downward. */
   down?: boolean
 }
 
-/** 사람이 손댄 영역. 손대기 전의 영역은 저장하지 않고 안에 든 노드에서 계산한다. id는 템플릿의 영역 id이고, 구역 안에서는 `구역--영역`이다. */
+/** A zone touched by a person. Until then a zone is not stored but computed from the nodes inside. The id is that of the template's zone, and inside a section it is `section--zone`. */
 export interface ZoneFrame extends Look {
   id: string
   title?: string
@@ -136,7 +136,7 @@ export interface ZoneFrame extends Look {
   y?: number
   w?: number
   h?: number
-  /** 지운 영역 */
+  /** A removed zone */
   hidden?: boolean
 }
 
@@ -144,11 +144,11 @@ export interface Meta {
   title: string
   template: string
   theme: string
-  /** 그림 안에 엔진이 써 넣는 글자(영역 제목)의 언어. 보는 사람의 화면 언어와는 별개다. */
+  /** The language of text the engine writes into the diagram (zone titles). It is separate from the interface language of the viewer. */
   lang: Lang
-  /** 사람이 구조를 직접 골랐다는 표시. AI는 이 구조를 바꾸지 않는다. */
+  /** Marks that a person chose the structure. The AI does not change it. */
   chosen?: boolean
-  /** 흐름이 아래로 간다. 배치 엔진이 화면에 더 크게 보이는 방향을 골라 기록한다. */
+  /** The flow runs downward. The layout engine picks the direction that appears larger on screen and records it. */
   down?: boolean
 }
 
@@ -164,7 +164,7 @@ export type Actor = {
   kind: 'human' | 'agent'
   id: string
   name: string
-  /** 내장 채팅의 AI를 부른 사람. 그 사람만 AI의 변경을 취소할 수 있다. */
+  /** The person who called the AI in the built-in chat. Only they can undo its changes. */
   onBehalfOf?: string
 }
 
@@ -172,7 +172,7 @@ type Table = 'nodes' | 'edges' | 'groups' | 'zones'
 type Item = Node | Edge | Group | ZoneFrame
 type Fields = Record<string, unknown>
 
-/** 속성 단위 변경. merge의 null은 해당 속성을 지운다는 뜻이다. */
+/** A change per property. null in merge means the property is removed. */
 export type Patch =
   | { op: 'put'; table: Table; id: string; value: Item }
   | { op: 'merge'; table: Table; id: string; value: Fields }
@@ -190,13 +190,13 @@ export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
   zones: {},
 })
 
-/** 아래에 있는 것부터 늘어놓은 노드 */
+/** Nodes from bottom to top */
 export const stacked = (doc: Doc): Node[] => {
   const nodes = Object.values(doc.nodes)
   return nodes.some((n) => n.z) ? nodes.sort((a, b) => (a.z ?? 0) - (b.z ?? 0)) : nodes
 }
 
-/** 그림에 쓰인 아이콘의 id */
+/** Ids of the icons used in the diagram */
 export const iconsOf = (doc: Doc) => new Set([...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((x) => x.icon ?? []))
 
 const mergeFields = <T extends object>(target: T, fields: Fields): T => {
@@ -220,7 +220,7 @@ export function applyPatches(doc: Doc, patches: Patch[]): Doc {
     if (patch.op === 'put') table[patch.id] = patch.value
     else if (patch.op === 'delete') delete table[patch.id]
     else {
-      // 다른 사람이 먼저 지운 대상에 대한 변경은 조용히 버린다. 반쪽짜리로 되살리지 않는다.
+      // A change to something another person already removed is silently dropped. It is not brought back in half.
       const current = table[patch.id]
       if (current) table[patch.id] = mergeFields(current, patch.value)
     }
@@ -261,7 +261,7 @@ export function diff(before: Doc, after: Doc): Patch[] {
   return patches
 }
 
-/** 사라진 그룹을 가리키는 값을 지운다. */
+/** Clears values that point to groups that no longer exist. */
 const dropDanglingGroups = (doc: Doc): Doc => {
   const nodes = Object.values(doc.nodes).filter((n) => n.group && !doc.groups[n.group])
   const groups = Object.values(doc.groups).filter((g) => g.parent && !doc.groups[g.parent])
@@ -279,8 +279,8 @@ export const dropDanglingEdges = (doc: Doc): Doc => {
 }
 
 /**
- * before → after 변경을 current에서 되돌린다.
- * 그 뒤에 다른 사람이 다시 고친 속성은 건드리지 않는다.
+ * Reverts the change from before to after in current.
+ * Properties that someone else changed since then are left alone.
  */
 export function revert(current: Doc, before: Doc, after: Doc): Doc {
   const patches: Patch[] = []
@@ -298,5 +298,5 @@ export function revert(current: Doc, before: Doc, after: Doc): Doc {
   return repair(applyPatches(current, patches))
 }
 
-/** 가리키는 대상이 사라진 연결과 묶음을 정리한다. */
+/** Cleans up connections and groupings whose target is gone. */
 export const repair = (doc: Doc) => dropDanglingGroups(dropDanglingEdges(doc))

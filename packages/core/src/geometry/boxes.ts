@@ -4,9 +4,9 @@ import { templateOf } from '../model/templates.ts'
 import { boxOf, type Box } from './geometry.ts'
 import { sequenceBoxes } from './messages.ts'
 
-/** 그룹과 영역의 테두리. 배치, 선 경로, 화면이 모두 이 계산을 쓰므로 어느 쪽에도 기대지 않는다. */
+/** Borders of groups and zones. Layout, routing and rendering all use this calculation, so it depends on none of them. */
 
-/** 그룹 테두리와 안쪽 내용 사이의 간격. head는 제목이 들어갈 위쪽 간격이다. */
+/** The space between a group's border and its contents. head is the space above, where the title goes. */
 export const GROUP = { pad: 24, head: 40 }
 
 export const headOf = (group: Group) => GROUP.head + (group.note ? 20 : 0)
@@ -27,7 +27,7 @@ export const isInside = (doc: Doc, node: Node, group: string) => {
   return false
 }
 
-/** 그룹의 테두리를 안에 든 노드에서 계산한다. 바깥 그룹이 먼저 나온다. */
+/** Computes group borders from the nodes inside. Outer groups come first. */
 export function groupBoxes(doc: Doc): Map<string, Box> {
   const out = new Map<string, Box>()
   const visit = (group?: string): Box[] => {
@@ -36,7 +36,7 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
       .map((n): Box => boxOf(n))
     for (const g of Object.values(doc.groups)) {
       if (g.parent !== group) continue
-      // 접은 그룹을 대신하는 카드는 그룹이 차지하던 자리를 그대로 쓴다.
+      // The card that stands for a folded group takes exactly the place the group had.
       const card = doc.nodes[g.id]
       if (card) {
         out.set(g.id, boxOf(card))
@@ -64,7 +64,7 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
   return out
 }
 
-/** 영역의 테두리. 사람이 자리를 정한 영역은 그대로 두고, 나머지는 안에 든 노드에서 계산한다. */
+/** Zone borders. A zone placed by a person stays as it is, and the others are computed from the nodes inside. */
 export function zoneBoxes(doc: Doc): Map<string, Box> {
   const sections = sectionsOf(doc)
   if (!sections.length) return zonesIn(doc)
@@ -81,7 +81,7 @@ function zonesIn(doc: Doc): Map<string, Box> {
     const b = boxOf(n)
     return (columns ? [b.x - ZONE_PAD, b.x + b.w + ZONE_PAD] : [b.y - ZONE_PAD, b.y + b.h + ZONE_PAD]) as [number, number]
   }
-  // 사람이 다른 영역 쪽으로 옮긴 노드까지 감싸면 영역끼리 겹치므로 테두리 계산에서 뺀다.
+  // Wrapping a node that a person moved toward another zone would make zones overlap, so it is left out of the border.
   const strays = (n: Node) => {
     const [from, to] = reach(n)
     return zoned.some((o) => !o.pinned && o.zone !== n.zone && reach(o)[0] < to && reach(o)[1] > from)
@@ -101,7 +101,7 @@ function zonesIn(doc: Doc): Map<string, Box> {
     const set = doc.zones[id]
     if (set?.hidden) continue
     if (set?.x !== undefined) {
-      // 자리를 정한 뒤에 AI가 더한 노드는 감싸도록 넓힌다.
+      // Nodes the AI added after the zone was placed are still wrapped by widening it.
       const s = span(zoned.filter((n) => n.zone === id && !n.pinned))
       const [x, y] = [Math.min(set.x, s.x0), Math.min(set.y!, s.y0)]
       out.set(id, { x, y, w: Math.max(set.x + set.w!, s.x1) - x, h: Math.max(set.y! + set.h!, s.y1) - y })

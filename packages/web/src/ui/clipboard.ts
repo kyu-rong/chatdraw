@@ -4,7 +4,7 @@ import type { Editor } from '../editor/editor.ts'
 const CLIP = 'any-draw/clip'
 const typing = () => document.activeElement?.closest('input, textarea, select, dialog') || getSelection()?.toString()
 
-/** 운영체제의 클립보드를 쓰므로 다른 그림이나 다른 창으로도 옮길 수 있다. */
+/** Uses the clipboard of the operating system, so things can be moved to other diagrams or windows. */
 export function setupClipboard(edit: Editor, on: { remove(): void; drawText(at: { x: number; y: number }, text: string): void }) {
   function copyOut(e: ClipboardEvent) {
     const clip = typing() ? undefined : edit.copy()
@@ -25,9 +25,9 @@ export function setupClipboard(edit: Editor, on: { remove(): void; drawText(at: 
       const clip = JSON.parse(text) as (Clip & { type: string }) | null
       if (clip?.type === CLIP) return clip.nodes.length ? edit.paste(clip) : undefined
     } catch {
-      // 이 앱에서 복사한 것이 아니다.
+      // It was not copied from this app.
     }
-    // 다른 곳에서 복사한 글은 글자로 붙인다.
+    // Text copied elsewhere is pasted as text.
     if (text.trim()) on.drawText(edit.spot, text.trim().slice(0, 5000))
   }
 

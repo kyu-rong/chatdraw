@@ -13,13 +13,13 @@ const contrast = (a: string, b: string) => {
 const draw = (theme: string) => {
   const s = new Session(emptyDoc({ theme }))
   s.submit(me, [
-    { type: 'add_group', id: 'g', label: '묶음 하나', icon: 'logos:aws' },
+    { type: 'add_group', id: 'g', label: 'One group', icon: 'logos:aws' },
     ...['none', 'red', 'green', 'blue', 'yellow', '#ffffff', '#101010'].map(
       (fill, i) =>
         ({
           type: 'draw_node',
           id: `n${i}`,
-          label: '주문 접수 서버',
+          label: 'Order intake server',
           note: 'Order Service',
           icon: 'logos:github-icon',
           x: i * 240,
@@ -30,12 +30,12 @@ const draw = (theme: string) => {
           ...(i < 3 && { group: 'g' }),
         }) as never,
     ),
-    { type: 'connect', id: 'e', from: 'n0', to: 'n1', label: '주문' },
+    { type: 'connect', id: 'e', from: 'n0', to: 'n1', label: 'Order' },
   ])
   return buildScene(s.doc)
 }
 
-test('어느 테마에서나 글자가 읽히고, 도형의 자리와 크기가 같다', () => {
+test('text is readable in every theme, and shapes keep their position and size', () => {
   const base = draw('clean').shapes.map((s) => [s.id, s.kind === 'edge' ? s.points : s.bounds])
   for (const id of Object.keys(themes)) {
     const { shapes, theme } = draw(id)
@@ -56,7 +56,7 @@ test('어느 테마에서나 글자가 읽히고, 도형의 자리와 크기가 
   }
 })
 
-test('검은 로고는 어두운 바탕에서만 칠한다', () => {
+test('a black logo is painted only on a dark background', () => {
   const inkOf = (theme: string, id: string) =>
     draw(theme)
       .shapes.find((s) => s.id === id)!

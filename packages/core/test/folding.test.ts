@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Session, buildScene, emptyDoc, docSchema, foldingOf, groupBoxes, standIn, unfoldedMoves, visible, boxOf, type Command, type Doc } from '../src/index.ts'
 import { ai, me } from './helpers.ts'
 
-test('접은 그룹은 작은 카드가 되어도 순서를 지키고, 펴면 처음과 똑같다', () => {
+test('a folded group keeps the order as a small card, and unfolding restores everything exactly', () => {
   const s = new Session(emptyDoc({ template: 'free' }))
   s.submit(ai, [
     ...['front', 'back'].flatMap((g): Command[] => [
@@ -26,7 +26,7 @@ test('접은 그룹은 작은 카드가 되어도 순서를 지키고, 펴면 �
   let view = visible(s.doc)
   const was = groupBoxes(open)
   assert.ok(view.nodes['back']!.w! < was.get('back')!.w)
-  // 옆에 펼쳐진 것이 있어도 카드는 그만큼 커지지 않는다.
+  // The card does not grow to fill the space even with something unfolded beside it.
   assert.ok(view.nodes['back']!.w! <= 260 && view.nodes['back']!.h! <= 120)
   const [ids, at] = [['user', 'front', 'back'], (doc: Doc, id: string) => groupBoxes(doc).get(id) ?? boxOf(doc.nodes[id]!)]
   const order = (doc: Doc, axis: 'x' | 'y') => ids.flatMap((a) => ids.map((b) => Math.sign(at(doc, a)[axis] - at(doc, b)[axis]))).join()
@@ -36,13 +36,13 @@ test('접은 그룹은 작은 카드가 되어도 순서를 지키고, 펴면 �
   fold('front', true)
   view = visible(s.doc)
   assert.deepEqual(Object.keys(view.nodes).sort(), ['back', 'front', 'user'])
-  // 하나뿐인 선은 이름과 id가 그대로이고, 여러 개는 양쪽 화살표가 있는 굵은 선 하나가 된다.
+  // A single arrow keeps its label and id, and several become one thick arrow with heads at both ends.
   assert.equal(view.edges['e0']!.label, 'open')
   const bundle = Object.values(view.edges).filter((e) => e.id !== 'e0')
   assert.equal(bundle.length, 1)
   assert.ok(bundle[0]!.weight === 2 && bundle[0]!.heads === 'both')
   assert.deepEqual(docSchema.parse(s.doc), s.doc)
-  // 줄어든 화면에서 옮긴 만큼 화면에서 옮겨지고, 카드 안의 짜임새는 그대로이다.
+  // In the shrunken view a move shows by exactly that much, and the arrangement inside the card stays the same.
   const card = view.nodes['back']!
   const moves = Object.values(foldingOf(s.doc).nodes).flatMap((n): Command[] => (n.group?.startsWith('back') ? [{ type: 'move_node', id: n.id, x: n.x, y: n.y + 400 }] : []))
   s.submit(me, unfoldedMoves(s.doc, moves))
@@ -50,7 +50,7 @@ test('접은 그룹은 작은 카드가 되어도 순서를 지키고, 펴면 �
   assert.deepEqual([moved.x, moved.y], [card.x, card.y + 400])
   assert.equal(s.doc.nodes['back1']!.y - s.doc.nodes['back2']!.y, open.nodes['back1']!.y - open.nodes['back2']!.y)
   s.undo(me)
-  // 옮긴 것이 없으면 좌표가 조금도 달라지지 않는다.
+  // If nothing was moved, the coordinates do not change at all.
   const still = Object.values(foldingOf(s.doc).nodes).map((n): Command => ({ type: 'move_node', id: n.id, x: n.x, y: n.y }))
   for (const c of unfoldedMoves(s.doc, still)) if (c.type === 'move_node') assert.deepEqual([c.x, c.y], [open.nodes[c.id]!.x, open.nodes[c.id]!.y])
   fold('back', false)
@@ -59,7 +59,7 @@ test('접은 그룹은 작은 카드가 되어도 순서를 지키고, 펴면 �
   assert.equal(JSON.stringify(buildScene(s.doc)), scene)
 })
 
-test('구역도 접힌다. 시퀀스를 접으면 메시지와 생명선이 남지 않는다', () => {
+test('sections fold too, and a folded sequence leaves no messages or lifelines behind', () => {
   const s = new Session(emptyDoc({ template: 'sequence' }))
   s.submit(ai, [
     { type: 'add_node', id: 'x', label: 'X' },

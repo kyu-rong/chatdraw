@@ -24,7 +24,7 @@ import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
 
-/** 탭마다 다른 참여자로 본다. 새로고침해도 자기 작업을 취소할 수 있도록 탭 안에서는 유지한다. */
+/** Each tab counts as a different participant. It is kept within the tab, so that the user can still undo their work after a reload. */
 const userId = sessionStorage.getItem('user') ?? crypto.randomUUID()
 sessionStorage.setItem('user', userId)
 
@@ -33,7 +33,7 @@ const status = $('#status')
 const title = $<HTMLInputElement>('#title')
 
 let editor: Editor | undefined
-/** 진행 기록에서 누른 것을 고르고 보이는 곳으로 옮긴다. 그 뒤에 지워졌으면 아무것도 하지 않는다. */
+/** Selects what was clicked in the progress list and brings it into view. If it has been removed since, nothing happens. */
 const goTo = (...ids: string[]) => {
   const shown = new Set(ids.map((id) => standIn(sync.doc, id)))
   const shape = view.scene.shapes.find((s) => shown.has(s.id))
@@ -42,7 +42,7 @@ const goTo = (...ids: string[]) => {
   edit.flash(...ids)
   view.reveal(shape.bounds)
 }
-/** 채팅의 글에서 가리킬 수 있는 이름. 같은 이름은 하나로 모은다. */
+/** Names that chat text can refer to. Equal names are merged into one. */
 function names() {
   const found = new Map<string, Named>()
   if (!editor) return found
@@ -54,7 +54,7 @@ function names() {
   }
   return found
 }
-/** AI에게 함께 보낼, 캔버스에서 고른 것의 이름 */
+/** Names of the selection on the canvas, sent along to the AI */
 function target() {
   const id = editor?.selected
   if (!id) return
@@ -63,7 +63,7 @@ function target() {
   if (edge) return `${nameOf(nodes[edge.from]!)} → ${nameOf(nodes[edge.to]!)}`
   return nodes[id] ? nameOf(nodes[id]) : groups[id] && (groups[id].label || t().unnamed)
 }
-/** 빈 대화에서 바로 눌러 보낼 수 있는 말 */
+/** Suggestions to send with one click in an empty conversation */
 function ideas() {
   if (!editor) return { drawn: false, ideas: [] }
   const { nodes, meta } = sync.doc
@@ -72,7 +72,7 @@ function ideas() {
   return { drawn: false, ideas: usable.map((template) => template.example[lang()]) }
 }
 let opened = false
-// 캔버스 크기를 재기 전에 패널의 자리를 먼저 잡는다.
+// Places the panel before measuring the canvas.
 const chat = setupChat({
   send(message) {
     if (message.type === 'chat') view.steered = false
@@ -96,7 +96,7 @@ const sync = new SyncClient(room, userId, {
     renderChrome(sync.doc)
     const touched = new Set(change?.actor.kind === 'agent' ? change.patches.flatMap((p) => ('id' in p ? [p.id] : [])) : [])
     const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && touched.has(s.id) && !view.contains(s.bounds))
-    // AI가 접으면 그림이 작아지므로 화면을 다시 맞춘다.
+    // When the AI folds groups the diagram gets smaller, so fit the view again.
     const folded = [...touched].some((id) => sync.doc.groups[id]?.folded)
     if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(chat.busy && view.steered))) view.fit()
     opened = true
@@ -127,11 +127,11 @@ for (const theme of Object.values(themes)) {
   $('#themes').append(button)
 }
 
-/** 구조를 고르면 내장 AI와 Claude Code 모두 그 구조를 따른다. */
+/** Once a structure is chosen, both the built-in AI and Claude Code follow it. */
 for (const { id } of Object.values(templates)) {
   const button = document.createElement('button')
   button.dataset['structure'] = id
-  // 작게 줄여도 선이 사라지지 않도록 선 굵기를 화면 기준으로 고정한다.
+  // Line widths are fixed to the screen, so that lines do not vanish at a small size.
   const svg = toSvg(buildScene(sampleDoc(id)), () => undefined).replace(/(<svg[^>]*>)/, '$1<style>path{vector-effect:non-scaling-stroke}text{display:none}</style>')
   const image = new Image()
   image.alt = ''
@@ -145,12 +145,12 @@ for (const { id } of Object.values(templates)) {
   $('#structures').append(button)
 }
 
-/** 안내의 명령어는 클릭해서 복사할 수 있다. 그리는 중에는 클릭을 가로채지 않도록 숨긴다. */
+/** Commands in the hints can be copied with a click. They are hidden while drawing so that they do not catch clicks. */
 const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'select' || !$('#label').hidden || Object.keys(sync.doc.nodes).length > 0)
 
 const nameOf = (n: Node) => n.label || t().unnamed
 
-/** 이름을 붙이지 않은 그림은 칸을 비워, 바로 이름을 쓸 수 있게 한다. */
+/** For an untitled diagram the field is left empty, so that a name can be typed right away. */
 const titled = (doc: Doc) => (titleOf(doc.meta.title) === t().untitled ? '' : doc.meta.title)
 
 function renderChrome(doc: Doc) {
@@ -176,7 +176,7 @@ function renderChrome(doc: Doc) {
     b.querySelector('small')!.textContent = themes[b.dataset['theme']!]!.title[lang()]
     b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
   }
-  // 카드 없이 그림 위에 바로 놓인 글자는 테마의 색을 따른다.
+  // Text placed directly on the diagram without a card follows the colors of the theme.
   const { color } = themeOf(doc.meta.theme)
   for (const key of ['paper', 'ink', 'muted'] as const) document.body.style.setProperty(`--on-${key}`, color[key])
   panel.render()
@@ -228,7 +228,7 @@ const actions: Record<Action, () => void> = {
   remove() {
     if (edit.selection.size) edit.run(...edit.removal(edit.selection))
   },
-  /** 고른 도형을 이름 있는 경계로 묶는다. 이미 영역이 있는 구조에서는 묶지 않는다. */
+  /** Groups the selected shapes in a named boundary. Not available in structures that already have zones. */
   group() {
     const { nodes } = edit.picked
     if (!nodes.length || templateOf(sync.doc.meta.template).zones.length) return
@@ -236,7 +236,7 @@ const actions: Record<Action, () => void> = {
     const [parent] = nodes.every((n) => n.group === nodes[0]!.group) ? [nodes[0]!.group] : []
     edit.run(
       { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
-      // 자리를 먼저 고정해, 묶는 순간 배치가 바뀌지 않게 한다.
+      // Pins the positions first, so that grouping does not change the layout.
       ...nodes.flatMap(({ id: node, x, y }): Command[] => [
         { type: 'move_node', id: node, x, y },
         { type: 'update_node', id: node, group: id },
@@ -288,7 +288,7 @@ const actions: Record<Action, () => void> = {
   home: () => location.assign('/'),
   history: () => void openHistory(),
   effort: () => chat.pickEffort(),
-  /** 가장 나중에 연 것부터 하나씩 물러난다. */
+  /** Closes one thing at a time, the most recently opened first. */
   cancel() {
     if (panel.close()) return
     if (!edit.doing && edit.tool === 'select' && !edit.selection.size && !$('#chat').hidden) chat.toggle(false)
@@ -299,9 +299,9 @@ const actions: Record<Action, () => void> = {
 }
 const menu = $('#menu')
 menu.addEventListener('click', (e) => (e.target as HTMLElement).closest('[data-action]') && menu.hidePopover())
-// 한글 자판에서는 ?를 누르는 자리가 같으므로 따로 처리할 것이 없다. 창이나 메뉴가 떠 있으면 단축키를 쉰다.
+// On a Korean keyboard ? is on the same key, so nothing special is needed. Shortcuts rest while a dialog or menu is open.
 bindShortcuts(actions, () => !document.querySelector('dialog[open], :popover-open'))
-// 버튼을 눌러도 초점은 캔버스에 남겨, 곧바로 방향키와 단축키를 쓸 수 있게 한다.
+// Clicking a button leaves the focus on the canvas, so that arrow keys and shortcuts work right away.
 for (const area of document.querySelectorAll('header, #panel, #view-tools, #help-open')) {
   area.addEventListener('mousedown', (e) => {
     if (!(e.target as HTMLElement).closest('button, summary')) return

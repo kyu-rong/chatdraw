@@ -3,22 +3,22 @@ import { boxOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.
 import { only } from '../geometry/venn.ts'
 import type { Doc, Node } from '../model/model.ts'
 
-/** 글자와 원의 테두리 사이의 간격 */
+/** The space between text and the border of a circle */
 const PAD = 8
-/** 항목 하나의 최대 폭. 넘으면 줄을 바꾼다. */
+/** The maximum width of an item. Longer ones wrap. */
 const WIDEST = 160
-/** 이웃한 두 원의 중심 사이의 거리(반지름의 배수). 겹치는 곳과 겹치지 않는 곳의 폭이 비슷해진다. */
+/** The distance between the centers of two neighboring circles, as a multiple of the radius. It gives the shared and separate areas similar widths. */
 const SPREAD = 1.1
 
 const middle = ({ x, y, w, h }: Box): Pt => [x + w / 2, y + h / 2]
 const mean = (points: Pt[]): Pt => [points.reduce((sum, p) => sum + p[0], 0) / points.length, points.reduce((sum, p) => sum + p[1], 0) / points.length]
 const centered = ([x, y]: Pt, { w, h }: { w: number; h: number }): Box => ({ x: x - w / 2, y: y - h / 2, w, h })
 
-/** 네모의 테두리를 따라 고르게 찍은 점으로 확인한다. */
+/** Checks points spaced evenly along the border of the rectangle. */
 const fits = (circles: Node[], ids: string[], { x, y, w, h }: Box, avoid: Box[]) =>
   [0, 0.25, 0.5, 0.75, 1].every((i) => [0, 0.5, 1].every((j) => only(circles, ids, [x + w * i, y + h * j], PAD))) && avoid.every((b) => apart({ x, y, w, h }, b))
 
-/** 원 ids가 겹치는 곳에서, 그 한가운데와 가장 가까우면서 네모가 들어가는 자리 */
+/** The spot in the overlap of circles ids that fits the rectangle and is closest to the middle of the overlap */
 function spotIn(circles: Node[], ids: string[], size: { w: number; h: number }, avoid: Box[]): Box | undefined {
   const boxes = circles.filter((c) => ids.includes(c.id)).map(boxOf)
   const [x0, y0] = [Math.max(...boxes.map((b) => b.x)), Math.max(...boxes.map((b) => b.y))]
@@ -31,7 +31,7 @@ function spotIn(circles: Node[], ids: string[], size: { w: number; h: number }, 
   return [c, ...open.sort((p, q) => far(p) - far(q))].map((p) => centered(p, size)).find((box) => fits(circles, ids, box, avoid))
 }
 
-/** 원이 하나면 그대로, 둘이면 나란히, 셋이면 세모꼴로 놓는다. */
+/** One circle stays as is, two go side by side, and three form a triangle. */
 function circlesAt(circles: Node[], r: number): Node[] {
   const d = r * SPREAD
   const spots: Pt[] = [
@@ -45,7 +45,7 @@ function circlesAt(circles: Node[], r: number): Node[] {
   })
 }
 
-/** 항목을 원이 겹치는 곳마다 모아 세로로 쌓는다. 자리가 모자라면 undefined이고, force면 넘치더라도 놓는다. */
+/** Gathers items by overlap and stacks them vertically. Returns undefined if there is no room, or places them anyway if force is set. */
 function fill(circles: Node[], items: Node[], force: boolean): Node[] | undefined {
   const titles = circles.map(titleOf)
   if (!force && !circles.every((c, i) => fits(circles, [c.id], titles[i]!, []))) return undefined
@@ -59,7 +59,7 @@ function fill(circles: Node[], items: Node[], force: boolean): Node[] | undefine
     const sizes = group.map(sizeOf)
     const size = { w: Math.max(...sizes.map((s) => s.w)), h: sizes.reduce((sum, s) => sum + s.h, 0) }
     const ids = key.split(',')
-    // 속한 원이 지워진 항목은 그림 오른쪽에 모아 둔다.
+    // Items whose circles were removed are gathered to the right of the figure.
     const box = key ? spotIn(circles, ids, size, titles) : { ...size, x: Math.max(0, ...circles.map((c) => c.x + c.w! + 40)), y: 0 }
     if (!box && !force) return undefined
     const { x, y, w } = box ?? centered(mean(circles.filter((c) => ids.includes(c.id)).map((c) => middle(boxOf(c)))), size)
@@ -72,7 +72,7 @@ function fill(circles: Node[], items: Node[], force: boolean): Node[] | undefine
   return out
 }
 
-/** 항목은 자신이 속한 원과 같은 그림에 들어간다. */
+/** An item goes in the same figure as the circles it belongs to. */
 export const joinFigures = (doc: Doc): Doc =>
   put(
     doc,
@@ -85,15 +85,15 @@ export const joinFigures = (doc: Doc): Doc =>
   )
 
 type Figure = { circles: Node[]; items: Node[]; group?: string }
-/** 그룹 하나가 벤 다이어그램 하나이다. 그룹이 없는 원과 항목도 하나로 본다. */
+/** Each group is one Venn diagram. Circles and items without a group also count as one. */
 const figuresOf = (nodes: Node[]): Figure[] =>
   [...Map.groupBy(nodes, (n) => n.group)].map(([group, all]) => ({ ...(group && { group }), circles: all.filter((n) => n.set), items: all.filter((n) => !n.set).map(narrowed) }))
 
-/** 여러 그림을 나란히 놓을 때 한눈에 보이는 화면의 비율 */
+/** The aspect ratio of a screen that shows several figures at a glance */
 const SCREEN = 1080 / 640
 const BETWEEN = 40
 
-/** 모든 그림의 원을 같은 크기로 맞추고 바둑판처럼 늘어놓는다. */
+/** Makes the circles of every figure the same size and arranges the figures in a grid. */
 function layoutFigures(doc: Doc, figures: Figure[], origin: { x: number; y: number }): Node[] {
   let drawn: { nodes: Node[]; pad: number; head: number }[] = []
   for (let r = 150; ; r += 15) {
@@ -113,7 +113,7 @@ function layoutFigures(doc: Doc, figures: Figure[], origin: { x: number; y: numb
     return { nodes, x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) + pad - x, h: Math.max(...boxes.map((b) => b.y + b.h)) + pad - y }
   })
   const [w, h] = [Math.max(...cells.map((c) => c.w)) + BETWEEN, Math.max(...cells.map((c) => c.h)) + BETWEEN]
-  // 화면에 가장 크게 보이는 열의 수를 고른다.
+  // Pick the number of columns that appears largest on screen.
   const size = (columns: number) => Math.max(columns * w, Math.ceil(cells.length / columns) * h * SCREEN)
   const columns = cells.map((_, i) => i + 1).reduce((a, b) => (size(b) < size(a) ? b : a))
   return cells.flatMap(({ nodes, x, y }, i) => {
@@ -125,10 +125,10 @@ function layoutFigures(doc: Doc, figures: Figure[], origin: { x: number; y: numb
 const put = (doc: Doc, nodes: Node[]): Doc => ({ ...doc, nodes: { ...doc.nodes, ...Object.fromEntries(nodes.map((n) => [n.id, n])) } })
 const narrowed = ({ w: _, ...n }: Node): Node => (sizeOf(n).w > WIDEST ? { ...n, w: WIDEST } : n)
 
-/** 벤 다이어그램 전체를 배치한다. 모든 글자가 제자리에 들어갈 때까지 원을 키운다. */
+/** Lays out whole Venn diagrams. Grows the circles until every text fits in its place. */
 export const layoutSets = (doc: Doc): Doc => put(doc, layoutFigures(doc, figuresOf(Object.values(doc.nodes)), { x: 0, y: 0 }))
 
-/** 사람이 손댄 벤 다이어그램에서는 새로 넣은 것의 자리만 찾는다. 통째로 새로 그린 그림은 오른쪽 빈 곳에 놓는다. */
+/** In a Venn diagram touched by a person, only finds places for what is new. A completely new figure goes in the free space to the right. */
 export function placeInSets(doc: Doc, targets: string[]): Doc {
   const fresh = figuresOf(Object.values(doc.nodes)).filter((f) => f.circles.length && f.circles.every((c) => targets.includes(c.id)))
   const isFresh = (n: Node) => fresh.some((f) => f.group === n.group)
@@ -136,7 +136,7 @@ export function placeInSets(doc: Doc, targets: string[]): Doc {
     .filter((n) => !isFresh(n))
     .map(boxOf)
   if (fresh.length) {
-    // 그룹의 테두리와 제목이 차지하는 만큼 더 띄운다.
+    // Leave extra space for the border and title of the group.
     const origin = rest.length ? { x: Math.max(...rest.map((b) => b.x + b.w)) + GROUP.pad + BETWEEN, y: Math.min(...rest.map((b) => b.y)) - GROUP.head } : { x: 0, y: 0 }
     doc = put(doc, layoutFigures(doc, fresh, origin))
     targets = targets.filter((id) => !isFresh(doc.nodes[id]!))

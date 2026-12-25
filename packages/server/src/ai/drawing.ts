@@ -1,12 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CommandError, agentCommandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@any-draw/core'
 
-/** 변경 하나를 보여 주는 간격. 한꺼번에 도착해도 눈으로 따라갈 수 있게 한다. */
+/** The interval between changes, so that the eye can follow even when they arrive at once. */
 const STEP_MS = 120
-/** 한꺼번에 도착한 변경을 나눠 보여 주는 최대 시간. AI가 그만큼 더 기다린다. */
+/** The most time spent on spreading out changes that arrived at once. The AI waits that much longer. */
 const CATCH_UP_MS = 1500
 
-/** 화면에 적을 한 줄. 지운 것의 이름은 지우기 전 그림에서 찾는다. */
+/** One line to show. The name of something removed is looked up in the diagram before the removal. */
 function stepOf(change: Command, before: Doc, after: Doc): DrawStep {
   const id = 'id' in change && change.id ? change.id : change.type === 'connect' ? `${change.from}-${change.to}` : ''
   const doc = after.nodes[id] || after.edges[id] || after.groups[id] ? after : before
@@ -15,7 +15,7 @@ function stepOf(change: Command, before: Doc, after: Doc): DrawStep {
   return { type: change.type, id, text: text ?? after.meta.title }
 }
 
-/** AI가 쓰는 중인 변경을 도착한 순서대로 그림에 옮긴다. 옳고 그름의 최종 판단은 도구가 한다. */
+/** Shows changes in the order they arrive while the AI is still writing them. The tool makes the final decision on whether they are valid. */
 export class Drawing {
   stopped = false
   private broken = false
@@ -36,13 +36,13 @@ export class Drawing {
     return !this.stopped && !this.broken && this.shown.length < this.arrived.length
   }
 
-  /** 여기까지는 완전히 도착했다. */
+  /** Everything up to here has fully arrived. */
   feed(changes: unknown[]) {
     this.arrived = changes
     return (this.pumping ??= this.pump().finally(() => (this.pumping = undefined)))
   }
 
-  /** 도착한 것을 모두 보여 줄 때까지 기다린다. */
+  /** Waits until everything that arrived has been shown. */
   async finish(changes: unknown[]) {
     do await this.feed(changes)
     while (this.behind)
@@ -63,7 +63,7 @@ export class Drawing {
     while (this.behind) {
       const written = agentCommandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
       const change = written && (await this.on.ready(written).catch(() => undefined))
-      // 잘못된 변경을 만나면 미리 보여 주기만 그만둔다. 이유는 도구가 AI에게 알린다.
+      // On an invalid change, only the preview stops. The tool tells the AI why.
       if (!change) return void (this.broken = true)
       if (this.stopped) return
       const before = this.session.doc

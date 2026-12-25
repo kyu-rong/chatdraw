@@ -14,7 +14,7 @@ const LOGOS: Record<string, string> = {
   openrouter: 'logos:openrouter-icon',
 }
 
-/** 버튼 바로 위에 열리는 선택 메뉴. 열고 닫기와 Esc는 브라우저가 맡는다. */
+/** A menu that opens right above a button. The browser handles opening, closing and Esc. */
 function setupMenu(panel: HTMLElement, button: HTMLElement) {
   panel.addEventListener('toggle', (e) => {
     if ((e as ToggleEvent).newState !== 'open') return
@@ -34,20 +34,20 @@ function setupMenu(panel: HTMLElement, button: HTMLElement) {
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]>) => Object.assign(document.createElement(tag), props)
 const choice = (label: string, checked: boolean, pick: () => void) => make('button', { role: 'menuitemradio', ariaChecked: String(checked), textContent: label, onclick: pick })
 
-/** 제품 이름의 로고. 없으면 null이다. 같은 이름은 한 번만 물어본다. */
+/** The logo for a product name, or null if there is none. Each name is asked for only once. */
 const products = new Map<string, Promise<string | null>>()
 const productIcon = (name: string) => {
   const known = products.get(name)
   if (known) return known
   const asked = fetch(`/api/icons?name=${encodeURIComponent(name)}`)
     .then(async (r) => (r.ok ? ((await r.json()) as string | null) : null))
-    // 끊겼을 때 못 찾은 것으로 기억하지 않는다.
+    // Do not remember it as missing if the connection was lost.
     .catch(() => (products.delete(name), null))
   products.set(name, asked)
   return asked
 }
 
-/** 채팅 패널. 대화의 상태는 서버가 갖고, 여기서는 보여 주기만 한다. */
+/** The chat panel. The server holds the conversation, and this only shows it. */
 export function setupChat(on: {
   send(message: ClientMessage): void
   selected(): string | undefined
@@ -56,9 +56,9 @@ export function setupChat(on: {
   ideas(): { drawn: boolean; ideas: string[] }
   icon(id: string): string
   leave(): void
-  /** 그림에 있는 것을 고르고 보여 준다. */
+  /** Selects something in the diagram and brings it into view. */
   find(...ids: string[]): void
-  /** 글에서 가리킬 수 있는 블록과 묶음 */
+  /** Boxes and groups that text can refer to */
   names(): Map<string, Named>
 }) {
   const log = $('#chat-log')
@@ -75,15 +75,15 @@ export function setupChat(on: {
   let busy = false
   let ai: AiStatus = { providers: [], models: [] }
   let editingKeys = false
-  /** 연결 상태를 받기 전에는 연결 화면을 보여 주지 않는다. */
+  /** The connection screen is not shown before the connection state is known. */
   let checked = false
-  /** 이 화면이 작업을 보기 시작한 때 */
+  /** When this page started watching the task */
   let since = 0
-  /** 연결 화면에서 펼친 제공사 */
+  /** The provider opened on the connection screen */
   let opened = ''
 
   const model = () => ai.models.find((m) => m.id === localStorage.getItem('model')) ?? ai.models[0]
-  /** 고른 단계가 이 모델에 없으면 그보다 낮은 단계 가운데 가장 높은 것을 쓴다. */
+  /** If the model lacks the chosen level, uses the highest one below it. */
   const effort = () => {
     const want = levels.indexOf((localStorage.getItem('effort') ?? 'low') as Effort)
     return model()?.efforts.findLast((e) => levels.indexOf(e) <= want) ?? 'low'
@@ -92,14 +92,14 @@ export function setupChat(on: {
   const logo = (id: string) => image(LOGOS[id] ?? '')
 
   let names = new Map<string, Named>()
-  /** 그림에 있는 이름은 누를 수 있는 블록으로, 제품 이름은 로고를 붙여 보여 준다. */
+  /** Shows names from the diagram as clickable chips, and adds logos to product names. */
   const write = (source: string) =>
     mentions(source, names).map((piece) => {
       if ('text' in piece) return piece.text
       const box = make('span', { className: 'mention' })
       if ('product' in piece) {
         box.append(piece.product)
-        // 일반적인 그림은 문장 속 영어 낱말에도 붙으므로 제품 로고만 쓴다.
+        // General icons would also match ordinary English words in a sentence, so only product logos are used.
         void productIcon(piece.product).then((icon) => icon && !icon.startsWith('lucide:') && box.prepend(image(icon)))
         return box
       }
@@ -110,7 +110,7 @@ export function setupChat(on: {
       box.append(block, piece.tail)
       return box
     })
-  /** 진행 기록의 줄에 그 블록의 아이콘을 붙인다. */
+  /** Adds the box's icon to a line of the progress list. */
   const dress = (box: Element) => {
     const icons = new Map([...names.values()].flatMap(({ ids, icon }) => ids.map((id) => [id, icon])))
     for (const button of box.querySelectorAll<HTMLElement>('li button')) {
@@ -154,7 +154,7 @@ export function setupChat(on: {
     }
     return box
   }
-  /** 이미 적은 줄은 그대로 두고 새 줄만 더한다. 그래야 누르려던 줄이 사라지지 않는다. */
+  /** Keeps the lines already there and only adds new ones, so that a line does not vanish as it is being clicked. */
   const addSteps = (box: Element, steps: DrawStep[]) => {
     const list = box.querySelector('ol')!
     for (const step of steps.slice(list.children.length)) {
@@ -173,7 +173,7 @@ export function setupChat(on: {
     if (old instanceof HTMLDetailsElement && item.role === 'tool' && item.steps) {
       const head = old.querySelector('summary')!
       if (head.textContent !== text(item)) head.textContent = text(item)
-      // 다 그리면 접어서 답이 바로 보이게 한다.
+      // Folds when the drawing is done, so that the reply is visible right away.
       if (old.dataset['state'] === 'running' && item.state !== 'running') old.open = false
       old.dataset['state'] = item.state
       addSteps(old, item.steps)
@@ -185,7 +185,7 @@ export function setupChat(on: {
   setInterval(() => busy && wait(), 1000)
   const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40
   const showDown = () => ($('#chat-down').hidden = log.hidden || atEnd())
-  /** 그림의 이름이나 아이콘이 바뀌면 지난 대화의 블록도 맞춘다. */
+  /** When names or icons in the diagram change, updates the chips in earlier messages too. */
   const relink = () => {
     const next = on.names()
     if (JSON.stringify([...next]) === JSON.stringify([...names])) return
@@ -198,7 +198,7 @@ export function setupChat(on: {
       else if (item.role !== 'error' && JSON.stringify(mentions(item.text, before)) !== JSON.stringify(mentions(item.text, names))) old.replaceWith(line(item))
     })
   }
-  /** 캔버스에서 고른 것과 그림의 내용에 따라 달라지는 부분 */
+  /** The parts that depend on the selection and the contents of the diagram */
   const guide = () => {
     relink()
     const target = on.target()
@@ -220,7 +220,7 @@ export function setupChat(on: {
     $('#chat-form').hidden = !keys.hidden
     const shown = !log.hidden
     log.hidden = !keys.hidden || !items.length
-    // 숨긴 동안에는 스크롤 위치가 사라진다.
+    // The scroll position is lost while hidden.
     if (!shown) log.scrollTop = log.scrollHeight
     $('#chat-wait').hidden = !busy || !keys.hidden
     $<HTMLButtonElement>('#chat-send').hidden = busy
@@ -278,7 +278,7 @@ export function setupChat(on: {
     title.append(make('kbd', { textContent: keyOf('effort') }))
     efforts.replaceChildren(title, ...now.efforts.map((e) => choice(t().efforts[e], e === effort(), pick('effort', e, efforts))), make('p', { textContent: t().effortNote }))
   }
-  /** 제공사 목록. 누른 제공사 바로 아래에 연결 방법을 펼친다. */
+  /** The list of providers. The way to connect opens right below the one clicked. */
   function listProviders() {
     const focused = ai.providers.findIndex((p) => document.activeElement === rows.get(p.id))
     rows = new Map(
@@ -320,7 +320,7 @@ export function setupChat(on: {
     status.textContent = message
     link.hidden = true
   }
-  /** 가장 나중에 시작한 로그인만 화면에 알린다. */
+  /** Only the login started last is reported on screen. */
   let latest: object | undefined
   async function signIn() {
     const mine = (latest = {})
@@ -332,7 +332,7 @@ export function setupChat(on: {
       const { url } = (await started.json()) as { url: string }
       window.open(url, '_blank', 'noopener')
       say(t().loginWaiting)
-      // 브라우저가 새 탭을 막았을 때 직접 열 수 있게 한다.
+      // Lets the user open it themselves if the browser blocked the new tab.
       link.href = url
       link.hidden = false
       const finished = await fetch(path)
@@ -385,7 +385,7 @@ export function setupChat(on: {
   }
   for (const button of document.querySelectorAll<HTMLElement>('#chat [data-glyph]')) button.innerHTML = glyph(button.dataset['glyph']!)
   $('#chat-close').onclick = () => toggle(false)
-  // 어디에 초점이 있든 Esc 한 번이면 닫힌다. 쓰던 글은 남는다. 모델 목록이 열려 있으면 그것부터 닫는다.
+  // One Esc closes it wherever the focus is. Unsent text is kept. If the model list is open, that closes first.
   $('#chat').addEventListener(
     'keydown',
     (e) => {
@@ -401,10 +401,10 @@ export function setupChat(on: {
   input.oninput = controls
   $('#chat-form').onsubmit = (e) => (e.preventDefault(), submit())
   input.onkeydown = (e) => {
-    // 추론 강도 단축키는 글을 쓰는 중에도 쓸 수 있다.
+    // The shortcut for the thinking level also works while typing.
     if (e.code !== 'Period' || !e.shiftKey) e.stopPropagation()
     if (e.isComposing) return
-    // 빈 입력창에서 위 화살표를 누르면 방금 보낸 말을 고쳐서 다시 보낼 수 있다.
+    // Pressing the up arrow in an empty input brings back the last message to edit and send again.
     if (e.key === 'ArrowUp' && !input.value) {
       e.preventDefault()
       input.value = asked()
@@ -434,7 +434,7 @@ export function setupChat(on: {
       return busy
     },
     receive(message: Extract<ServerMessage, { type: 'chat' }>) {
-      // 직접 보낸 말은 위쪽을 보고 있었더라도 바로 보여 준다.
+      // A message the user just sent is shown right away, even if they were scrolled up.
       const follow = atEnd() || message.items.some((item) => item.role === 'user')
       if (message.busy && !busy) since = Date.now()
       items = [...items.slice(0, message.from), ...message.items]
@@ -458,7 +458,7 @@ export function setupChat(on: {
       if (keys.hidden && !effortButton.hidden) efforts.showPopover()
     },
     toggle,
-    /** 밖에서 받은 말을 보낸다. 바로 보낼 수 없으면 입력창에 남겨 둔다. */
+    /** Sends a message from elsewhere. If it cannot be sent now, it is left in the input. */
     ask(message: string) {
       toggle(true)
       if (!send(message)) input.value = message

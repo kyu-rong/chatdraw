@@ -6,7 +6,7 @@ import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
 
-/** 접은 카드에 닿아 하나로 합쳐진 선에 무엇이 들었는지 보여 주는 목록. 하나를 고르면 카드를 펴고 그 선으로 간다. */
+/** A list of the arrows merged into one line at a folded card. Choosing one unfolds the card and goes to that arrow. */
 export function setupBundle(edit: Editor, view: View, sync: SyncClient, nameOf: (n: Node) => string) {
   const list = $('#bundle')
   const open = (id: string) => {
@@ -36,7 +36,7 @@ export function setupBundle(edit: Editor, view: View, sync: SyncClient, nameOf: 
         return button
       }),
     )
-    // 지금 처리하는 클릭이 막 연 목록을 바로 닫지 않게 한다.
+    // Keeps the click being handled from closing the list it just opened.
     setTimeout(() => {
       list.showPopover()
       const { width, height } = list.getBoundingClientRect()

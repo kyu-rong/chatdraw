@@ -4,7 +4,7 @@ import { NODE_H, NODE_W, type Doc, type Node } from '../model/model.ts'
 import { flowOrder, neighbours } from './flow.ts'
 import { STEP_X, STEP_Y, nearestFree, withPositions, type Point } from './spacing.ts'
 
-/** 정해진 틀이 없는 구조와, 사람이 고른 옆자리 */
+/** The structure without a fixed frame, and the spot next to a shape chosen by a person */
 
 export interface Cell {
   col: number

@@ -5,7 +5,7 @@ import { start } from './harness.ts'
 
 const { browser } = await start()
 
-test('Claude Code도 다른 제공사처럼 그리고, 도구는 any-draw가 실행한다', { timeout: 8000 }, async () => {
+test('Claude Code draws like any other provider, and any-draw runs the tools', { timeout: 8000 }, async () => {
   const me = browser('claude-code', 'user-aaaa')
   const model = 'claude-code/claude-opus-5-6'
   const ask = async (text: string, effort?: Effort) => {
@@ -16,13 +16,13 @@ test('Claude Code도 다른 제공사처럼 그리고, 도구는 any-draw가 실
     return me.state.chat.at(-1)!
   }
   await me.until(() => me.state.doc)
-  assert.deepEqual(await ask('그려줘'), { role: 'assistant', text: '{"effort":"low","tools":3,"remembers":false,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('Draw it'), { role: 'assistant', text: '{"effort":"low","tools":3,"remembers":false,"nodes":[1,2]}' })
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
-  // 변경보다 늦게 조각나 도착한 틀도 끝까지 기다렸다가 쓴다.
-  assert.deepEqual([me.state.doc!.meta.template, me.state.doc!.meta.title], ['cloud', '늦게 온 제목'])
+  // Waits for a frame that arrives in pieces after the changes, and then uses it.
+  assert.deepEqual([me.state.doc!.meta.template, me.state.doc!.meta.title], ['cloud', 'Late title'])
   me.send({ type: 'undo' })
   await me.until(() => !Object.keys(me.state.doc!.nodes).length)
 
-  assert.deepEqual(await ask('또 그려줘', 'max'), { role: 'assistant', text: '{"effort":"max","tools":3,"remembers":true,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('Draw it again', 'max'), { role: 'assistant', text: '{"effort":"max","tools":3,"remembers":true,"nodes":[1,2]}' })
   me.ws.close()
 })

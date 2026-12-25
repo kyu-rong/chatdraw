@@ -2,7 +2,7 @@ import { applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMe
 import { t } from './i18n.ts'
 
 interface Events {
-  /** 화면에 보일 문서가 바뀌었다. change가 있으면 다른 참여자나 서버가 만든 변경이다. */
+  /** The document to show has changed. If change is given, another participant or the server made it. */
   doc(change?: Change): void
   cursor(actor: Actor, at?: { x: number; y: number }): void
   status(text: string): void
@@ -10,8 +10,8 @@ interface Events {
 }
 
 /**
- * 내 변경은 바로 화면에 반영하고 서버에 보낸다.
- * 화면 = 서버가 확정한 문서 + 아직 확정되지 않은 내 명령. 서버의 순서가 언제나 이긴다.
+ * Applies the user's changes on screen at once and sends them to the server.
+ * Screen = document confirmed by the server + own commands not confirmed yet. The order of the server always wins.
  */
 export class SyncClient {
   doc: Doc = emptyDoc()
@@ -32,7 +32,7 @@ export class SyncClient {
   }
 
   submit(...commands: Command[]) {
-    execute(this.doc, commands, this.self) // 잘못된 명령은 보내기 전에 예외로 알린다.
+    execute(this.doc, commands, this.self) // An invalid command throws before it is sent.
     const tx = { txId: crypto.randomUUID(), commands }
     this.pending.push(tx)
     this.send({ type: 'submit', ...tx })
@@ -51,7 +51,7 @@ export class SyncClient {
       try {
         return execute(doc, tx.commands, this.self)
       } catch {
-        return doc // 다른 사람이 대상을 먼저 지웠다. 서버가 곧 reject를 보낸다.
+        return doc // Someone else removed the target first. The server will soon send a reject.
       }
     }, this.confirmed)
     this.on.doc(change)

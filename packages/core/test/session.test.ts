@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import { Session, agentCommandSchema, applyPatches, diff, emptyDoc, docSchema, execute, templates, type Actor, type Command } from '../src/index.ts'
 import { ai, cloud, me, shop, web } from './helpers.ts'
 
-const other: Actor = { kind: 'human', id: 'other', name: '동료' }
+const other: Actor = { kind: 'human', id: 'other', name: 'Peer' }
 
-test('AI는 사람이 고정한 노드를 명시적 요청 없이 옮길 수 없다', () => {
+test('the AI cannot move a node pinned by a person without an explicit request', () => {
   const s = web()
   s.submit(ai, shop)
   s.submit(me, [{ type: 'move_node', id: 'api', x: 0, y: 500 }])
@@ -15,12 +15,12 @@ test('AI는 사람이 고정한 노드를 명시적 요청 없이 옮길 수 없
   assert.equal(s.doc.nodes['api']!.y, s.doc.nodes['pg']!.y)
 })
 
-test('같은 요청의 여러 변경은 한 번에 취소되고 다시 실행된다', () => {
+test('several changes of one request are undone and redone in one step', () => {
   const s = web()
-  s.submit(me, [{ type: 'set_meta', title: '주문' }])
+  s.submit(me, [{ type: 'set_meta', title: 'Order' }])
   const start = s.doc
-  s.submit(ai, shop.slice(0, 4), { request: '주문 시스템 그려줘' })
-  s.submit(ai, shop.slice(4), { request: '주문 시스템 그려줘' })
+  s.submit(ai, shop.slice(0, 4), { request: 'Draw an order system' })
+  s.submit(ai, shop.slice(4), { request: 'Draw an order system' })
   const drawn = s.doc
   assert.ok(s.undo(me))
   assert.deepEqual(s.doc, start)
@@ -28,20 +28,20 @@ test('같은 요청의 여러 변경은 한 번에 취소되고 다시 실행된
   assert.deepEqual(s.doc, drawn)
 })
 
-test('실행 취소는 다른 사람의 작업을 건드리지 않는다', () => {
+test('undo does not touch the work of others', () => {
   const s = web()
   s.submit(ai, shop)
-  s.submit(me, [{ type: 'update_node', id: 'api', label: '내 이름' }])
-  s.submit(other, [{ type: 'update_node', id: 'api', label: '동료 이름' }])
+  s.submit(me, [{ type: 'update_node', id: 'api', label: 'My name' }])
+  s.submit(other, [{ type: 'update_node', id: 'api', label: 'Their name' }])
   s.undo(me)
-  assert.equal(s.doc.nodes['api']!.label, '동료 이름')
+  assert.equal(s.doc.nodes['api']!.label, 'Their name')
   const stranger: Actor = { kind: 'human', id: 'x', name: 'x' }
   const s2 = web()
   s2.submit(me, [{ type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 }])
   assert.equal(s2.undo(stranger), false)
 })
 
-test('추가를 취소하면 그 노드에 연결된 남의 선도 정리한다', () => {
+test('undoing an addition also cleans up arrows that others connected to it', () => {
   const s = web()
   s.submit(me, [{ type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 }])
   s.submit(other, [
@@ -53,7 +53,7 @@ test('추가를 취소하면 그 노드에 연결된 남의 선도 정리한다'
   assert.deepEqual(s.doc.edges, {})
 })
 
-test('patch만 받은 클라이언트도 서버와 같은 문서를 갖는다', () => {
+test('a client that only receives patches ends up with the same document as the server', () => {
   const s = web()
   let replica = s.doc
   s.subscribe((c) => (replica = applyPatches(replica, JSON.parse(JSON.stringify(c.patches)))))
@@ -67,7 +67,7 @@ test('patch만 받은 클라이언트도 서버와 같은 문서를 갖는다', 
   assert.deepEqual(replica, s.doc)
 })
 
-test('실패한 묶음은 아무것도 바꾸지 않고, 바뀌지 않은 노드는 같은 객체로 남는다', () => {
+test('a failed batch changes nothing, and unchanged nodes stay the same objects', () => {
   const s = web()
   s.submit(ai, shop)
   const before = s.doc
@@ -75,7 +75,7 @@ test('실패한 묶음은 아무것도 바꾸지 않고, 바뀌지 않은 노드
     () =>
       s.submit(ai, [
         { type: 'update_node', id: 'api', label: 'X' },
-        { type: 'remove', id: '없음' },
+        { type: 'remove', id: 'missing' },
       ]),
     /changes\[1\]/,
   )
@@ -85,12 +85,12 @@ test('실패한 묶음은 아무것도 바꾸지 않고, 바뀌지 않은 노드
   assert.equal(diff(before, s.doc).length, 1)
 })
 
-test('AI에게는 좌표를 직접 다루는 명령이 보이지 않는다', () => {
+test('commands that work with coordinates are hidden from the AI', () => {
   assert.equal(agentCommandSchema.safeParse({ type: 'move_node', id: 'a', x: 1, y: 1 }).success, false)
   assert.throws(() => execute(emptyDoc(), [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 1 }], ai), /not available/)
 })
 
-test('그룹을 지우면 안의 노드는 바깥 그룹에 남고, 취소하면 돌아온다', () => {
+test('removing a group leaves its nodes in the outer group, and undo brings it back', () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(ai, cloud)
   const drawn = s.doc
@@ -103,7 +103,7 @@ test('그룹을 지우면 안의 노드는 바깥 그룹에 남고, 취소하면
   assert.throws(() => web().submit(ai, [{ type: 'add_group', id: 'g', label: 'G' }]), /zones/)
 })
 
-test('사람이 고른 구조를 AI가 바꾸지 못한다', () => {
+test('the AI cannot change a structure chosen by a person', () => {
   const s = new Session(emptyDoc())
   s.submit(me, [{ type: 'set_template', template: 'cloud' }])
   assert.throws(() => s.submit(ai, [{ type: 'set_template', template: 'workflow' }]), /user chose/)
@@ -111,7 +111,7 @@ test('사람이 고른 구조를 AI가 바꾸지 못한다', () => {
   assert.equal(s.doc.meta.template, 'workflow')
 })
 
-test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 고친 것은 남는다', () => {
+test('drawing little by little gives the same result as drawing at once, and keeps edits made by people meanwhile', () => {
   const ai: Actor = { kind: 'agent', id: 'ai', name: 'AI' }
   const me: Actor = { kind: 'human', id: 'me', name: '' }
   for (const [template, { sample, zones, flow }] of Object.entries(templates)) {
@@ -120,7 +120,7 @@ test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 
     const changes: Command[] = [
       ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: flow === 'sets' ? 'add_set' : 'add_group', id, label: id, ...(parent && { parent }) })),
       ...sample.nodes.map(([id, where, shape]): Command => ({ type: 'add_node', id, label: id, ...at(where), ...(shape && { shape }) })),
-      ...(flow === 'sets' ? [['a'], ['a', 'b'], ['a', 'b', 'c']].map((sets, i): Command => ({ type: 'add_node', id: `i${i}`, label: `항목 ${i}`, in: sets })) : []),
+      ...(flow === 'sets' ? [['a'], ['a', 'b'], ['a', 'b', 'c']].map((sets, i): Command => ({ type: 'add_node', id: `i${i}`, label: `Item ${i}`, in: sets })) : []),
       ...sample.links.map(([from, to]): Command => ({ type: 'connect', from, to })),
     ]
     const live = new Session(start)
@@ -140,7 +140,7 @@ test('조금씩 그려도 한 번에 그린 것과 같고, 그 사이 사람이 
   }
 })
 
-test('AI는 상자 바탕을 팔레트의 색으로 칠하고 지우며, 그 밖의 꾸밈은 바꾸지 못한다', () => {
+test('the AI can set and clear a palette color behind a box, but no other styling', () => {
   const s = new Session(emptyDoc())
   s.submit(ai, [{ type: 'add_node', id: 'pay', label: 'Stripe', fill: 'blue' }])
   assert.equal(s.doc.nodes['pay']!.fill, 'blue')

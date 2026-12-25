@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite-plus'
 
-/** 폴더의 층. 뒤에 있는 폴더만 앞에 있는 폴더를 불러올 수 있다. */
+/** Layers of folders. A folder can only import from the ones before it. */
 const layers = {
   core: ['model', 'geometry', 'routing', 'layout', 'commands', 'render'],
   server: ['rooms', 'ai', 'http'],
@@ -16,7 +16,7 @@ const directions = Object.entries(layers).flatMap(([name, folders]) =>
           patterns: [
             {
               group: [...folders.slice(i + 1).map((above) => `../${above}/**`), '../*.ts'],
-              message: `${folder}에서는 ${[...folders.slice(0, i), folder].join(', ')}만 불러올 수 있다. docs/architecture.md의 "폴더와 의존 방향" 참고.`,
+              message: `${folder} can only import from ${[...folders.slice(0, i), folder].join(', ')}. See "Folders and dependency direction" in docs/architecture.md.`,
             },
           ],
         },
@@ -35,7 +35,7 @@ export default defineConfig({
       'import/no-cycle': 'error',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'typescript/no-floating-promises': ['warn', { allowForKnownSafeCalls: [{ from: 'package', package: 'node:test', name: ['test', 'after'] }] }],
-      // 이 코드에서 일부러 쓰는 표기이거나 잘못 짚은 경고이다.
+      // Notation used here on purpose, or false alarms.
       'no-unused-expressions': 'off',
       'no-unused-private-class-members': 'off',
       'typescript/no-base-to-string': 'off',
@@ -48,9 +48,9 @@ export default defineConfig({
   },
   run: {
     cache: { scripts: true },
-    // 하나가 실패해도 나머지를 끝까지 돌려 무엇이 실패했는지 한 번에 보여 준다.
+    // Runs the rest even if one fails, to show everything that failed at once.
     bail: false,
-    // 모두 동시에 돌리고, 바뀐 파일이 없는 단계는 지난 결과를 그대로 쓴다.
+    // Runs everything in parallel, and reuses the last result for steps whose files did not change.
     tasks: { ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build'] } },
   },
 })

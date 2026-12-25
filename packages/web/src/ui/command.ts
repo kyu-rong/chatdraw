@@ -6,13 +6,13 @@ import type { SyncClient } from '../shared/sync.ts'
 import { usableNow } from './context.ts'
 import { keyOf, shortcuts, type Action, type Shortcut } from './shortcuts.ts'
 
-/** 고른 것에 쓰는 기능. 고른 것이 있을 때만, 맨 앞에 나온다. */
+/** Features for the selection. They appear only when something is selected, at the top. */
 const picked: Action[] = ['label', 'icon', 'emphasis', 'link', 'duplicate', 'group', 'ungroup', 'fold', 'autoRoute', 'copyLook', 'pasteLook', 'front', 'up', 'down', 'back', 'fitPicked', 'remove']
 const always: Action[] = [
   ...(['rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'select', 'hand', 'lock'] as const),
   ...(['chat', 'newDiagram', 'home', 'history', 'find', 'fit', 'zoomIn', 'zoomOut', 'zoomReset', 'selectAll', 'undo', 'redo', 'png', 'svg', 'effort', 'clear', 'help'] as const),
 ]
-/** 이름과 다르게 부르는 말 */
+/** Other words for the same feature */
 const aliases: Partial<Record<Action, string>> = {
   rect: '사각형 박스 상자 box',
   diamond: '조건 decision',
@@ -25,7 +25,7 @@ const aliases: Partial<Record<Action, string>> = {
   help: '단축키 shortcut',
 }
 
-/** `/`로 여는 입력창. 기능을 찾아 실행하고, 맞는 기능이 없으면 쓴 말을 그대로 AI에게 보낸다. */
+/** The input opened with `/`. Finds and runs features, and if none match, sends the text to the AI as is. */
 export function setupCommand(edit: Editor, sync: SyncClient, actions: () => Record<Action, () => void>, ask: (text: string) => void) {
   const dialog = $<HTMLDialogElement>('#command')
   const query = $<HTMLInputElement>('#command-query')
@@ -40,7 +40,7 @@ export function setupCommand(edit: Editor, sync: SyncClient, actions: () => Reco
     button.append(Object.assign(document.createElement('span'), { textContent: name }), Object.assign(document.createElement('kbd'), { textContent: key }))
     button.onclick = () => {
       dialog.close()
-      // 기능이 초점을 옮길 수 있으므로 캔버스로 먼저 돌아간다.
+      // A feature may move the focus, so return to the canvas first.
       $('#overlay').focus()
       run()
     }
@@ -79,7 +79,7 @@ export function setupCommand(edit: Editor, sync: SyncClient, actions: () => Reco
     else return
     e.preventDefault()
   }
-  // 목록을 눌러도 초점은 입력창에 둔다.
+  // Clicking the list keeps the focus in the input.
   list.onmousedown = (e) => e.preventDefault()
   dialog.addEventListener('click', (e) => e.target === dialog && dialog.close())
 

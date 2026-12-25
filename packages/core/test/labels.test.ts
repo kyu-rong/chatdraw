@@ -6,7 +6,7 @@ import { me, web } from './helpers.ts'
 const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y: number) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h
 const fillsOf = (shape: Shape) => shape.prims.flatMap((p) => (p.kind === 'path' && p.fill ? [{ d: p.d, fill: p.fill }] : []))
 
-/** 이름의 바탕을 여러 점에서 재어, 그 자리에 깔린 면과 색이 다른 점의 수를 센다. */
+/** Samples the background of labels and counts the points whose color differs from the area underneath. */
 function mismatches(doc: Doc) {
   const { shapes, theme } = buildScene(doc)
   const frames = shapes.filter((s) => s.kind === 'zone' || (s.kind === 'group' && !doc.nodes[s.id]))
@@ -35,30 +35,30 @@ function mismatches(doc: Doc) {
 const pay = () => {
   const s = web()
   s.submit(me, [
-    { type: 'add_node', id: 'user', label: '고객', zone: 'client' },
-    { type: 'add_node', id: 'api', label: '결제 서버', zone: 'service' },
-    { type: 'add_node', id: 'pg', label: 'PG사', zone: 'external' },
-    { type: 'add_node', id: 'card', label: '카드사', zone: 'external' },
-    { type: 'connect', from: 'user', to: 'api', label: '결제 요청' },
-    { type: 'connect', from: 'api', to: 'pg', label: '승인 요청' },
+    { type: 'add_node', id: 'user', label: 'Customer', zone: 'client' },
+    { type: 'add_node', id: 'api', label: 'Payment server', zone: 'service' },
+    { type: 'add_node', id: 'pg', label: 'Gateway', zone: 'external' },
+    { type: 'add_node', id: 'card', label: 'Card issuer', zone: 'external' },
+    { type: 'connect', from: 'user', to: 'api', label: 'Request payment' },
+    { type: 'connect', from: 'api', to: 'pg', label: 'Request approval' },
   ])
   return s
 }
 
-test('선 이름의 바탕은 면의 가장자리에 걸쳐도 깔린 면과 색이 같다', () => {
+test('the background of a label matches the area beneath it, even across the edge of an area', () => {
   const { wrong, mixed } = mismatches(pay().doc)
-  assert.ok(mixed > 0, '가장자리에 걸친 이름이 있어야 한다')
+  assert.ok(mixed > 0, 'some label must cross an edge')
   assert.equal(wrong, 0)
 })
 
-test('영역을 옅게 하면 그 위에 있는 이름의 바탕도 함께 옅어진다', () => {
+test('making a zone lighter makes the label backgrounds on it lighter too', () => {
   const s = pay()
   s.submit(me, [{ type: 'set_zone', id: 'client', fill: '#3366ff', opacity: 50 }])
   const edge = buildScene(s.doc).shapes.find((x) => x.id === 'user-api')!
   assert.ok(fillsOf(edge).some((b) => b.fill === '#99b3ff'))
 })
 
-test('이름의 바탕은 가장자리에 아래 색이 비치지 않게 겹칠수록 안쪽에 깐다', () => {
+test('label backgrounds are inset layer by layer, so the color below does not show at the edges', () => {
   const edge = buildScene(pay().doc).shapes.find((x) => x.id === 'api-pg')!
   const [below, above] = fillsOf(edge).map(({ d }) => Number(d.match(/-?[\d.]+/g)![1]))
   assert.ok(below! > above!)

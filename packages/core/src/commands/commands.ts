@@ -10,24 +10,24 @@ import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey
 import { templateOf, templates } from '../model/templates.ts'
 import { themes } from '../model/themes.ts'
 
-/** 사용자나 AI가 고칠 수 있는 잘못된 요청. 메시지는 AI가 읽고 스스로 고칠 수 있게 쓴다. */
+/** An invalid request that the user or the AI can fix. The AI reads the message, so word it so that it can correct itself. */
 export class CommandError extends Error {}
 
 interface Context {
   actor: Actor
-  /** 배치가 필요한 노드를 모아 두었다가 명령 묶음이 끝난 뒤 한 번에 배치한다. */
+  /** Collects the nodes that need a position, then places them all at once when the batch ends. */
   arrange(id: string, cell?: Cell): void
-  /** 글자가 바뀌어 상자의 폭을 다시 정해야 한다. */
+  /** The text changed, so the width of the box has to be decided again. */
   rewrite(id: string): void
-  /** AI가 연결만 바꿨을 때도 그 구역을 흐름에 맞게 다시 배치하도록 알린다. */
+  /** Asks for the section to be laid out again along its flow, even when the AI only changed connections. */
   rewire(section: SectionKey): void
-  /** 새 구역을 어느 쪽에 놓을지 */
+  /** Which side to put a new section on */
   beside(id: string, side: 'right' | 'below'): void
 }
 
 interface CommandSpec<S extends z.ZodObject> {
   description: string
-  /** human: 좌표를 직접 다루는 명령. AI에게는 노출하지 않는다. */
+  /** human: commands that work with coordinates directly. They are not exposed to the AI. */
   audience: 'everyone' | 'human'
   input: S
   run(doc: Doc, input: z.infer<S>, ctx: Context): Doc
@@ -41,12 +41,12 @@ const id = z
   .refine((v) => v !== '__proto__', 'reserved id')
 const label = z.string().trim().min(1).max(80)
 const note = z.string().trim().min(1).max(80)
-/** AI는 이름만 적기도 한다. 서버가 id로 바꾼 뒤에 실행하므로, 그림에는 id만 남는다. */
+/** The AI may give just a name. The server turns it into an id before running the command, so the diagram only ever holds ids. */
 const icon = z.string().trim().min(1).max(120)
 const isIconId = (v: string) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v)
 const coord = z.number().finite().min(-1e6).max(1e6)
 const size = z.number().finite().min(8).max(20000)
-/** 사람이 그린 도형은 이름 없이 둘 수 있고, 테두리 없는 글자는 길게 쓸 수 있다. */
+/** Shapes drawn by a person may have no name, and borderless text may be long. */
 const anyLabel = z.string().trim().max(5000)
 const checkLabel = (text: string | undefined, kind: string | undefined) => {
   if (kind !== 'text' && (text?.length ?? 0) > 80) throw new CommandError('A label has at most 80 characters')
@@ -58,10 +58,10 @@ const agentColumns = columns.describe('Erd template only. One line per column: n
 const relation = lookSchema.shape.relation.optional().describe('Between two tables only. "from" is the first side: users to orders is 1:N. Default 1:N')
 const members = z.array(id).min(1).max(3).optional().describe('Venn template only. Every circle this item belongs to')
 const look = lookSchema.partial().shape
-/** AI는 테마를 따라 바뀌는 색만 쓴다. */
+/** The AI only uses colors that follow the theme. */
 const agentFill = z.enum(['blue', 'green', 'yellow', 'red'])
 const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
-/** 그 대상에 해당하지 않는 꾸밈은 버린다. */
+/** Drops styling that does not apply to the target. */
 const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
   Object.fromEntries(Object.entries(fields).filter(([key]) => !(key in look) || (lookKeys[kind] as string[]).includes(key))) as T
 
@@ -111,7 +111,7 @@ const checkColumns = (doc: Doc, wanted: unknown, key: SectionKey) => {
   if (wanted && templateIn(doc, key).id !== 'erd') throw new CommandError('"columns" is only for the erd template')
 }
 const tablesAt = (doc: Doc, { from, to }: { from: string; to: string }) => Boolean(doc.nodes[from]?.columns && doc.nodes[to]?.columns)
-/** undefined는 "그대로", null은 "지우기" */
+/** undefined means "leave as is", null means "clear" */
 const patched = <T extends object>(target: T, fields: Record<string, unknown>): T => {
   const next = { ...target } as Record<string, unknown>
   for (const [key, value] of Object.entries(fields)) {
@@ -123,7 +123,7 @@ const patched = <T extends object>(target: T, fields: Record<string, unknown>): 
 }
 
 const after = id.nullish().describe('Sequence template only. Id of the message this one comes right after; null for the very first. Omit to put it last')
-/** 양 끝을 확인하고, 시퀀스의 메시지이면 순서를 정한다. prev가 없으면 맨 뒤이다. */
+/** Checks both ends and, for a message in a sequence, decides its order. Without prev it goes last. */
 function stepFor(doc: Doc, edge: { id?: string; from: string; to: string }, prev: string | null | undefined): number | undefined {
   nodeOf(doc, edge.from)
   nodeOf(doc, edge.to)
@@ -184,7 +184,7 @@ export const commands = {
           in: [...new Set(input.in)],
           ...(input.emphasis && { emphasis: true }),
         })
-      // 내용까지 모두 지운 영역에 다시 그리면 영역도 처음 상태로 돌아온다.
+      // Drawing again in a zone whose contents were all removed brings the zone back to its initial state.
       const frame = zoneKey(key, input.zone ?? '')
       if (doc.zones[frame]?.hidden && !Object.values(doc.nodes).some((n) => n.zone === input.zone && sectionOf(doc, n) === key)) {
         const { [frame]: _gone, ...zones } = doc.zones
@@ -237,9 +237,9 @@ export const commands = {
       checkLabel(input.label, input.shape)
       if (input.group) groupOf(doc, input.group)
       if (input.zone) checkZone(doc, input.zone, sectionOfGroup(doc, input.group))
-      // 벤 다이어그램에서는 손으로 그린 원도 비쳐 보이고 글자 아래에 놓인다.
+      // In a Venn diagram, circles drawn by hand are see-through and sit below the text as well.
       if (drawsSets(doc, sectionOfGroup(doc, input.group)) && input.shape === 'ellipse' && !input.set) input = { ...input, set: 'top', fill: input.fill === 'none' ? undefined : input.fill }
-      // 순서를 바꾼 적이 있는 그림에서도 새로 그린 것이 맨 위에 온다.
+      // Even in a diagram that has been reordered, a new shape goes on top.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
       return putNode(
         doc,
@@ -286,13 +286,13 @@ export const commands = {
         checkZone(doc, fields.zone, key)
         if (fields.zone !== node.zone) ctx.arrange(nodeId)
       }
-      // 다른 구역으로 옮기면 그 구역에 없는 영역은 뗀다.
+      // When moved to another section, drop a zone that does not exist there.
       const strange = key !== was && !fields.zone && !templateIn(doc, key).zones.some((z) => z.id === node.zone)
       if (strange && ctx.actor.kind === 'agent') checkZone(doc, undefined, key)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
       if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined || fields.columns !== undefined) ctx.rewrite(nodeId)
       const next = patched(node, fitting(kindOf(node), strange ? { ...fields, zone: null } : fields))
-      // 벤 다이어그램의 항목은 가운데를 기준으로 늘어나야 원에서 치우치지 않는다.
+      // An item in a Venn diagram has to grow from its center to stay centered in its circle.
       const put = putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
       return node.columns && next.columns ? makeRoom(put, node) : put
     },
@@ -314,7 +314,7 @@ export const commands = {
       const turned = (((angle ?? was ?? 0) % 360) + 360) % 360
       const next = { ...node, x: box.x, y: box.y, pinned: true, ...(turned && { angle: turned }) }
       if (node.shape !== 'text') return putNode(doc, { ...next, w: box.w, h: box.h })
-      // 글자는 높이가 바뀌면 글자 크기를, 폭만 바뀌면 줄을 바꾸는 자리를 고친다.
+      // For text, a new height changes the font size and a new width alone changes where lines break.
       const { w, h } = sizeOf(nodeOf(doc, nodeId))
       const k = box.h / h
       if (k === 1) return putNode(doc, box.w === w ? next : { ...next, w: box.w })
@@ -333,7 +333,7 @@ export const commands = {
         return putEdge(doc, patched(edgeOf(doc, target), fitting('edge', rest)))
       }
       const node = nodeOf(doc, target)
-      // 테이블은 언제나 네모이다.
+      // A table is always a rectangle.
       return putNode(doc, patched(node, fitting(kindOf(node), node.columns ? { ...fields, shape: undefined } : fields)))
     },
   }),
@@ -350,7 +350,7 @@ export const commands = {
       const rest = order.filter((n) => !chosen.has(n.id))
       let at = to === 'front' ? rest.length : 0
       if (to === 'up' || to === 'down') {
-        // 겹치지 않은 것과 순서를 바꾸면 아무 변화도 보이지 않으므로, 실제로 겹친 다음 도형을 넘어간다.
+        // Swapping places with a shape that does not overlap changes nothing visible, so jump over the next shape that really overlaps.
         const touches = (n: Node) =>
           mine.some((m) => {
             const [a, b] = [boxOf(m), boxOf(n)]
@@ -385,7 +385,7 @@ export const commands = {
       const zones = { ...doc.zones }
       const nodes = { ...doc.nodes }
       if (box || fields.hidden) {
-        // 영역들은 서로 맞춰 크기를 정하므로, 하나를 옮길 때 나머지가 따라 움직이지 않게 지금 자리에 고정한다.
+        // Zones size themselves to match each other, so pin them all where they are to keep the rest still while one moves.
         for (const [other, now] of zoneBoxes(doc)) if (zoneAt(other).section === section) zones[other] = { ...zones[other], id: other, ...now }
         for (const n of Object.values(nodes)) if (n.zone === zone && sectionOf(doc, n) === section) nodes[n.id] = { ...n, pinned: true }
       }
@@ -437,7 +437,7 @@ export const commands = {
     run(doc, { after: prev, ...input }, ctx) {
       const step = stepFor(doc, input, prev)
       const base = `${input.from}-${input.to}`
-      // 시퀀스에서는 같은 두 참여자가 여러 번 주고받는다.
+      // In a sequence, the same two participants exchange several messages.
       let edgeId = input.id ?? base
       for (let i = 2; !input.id && step !== undefined && Object.hasOwn(doc.edges, edgeId); i++) edgeId = `${base}-${i}`
       requireNew(doc, edgeId)
@@ -452,7 +452,7 @@ export const commands = {
     input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), relation, dashed: z.boolean().optional(), emphasis: z.boolean().optional(), after }),
     run(doc, { id: edgeId, after: prev, ...fields }, ctx) {
       const was = edgeOf(doc, edgeId)
-      // 다른 도형에 이으면 옮겨 둔 경로가 맞지 않는다.
+      // A path moved by hand no longer fits once the arrow connects to another shape.
       const moved = (fields.from ?? was.from) !== was.from || (fields.to ?? was.to) !== was.to
       const relation = tablesAt(doc, { ...was, ...fields } as Edge) ? (fields.relation ?? was.relation ?? '1:N') : null
       const edge = patched(was, { ...fields, relation, ...(moved && { route: null, labelAt: null }) })
@@ -542,7 +542,7 @@ export const commands = {
             const rest = <T extends { id: string }>(items: Record<string, T>, at: (item: T) => string | undefined) => Object.fromEntries(Object.entries(items).filter(([, v]) => !inside(at(v))))
             return dropDanglingEdges({ ...doc, nodes: rest(doc.nodes, (n) => n.group), groups: rest(doc.groups, (g) => g.id), zones: rest(doc.zones, (z) => zoneAt(z.id).section) })
           }
-          // 사람은 묶음만 푼다. 풀린 것이 다른 것과 섞여 다시 배치되지 않게 그 자리에 둔다.
+          // A person only ungroups. Keep what was released in place, so that it does not mix with the rest and get laid out again.
           const up = gone!.parent ?? null
           const nodes = Object.fromEntries(
             Object.entries(doc.nodes).map(([k, n]) => [k, inside(n.group) ? patched(n, { ...(n.group === target && { group: up }), ...(gone!.template && { zone: null }), pinned: true }) : n]),
@@ -594,10 +594,10 @@ const names = Object.keys(commands) as CommandName[]
 export const commandSchema = schemaFor(names)
 const agentNames = names.filter((n) => commands[n].audience === 'everyone')
 export const agentCommandSchema = schemaFor(agentNames)
-/** 내장 채팅은 틀을 그리기 전에 따로 정하므로, 그리는 도중에 바꾸는 명령이 없다. */
+/** The built-in chat settles the frame before drawing, so it has no command to change it midway. */
 export const chatCommandSchema = schemaFor(agentNames.filter((n) => n !== 'set_template'))
 
-/** AI가 다시 배치해 두 도형의 자리가 서로 크게 달라졌으면, 옛 자리에 맞춰 옮겨 둔 경로를 놓아준다. */
+/** If the AI's layout moved two shapes far from each other's old position, release the path that was adjusted for the old positions. */
 function loosened(doc: Doc, before: Doc): Doc {
   const apart = ({ nodes }: Doc, { from, to }: Edge) => {
     const [a, b] = [nodes[from], nodes[to]]
@@ -610,7 +610,7 @@ function loosened(doc: Doc, before: Doc): Doc {
   return stale.reduce((d, e) => putEdge(d, patched(e, { route: null })), doc)
 }
 
-/** 명령 묶음을 실행한다. 하나라도 실패하면 예외를 던지므로 일부만 반영되는 일은 없다. */
+/** Runs a batch of commands. If any of them fails it throws, so a batch is never applied in part. */
 export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
@@ -650,7 +650,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   return actor.kind === 'agent' ? loosened(placed, before) : placed
 }
 
-/** 구조를 고르는 화면의 미리보기. 실제 엔진으로 그리므로 결과와 어긋나지 않는다. */
+/** The preview on the screen for choosing a structure. It is drawn by the real engine, so it always matches the result. */
 export function sampleDoc(template: string): Doc {
   const { sample, zones, flow } = templateOf(template)
   const enclose = flow === 'sets' ? 'add_set' : 'add_group'

@@ -10,7 +10,7 @@ const order = (doc: Doc) =>
     .map((n) => n.id)
     .join('')
 
-test('돌린 도형은 모서리까지 감싸는 네모를 차지한다', () => {
+test('a rotated shape takes a rectangle that covers its corners', () => {
   const doc = run(emptyDoc(), shape('a', 0, { angle: 90 }))
   const box = boxOf(doc.nodes['a']!)
   assert.deepEqual([box.x, box.y, box.w, box.h].map(Math.round), [20, -20, 60, 100])
@@ -18,7 +18,7 @@ test('돌린 도형은 모서리까지 감싸는 네모를 차지한다', () => 
   assert.ok(!insideNode(doc.nodes['a']!, [5, 30]))
 })
 
-test('연결점은 도형과 각도에 상관없이 실제 테두리에 놓인다', () => {
+test('connection points lie on the actual border for any shape and angle', () => {
   for (const kind of ['rect', 'ellipse', 'diamond'] as const) {
     for (const angle of [0, 30, 90, 200]) {
       const node = { id: 'n', label: '', x: 0, y: 0, w: 200, h: 120, shape: kind, angle, corners: 'sharp' } as Node
@@ -30,7 +30,7 @@ test('연결점은 도형과 각도에 상관없이 실제 테두리에 놓인�
   }
 })
 
-test('순서를 한 단계 옮기면 실제로 겹친 다음 도형을 넘어간다', () => {
+test('moving one step in the order jumps over the next shape that really overlaps', () => {
   let doc = run(emptyDoc(), shape('a', 0), shape('b', 900), shape('c', 50))
   doc = run(doc, { type: 'reorder', ids: ['a'], to: 'up' })
   assert.equal(order(doc), 'bca')
@@ -39,7 +39,7 @@ test('순서를 한 단계 옮기면 실제로 겹친 다음 도형을 넘어간
   assert.equal(order(run(doc, shape('d', 0))), 'bcad')
 })
 
-test('모양은 정한 것만 저장하고 null이면 테마로 돌아간다', () => {
+test('styling stores only what was set, and null returns to the theme', () => {
   let doc = run(emptyDoc(), shape('a', 0, { fill: 'none' }), shape('b', 300), { type: 'connect', id: 'e', from: 'a', to: 'b' })
   doc = run(doc, { type: 'style', id: 'a', fill: 'blue', opacity: 40 }, { type: 'style', id: 'e', stroke: '#ff0000', line: 'dotted' })
   const svg = toSvg(buildScene(doc), () => undefined)
@@ -48,19 +48,19 @@ test('모양은 정한 것만 저장하고 null이면 테마로 돌아간다', (
   assert.ok(!('fill' in doc.nodes['a']!) && !('opacity' in doc.nodes['a']!) && !('stroke' in doc.edges['e']!))
 })
 
-test('위험한 링크와 잘못된 색은 받지 않는다', () => {
+test('rejects dangerous links and invalid colors', () => {
   for (const bad of [{ link: 'javascript:alert(1)' }, { fill: 'url(#x)' }, { stroke: '"><script>' }, { opacity: 200 }]) {
     assert.ok(!commandSchema.safeParse({ type: 'style', id: 'a', ...bad }).success, JSON.stringify(bad))
   }
   assert.ok(commandSchema.safeParse({ type: 'style', id: 'a', link: 'https://example.com' }).success)
 })
 
-test('테두리 없는 글자는 내용에 맞는 크기를 차지하고, 끌면 글자가 커지거나 줄이 바뀐다', () => {
+test('borderless text takes the size of its content, and dragging scales it or rewraps its lines', () => {
   let doc = run(emptyDoc(), { type: 'draw_node', id: 't', label: 'hello wide world\nsecond', shape: 'text', x: 0, y: 0, h: 500, fill: 'none' })
   const at = () => boxOf(doc.nodes['t']!)
   const { w, h } = at()
   assert.ok(!('h' in doc.nodes['t']!) && !('fill' in doc.nodes['t']!) && h < 80)
-  // 돌리기만 했을 때는 크기가 그대로다.
+  // Rotating alone does not change the size.
   assert.equal(run(doc, { type: 'resize_node', id: 't', x: 0, y: 0, w, h, angle: 30 }).nodes['t']!.w, undefined)
   const big = run(doc, { type: 'resize_node', id: 't', x: 0, y: 0, w: w * 2, h: h * 2 })
   assert.equal(big.nodes['t']!.size, 40)
@@ -69,7 +69,7 @@ test('테두리 없는 글자는 내용에 맞는 크기를 차지하고, 끌면
   assert.throws(() => run(doc, shape('b', 0, { label: 'x'.repeat(81) })), /80/)
 })
 
-test('화살표를 다른 도형에 다시 잇고, 자기 자신에게는 잇지 못한다', () => {
+test('an arrow can be reconnected to another shape, but not to itself', () => {
   let doc = run(emptyDoc(), shape('a', 0), shape('b', 300), shape('c', 600), { type: 'connect', id: 'e', from: 'a', to: 'b', label: 'x' })
   doc = run(doc, { type: 'update_edge', id: 'e', to: 'c' }, { type: 'style', id: 'e', heads: 'none', size: 30, fill: 'red' })
   assert.deepEqual(doc.edges['e'], { id: 'e', from: 'a', to: 'c', label: 'x', heads: 'none' })
@@ -82,7 +82,7 @@ test('화살표를 다른 도형에 다시 잇고, 자기 자신에게는 잇지
   assert.equal(edge(run(doc, { type: 'style', id: 'e', heads: 'both' })) - edge(doc), 2)
 })
 
-test('영역을 옮기거나 지워도 다른 영역은 그 자리에 있고, 한 번에 되돌아온다', () => {
+test('moving or removing a zone keeps the others in place, and is undone in one step', () => {
   let doc = execute(
     emptyDoc({ template: 'workflow' }),
     [
@@ -97,13 +97,13 @@ test('영역을 옮기거나 지워도 다른 영역은 그 자리에 있고, �
   const before = doc
   const was = zoneBoxes(doc)
   const box = { x: 3000, y: 900, w: 260, h: 200 }
-  doc = run(doc, { type: 'set_zone', id: 'process', box }, { type: 'move_node', id: 'b', x: 3040, y: 960 }, { type: 'set_zone', id: 'process', title: '진행', fill: 'blue' })
+  doc = run(doc, { type: 'set_zone', id: 'process', box }, { type: 'move_node', id: 'b', x: 3040, y: 960 }, { type: 'set_zone', id: 'process', title: 'Progress', fill: 'blue' })
   const now = zoneBoxes(doc)
   assert.deepEqual(now.get('process'), box)
   assert.deepEqual([now.get('actor'), now.get('output')], [was.get('actor'), was.get('output')])
-  assert.ok(toSvg(buildScene(doc), () => undefined).includes('진행'))
+  assert.ok(toSvg(buildScene(doc), () => undefined).includes('Progress'))
   assert.deepEqual(docSchema.parse(JSON.parse(JSON.stringify(doc))), doc)
-  // 줄이면 줄인 만큼 작아진다.
+  // Shrinking makes it smaller by exactly that much.
   assert.equal(zoneBoxes(run(doc, { type: 'set_zone', id: 'actor', box: { x: 0, y: 0, w: 50, h: 50 } })).get('actor')!.w, 50)
   const gone = run(doc, { type: 'set_zone', id: 'output', hidden: true })
   assert.ok(!zoneBoxes(gone).has('output') && gone.nodes['c'])
@@ -114,18 +114,18 @@ test('영역을 옮기거나 지워도 다른 영역은 그 자리에 있고, �
   assert.throws(() => run(doc, { type: 'set_zone', id: 'nope', title: 'x' }), /does not exist/)
 })
 
-test('사람이 고칠 수 있는 글자에는 모두 표시가 있다', () => {
+test('all text that a person can edit is marked', () => {
   const doc = run(
     emptyDoc({ template: 'web-service' }),
-    { type: 'add_node', id: 'a', label: 'A', note: '설명', zone: 'client' },
+    { type: 'add_node', id: 'a', label: 'A', note: 'About', zone: 'client' },
     { type: 'add_node', id: 'b', label: 'B', zone: 'service' },
-    { type: 'connect', id: 'e', from: 'a', to: 'b', label: '선' },
-    { type: 'draw_node', id: 't', label: '글자', shape: 'text', x: 0, y: 900 },
+    { type: 'connect', id: 'e', from: 'a', to: 'b', label: 'Arrow' },
+    { type: 'draw_node', id: 't', label: 'Text', shape: 'text', x: 0, y: 900 },
   )
   const parts = (d: Doc) => new Map(buildScene(d).shapes.map((s) => [s.id, s.prims.flatMap((p) => (p.kind === 'text' ? [p.part] : []))]))
   const all = parts(doc)
   assert.deepEqual([all.get('a'), all.get('e'), all.get('t'), all.get('zone:client')], [['name', 'note'], ['name'], ['name'], ['name']])
-  // 접은 카드의 요약은 저절로 만들어지므로 고칠 수 없다.
+  // The summary on a folded card is generated, so it cannot be edited.
   const card = parts(run(emptyDoc(), { type: 'add_group', id: 'g', label: 'G' }, { type: 'add_node', id: 'a', label: 'A', group: 'g' }, { type: 'update_group', id: 'g', folded: true })).get('g')!
   assert.equal(card[0], 'name')
   assert.ok(card.length > 1 && card.slice(1).every((part) => !part))

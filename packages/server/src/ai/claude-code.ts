@@ -27,7 +27,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { replyOf } from './agent-tools.ts'
 
-/** `claude -p`가 한 줄씩 내보내는 소식 가운데 여기서 쓰는 것. */
+/** The events used here, among those `claude -p` prints line by line. */
 interface Line {
   type: string
   is_error?: boolean
@@ -44,7 +44,7 @@ interface Line {
 const SERVER = 'any-draw'
 const PREFIX = `mcp__${SERVER}__`
 
-/** 이전 대화는 글로 옮겨 함께 보낸다. 그래서 도중에 다른 회사의 모델로 바꿔도 이어진다. */
+/** Earlier conversation is sent along as text, so it continues even after switching to another provider's model. */
 function promptOf({ messages }: TranscriptContext) {
   const talk = messages
     .filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -55,9 +55,9 @@ function promptOf({ messages }: TranscriptContext) {
 }
 
 /**
- * 요청 하나를 처리하는 Claude Code 프로세스.
- * Claude Code는 스스로 도구를 부르지만, 실행은 pi가 한다. 도구 호출이 끝나면 응답 하나를 마치고,
- * pi가 결과를 들고 다시 부를 때까지 Claude Code의 MCP 요청을 붙잡아 둔다.
+ * The Claude Code process that handles one request.
+ * Claude Code calls the tools itself, but pi runs them. When a tool call is written, one response ends,
+ * and the MCP request from Claude Code is held until pi calls again with the result.
  */
 class Run {
   private child: ChildProcess
@@ -66,7 +66,7 @@ class Run {
   private model: Model<Api>
   private stream?: AssistantMessageEventStream
   private message!: AssistantMessage
-  /** Claude의 블록 번호 → 메시지에서의 위치. 생각하는 과정은 옮기지 않으므로 서로 다르다. */
+  /** Claude's block number → position in the message. They differ because thinking is not passed on. */
   private blocks = new Map<number, { at: number; json: string }>()
   private errors = ''
   private onClose: () => void
@@ -91,7 +91,7 @@ class Run {
     await new Promise<void>((resolve, reject) => http.once('error', reject).listen(0, '127.0.0.1', resolve))
     const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}${path}`
     const system = getInitialSystemMessage(context.messages)
-    // 파일과 명령을 다루는 기본 도구를 모두 끄고, 사용자의 다른 MCP와 훅도 불러오지 않는다.
+    // Turns off all built-in tools that touch files and commands, and does not load the user's other MCP servers or hooks.
     const child = spawn(
       command,
       [
@@ -121,7 +121,7 @@ class Run {
       { cwd: tmpdir(), stdio: 'pipe' },
     )
     run = new Run(child, http, model, onClose)
-    child.stdin.on('error', () => {}) // 바로 종료된 경우이며, 이유는 close에서 알린다.
+    child.stdin.on('error', () => {}) // It exited right away. close reports the reason.
     child.stdin.end(promptOf(context))
     return run
   }
@@ -151,7 +151,7 @@ class Run {
     return waiting
   }
 
-  /** 다음 응답 하나를 stream에 적는다. 앞 응답이 도구를 불렀으면 그 결과부터 넘긴다. */
+  /** Writes the next response to stream. If the last one called tools, their results are handed over first. */
   next(stream: AssistantMessageEventStream, results: ToolResultMessage[]) {
     this.stream = stream
     this.blocks.clear()
@@ -228,9 +228,9 @@ const emptyMessage = ({ api, provider, id }: Model<Api>): AssistantMessage => ({
 })
 
 /**
- * 이 컴퓨터에 설치된 Claude Code를 pi의 제공사로 쓴다. 로그인은 사용자가 Claude Code에서 직접 하며,
- * any-draw는 로그인 정보를 읽거나 보관하지 않는다.
- * ponytail: Windows에서 npm으로 설치한 claude.cmd는 spawn으로 실행되지 않는다. Windows를 지원할 때 처리한다.
+ * Uses the Claude Code installed on this computer as a pi provider. The user logs in through Claude Code itself,
+ * and any-draw never reads or stores the login.
+ * ponytail: spawn cannot run claude.cmd installed by npm on Windows. Handle it when Windows is supported.
  */
 export function claudeCodeProvider(models: readonly Model<Api>[], command = 'claude') {
   const runs = new Map<string, Run>()
@@ -273,7 +273,7 @@ export function claudeCodeProvider(models: readonly Model<Api>[], command = 'cla
               try {
                 resolve(JSON.parse(stdout).loggedIn ? { type: 'api_key', source: 'Claude Code' } : undefined)
               } catch {
-                resolve(undefined) // 설치되어 있지 않다.
+                resolve(undefined) // It is not installed.
               }
             })
           }),

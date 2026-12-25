@@ -22,7 +22,7 @@ function source(set: IconSet, rank: number): IconSource {
   const sizeOf = (icon: IconData) => ({ w: icon.width ?? set.width ?? 16, h: icon.height ?? set.height ?? 16 })
   const all = Object.entries(set.icons).flatMap(([name, icon]) => {
     const { w, h } = sizeOf(icon)
-    // 가로로 긴 워드마크는 작은 칸에서 읽을 수 없으므로 후보에서 제외한다.
+    // Wide wordmarks are unreadable in a small space, so they are left out.
     return w / h > 1.5 ? [] : [{ id: `${set.prefix}:${name}`, name: name.replace(/-icon$/, '') }]
   })
   return {
@@ -38,5 +38,5 @@ function source(set: IconSet, rank: number): IconSource {
   }
 }
 
-/** logos: 제품 로고(원래 색). lucide: 일반 개념(단색). */
+/** logos: product logos in their original colors. lucide: general concepts in a single color. */
 export const iconify = [source(logos as IconSet, 1), source(lucide as IconSet, 0)]

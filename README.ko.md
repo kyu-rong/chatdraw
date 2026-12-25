@@ -45,8 +45,8 @@ pnpm dev     # http://localhost:4747, 코드를 고치면 저절로 반영된다
 | `pnpm build` | 화면을 빌드하고 `packages/cli`를 npm에 올릴 수 있게 묶기 |
 | `node packages/core/test/bench.ts` | 끌기 한 프레임의 계산 시간 측정 |
 
-- [설계](docs/architecture.md)
-- [기존 도구 비교](docs/comparison.md)
+- [설계](docs/architecture.md) (영어)
+- [기존 도구 비교](docs/comparison.md) (영어)
 
 ## 라이선스
 

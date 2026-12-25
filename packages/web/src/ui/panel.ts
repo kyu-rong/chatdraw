@@ -9,7 +9,7 @@ import type { SyncClient } from '../shared/sync.ts'
 type Value = string | number
 type Key = keyof Look
 
-/** 고를 수 있는 값과 그 이름(i18n 열쇠). 빈 문자열은 테마의 색을 그대로 쓴다는 뜻이다. */
+/** Available values and their names (i18n keys). An empty string means the color of the theme. */
 const choices: Partial<Record<Key, [Value, string][]>> = {
   stroke: [
     ['', 'inkColor'],
@@ -66,12 +66,12 @@ const has = (kind: keyof typeof lookKeys, key: Key) => (lookKeys[kind] as Key[])
 const target = (id: string) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)! } : { type: 'style', id })
 const isColor = (key: Key) => key === 'stroke' || key === 'fill'
 
-/** 고른 것 가까이에 뜨는 꾸미기 막대. 도형을 고르면 그 도형을, 그리기 도구를 고르면 다음에 그릴 도형을 바꾼다. */
+/** The styling bar near the selection. With a shape selected it changes that shape, and with a drawing tool, the next shape. */
 export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   const panel = $('#panel')
   const menus = [...panel.querySelectorAll('details')]
   for (const button of panel.querySelectorAll<HTMLElement>('[data-glyph]')) button.innerHTML = button.dataset['glyph'] ? glyph(button.dataset['glyph']) : '<i></i>'
-  /** 열린 목록을 닫는다. 열린 것이 없었으면 false이다. */
+  /** Closes the open list. Returns false if none was open. */
   const close = () => {
     const open = menus.filter((m) => m.open)
     for (const m of open) m.open = false
@@ -94,7 +94,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   const apply = (key: Key, value: Value) => {
     sliding = false
     const { [key]: _old, ...rest } = edit.look
-    // 관계는 그 두 테이블의 일이므로 다음에 그릴 선에 이어 쓰지 않는다.
+    // A relation belongs to those two tables, so it does not carry over to the next arrow.
     if (key !== 'relation') edit.look = value === '' ? rest : { ...rest, [key]: value }
     const commands = commandsFor(key, value === '' ? null : value)
     if (commands.length) edit.run(...commands)
@@ -131,7 +131,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     const drawing = edit.tool !== 'select' && edit.tool !== 'hand' && edit.tool !== 'eraser'
     const looks = drawing ? ([edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const) : [...nodes, ...edges, ...zones].map(kindOf)
     const kinds = drawing ? [edit.tool === 'arrow' ? 'edge' : 'node'] : [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
-    // 글자를 쓰거나 끌어 옮기는 동안에는 방해되지 않게 숨는다.
+    // Hides while typing or dragging, to stay out of the way.
     panel.hidden = !kinds.length || edit.typing || Boolean(edit.doing)
     if (panel.hidden || sliding) return
     for (const section of panel.querySelectorAll<HTMLElement>('[data-for]')) {
@@ -157,7 +157,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
         heads: 'end',
         relation: '',
       }[key]
-    /** 여럿을 골랐는데 값이 서로 다르면 아무것도 누른 것으로 표시하지 않는다. */
+    /** If several things are selected with different values, nothing is marked as chosen. */
     const shared = (key: Key) => {
       const among = drawing ? items : items.filter((item) => has(kindOf(item as Node), key))
       const values = new Set(among.map((item) => valueOf(item, key)))
@@ -184,11 +184,11 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       dot.style.background = now === undefined ? '' : colorOf(key, now)
       dot.dataset['value'] = now === undefined ? 'mixed' : String(now)
     }
-    // 테이블 사이의 선은 화살촉 대신 관계를 고른다.
+    // An arrow between tables has a relation instead of arrowheads.
     const related = !drawing && edges.length > 0 && edges.every((e) => e.relation)
     $('[data-look="relation"]').closest('section')!.hidden = !related
     if (related) $('[data-look="heads"]').closest('section')!.hidden = true
-    // 원에는 모서리가 없다.
+    // A circle has no corners.
     if (drawing ? edit.tool === 'ellipse' || edit.tool === 'pill' : !zones.length && nodes.every((n) => n.shape === 'ellipse' || n.shape === 'pill' || n.shape === 'text'))
       $('[data-look="corners"]').closest('section')!.hidden = true
     const alpha = shared('opacity')
@@ -199,7 +199,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges].every((i) => i.emphasis)))
   }
 
-  /** 고른 것의 바로 위에 두고, 자리가 없으면 아래에 둔다. 그리기 도구를 골랐을 때는 도구 막대 아래에 둔다. */
+  /** Goes right above the selection, or below if there is no room. With a drawing tool it goes below the toolbar. */
   function place() {
     if (panel.hidden) return
     const { w, h } = view.size
@@ -209,7 +209,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     if (boxes.length) {
       const b = around(boxes)
       const [from, to] = [view.toScreen(b.x, b.y), view.toScreen(b.x + b.w, b.y + b.h)]
-      // 위에는 회전 손잡이, 아래에는 연결점이 있다.
+      // The rotation handle is above, and the connection points are below.
       const [above, below] = edit.picked.nodes.length === 1 ? [46, 30] : [18, 18]
       x = (from.x + to.x) / 2
       y = from.y - above - height
@@ -231,7 +231,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     close,
     copyLook() {
       const from = edit.picked.nodes[0] ?? edit.picked.edges[0] ?? edit.picked.zones[0]
-      // 정하지 않은 것도 함께 옮겨야 똑같은 모양이 된다.
+      // Unset values must be copied too for the look to be identical.
       if (from) copied = { ...(Object.fromEntries(lookKeys[kindOf(from)].map((key) => [key, null])) as Look), ...lookOf(from) }
     },
     pasteLook() {

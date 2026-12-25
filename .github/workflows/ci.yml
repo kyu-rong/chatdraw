@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 무엇이 실패했는지 PR에서 바로 보이도록 하나씩 따로 표시한다. 동시에 돌므로 전체 시간은 가장 긴 하나와 같다.
+  # Each check is reported on its own, so the PR shows what failed. They run in parallel, so the total time is that of the slowest one.
   verify:
     name: ${{ matrix.task }}
     runs-on: ubuntu-latest

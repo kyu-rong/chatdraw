@@ -13,8 +13,8 @@ function inline(text: string): Inline[] {
   return parts
 }
 
-/** AI의 답에 자주 나오는 서식만 읽는다. 모르는 서식은 쓴 그대로 보여 준다. */
-// ponytail: 표와 여러 단계 목록은 읽지 않는다. 답에 자주 나오면 라이브러리로 바꾼다.
+/** Reads only the formatting common in the AI's replies. Anything else is shown as written. */
+// ponytail: tables and nested lists are not read. Switch to a library if replies use them often.
 export function parse(source: string): Block[] {
   const blocks: Block[] = []
   let open: Block | undefined
@@ -36,7 +36,7 @@ export function parse(source: string): Block[] {
   return blocks
 }
 
-/** 글자는 모두 텍스트로만 넣으므로, 답에 HTML이 섞여 있어도 실행되지 않는다. */
+/** All text is inserted as plain text, so HTML in a reply never runs. */
 export function markdown(source: string, write: (text: string) => (Node | string)[]) {
   const box = document.createDocumentFragment()
   const fill = (to: HTMLElement, line: Inline[]) => {

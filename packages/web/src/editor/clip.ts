@@ -5,15 +5,15 @@ import { lookOf } from './shapes.ts'
 export interface Clip {
   nodes: Node[]
   edges: Edge[]
-  /** 통째로 든 구역과 그 안의 그룹. 사본은 새 구역이 된다. */
+  /** Sections that are included whole, and the groups inside. The copy becomes a new section. */
   groups?: Group[]
 }
-/** 도형과 그 사이의 선을 새 id로 한 벌 더 그리는 명령 */
+/** Commands that draw the shapes and the arrows between them again under new ids */
 export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
   const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
   const cloned = new Set(groups.map((g) => g.id))
   const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
-  // 영역은 새 구역 안에서만 뜻이 있다.
+  // A zone only has meaning inside its new section.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
   return [
     ...groups.flatMap(({ id, label, template, parent, icon, note, folded }): Command[] => [
@@ -33,7 +33,7 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       ...home(group),
     })),
     ...edges.flatMap(({ from, to, label, dashed, emphasis, route, labelAt, ...e }): Command[] => {
-      // 자신에게 보내는 메시지는 시퀀스 안에서만, 자기를 가리키는 관계는 테이블에서만 뜻이 있다.
+      // A message to itself only has meaning in a sequence, and a relation to itself only between tables.
       const { group, columns } = nodes.find((n) => n.id === from) ?? {}
       if (from === to && !columns && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
       const id = idOf(e.id)

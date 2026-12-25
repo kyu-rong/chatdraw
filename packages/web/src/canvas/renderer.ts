@@ -6,7 +6,7 @@ export interface Camera {
   zoom: number
 }
 
-/** 경로 해석은 비싸므로 prim 하나에 한 번만 한다. prim이 버려지면 캐시도 함께 사라진다. */
+/** Parsing a path is expensive, so it happens once per prim. The cache goes away together with the prim. */
 const paths = new WeakMap<Prim, Path2D>()
 export const pathOf = (prim: Prim & { kind: 'path' }) => {
   let path = paths.get(prim)
@@ -17,13 +17,13 @@ export const pathOf = (prim: Prim & { kind: 'path' }) => {
 const pen = document.createElement('canvas').getContext('2d')!
 pen.textBaseline = 'middle'
 export type Words = Prim & { kind: 'text' }
-/** 실제로 그려지는 글자의 폭, 그리고 prim의 y에서 글자의 기준선까지의 거리와 기준선 위아래의 높이 */
+/** The width of the text as drawn, the distance from the prim's y to the baseline, and the height above and below the baseline */
 export function measure({ size, weight, text }: Pick<Words, 'size' | 'weight' | 'text'>, family: string) {
   pen.font = `${weight} ${size}px ${family}`
   const { width, fontBoundingBoxAscent, fontBoundingBoxDescent, alphabeticBaseline } = pen.measureText(text)
   return { w: width, base: -alphabeticBaseline, up: fontBoundingBoxAscent - alphabeticBaseline, down: fontBoundingBoxDescent + alphabeticBaseline }
 }
-/** 지금 입력창에서 고치고 있는 글자. 입력창이 대신 보여 주므로 캔버스에는 그리지 않는다. */
+/** The text being edited in an input. The input shows it instead, so the canvas does not draw it. */
 export interface Writing {
   id: string
   part: Part
@@ -31,7 +31,7 @@ export interface Writing {
 
 const images = new Map<string, HTMLImageElement>()
 export const room = location.pathname.split('/')[2] || 'untitled'
-/** 그림이 가진 원본을 먼저 찾도록 주소에 그림 이름을 넣는다. */
+/** The address includes the diagram, so that the original kept in it is found first. */
 export const iconUrl = (id: string, ink?: string) => `/icons/${room}/${encodeURIComponent(id)}${ink ? `?ink=${ink.slice(1)}` : ''}`
 function imageOf({ icon, ink }: Prim & { kind: 'icon' }, onLoad: () => void) {
   const url = iconUrl(icon, ink)
@@ -88,17 +88,17 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, 
   else ctx.translate(-shape.x, -shape.y)
 }
 
-/** 전환 중인 도형을 제자리에서 얼마나 벗어나, 얼마나 옅게, 얼마나 작게 그릴지 정한다. */
+/** How far from its place, how faint and how small to draw a shape during a transition. */
 export interface Pose {
   dx: number
   dy: number
   alpha: number
   scale: number
-  /** 바뀌기 전 모습. 새 모습과 겹쳐 그려 자연스럽게 넘어간다. */
+  /** The look before the change, drawn over the new one for a smooth transition. */
   old?: { shape: Shape; alpha: number }
 }
 
-/** 바탕의 모눈. 멀리서 보면 촘촘해지므로 칸을 다섯 배씩 키운다. */
+/** The background grid. It gets dense when zoomed out, so cells grow fivefold at a time. */
 function drawGrid(ctx: CanvasRenderingContext2D, color: string, zoom: number, { x, y, w, h }: Box) {
   let step = GRID
   while (step * zoom < 10) step *= 5
@@ -111,7 +111,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, color: string, zoom: number, { 
   ctx.stroke()
 }
 
-/** 화면에 보이는 도형만 그린다. 그린 개수를 돌려준다. */
+/** Draws only the shapes in view and returns how many were drawn. */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
   scene: Scene,

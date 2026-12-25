@@ -5,7 +5,7 @@
 @import '@fontsource/gowun-batang/700.css';
 @import '@fontsource/gowun-dodum/400.css';
 @import '@fontsource/jua/400.css';
-/* 패키지의 css는 쓰지 않는 형식까지 함께 묶이므로 필요한 파일만 고른다. */
+/* The css of the package bundles formats that are not used, so only the needed files are picked. */
 @font-face {
   font-family: D2Coding;
   font-weight: 400;
@@ -330,7 +330,7 @@ nav kbd {
   display: flex;
   gap: 2px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
-  /* 고르자마자 열려도, 그 아래의 도형을 두 번 누르는 것을 가로막지 않는다. */
+  /* Even though it opens right on selection, it does not block a double click on the shape below. */
   animation: arrive 0.4s;
 }
 #panel details {
@@ -727,7 +727,7 @@ nav kbd {
 #chat-plan a {
   color: inherit;
 }
-/* 블록이 위아래로 붙어 보이지 않게 줄을 벌린다. */
+/* Spaces out the lines, so that chips do not touch vertically. */
 #chat-log :is(.user, p, li):has(> .mention, > strong > .mention) {
   line-height: 1.95;
 }

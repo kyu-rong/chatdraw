@@ -3,7 +3,7 @@ import type { Editor } from '../editor/editor.ts'
 import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 
-/** 도형에 주소를 다는 창. 창을 여는 함수를 돌려준다. */
+/** The dialog for adding a link to a shape. Returns a function that opens it. */
 export function setupLink(edit: Editor) {
   const linkDialog = $<HTMLDialogElement>('#link')
   const linkUrl = $<HTMLInputElement>('#link-url')
