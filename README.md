@@ -38,7 +38,7 @@ Diagrams are saved in `~/.any-draw/diagrams`. To use another folder, run `npx an
 
 ```bash
 pnpm install
-pnpm dev      # http://localhost:4747, diagrams are saved in ./diagrams
+pnpm dev      # http://localhost:4747, diagrams are saved in ./diagrams, code changes show up by themselves
 pnpm verify   # format, lint, types, tests and build
 ```
 

@@ -36,6 +36,8 @@ try {
     ai: createAi(join(home, 'credentials.json')),
     icons: new IconLibrary(join(home, 'icons')),
     port,
+    // 개발할 때는 앞에 선 Vite의 주소를 알려야 한다.
+    origin: process.env['ANY_DRAW_ORIGIN'],
   })
   console.log(`any-draw  ${server.origin}
 Connect Claude Code: claude mcp add --transport http any-draw ${server.origin}/mcp`)

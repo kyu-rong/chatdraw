@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "pnpm build && node packages/cli/src/main.ts diagrams --no-open",
+    "dev": "vp dev packages/web",
     "verify": "vp run -v ci",
     "format": "vp fmt --check",
     "lint": "vp lint --deny-warnings",

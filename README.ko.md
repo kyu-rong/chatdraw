@@ -15,7 +15,7 @@ claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Co
 
 ```bash
 pnpm install
-pnpm dev     # http://localhost:4747
+pnpm dev     # http://localhost:4747, 코드를 고치면 저절로 반영된다
 ```
 
 화면 오른쪽 위의 AI 패널에서 이미 쓰는 AI를 연결한다.

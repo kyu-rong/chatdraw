@@ -42,7 +42,7 @@ async function readJson(req: IncomingMessage, limit = 10_000): Promise<unknown> 
   }
 }
 
-export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai; icons: IconLibrary }) {
+export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai; icons: IconLibrary; origin?: string | undefined }) {
   const { ai } = options
   const rooms = new Rooms(options.dir, options.icons)
   const agent: Actor = { kind: 'agent', id: 'agent:mcp', name: 'AI' }
@@ -178,7 +178,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
   }
 
   await new Promise<void>((resolve, reject) => http.once('error', reject).listen(options.port, '127.0.0.1', resolve))
-  origin = `http://localhost:${(http.address() as AddressInfo).port}`
+  origin = options.origin ?? `http://localhost:${(http.address() as AddressInfo).port}`
   return {
     origin,
     async close() {
