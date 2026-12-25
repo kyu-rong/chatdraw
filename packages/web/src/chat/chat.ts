@@ -52,6 +52,7 @@ export function setupChat(on: {
   send(message: ClientMessage): void
   selected(): string | undefined
   target(): string | undefined
+  unselect(): void
   ideas(): { drawn: boolean; ideas: string[] }
   icon(id: string): string
   leave(): void
@@ -202,7 +203,7 @@ export function setupChat(on: {
     relink()
     const target = on.target()
     $('#chat-target').hidden = !target
-    if (target) $('#chat-target').replaceChildren(make('span', { textContent: t().about(target) }))
+    if (target) $('#chat-target span').textContent = t().about(target)
     const { drawn, ideas } = on.ideas()
     input.placeholder = t().chatPlaceholder
     const start = $('#chat-start')
@@ -394,6 +395,7 @@ export function setupChat(on: {
     },
     true,
   )
+  $('#chat-untarget').onclick = () => (on.unselect(), input.focus())
   $('#chat-down').onclick = () => (log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }), input.focus())
   log.onscroll = showDown
   input.oninput = controls

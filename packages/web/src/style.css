@@ -854,16 +854,37 @@ nav kbd {
 }
 #chat-target {
   display: flex;
+  width: fit-content;
+  max-width: calc(100% - 16px);
   margin: 6px 8px 0;
-}
-#chat-target span {
   background: #f2f2f2;
   border-radius: 6px;
-  padding: 2px 8px;
+}
+#chat-target[hidden] {
+  display: none;
+}
+#chat-target span {
+  padding: 2px 0 2px 8px;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+#chat-untarget {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  padding: 0;
+  color: var(--muted);
+}
+#chat-untarget:hover:not(:disabled) {
+  background: #e2e2e2;
+  color: var(--ink);
+}
+#chat-untarget svg {
+  width: 12px;
+  height: 12px;
 }
 #chat-input {
   display: block;

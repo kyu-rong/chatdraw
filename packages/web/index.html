@@ -202,7 +202,10 @@
         <button id="chat-keys-close" type="button" data-t="close"></button>
       </form>
       <form id="chat-form">
-        <p id="chat-target" hidden></p>
+        <p id="chat-target" hidden>
+          <span></span>
+          <button id="chat-untarget" type="button" data-glyph="close" data-compact data-t-label="unselect"></button>
+        </p>
         <textarea id="chat-input" rows="2" maxlength="4000" data-t-label="chatInput"></textarea>
         <div>
           <button id="chat-model" type="button" popovertarget="chat-models" aria-haspopup="menu"></button>

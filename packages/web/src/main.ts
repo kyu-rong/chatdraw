@@ -80,6 +80,7 @@ const chat = setupChat({
   },
   selected: () => editor?.selected,
   target,
+  unselect: () => edit.select(),
   ideas,
   icon: (id) => `/icons/${room}/${encodeURIComponent(id)}`,
   leave: () => overlay.focus(),
