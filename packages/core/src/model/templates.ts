@@ -196,7 +196,7 @@ export const templates: Record<string, Template> = {
     title: { en: 'Free layout', ko: '자유 배치' },
     about: { en: 'No fixed frame', ko: '정해진 틀 없이' },
     example: { en: 'Draw how these modules depend on each other', ko: '모듈 사이의 의존 관계를 그려줘' },
-    useFor: 'Anything the other templates do not fit. Give each node a rough cell {col,row}',
+    useFor: 'Simple figures of up to 6 boxes on any subject, and anything the other templates do not fit. Give each node a rough cell {col,row}',
     flow: 'free',
     zones: [],
     sample: {
