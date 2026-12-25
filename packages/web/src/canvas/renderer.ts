@@ -1,4 +1,4 @@
-import type { Box, Part, Prim, Scene, Shape } from '@any-draw/core'
+import { GRID, type Box, type Part, type Prim, type Scene, type Shape } from '@any-draw/core'
 
 export interface Camera {
   x: number
@@ -32,13 +32,14 @@ export interface Writing {
 const images = new Map<string, HTMLImageElement>()
 export const room = location.pathname.split('/')[2] || 'untitled'
 /** 그림이 가진 원본을 먼저 찾도록 주소에 그림 이름을 넣는다. */
-export const iconUrl = (id: string) => `/icons/${room}/${encodeURIComponent(id)}`
-function imageOf(icon: string, onLoad: () => void) {
-  let image = images.get(icon)
+export const iconUrl = (id: string, ink?: string) => `/icons/${room}/${encodeURIComponent(id)}${ink ? `?ink=${ink.slice(1)}` : ''}`
+function imageOf({ icon, ink }: Prim & { kind: 'icon' }, onLoad: () => void) {
+  const url = iconUrl(icon, ink)
+  let image = images.get(url)
   if (!image) {
-    images.set(icon, (image = new Image()))
+    images.set(url, (image = new Image()))
     image.onload = onLoad
-    image.src = iconUrl(icon)
+    image.src = url
   }
   return image.complete && image.naturalWidth ? image : undefined
 }
@@ -75,7 +76,7 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: Shape, family: string, 
       ctx.textAlign = prim.align === 'middle' ? 'center' : 'left'
       ctx.fillText(prim.text, prim.x, prim.y)
     } else {
-      const image = imageOf(prim.icon, onLoad)
+      const image = imageOf(prim, onLoad)
       if (image) {
         const scale = prim.size / Math.max(image.naturalWidth, image.naturalHeight)
         const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale]
@@ -97,6 +98,19 @@ export interface Pose {
   old?: { shape: Shape; alpha: number }
 }
 
+/** 바탕의 모눈. 멀리서 보면 촘촘해지므로 칸을 다섯 배씩 키운다. */
+function drawGrid(ctx: CanvasRenderingContext2D, color: string, zoom: number, { x, y, w, h }: Box) {
+  let step = GRID
+  while (step * zoom < 10) step *= 5
+  ctx.beginPath()
+  for (let at = Math.ceil(x / step) * step; at < x + w; at += step) (ctx.moveTo(at, y), ctx.lineTo(at, y + h))
+  for (let at = Math.ceil(y / step) * step; at < y + h; at += step) (ctx.moveTo(x, at), ctx.lineTo(x + w, at))
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1 / zoom
+  ctx.setLineDash([])
+  ctx.stroke()
+}
+
 /** 화면에 보이는 도형만 그린다. 그린 개수를 돌려준다. */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
@@ -114,9 +128,10 @@ export function drawScene(
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   const k = camera.zoom * scale
   ctx.setTransform(k, 0, 0, k, -camera.x * k, -camera.y * k)
+  const view = { x: camera.x, y: camera.y, w: size.w / camera.zoom, h: size.h / camera.zoom }
+  if (scene.theme.color.grid) drawGrid(ctx, scene.theme.color.grid, camera.zoom, view)
   ctx.lineCap = ctx.lineJoin = 'round'
   ctx.textBaseline = 'middle'
-  const view = { x: camera.x, y: camera.y, w: size.w / camera.zoom, h: size.h / camera.zoom }
   let count = 0
   const { family } = scene.theme.font
   for (const { shape, alpha } of leaving) {

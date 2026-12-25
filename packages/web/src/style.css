@@ -1,6 +1,31 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 @import '@fontsource/gaegu/400.css';
 @import '@fontsource/gaegu/700.css';
+@import '@fontsource/gowun-batang/400.css';
+@import '@fontsource/gowun-batang/700.css';
+@import '@fontsource/gowun-dodum/400.css';
+@import '@fontsource/jua/400.css';
+/* 패키지의 css는 쓰지 않는 형식까지 함께 묶이므로 필요한 파일만 고른다. */
+@font-face {
+  font-family: D2Coding;
+  font-weight: 400;
+  src: url('@fontsource/d2coding/files/d2coding-korean-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: D2Coding;
+  font-weight: 700;
+  src: url('@fontsource/d2coding/files/d2coding-korean-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Galmuri11;
+  font-weight: 400;
+  src: url('galmuri/dist/Galmuri11.woff2') format('woff2');
+}
+@font-face {
+  font-family: Galmuri11;
+  font-weight: 700;
+  src: url('galmuri/dist/Galmuri11-Bold.woff2') format('woff2');
+}
 
 :root {
   --ink: #1c1c1c;
@@ -161,16 +186,17 @@ header > button[aria-pressed='true'] {
   max-width: 220px;
   border: 0;
   background: none;
+  color: var(--on-ink);
   padding: 6px 8px;
   font-weight: 600;
   border-radius: 6px;
   text-overflow: ellipsis;
 }
 #title:hover {
-  background: #f2f2f2;
+  background: rgb(128 128 128 / 0.12);
 }
 #status {
-  color: var(--muted);
+  color: var(--on-muted);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -201,15 +227,15 @@ nav kbd {
   grid-column: 1 / -1;
   justify-self: center;
   margin: 0;
-  color: var(--muted);
+  color: var(--on-muted);
   font-size: 12px;
   text-align: center;
   pointer-events: none;
   white-space: pre-wrap;
   text-shadow:
-    0 0 3px #fff,
-    0 0 3px #fff,
-    0 0 3px #fff;
+    0 0 3px var(--on-paper),
+    0 0 3px var(--on-paper),
+    0 0 3px var(--on-paper);
 }
 
 #menu {
@@ -218,6 +244,7 @@ nav kbd {
   margin: 0;
   padding: 6px;
   width: 250px;
+  max-height: calc(100dvh - 70px);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
 }
 #context {
@@ -259,15 +286,33 @@ nav kbd {
 #menu .row {
   margin-inline: 8px;
 }
-#menu .row button {
+#themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 12px;
+}
+#themes button {
   border: 1px solid var(--line);
-  flex: 1;
+  padding: 0;
+  overflow: hidden;
+}
+#themes button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+#themes span {
   display: grid;
   place-items: center;
-  padding: 8px;
+  height: 38px;
 }
-#menu .row {
-  margin-bottom: 12px;
+#themes i {
+  font-style: normal;
+  line-height: 20px !important;
+  padding: 0 7px;
+}
+#themes small {
+  display: block;
+  padding: 3px 0;
+  font-size: 11px;
 }
 #language {
   border: 1px solid var(--line);
@@ -493,6 +538,7 @@ nav kbd {
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 790px);
   place-content: center;
   justify-items: center;
   text-align: center;
@@ -500,16 +546,17 @@ nav kbd {
   padding: 24px;
 }
 #empty h1 {
+  color: var(--on-ink);
   font-size: 22px;
   margin: 0;
 }
 #empty p {
-  color: var(--muted);
+  color: var(--on-muted);
   margin: 10px 0;
 }
 #empty summary {
   cursor: pointer;
-  color: var(--muted);
+  color: var(--on-muted);
   padding: 6px;
 }
 #empty details,
@@ -518,7 +565,9 @@ nav kbd {
 }
 #structures {
   display: grid;
-  grid-template-columns: repeat(4, 160px);
+  grid-template-columns: repeat(auto-fit, 150px);
+  justify-content: center;
+  width: 100%;
   gap: 10px;
   margin: 14px 0 6px;
 }

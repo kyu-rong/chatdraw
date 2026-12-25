@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/p
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { Session, buildScene, docSchema, emptyDoc, iconsOf, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@any-draw/core'
+import { Session, buildScene, docSchema, emptyDoc, iconsOf, inked, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@any-draw/core'
 import type { IconLibrary } from '@any-draw/icons'
 import { z } from 'zod'
 
@@ -230,9 +230,9 @@ export class Rooms {
   /** 저장된 그림이나 기록 하나를 이미지로 그린다. */
   async picture(id: string, at?: number) {
     const { doc, icons } = await this.read(at ? join(this.past(id), `${at}.json`) : this.path(id))
-    return toSvg(buildScene(doc), (icon) => {
+    return toSvg(buildScene(doc), (icon, ink) => {
       const svg = icons[icon] ?? this.library.svg(icon)
-      return svg && `data:image/svg+xml,${encodeURIComponent(svg)}`
+      return svg && `data:image/svg+xml,${encodeURIComponent(ink ? inked(svg, ink) : svg)}`
     })
   }
 

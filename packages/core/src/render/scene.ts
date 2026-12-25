@@ -7,7 +7,7 @@ import { TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
 import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
 import { sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
-import { fills, mix, scribble, shadeOf, strokes, themeOf, type Theme } from '../model/themes.ts'
+import { isDark, mix, paletteOf, scribble, shadeOf, themeOf, type Theme } from '../model/themes.ts'
 import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
 import { routeEdges } from '../routing/router.ts'
 import { contentsOf, isCard, visible } from './folding.ts'
@@ -19,7 +19,8 @@ export type Part = 'name' | 'note' | 'columns'
 export type Prim =
   | { kind: 'path'; d: string; stroke?: string; fill?: string; width?: number; dash?: number[] }
   | { kind: 'text'; x: number; y: number; text: string; size: number; weight: number; color: string; align: 'start' | 'middle'; part?: Part }
-  | { kind: 'icon'; x: number; y: number; size: number; icon: string }
+  /** ink: 검은색뿐인 로고를 이 색으로 칠한다. */
+  | { kind: 'icon'; x: number; y: number; size: number; icon: string; ink?: string }
 
 /** prims의 좌표는 (x, y)를 원점으로 한다. 그래서 노드를 옮겨도 prims를 다시 만들지 않는다. */
 export interface Shape {
@@ -79,8 +80,9 @@ function outlineOf(node: Node, theme: Theme) {
     const r = Math.min(w, h) / 2
     return `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`
   }
-  const sharp = node.corners === 'sharp'
-  const radius = sharp ? 0 : cornerOf({ w, h }, theme.stroke.radius)
+  // 선은 테마와 상관없이 마름모의 둥근 꼭짓점에 붙는다. 그래서 마름모는 사람이 정했을 때만 각지게 그린다.
+  const sharp = node.corners ? node.corners === 'sharp' : !theme.stroke.radius && node.shape !== 'diamond'
+  const radius = sharp ? 0 : cornerOf({ w, h }, theme.stroke.radius || 8)
   if (node.shape === 'diamond')
     return polygon(
       [
@@ -94,17 +96,16 @@ function outlineOf(node: Node, theme: Theme) {
   return sharp ? `M0 0H${w}V${h}H0Z` : roundRect(0, 0, w, h, radius)
 }
 
-const strokeOf = (item: Look & { emphasis?: boolean }, theme: Theme) => (item.stroke ? (strokes[item.stroke] ?? item.stroke) : item.emphasis ? theme.color.accent : theme.color.ink)
+const strokeOf = (item: Look & { emphasis?: boolean }, theme: Theme) => (item.stroke ? (paletteOf(theme).strokes[item.stroke] ?? item.stroke) : item.emphasis ? theme.color.accent : theme.color.ink)
 const dashOf = ({ line, dashed }: Look & { dashed?: boolean }, width: number) => (line === 'dotted' ? [0.5, width * 2 + 3] : line === 'dashed' || (dashed && !line) ? [6, 5] : undefined)
 const widthOf = (item: Look, theme: Theme) => theme.stroke.width * [1, 2, 3.5][(item.weight ?? 1) - 1]!
-/** 어두운 배경 위의 글자는 밝게 쓴다. */
-export const isDark = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return r! * 0.299 + g! * 0.587 + b! * 0.114 < 130
-}
+/** 도형 위에 쓰는 글자색. 사람이 칠한 색 위에서는 테마가 아니라 그 색에 맞춘다. */
+const wordsOn = ({ color }: Theme, own?: string) => (!own || (!isDark(own) && !isDark(color.paper)) ? [color.ink, color.muted] : isDark(own) ? ['#ffffff', '#ffffffcc'] : ['#1c1c1c', '#555555'])
+/** 어두운 바탕에 놓는 아이콘에는 검은 로고를 대신 칠할 색을 붙인다. */
+const iconOn = (back: string, ink: string, at: { x: number; y: number; size: number; icon: string }): Prim => ({ kind: 'icon', ...at, ...(isDark(back) && { ink }) })
 
 /** 테이블의 이름과 컬럼. 줄마다 이름을 먼저 두어, 고칠 때 그 줄의 자리를 알 수 있게 한다. */
-function tablePrims(node: Node, theme: Theme, ink: string, muted: string): Prim[] {
+function tablePrims(node: Node, theme: Theme, ink: string, muted: string, back: string): Prim[] {
   const { font } = theme
   const { w, type, key } = tableOf(node)
   const text = (value: string, x: number, y: number, size: number, right: number, style: { weight: number; color: string; part: Part }): Prim => ({
@@ -120,7 +121,7 @@ function tablePrims(node: Node, theme: Theme, ink: string, muted: string): Prim[
   const after = left + textWidth(node.label, TABLE.title * font.scale) * font.advance * 1.06 + TABLE.gap / 2
   const right = w - TABLE.pad
   return [
-    ...(node.icon ? [{ kind: 'icon', x: TABLE.pad, y: (TABLE.head - TABLE.icon) / 2, size: TABLE.icon, icon: node.icon } as Prim] : []),
+    ...(node.icon ? [iconOn(back, ink, { x: TABLE.pad, y: (TABLE.head - TABLE.icon) / 2, size: TABLE.icon, icon: node.icon })] : []),
     text(node.label, left, TABLE.head / 2, TABLE.title, right, { weight: font.weight, color: ink, part: 'name' }),
     ...(node.note && after < right ? [text(node.note, after, TABLE.head / 2, TABLE.note, right, { weight: 400, color: muted, part: 'note' })] : []),
     ...traced(theme, `M0 ${TABLE.head}H${w}`, seedOf(`${node.id}:head`), { stroke: strokeOf(node, theme), width: theme.stroke.width }, node.rough),
@@ -156,7 +157,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
-  const fill = node.fill === 'none' ? undefined : node.fill ? (fills[node.fill] ?? node.fill) : color.surface
+  const fill = node.fill === 'none' ? undefined : node.fill ? (paletteOf(theme).fills[node.fill] ?? node.fill) : color.surface
   // 벤 다이어그램의 원은 비쳐 보여야 겹친 곳이 저절로 진해진다.
   const tint = !node.set || !fill ? fill : node.fill ? `${fill}99` : `${color.ink}0d`
   const width = widthOf(node, theme) * (node.emphasis ? 1.8 : 1)
@@ -165,7 +166,8 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ...(tint ? [{ kind: 'path', d: outline, fill: tint } as Prim] : []),
     ...traced(theme, outline, seedOf(node.id), { stroke: strokeOf(node, theme), width, ...(dash && { dash }) }, node.rough),
   ]
-  const [ink, muted] = fill && isDark(fill) ? ['#ffffff', '#ffffffcc'] : [color.ink, color.muted]
+  const [ink, muted] = wordsOn(theme, node.fill && fill) as [string, string]
+  const back = fill ?? color.paper
   if (node.set) {
     const { lines, y } = titleOf(node)
     return [
@@ -183,7 +185,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
       })),
     ]
   }
-  if (node.columns) return [...body, ...tablePrims(node, theme, ink, muted)]
+  if (node.columns) return [...body, ...tablePrims(node, theme, ink, muted, back)]
   const { room, title, note, size, small } = fitText(node, w, font)
   const lines = [
     ...title.map((text) => ({ text, size, weight: font.weight, color: ink, part: 'name' as const })),
@@ -194,7 +196,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
   return [
     ...body,
-    ...(node.icon ? [{ kind: 'icon', x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon } as Prim] : []),
+    ...(node.icon ? [iconOn(back, ink, { x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon })] : []),
     ...lines.map((line): Prim => {
       y += line.size * 1.3
       return { kind: 'text', ...line, x: node.icon ? left + ICON + ICON_GAP : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
@@ -316,7 +318,7 @@ function framesOf(doc: Doc, theme: Theme): Frame[] {
   }
   for (const [id, box] of zoneBoxes(doc)) {
     const fill = doc.zones[id]?.fill
-    if (fill !== 'none') add(`zone:${id}`, box, fill && (fills[fill] ?? fill), doc.zones[id]?.opacity)
+    if (fill !== 'none') add(`zone:${id}`, box, fill && (paletteOf(theme).fills[fill] ?? fill), doc.zones[id]?.opacity)
   }
   // 구역은 제목만 보인다. 안에 이미 영역과 그룹의 바탕이 있다.
   for (const [id, box] of groupBoxes(doc)) if (!isCard(doc, id) && !doc.groups[id]!.template) add(id, box)
@@ -346,7 +348,17 @@ function zoneShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       prims: [
         ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
         ...(lined ? traced(theme, outline, seedOf(id), { stroke: zone.stroke ? strokeOf(zone, theme) : theme.color.muted, width, ...(dash && { dash }) }, zone.rough) : []),
-        { kind: 'text', x: 14, y: 17, text: title!, size, weight: 600, color: fill && isDark(fill) ? '#ffffff' : theme.color.muted, align: 'start', part: 'name' },
+        {
+          kind: 'text',
+          x: 14,
+          y: 17,
+          text: title!,
+          size,
+          weight: 600,
+          color: !zone?.fill || !fill ? theme.color.muted : isDark(fill) ? '#ffffff' : wordsOn(theme, fill)[1]!,
+          align: 'start',
+          part: 'name',
+        },
       ],
       ...(zone?.opacity !== undefined && { opacity: zone.opacity / 100 }),
     }
@@ -370,7 +382,7 @@ function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] 
   const prims: Prim[] = [
     { kind: 'path', d: outline, fill: color.surface },
     ...traced(theme, outline, seedOf(group.id), { stroke: color.ink, width: stroke.width }),
-    ...(group.icon ? [{ kind: 'icon', x: (w - size) / 2, y, size, icon: group.icon } as Prim] : []),
+    ...(group.icon ? [iconOn(color.surface, color.ink, { x: (w - size) / 2, y, size, icon: group.icon })] : []),
   ]
   y += icon
   for (const [text, big] of [...title.map((l) => [l, true] as const), ...lines.map((l) => [l, false] as const)]) {
@@ -410,7 +422,7 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       bounds: box,
       prims: [
         ...(fill ? [{ kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill } as Prim] : []),
-        ...(group.icon ? [{ kind: 'icon', x: 14, y: 11, size: 18, icon: group.icon } as Prim] : []),
+        ...(group.icon ? [iconOn(fill ?? theme.color.paper, theme.color.ink, { x: 14, y: 11, size: 18, icon: group.icon })] : []),
         { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start', part: 'name' },
         ...(group.note
           ? [

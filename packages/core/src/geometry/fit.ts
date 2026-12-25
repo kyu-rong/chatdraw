@@ -1,5 +1,5 @@
 import type { Node } from '../model/model.ts'
-import { themes, type Theme } from '../model/themes.ts'
+import { sizing, type Theme } from '../model/themes.ts'
 import { baseOf } from './geometry.ts'
 import { balance, breaksAnywhere, textWidth, wrap } from './text.ts'
 
@@ -36,7 +36,7 @@ export const autoSized = (n: Node) => !n.pinned && !n.columns && n.h === undefin
 
 /** 조금만 넓히면 줄바꿈이 줄어드는 상자의 폭. 테마를 바꿔도 같은 폭이어야 배치가 흔들리지 않는다. */
 export function widthFor(node: Node): number {
-  const strain = (w: number) => Math.max(...Object.values(themes).map(({ font }) => fitText(node, w, font).strain))
+  const strain = (w: number) => Math.max(...sizing.map(({ font }) => fitText(node, w, font).strain))
   const base = baseOf(node).w
   let [best, least] = [base, strain(base)]
   for (let w = base + 8; w <= base + STRETCH && least > (node.note ? 2 : 1); w += 8) {

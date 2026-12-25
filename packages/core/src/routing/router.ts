@@ -3,7 +3,7 @@ import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geo
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
 import type { Doc, Edge, Node } from '../model/model.ts'
-import { themes } from '../model/themes.ts'
+import { widest } from '../model/themes.ts'
 import { bentPath, crossesOwn } from './bends.ts'
 import { labelsOf } from './labels.ts'
 
@@ -451,7 +451,6 @@ export function flaws(doc: Doc): number {
     place.draw(points)
   }
   // 글자 폭이 가장 넓은 테마에서도 가려지지 않아야 한다.
-  const theme = Object.values(themes).reduce((a, b) => (b.font.scale * b.font.advance > a.font.scale * a.font.advance ? b : a))
-  for (const label of labelsOf(doc, routes, theme).values()) total += label.hidden
+  for (const label of labelsOf(doc, routes, widest).values()) total += label.hidden
   return total
 }

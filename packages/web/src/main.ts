@@ -1,5 +1,5 @@
 import './style.css'
-import { buildScene, sampleDoc, standIn, templateOf, templates, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
+import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
@@ -115,7 +115,14 @@ $('#connect').textContent = `claude mcp add --transport http any-draw ${location
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')
   button.dataset['theme'] = theme.id
-  button.innerHTML = glyph(theme.id)
+  const { color, font, stroke } = theme
+  const sample = document.createElement('i')
+  sample.textContent = '가A'
+  sample.style.cssText = `background:${color.surface};color:${color.ink};border:${Math.max(1, stroke.width)}px solid ${color.accent};border-radius:${stroke.radius / 2}px;font:${font.weight} ${13 * font.scale}px ${font.family}`
+  const swatch = document.createElement('span')
+  swatch.style.background = color.paper
+  swatch.append(sample)
+  button.append(swatch, document.createElement('small'))
   button.onclick = () => edit.run({ type: 'set_meta', theme: theme.id })
   $('#themes').append(button)
 }
@@ -166,9 +173,12 @@ function renderChrome(doc: Doc) {
       .map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label))
       .join(', ')
   for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
-    b.title = b.ariaLabel = themes[b.dataset['theme']!]!.title[lang()]
+    b.querySelector('small')!.textContent = themes[b.dataset['theme']!]!.title[lang()]
     b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
   }
+  // 카드 없이 그림 위에 바로 놓인 글자는 테마의 색을 따른다.
+  const { color } = themeOf(doc.meta.theme)
+  for (const key of ['paper', 'ink', 'muted'] as const) document.body.style.setProperty(`--on-${key}`, color[key])
   panel.render()
 }
 

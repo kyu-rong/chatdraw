@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
-import { CommandError, clientMessageSchema, type Actor, type ClientMessage, type ServerMessage } from '@any-draw/core'
+import { CommandError, clientMessageSchema, inked, type Actor, type ClientMessage, type ServerMessage } from '@any-draw/core'
 import type { IconLibrary } from '@any-draw/icons'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { aiStatus, logins, type Ai } from '../ai/ai.ts'
@@ -92,7 +92,10 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       const icon = url.pathname.match(/^\/icons\/([^/]+)\/([^/]+)$/)
       if (icon) {
         const svg = ROOM_ID.test(icon[1]!) ? await rooms.icon(icon[1]!, decodeURIComponent(icon[2]!)) : undefined
-        return svg ? send(200, 'image/svg+xml', svg, { 'cache-control': 'max-age=86400', 'content-security-policy': ICON_POLICY }) : send(404, 'text/plain', 'Not found')
+        const ink = url.searchParams.get('ink')
+        return svg
+          ? send(200, 'image/svg+xml', ink && /^[0-9a-f]{6}$/.test(ink) ? inked(svg, `#${ink}`) : svg, { 'cache-control': 'max-age=86400', 'content-security-policy': ICON_POLICY })
+          : send(404, 'text/plain', 'Not found')
       }
       const reply = await handleDiagrams(rooms, req.method ?? 'GET', url, () => readJson(req), ICON_POLICY)
       if (reply) return send(reply.status ?? 200, reply.type ?? 'text/plain', reply.body ?? '', reply.headers)

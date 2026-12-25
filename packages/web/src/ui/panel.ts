@@ -1,4 +1,4 @@
-import { fills, kindOf, lookKeys, strokes, themeOf, type Command, type Edge, type Look, type Node } from '@any-draw/core'
+import { kindOf, lookKeys, paletteOf, themeOf, type Command, type Edge, type Look, type Node } from '@any-draw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import { around, lookOf, zoneOf } from '../editor/shapes.ts'
@@ -150,8 +150,8 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
         fill: '',
         weight: 1,
         line: 'dashed' in item && item.dashed ? 'dashed' : 'solid',
-        rough: theme.id === 'sketch' ? 1 : 0,
-        corners: 'round',
+        rough: theme.stroke.rough,
+        corners: theme.stroke.radius || ('id' in item && zoneOf(item.id)) ? 'round' : 'sharp',
         opacity: 100,
         size: 20,
         heads: 'end',
@@ -163,6 +163,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       const values = new Set(among.map((item) => valueOf(item, key)))
       return values.size === 1 ? [...values][0] : undefined
     }
+    const { strokes, fills } = paletteOf(theme)
     const colorOf = (key: Key, value: Value) => (key === 'stroke' ? (strokes[value] ?? (value || theme.color.ink)) : value === 'none' ? '' : (fills[value] ?? (value || theme.color.surface))) as string
     for (const key of Object.keys(choices) as Key[]) {
       const now = shared(key)

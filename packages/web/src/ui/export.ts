@@ -1,4 +1,4 @@
-import { buildScene, iconsOf, toSvg, type Doc } from '@any-draw/core'
+import { buildScene, toSvg, type Doc } from '@any-draw/core'
 import { drawScene, iconUrl } from '../canvas/renderer.ts'
 import { titleOf } from '../shared/i18n.ts'
 
@@ -20,7 +20,8 @@ export function savePng(doc: Doc) {
   canvas.toBlob((blob) => blob && download(blob, titleOf(doc.meta.title), 'png'))
 }
 export async function saveSvg(doc: Doc) {
-  const used = [...iconsOf(doc)]
-  const data = new Map(await Promise.all(used.map(async (id) => [id, `data:image/svg+xml,${encodeURIComponent(await (await fetch(iconUrl(id))).text())}`] as const)))
-  download(new Blob([toSvg(buildScene(doc), (id) => data.get(id))], { type: 'image/svg+xml' }), titleOf(doc.meta.title), 'svg')
+  const scene = buildScene(doc)
+  const used = [...new Set(scene.shapes.flatMap((s) => s.prims.flatMap((p) => (p.kind === 'icon' ? iconUrl(p.icon, p.ink) : []))))]
+  const data = new Map(await Promise.all(used.map(async (url) => [url, `data:image/svg+xml,${encodeURIComponent(await (await fetch(url)).text())}`] as const)))
+  download(new Blob([toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)))], { type: 'image/svg+xml' }), titleOf(doc.meta.title), 'svg')
 }

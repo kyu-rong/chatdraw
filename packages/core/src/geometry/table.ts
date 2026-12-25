@@ -1,5 +1,5 @@
 import type { Node } from '../model/model.ts'
-import { themes } from '../model/themes.ts'
+import { sizing } from '../model/themes.ts'
 import { textWidth } from './text.ts'
 
 /** DB 설계의 테이블. 컬럼 한 줄은 "이름 타입 PK"처럼 적은 글이고, 화면에서만 칸을 나눈다. */
@@ -24,7 +24,7 @@ export function columnOf(line: string) {
 }
 
 /** 테마를 바꿔도 크기가 같도록 가장 넓은 글꼴로 잰다. */
-const widest = Math.max(...Object.values(themes).map(({ font }) => font.scale * font.advance))
+const widest = Math.max(...sizing.map(({ font }) => font.scale * font.advance))
 const measure = (text: string, size: number) => textWidth(text, size) * widest
 
 export interface TableSize {
