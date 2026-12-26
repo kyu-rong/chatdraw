@@ -1,3 +1,5 @@
+<img src="packages/web/logo.svg" width="72" alt="">
+
 # chatdraw
 
 [한국어](README.ko.md)

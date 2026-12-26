@@ -1,3 +1,5 @@
+<img src="packages/web/logo.svg" width="72" alt="">
+
 # chatdraw
 
 [English](README.md)
