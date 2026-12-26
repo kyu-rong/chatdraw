@@ -10,7 +10,8 @@
     "lint": "vp lint --deny-warnings",
     "types": "vp lint --type-check -A all",
     "test": "node --test 'packages/*/test/*.test.ts'",
-    "build": "vp build packages/web && vp -C packages/cli pack src/main.ts --no-fixed-extension && cp README.md LICENSE packages/cli/"
+    "build": "vp build packages/web && vp -C packages/cli pack && cp README.md LICENSE packages/cli/",
+    "smoke": "node packages/cli/smoke.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
