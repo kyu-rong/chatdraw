@@ -131,7 +131,7 @@ export function setupChat(on: {
 
   const text = (item: ChatItem) => {
     if (item.role === 'tool') return item.steps?.length && item.state === 'done' ? t().drew(item.steps.length) : t().tool(item.name, item.state) + (item.detail ? `: ${item.detail}` : '')
-    if (item.role === 'error') return { key: t().aiNeedsKey, rejected: t().aiRejected, limit: t().aiLimit, provider: explain(item.text ?? '', t().aiFailed) }[item.code]
+    if (item.role === 'error') return { key: t().aiNeedsKey, limit: t().aiLimit, provider: explain(item.text ?? '', t().aiFailed) }[item.code]
     return item.text
   }
   const line = (item: ChatItem) => {
@@ -147,8 +147,16 @@ export function setupChat(on: {
     if (item.role === 'user') box.append(...write(item.text))
     else if (item.role !== 'assistant') box.textContent = text(item)
     if (item.role === 'error') {
-      const connecting = item.code === 'key' || item.code === 'rejected'
-      box.append(make('button', { textContent: connecting ? t().connectAi : t().retry, onclick: () => (connecting ? editConnections(true) : send(asked())) }))
+      const reason = item.text ?? ''
+      const problem = problemOf(reason)
+      if (problem) box.title = reason // The original, for finding the cause.
+      const connecting = item.code === 'key' || problem === 'key' || problem === 'plan' || problem === 'forbidden'
+      const [label, action] = connecting
+        ? [t().connectAi, () => editConnections(true)]
+        : reason.includes('subscription_sharing_usage_limit')
+          ? [t().manageUsage, () => void open('https://chatgpt.com/settings/usage', '_blank', 'noopener')]
+          : [t().retry, () => send(asked())]
+      box.append(make('button', { textContent: label, onclick: action }))
     }
     if (item.role === 'assistant') {
       const copy = make('button', { className: 'copy', innerHTML: glyph('copy'), title: t().copyAnswer, ariaLabel: t().copyAnswer })

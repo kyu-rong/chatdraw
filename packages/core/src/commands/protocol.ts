@@ -30,7 +30,7 @@ export interface DrawStep {
 export type ChatItem =
   | { role: 'user' | 'assistant'; text: string }
   | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[] }
-  | { role: 'error'; code: 'key' | 'rejected' | 'limit' | 'provider'; text?: string }
+  | { role: 'error'; code: 'key' | 'limit' | 'provider'; text?: string }
 
 /** The response of GET /api/ai. It never contains keys or login details. */
 export interface AiStatus {
