@@ -610,6 +610,7 @@ nav kbd {
 }
 #empty code {
   display: inline-block;
+  margin: 2px;
   user-select: all;
   background: #f4f4f4;
   border-radius: 6px;

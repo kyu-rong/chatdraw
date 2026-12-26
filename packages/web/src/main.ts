@@ -111,6 +111,7 @@ const panel = setupPanel(edit, view, sync)
 $('#menu-open').innerHTML = glyph('menu')
 
 $('#connect').textContent = `claude mcp add --transport http chatdraw ${location.origin}/mcp`
+$('#connect-codex').textContent = `codex mcp add chatdraw --url ${location.origin}/mcp`
 
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')

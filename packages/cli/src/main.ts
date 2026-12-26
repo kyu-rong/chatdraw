@@ -40,7 +40,8 @@ try {
     origin: process.env['CHATDRAW_ORIGIN'],
   })
   console.log(`chatdraw  ${server.origin}
-Connect Claude Code: claude mcp add --transport http chatdraw ${server.origin}/mcp`)
+Connect Claude Code: claude mcp add --transport http chatdraw ${server.origin}/mcp
+Connect Codex: codex mcp add chatdraw --url ${server.origin}/mcp`)
   open(server.origin)
   // SIGHUP arrives when the terminal window is closed.
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))
