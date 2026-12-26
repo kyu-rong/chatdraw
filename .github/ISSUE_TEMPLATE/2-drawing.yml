@@ -1,0 +1,26 @@
+name: Poor drawing
+description: AI drew something wrong or hard to read
+labels: [bug]
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: What did you ask for?
+      description: Paste your exact request, in the language you used. Leave out anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What is wrong with the result?
+      description: Attach a picture of the diagram (menu > Export PNG).
+      placeholder: The arrow label covers another line.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: AI and model
+      placeholder: Claude Opus 5.6 in the chat, or Codex over MCP
+    validations:
+      required: true
