@@ -556,12 +556,11 @@ nav kbd {
   color: var(--on-muted);
   margin: 10px 0;
 }
-#empty summary {
-  cursor: pointer;
-  color: var(--on-muted);
-  padding: 6px;
+#tools-open {
+  border: 1px solid var(--line);
+  background: #fff;
 }
-#empty details,
+#tools-open,
 #structures {
   pointer-events: auto;
 }
@@ -607,15 +606,6 @@ nav kbd {
 #structures small {
   color: var(--muted);
   font-size: 12px;
-}
-#empty code {
-  display: inline-block;
-  margin: 2px;
-  user-select: all;
-  background: #f4f4f4;
-  border-radius: 6px;
-  padding: 8px 12px;
-  overflow-wrap: anywhere;
 }
 
 #chat {
@@ -1159,6 +1149,77 @@ dialog {
 }
 #link-note:empty {
   display: none;
+}
+#tools {
+  width: min(520px, calc(100vw - 24px));
+  padding: 16px 20px 20px;
+}
+#tools > header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#tools > header button {
+  height: auto;
+  min-width: 0;
+  border: 0;
+}
+#tools h1 {
+  margin: 0;
+  font-size: 15px;
+}
+#tools .row {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #f2f2f2;
+}
+#tools [data-app] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Not black like other buttons, so that the logos can be seen. */
+#tools [data-app][aria-pressed='true'] {
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+#tools [data-app] img {
+  width: 16px;
+  height: 16px;
+}
+#tools ol {
+  margin: 16px 0 0;
+  padding-left: 18px;
+}
+#tools li + li {
+  margin-top: 16px;
+}
+#tools li p {
+  margin: 0 0 6px;
+}
+#tools .copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 18px);
+  margin-left: -18px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  white-space: normal;
+}
+#tools .copy code {
+  overflow-wrap: anywhere;
+}
+#tools .copy span {
+  flex: none;
+  display: flex;
 }
 dialog::backdrop {
   background: rgb(0 0 0 / 0.12);
