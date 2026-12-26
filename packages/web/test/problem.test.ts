@@ -33,6 +33,10 @@ const cases: [string, Problem | undefined][] = [
   ['Your organization has disabled Claude subscription access for Claude Code', 'forbidden'],
   ["You've hit your session limit · resets 3:45pm", 'usage'],
   ['API Error: 500 Internal server error', 'busy'],
+  // Codex
+  ['Codex: unexpected status 401 Unauthorized: Missing bearer', 'codex'],
+  ['Codex: Your access token could not be refreshed. Please log out and sign in again.', 'codex'],
+  ["Codex: You've hit your usage limit.", 'usage'],
   // This computer
   ['Failed to fetch', 'network'],
   // Unknown errors are shown as they are.

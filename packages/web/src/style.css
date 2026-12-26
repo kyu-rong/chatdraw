@@ -1018,6 +1018,12 @@ nav kbd {
 #chat-providers {
   display: grid;
 }
+#chat-providers h3 {
+  margin: 14px 6px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
 #chat-providers > button {
   display: grid;
   grid-template-columns: 28px 1fr;
@@ -1050,6 +1056,10 @@ nav kbd {
   display: grid;
   gap: 8px;
   padding: 4px 6px 12px 44px;
+}
+/* No button to show */
+#chat-connect > div:not(:has(> button:not([hidden]))) {
+  display: none;
 }
 #chat-keys p {
   margin: 0;

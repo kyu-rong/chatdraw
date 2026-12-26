@@ -17,7 +17,7 @@ Draw diagrams with the AI you already use, then fix the details by hand. Inspire
 npx chatdraw   # Node 24 or later
 ```
 
-Connect Claude Code, ChatGPT, OpenRouter or an API key in the panel at the top right, and ask for a diagram. Press `/` to see everything else you can do.
+Connect Claude Code, Codex, ChatGPT, OpenRouter or an API key in the panel at the top right, and ask for a diagram. Press `/` to see everything else you can do.
 
 Diagrams and logins stay on your computer. Only what you ask the AI is sent to it.
 

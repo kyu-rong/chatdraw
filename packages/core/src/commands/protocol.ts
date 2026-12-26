@@ -34,8 +34,8 @@ export type ChatItem =
 
 /** The response of GET /api/ai. It never contains keys or login details. */
 export interface AiStatus {
-  /** app is the login of a program installed on this computer. login is the name of a service that offers browser login. */
-  providers: { id: string; name: string; connected?: 'app' | 'login' | 'key'; login?: string }[]
+  /** app is the command of a program installed on this computer, used through its own login. login is the name of a service that offers browser login. */
+  providers: { id: string; name: string; connected?: 'app' | 'login' | 'key'; app?: string; login?: string }[]
   models: { id: string; name: string; provider: string; efforts: Effort[] }[]
 }
 

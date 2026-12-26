@@ -9,11 +9,16 @@ import { problemOf } from './problem.ts'
 
 const LOGOS: Record<string, string> = {
   'claude-code': 'logos:claude-icon',
+  codex: 'logos:codex',
   anthropic: 'logos:anthropic-icon',
   openai: 'logos:openai-icon',
   google: 'logos:google-gemini-icon',
   openrouter: 'logos:openrouter-icon',
 }
+
+/** The ways to connect, easiest first */
+const WAYS = ['app', 'login', 'key'] as const
+type Way = (typeof WAYS)[number]
 
 /** Explains a known error in the user's language, and shows any other as it came. */
 const explain = (message: string, other: (reason: string) => string) => {
@@ -86,8 +91,8 @@ export function setupChat(on: {
   let checked = false
   /** When this page started watching the task */
   let since = 0
-  /** The provider opened on the connection screen */
-  let opened = ''
+  /** The way to connect that is opened on the connection screen. One provider can offer several. */
+  let opened: { way: Way; id: string } | undefined
 
   const model = () => ai.models.find((m) => m.id === localStorage.getItem('model')) ?? ai.models[0]
   /** If the model lacks the chosen level, uses the highest one below it. */
@@ -242,18 +247,16 @@ export function setupChat(on: {
     $<HTMLButtonElement>('#chat-send').disabled = !input.value.trim()
     $<HTMLButtonElement>('#chat-stop').hidden = !busy
     $<HTMLButtonElement>('#chat-new').disabled = !items.length
-    const chosen = ai.providers.find((p) => p.id === opened)
-    const app = chosen?.id === 'claude-code'
-    const by = chosen?.connected
-    connect.hidden = !chosen
-    $('#chat-way').textContent = by ? (app ? t().wayApp : '') : app ? t().wayAppMissing : chosen?.login ? t().wayLogin(chosen.login) : t().wayKey
-    const signIn = $('#chat-login')
-    signIn.hidden = !chosen?.login || by === 'login'
-    signIn.textContent = t().continueWith(chosen?.login ?? '')
-    $('#chat-recheck').hidden = !app
-    key.hidden = $('#chat-key-save').hidden = app
-    $('#chat-key-save').classList.toggle('primary', signIn.hidden)
-    $('#chat-disconnect').hidden = !by || app
+    const { name = '', login = '', app = '', connected: by } = ai.providers.find((p) => p.id === opened?.id) ?? {}
+    const way = opened?.way
+    const linked = way !== undefined && by === way
+    connect.hidden = !way
+    $('#chat-way').textContent = way === 'app' ? (linked ? t().wayApp(name) : t().wayAppMissing(name, app)) : linked ? '' : way === 'login' ? t().wayLogin(login) : t().wayKey
+    $('#chat-login').hidden = way !== 'login' || linked
+    $('#chat-login').textContent = t().continueWith(login)
+    $('#chat-recheck').hidden = way !== 'app'
+    key.hidden = $('#chat-key-save').hidden = way !== 'key'
+    $('#chat-disconnect').hidden = !linked || way === 'app'
     $('#chat-plan').hidden = !keys.hidden || model()?.provider !== 'openai' || ai.providers.find((p) => p.id === 'openai')?.connected !== 'login'
     $('#chat-keys-close').hidden = !connected
     guide()
@@ -293,35 +296,39 @@ export function setupChat(on: {
     title.append(make('kbd', { textContent: keyOf('effort') }))
     efforts.replaceChildren(title, ...now.efforts.map((e) => choice(t().efforts[e], e === effort(), pick('effort', e, efforts))), make('p', { textContent: t().effortNote }))
   }
-  /** The list of providers. The way to connect opens right below the one clicked. */
+  /** The providers, grouped by how to connect. The details open right below the one clicked. */
   function listProviders() {
-    const focused = ai.providers.findIndex((p) => document.activeElement === rows.get(p.id))
-    rows = new Map(
-      ai.providers.map((p) => {
-        const button = make('button', { type: 'button', ariaExpanded: String(p.id === opened) })
-        if (p.connected) button.dataset['on'] = ''
-        button.append(logo(p.id), p.name, make('small', { textContent: p.connected ? t().connectedBy[p.connected] : t().notConnected }))
-        button.onclick = () => {
-          opened = opened === p.id ? '' : p.id
-          key.value = ''
-          say('')
-          listProviders()
-        }
-        return [p.id, button]
-      }),
+    const focused = [...providers.querySelectorAll('button[aria-expanded]')].indexOf(document.activeElement!)
+    keys.append(connect) // Keeps it in the page while the list is replaced.
+    providers.replaceChildren(
+      ...WAYS.flatMap((way) => [
+        make('h3', { textContent: t().ways[way] }),
+        ...ai.providers
+          .filter((p) => (way === 'key' ? !p.app : p[way]))
+          .flatMap((p) => {
+            const open = opened?.way === way && opened.id === p.id
+            const button = make('button', { type: 'button', ariaExpanded: String(open) })
+            if (p.connected === way) button.dataset['on'] = ''
+            button.append(logo(p.id), (way === 'login' && p.login) || p.name, make('small', { textContent: p.connected === way ? t().connectedBy[way] : t().notConnected }))
+            button.onclick = () => {
+              opened = open ? undefined : { way, id: p.id }
+              key.value = ''
+              say('')
+              listProviders()
+            }
+            return open ? [button, connect] : [button]
+          }),
+      ]),
     )
-    providers.replaceChildren(...[...rows].flatMap(([id, button]) => (id === opened ? [button, connect] : [button])))
-    if (!opened) keys.append(connect)
-    if (focused >= 0) [...rows.values()][focused]?.focus()
+    if (focused >= 0) providers.querySelectorAll<HTMLElement>('button[aria-expanded]')[focused]?.focus()
     showChoices()
     controls()
   }
-  let rows = new Map<string, HTMLButtonElement>()
   const editConnections = (open: boolean) => {
     editingKeys = open
-    opened = ''
+    opened = undefined
     listProviders()
-    if (open) rows.values().next().value?.focus()
+    if (open) providers.querySelector('button')?.focus()
     else input.focus()
   }
 
@@ -340,7 +347,7 @@ export function setupChat(on: {
   let latest: object | undefined
   async function signIn() {
     const mine = (latest = {})
-    const path = `/api/ai/login/${opened}`
+    const path = `/api/ai/login/${opened?.id}`
     try {
       say('')
       const started = await fetch(path, { method: 'POST' })
@@ -378,13 +385,13 @@ export function setupChat(on: {
   $('#chat-recheck').onclick = () => void request('GET', '/api/ai')
   keys.onsubmit = async (e) => {
     e.preventDefault()
-    if (!(await request('PUT', `/api/ai/keys/${opened}`, { key: key.value.trim() }))) return
+    if (!(await request('PUT', `/api/ai/keys/${opened?.id}`, { key: key.value.trim() }))) return
     key.value = ''
     editingKeys = false
     controls()
     input.focus()
   }
-  $('#chat-disconnect').onclick = () => void request('DELETE', `/api/ai/keys/${opened}`)
+  $('#chat-disconnect').onclick = () => void request('DELETE', `/api/ai/keys/${opened?.id}`)
   $('#chat-keys-close').onclick = () => editConnections(false)
   $('#chat-new').onclick = () => (on.send({ type: 'chat_reset' }), input.focus())
   $('#chat-stop').onclick = () => (on.send({ type: 'chat_stop' }), input.focus())
@@ -439,7 +446,7 @@ export function setupChat(on: {
   const toggle = (open = Boolean($('#chat').hidden)) => {
     localStorage.setItem('chat', open ? 'open' : 'closed')
     show(open)
-    if (open) (keys.hidden ? input : rows.values().next().value)?.focus()
+    if (open) (keys.hidden ? input : providers.querySelector('button'))?.focus()
     else on.leave()
   }
   show(localStorage.getItem('chat') === 'open')
