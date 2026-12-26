@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "title": "From a message to the diagram",
+    "template": "free",
+    "theme": "clean",
+    "lang": "en"
+  },
+  "nodes": {
+    "msg": {
+      "id": "msg",
+      "label": "Message",
+      "x": 0,
+      "y": 0,
+      "icon": "lucide:message-circle"
+    },
+    "chat": {
+      "id": "chat",
+      "label": "Chat",
+      "x": 272,
+      "y": 0,
+      "note": "Conversation, limits"
+    },
+    "agent": {
+      "id": "agent",
+      "label": "pi Agent",
+      "x": 544,
+      "y": 0,
+      "note": "Loop, runs tools",
+      "emphasis": true
+    },
+    "ai": {
+      "id": "ai",
+      "label": "pi-ai",
+      "x": 816,
+      "y": 0,
+      "note": "AI providers"
+    },
+    "tools": {
+      "id": "tools",
+      "label": "agent-tools.ts",
+      "x": 544,
+      "y": 112,
+      "note": "Same tools as MCP"
+    },
+    "session": {
+      "id": "session",
+      "label": "Session",
+      "x": 816,
+      "y": 112,
+      "note": "Order and undo"
+    }
+  },
+  "edges": {
+    "msg-chat": {
+      "id": "msg-chat",
+      "from": "msg",
+      "to": "chat"
+    },
+    "chat-agent": {
+      "id": "chat-agent",
+      "from": "chat",
+      "to": "agent"
+    },
+    "agent-ai": {
+      "id": "agent-ai",
+      "from": "agent",
+      "to": "ai",
+      "label": "Asks"
+    },
+    "agent-tools": {
+      "id": "agent-tools",
+      "from": "agent",
+      "to": "tools",
+      "label": "Tool call"
+    },
+    "tools-session": {
+      "id": "tools-session",
+      "from": "tools",
+      "to": "session",
+      "label": "Commands"
+    }
+  },
+  "groups": {},
+  "zones": {},
+  "icons": {
+    "lucide:message-circle": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill=\"none\" stroke=\"#1c1c1c\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719\"/></svg>"
+  }
+}

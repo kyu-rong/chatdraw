@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "title": "Packages and what they import",
+    "template": "free",
+    "theme": "clean",
+    "lang": "en"
+  },
+  "nodes": {
+    "cli": {
+      "id": "cli",
+      "label": "cli",
+      "x": 0,
+      "y": 112,
+      "note": "npx chatdraw"
+    },
+    "server": {
+      "id": "server",
+      "label": "server",
+      "x": 272,
+      "y": 112,
+      "note": "Storage, sync, AI"
+    },
+    "icons": {
+      "id": "icons",
+      "label": "icons",
+      "x": 544,
+      "y": 224,
+      "note": "Icon library"
+    },
+    "web": {
+      "id": "web",
+      "label": "web",
+      "x": 272,
+      "y": 0,
+      "note": "The page"
+    },
+    "core": {
+      "id": "core",
+      "label": "core",
+      "x": 544,
+      "y": 0,
+      "note": "Diagram engine",
+      "emphasis": true
+    }
+  },
+  "edges": {
+    "cli-server": {
+      "id": "cli-server",
+      "from": "cli",
+      "to": "server"
+    },
+    "cli-icons": {
+      "id": "cli-icons",
+      "from": "cli",
+      "to": "icons"
+    },
+    "server-core": {
+      "id": "server-core",
+      "from": "server",
+      "to": "core"
+    },
+    "server-icons": {
+      "id": "server-icons",
+      "from": "server",
+      "to": "icons"
+    },
+    "web-core": {
+      "id": "web-core",
+      "from": "web",
+      "to": "core"
+    },
+    "cli-web": {
+      "id": "cli-web",
+      "from": "cli",
+      "to": "web",
+      "label": "Ships built files",
+      "dashed": true
+    }
+  },
+  "groups": {},
+  "zones": {},
+  "icons": {}
+}

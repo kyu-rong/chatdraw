@@ -15,6 +15,8 @@ npx chatdraw   # 아직 npm에 올리지 않았다. Node 24 이상
 claude mcp add --transport http chatdraw http://localhost:4747/mcp   # Claude Code로 그릴 때
 ```
 
+![사용자, Claude Code, 내장 채팅이 같은 그림을 고친다](docs/images/overview.svg)
+
 저장소에서 개발할 때는 다음과 같이 켠다. 그림은 저장소의 `diagrams`에 저장된다.
 
 ```bash

@@ -1,23 +1,16 @@
 # Architecture
 
+The pictures are drawn with chatdraw. To change one, open its `.chatdraw.json` in `docs/images` with `node packages/cli/src/main.ts docs/images`, then export it as SVG over the old one.
+
 ## In one sentence
 
 People, Claude Code and the built-in harness all send the same **commands**. A single **Session** puts them in order and sends the resulting **changes** back to everyone.
 
-```text
-mouse, keyboard ── WebSocket ─┐
-Claude Code ────── MCP ───────┼→ commands → Session (order, undo) → changes → every screen
-built-in chat ─── pi harness ─┘                 │
-                                                └→ file
-```
+![You, Claude Code and the built-in chat send commands to one Session, which updates every screen and saves the file](images/overview.svg)
 
 ## Packages and dependency direction
 
-```text
-web ──→ core ←── server ──→ icons
-                   ↑
-                  cli (also ships the built web files)
-```
+![cli imports server and icons, server imports core and icons, and web imports core. cli also ships the built web files](images/packages.svg)
 
 | Package | Responsible for | Knows nothing about |
 |---|---|---|
@@ -29,13 +22,9 @@ web ──→ core ←── server ──→ icons
 
 ### Folders and dependency direction
 
-The folders of each package form layers. A folder can import only from the ones to its left. Imports in the other direction and circular imports fail in `pnpm lint` and CI. The order is set by `layers` in `vite.config.ts`, so add new folders there too.
+The folders of each package form layers. A folder can import only from the ones above it in the picture. Imports in the other direction and circular imports fail in `pnpm lint` and CI. The order is set by `layers` in `vite.config.ts`, so add new folders there too.
 
-```text
-core    model → geometry → routing → layout → commands → render
-server  rooms → ai → http
-web     shared → canvas → editor → ui → chat
-```
+![core: model, geometry, routing, layout, commands, render. server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
 
 | Folder | Responsible for |
 |---|---|
@@ -93,10 +82,7 @@ Undo is lost when the server stops, so anything worth keeping goes to `diagrams/
 
 ### The built-in harness only wraps the tools
 
-```text
-message → Chat (conversation, stopping, call limit) → pi Agent (loop, running tools) → pi-ai (providers)
-                                                        └→ agent-tools.ts → commands → Session
-```
+![A message goes to Chat, then to the pi Agent, which asks pi-ai and runs agent-tools.ts, whose commands go to the Session](images/harness.svg)
 
 - The tools are the same as for MCP. `chat.ts` turns them into pi's format, leaves out `diagram` and `request`, and lets the server fill those in. The AI can edit only the open diagram, and one request is always undone in one step.
 - **One call to the AI is enough.** Running a tool takes less than 0.1 seconds, and nearly all the time goes to waiting for the AI. So `edit_diagram` in the chat takes the frame (`start`), the changes (`changes`) and the reply to show at the end (`reply`) together. The AI is called again only if something was wrong.
@@ -120,9 +106,7 @@ Checked against the official pages on 2026-12-26. Check them again before sellin
 
 `claude-code.ts` wraps `claude -p` as a provider for pi. Claude Code normally calls tools and loops on its own. In chatdraw pi has to run the loop, so that live drawing, the call limit and undo work the same as with other models.
 
-```text
-Claude Code writes a tool call → it is passed to pi as one response → pi runs the tool → the held MCP request gets the result → Claude Code continues
-```
+![Claude Code writes a tool call and waits on an MCP request. claude-code.ts passes the call to pi, pi runs it on the Session, and the result answers the waiting request](images/claude-code.svg)
 
 - Every request starts a new process, and the earlier conversation is passed as text. The conversation continues even after switching to another company's model.
 - The built-in tools for files and commands are turned off, and the user's other MCP servers and hooks are not loaded.
@@ -152,7 +136,7 @@ Until a person moves something, every structure except `free` is laid out again 
 
 - **Direction:** `cloud` and `workflow` are laid out both rightward and downward, and the one that appears larger on screen is used. A flowchart always runs downward.
 - **Box width** fits the text (`fit.ts`). If widening by up to 64px saves a line break, the box widens. If the text still takes two lines, they are split evenly. In structures with aligned columns, all boxes widen together. Boxes that a person moved or resized do not change.
-- **Checking the result:** `flaws` counts hidden labels, labels that wrap although they would fit on one line, lines through boxes, and lines that overlap each other or a border. If it finds any, the layout is tried again with wider spacing and the best one is kept.
+- **Checking the result:** `flaws` counts hidden labels, labels that wrap although they would fit on one line, lines through boxes, labels that cross the border of an area, and lines that overlap each other or a border. If it finds any, the layout is tried again with wider spacing and the best one is kept.
 - **Free layout:** the AI gives rough cells, and `openUp` pushes columns apart until the labels between neighboring boxes fit on one line.
 - **Lanes:** the order within a lane is found by swapping places and counting how the real arrows cross. Above 24 nodes this takes too long and is skipped.
 - **Detours:** if an arrow going back would cross a shape on every path, the router also looks for a way around the outside (`detours`).
@@ -247,5 +231,5 @@ A frame at 60fps is about 16.7ms. The table does not include drawing on the canv
 - chatdraw does not sell AI usage. Only the user's own login or API key works.
 - The server listens only on `localhost`. Clients choose their own participant id, so it must not be exposed without authentication.
 - If the file of an open diagram is changed from outside, the screen does not update and the next save overwrites it.
-- SVG exports do not embed fonts, so they look different where the fonts are missing.
+- SVG exports embed whole font files. Themes that use D2Coding make files of about 5MB, because that font does not come in smaller pieces.
 - Trademark terms for product logos have to be checked with each company before selling anything. They are separate from the licenses of the icon files.

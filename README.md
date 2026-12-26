@@ -36,6 +36,8 @@ claude mcp add --transport http chatdraw http://localhost:4747/mcp
 - Hold and drag after `R`, `D` or `O` to draw a rectangle, diamond or ellipse. Press `?` for all shortcuts.
 - Export as PNG or SVG.
 
+![You, Claude Code and the built-in chat edit the same diagram](docs/images/overview.svg)
+
 Diagrams are saved in `~/.chatdraw/diagrams`. To use another folder, run `npx chatdraw <folder>`. To add your own icons, press `I` or put SVG files in `~/.chatdraw/icons`.
 
 ## Development

@@ -1,0 +1,181 @@
+{
+  "meta": {
+    "title": "Folders inside each package",
+    "template": "free",
+    "theme": "clean",
+    "lang": "en"
+  },
+  "nodes": {
+    "core-model": {
+      "id": "core-model",
+      "label": "model",
+      "x": 0,
+      "y": 0,
+      "group": "core"
+    },
+    "core-geometry": {
+      "id": "core-geometry",
+      "label": "geometry",
+      "x": 0,
+      "y": 112,
+      "group": "core"
+    },
+    "core-routing": {
+      "id": "core-routing",
+      "label": "routing",
+      "x": 0,
+      "y": 224,
+      "group": "core"
+    },
+    "core-layout": {
+      "id": "core-layout",
+      "label": "layout",
+      "x": 0,
+      "y": 336,
+      "group": "core"
+    },
+    "core-commands": {
+      "id": "core-commands",
+      "label": "commands",
+      "x": 0,
+      "y": 448,
+      "group": "core"
+    },
+    "core-render": {
+      "id": "core-render",
+      "label": "render",
+      "x": 0,
+      "y": 560,
+      "group": "core"
+    },
+    "server-rooms": {
+      "id": "server-rooms",
+      "label": "rooms",
+      "x": 272,
+      "y": 0,
+      "group": "server"
+    },
+    "server-ai": {
+      "id": "server-ai",
+      "label": "ai",
+      "x": 272,
+      "y": 112,
+      "group": "server"
+    },
+    "server-http": {
+      "id": "server-http",
+      "label": "http",
+      "x": 272,
+      "y": 224,
+      "group": "server"
+    },
+    "web-shared": {
+      "id": "web-shared",
+      "label": "shared",
+      "x": 544,
+      "y": 0,
+      "group": "web"
+    },
+    "web-canvas": {
+      "id": "web-canvas",
+      "label": "canvas",
+      "x": 544,
+      "y": 112,
+      "group": "web"
+    },
+    "web-editor": {
+      "id": "web-editor",
+      "label": "editor",
+      "x": 544,
+      "y": 224,
+      "group": "web"
+    },
+    "web-ui": {
+      "id": "web-ui",
+      "label": "ui",
+      "x": 544,
+      "y": 336,
+      "group": "web"
+    },
+    "web-chat": {
+      "id": "web-chat",
+      "label": "chat",
+      "x": 544,
+      "y": 448,
+      "group": "web"
+    }
+  },
+  "edges": {
+    "core-model-core-geometry": {
+      "id": "core-model-core-geometry",
+      "from": "core-model",
+      "to": "core-geometry"
+    },
+    "core-geometry-core-routing": {
+      "id": "core-geometry-core-routing",
+      "from": "core-geometry",
+      "to": "core-routing"
+    },
+    "core-routing-core-layout": {
+      "id": "core-routing-core-layout",
+      "from": "core-routing",
+      "to": "core-layout"
+    },
+    "core-layout-core-commands": {
+      "id": "core-layout-core-commands",
+      "from": "core-layout",
+      "to": "core-commands"
+    },
+    "core-commands-core-render": {
+      "id": "core-commands-core-render",
+      "from": "core-commands",
+      "to": "core-render"
+    },
+    "server-rooms-server-ai": {
+      "id": "server-rooms-server-ai",
+      "from": "server-rooms",
+      "to": "server-ai"
+    },
+    "server-ai-server-http": {
+      "id": "server-ai-server-http",
+      "from": "server-ai",
+      "to": "server-http"
+    },
+    "web-shared-web-canvas": {
+      "id": "web-shared-web-canvas",
+      "from": "web-shared",
+      "to": "web-canvas"
+    },
+    "web-canvas-web-editor": {
+      "id": "web-canvas-web-editor",
+      "from": "web-canvas",
+      "to": "web-editor"
+    },
+    "web-editor-web-ui": {
+      "id": "web-editor-web-ui",
+      "from": "web-editor",
+      "to": "web-ui"
+    },
+    "web-ui-web-chat": {
+      "id": "web-ui-web-chat",
+      "from": "web-ui",
+      "to": "web-chat"
+    }
+  },
+  "groups": {
+    "core": {
+      "id": "core",
+      "label": "core"
+    },
+    "server": {
+      "id": "server",
+      "label": "server"
+    },
+    "web": {
+      "id": "web",
+      "label": "web"
+    }
+  },
+  "zones": {},
+  "icons": {}
+}
