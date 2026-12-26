@@ -10,7 +10,14 @@ export type Effort = (typeof efforts)[number]
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(2000) }),
-  z.object({ type: z.literal('chat'), text: z.string().trim().min(1).max(4000), model: z.string().max(200), effort: z.enum(efforts).default('low'), selected: z.string().max(64).optional() }),
+  z.object({
+    type: z.literal('chat'),
+    text: z.string().trim().min(1).max(4000),
+    model: z.string().max(200),
+    effort: z.enum(efforts).default('low'),
+    selected: z.string().max(64).optional(),
+    retry: z.boolean().optional(),
+  }),
   z.object({ type: z.literal('chat_stop') }),
   z.object({ type: z.literal('chat_reset') }),
   z.object({ type: z.literal('undo') }),
@@ -34,8 +41,11 @@ export type ChatItem =
 
 /** The response of GET /api/ai. It never contains keys or login details. */
 export interface AiStatus {
-  /** app is the command of a program installed on this computer, used through its own login. login is the name of a service that offers browser login. */
-  providers: { id: string; name: string; connected?: 'app' | 'login' | 'key'; app?: string; login?: string }[]
+  /**
+   * app is the command of a program installed on this computer, used through its own login. login is the name of a service that offers browser login.
+   * via is the account or gateway that the app is set up to use, and refused means that it turned down the last request.
+   */
+  providers: { id: string; name: string; connected?: 'app' | 'login' | 'key'; app?: string; login?: string; via?: string; refused?: boolean }[]
   models: { id: string; name: string; provider: string; efforts: Effort[] }[]
 }
 
@@ -54,7 +64,7 @@ export interface VersionInfo {
 }
 
 export type ClientMessage =
-  | { type: 'chat'; text: string; model: string; effort: Effort; selected?: string }
+  | { type: 'chat'; text: string; model: string; effort: Effort; selected?: string | undefined; retry?: boolean | undefined }
   | { type: 'chat_stop' }
   | { type: 'chat_reset' }
   | { type: 'submit'; txId: string; commands: Command[] }

@@ -134,9 +134,17 @@ export function setupChat(on: {
     }
   }
 
+  /** The gateway Codex is set up to use instead of a ChatGPT account */
+  const gateway = () => {
+    const via = ai.providers.find((p) => p.id === 'codex')?.via
+    return via === 'ChatGPT' ? undefined : via
+  }
   const text = (item: ChatItem) => {
     if (item.role === 'tool') return item.steps?.length && item.state === 'done' ? t().drew(item.steps.length) : t().tool(item.name, item.state) + (item.detail ? `: ${item.detail}` : '')
-    if (item.role === 'error') return { key: t().aiNeedsKey, limit: t().aiLimit, provider: explain(item.text ?? '', t().aiFailed) }[item.code]
+    if (item.role === 'error')
+      return { key: t().aiNeedsKey, limit: t().aiLimit, provider: gateway() && problemOf(item.text ?? '') === 'codex' ? t().gatewayRefused(gateway()!) : explain(item.text ?? '', t().aiFailed) }[
+        item.code
+      ]
     return item.text
   }
   const line = (item: ChatItem) => {
@@ -160,8 +168,11 @@ export function setupChat(on: {
         ? [t().connectAi, () => editConnections(true)]
         : reason.includes('subscription_sharing_usage_limit')
           ? [t().manageUsage, () => void open('https://chatgpt.com/settings/usage', '_blank', 'noopener')]
-          : [t().retry, () => send(asked())]
-      box.append(make('button', { textContent: label, onclick: action }))
+          : [t().retry, () => send(asked(), true)]
+      const buttons = make('div', {})
+      box.append(buttons)
+      buttons.append(make('button', { textContent: label, onclick: action }))
+      if (problem === 'codex') buttons.append(make('button', { textContent: t().otherAi, onclick: () => modelButton.click() }))
     }
     if (item.role === 'assistant') {
       const copy = make('button', { className: 'copy', innerHTML: glyph('copy'), title: t().copyAnswer, ariaLabel: t().copyAnswer })
@@ -308,8 +319,10 @@ export function setupChat(on: {
           .flatMap((p) => {
             const open = opened?.way === way && opened.id === p.id
             const button = make('button', { type: 'button', ariaExpanded: String(open) })
-            if (p.connected === way) button.dataset['on'] = ''
-            button.append(logo(p.id), (way === 'login' && p.login) || p.name, make('small', { textContent: p.connected === way ? t().connectedBy[way] : t().notConnected }))
+            const linked = p.connected === way
+            if (linked) button.dataset['on'] = p.refused ? 'refused' : ''
+            const state = !linked ? t().notConnected : p.refused ? (p.id === 'codex' && gateway() ? t().refusedBy(gateway()!) : t().signInAgain) : p.via ? t().using(p.via) : t().connectedBy[way]
+            button.append(logo(p.id), (way === 'login' && p.login) || p.name, make('small', { textContent: state }))
             button.onclick = () => {
               opened = open ? undefined : { way, id: p.id }
               key.value = ''
@@ -395,10 +408,10 @@ export function setupChat(on: {
   $('#chat-keys-close').onclick = () => editConnections(false)
   $('#chat-new').onclick = () => (on.send({ type: 'chat_reset' }), input.focus())
   $('#chat-stop').onclick = () => (on.send({ type: 'chat_stop' }), input.focus())
-  function send(message: string) {
+  function send(message: string, retry = false) {
     const now = model()
     if (!message || busy || !now) return
-    on.send({ type: 'chat', text: message, model: now.id, effort: effort(), selected: on.selected() })
+    on.send({ type: 'chat', text: message, model: now.id, effort: effort(), selected: on.selected(), retry })
     return true
   }
   const submit = () => {
@@ -461,12 +474,15 @@ export function setupChat(on: {
       const follow = atEnd() || message.items.some((item) => item.role === 'user')
       if (message.busy && !busy) since = Date.now()
       items = [...items.slice(0, message.from), ...message.items]
+      const ended = busy && !message.busy
       busy = message.busy
       while (log.children.length > items.length) log.lastChild!.remove()
       message.items.forEach((item, i) => row(item, message.from + i))
       log.ariaBusy = String(busy)
       wait()
       controls()
+      // Only a request shows whether Codex's key works.
+      if (ended && model()?.provider === 'codex') void request('GET', '/api/ai').then(() => log.lastElementChild && row(items.at(-1)!, items.length - 1))
       if (follow) log.scrollTop = log.scrollHeight
       showDown()
     },

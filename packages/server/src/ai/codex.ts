@@ -36,59 +36,135 @@ interface Line {
 /** Tools of Codex that are not needed to draw. Without them it cannot touch files, run commands or reach the user's other services. */
 const UNUSED = ['shell_tool', 'unified_exec', 'image_generation', 'in_app_browser', 'multi_agent', 'apps', 'plugins']
 
+/** The parts of the Codex settings used here. The rest is ignored. */
+interface Config {
+  mcp_servers?: object
+  model_provider?: string
+  model_providers?: Record<string, { name?: string; requires_openai_auth?: boolean }>
+}
+
+/** A `codex app-server` process and the requests sent to it */
+class AppServer {
+  readonly child: ChildProcess
+  private asked: PromiseWithResolvers<unknown>[] = []
+
+  constructor(command: string, settings: string[], read: (line: Line) => void) {
+    this.child = spawn(command, ['app-server', ...settings.flatMap((setting) => ['-c', setting])], { cwd: tmpdir(), stdio: 'pipe' })
+    this.child.stdin!.on('error', () => {}) // It exited right away. close reports the reason.
+    createInterface({ input: this.child.stdout! }).on('line', (text) => {
+      let line: Line
+      try {
+        line = JSON.parse(text)
+      } catch {
+        return
+      }
+      if (line.method) read(line)
+      else if (line.error) this.asked[line.id!]?.reject(new Error(line.error.message))
+      else this.asked[line.id!]?.resolve(line.result)
+    })
+  }
+
+  send(message: object) {
+    this.child.stdin!.write(`${JSON.stringify(message)}\n`)
+  }
+
+  request<T>(method: string, params: object) {
+    const answer = Promise.withResolvers<unknown>()
+    this.send({ id: this.asked.push(answer) - 1, method, params })
+    return answer.promise as Promise<T>
+  }
+
+  async open() {
+    await this.request('initialize', { clientInfo: { name: 'chatdraw', title: 'chatdraw', version: '0.0.0' }, capabilities: { experimentalApi: true, requestAttestation: false } })
+    this.send({ method: 'initialized' })
+    return (await this.request<{ config: Config }>('config/read', {})).config
+  }
+}
+
+/** Where Codex sends its requests, which can differ from the account it is signed in to */
+export class CodexLink {
+  /** The gateway in the user's Codex settings, or ChatGPT */
+  via?: string | undefined
+  /** The last request was turned down because of the account or key. Whether a key works is only known by using it. */
+  refused = false
+  readonly command: string
+
+  constructor(command = 'codex') {
+    this.command = command
+  }
+
+  private config() {
+    return new Promise<Config>((resolve) => {
+      const app = new AppServer(this.command, [], () => {})
+      const done = (config: Config = {}) => {
+        clearTimeout(late)
+        app.child.kill()
+        resolve(config)
+      }
+      const late = setTimeout(done, 5000)
+      app.child.on('error', () => done()).on('close', () => done())
+      app.open().then(done, () => done())
+    })
+  }
+
+  /** Looks at the settings each time, since the user can change them while chatdraw is running. */
+  async ready() {
+    const { model_provider: id = 'openai', model_providers: all } = await this.config()
+    const gateway = all?.[id]
+    const use = (via?: string) => {
+      if (via !== this.via) this.refused = false // The refusal was about the previous one.
+      this.via = via
+    }
+    if (gateway && !gateway.requires_openai_auth) {
+      use(gateway.name ?? id)
+      return true
+    }
+    return new Promise<boolean>((resolve) =>
+      execFile(this.command, ['login', 'status'], { timeout: 5000 }, (error, stdout, stderr) => {
+        use(`${stdout}${stderr}`.includes('ChatGPT') ? 'ChatGPT' : undefined)
+        resolve(!error)
+      }),
+    )
+  }
+}
+
+/** Codex reports a refused account or key in words that depend on the provider. */
+const REFUSED = /\b401\b|sign in again|log ?in again|not logged in|refresh token/i
+
 /** The Codex process that handles one request */
 class Run implements AppRun {
-  private child: ChildProcess
+  private server: AppServer
+  private link: CodexLink
   private model: Model<Api>
   private onClose: () => void
   private stream?: AssistantMessageEventStream
   private message!: AssistantMessage
   /** The Codex message being written as the last text block */
   private speaking?: string
-  private asked: PromiseWithResolvers<unknown>[] = []
   /** Tool calls waiting for a result → the number to answer with */
   private calls = new Map<string, number>()
   /** What arrived while pi was running a tool. Codex can call several tools at once. */
   private early: Line[] = []
   private errors = ''
 
-  constructor(command: string, model: Model<Api>, context: TranscriptContext, options: SimpleStreamOptions | undefined, onClose: () => void) {
+  constructor(link: CodexLink, model: Model<Api>, context: TranscriptContext, options: SimpleStreamOptions | undefined, onClose: () => void) {
+    this.link = link
     this.model = model
     this.onClose = onClose
     const settings = ['web_search="disabled"', 'project_doc_max_bytes=0', ...UNUSED.map((name) => `features.${name}=false`)]
-    this.child = spawn(command, ['app-server', ...settings.flatMap((setting) => ['-c', setting])], { cwd: tmpdir(), stdio: 'pipe' })
-    this.child.stdin!.on('error', () => {}) // It exited right away. close reports the reason.
-    this.child.stderr!.on('data', (chunk) => (this.errors = (this.errors + chunk).slice(-300)))
-    this.child.on('error', (error) => this.fail(error.message))
-    this.child.on('close', (code) => this.fail(this.errors.trim() || `exited with code ${code}`))
-    createInterface({ input: this.child.stdout! }).on('line', (line) => {
-      let parsed: Line
-      try {
-        parsed = JSON.parse(line)
-      } catch {
-        return
-      }
-      this.read(parsed)
-    })
+    this.server = new AppServer(link.command, settings, (line) => this.read(line))
+    const { child } = this.server
+    child.stderr!.on('data', (chunk) => (this.errors = (this.errors + chunk).slice(-300)))
+    child.on('error', (error) => this.fail(error.message))
+    child.on('close', (code) => this.fail(this.errors.trim() || `exited with code ${code}`))
     this.ask(context, options).catch((error: Error) => this.fail(error.message))
   }
 
-  private send(message: object) {
-    this.child.stdin!.write(`${JSON.stringify(message)}\n`)
-  }
-
-  private request<T>(method: string, params: object) {
-    const answer = Promise.withResolvers<unknown>()
-    this.send({ id: this.asked.push(answer) - 1, method, params })
-    return answer.promise as Promise<T>
-  }
-
   private async ask(context: TranscriptContext, options?: SimpleStreamOptions) {
-    await this.request('initialize', { clientInfo: { name: 'chatdraw', title: 'chatdraw', version: '0.0.0' }, capabilities: { experimentalApi: true, requestAttestation: false } })
-    this.send({ method: 'initialized' })
-    const { config } = await this.request<{ config: { mcp_servers?: object } }>('config/read', {})
+    const { server } = this
+    const config = await server.open()
     const system = getInitialSystemMessage(context.messages)
-    const { thread } = await this.request<{ thread: { id: string } }>('thread/start', {
+    const { thread } = await server.request<{ thread: { id: string } }>('thread/start', {
       model: this.model.id,
       ephemeral: true,
       environments: [],
@@ -98,7 +174,7 @@ class Run implements AppRun {
       baseInstructions: system ? getSystemMessageText(system) : '',
       dynamicTools: getCurrentTools(context.messages).map(({ name, description, parameters }) => ({ type: 'function', name, description, inputSchema: parameters })),
     })
-    await this.request('turn/start', { threadId: thread.id, effort: options?.reasoning ?? 'low', input: [{ type: 'text', text: promptOf(context), text_elements: [] }] })
+    await server.request('turn/start', { threadId: thread.id, effort: options?.reasoning ?? 'low', input: [{ type: 'text', text: promptOf(context), text_elements: [] }] })
   }
 
   next(stream: AssistantMessageEventStream, results: ToolResultMessage[]) {
@@ -107,33 +183,35 @@ class Run implements AppRun {
     this.message = emptyMessage(this.model)
     stream.push({ type: 'start', partial: this.message })
     for (const { toolCallId, content, isError } of results) {
-      this.send({ id: this.calls.get(toolCallId), result: { contentItems: [{ type: 'inputText', text: contentText(content) }], success: !isError } })
+      this.server.send({ id: this.calls.get(toolCallId), result: { contentItems: [{ type: 'inputText', text: contentText(content) }], success: !isError } })
       this.calls.delete(toolCallId)
     }
     for (const line of this.early.splice(0)) this.read(line)
   }
 
   fail(errorMessage: string, reason: 'error' | 'aborted' = 'error') {
-    this.stream?.push({ type: 'error', reason, error: { ...this.message, stopReason: reason, errorMessage: `Codex: ${errorMessage}` } })
+    const refused = REFUSED.test(errorMessage)
+    if (this.stream && refused) this.link.refused = true
+    this.stream?.push({ type: 'error', reason, error: { ...this.message, stopReason: reason, errorMessage: `Codex${refused ? ' refused' : ''}: ${errorMessage}` } })
     this.stream = undefined
     this.close()
   }
 
   close() {
     this.onClose()
-    this.child.kill()
+    this.server.child.kill()
   }
 
   private finish(reason: 'toolUse' | 'stop') {
     const { stream, message } = this
+    this.link.refused = false
     this.stream = undefined
     message.stopReason = reason
     stream!.push({ type: 'done', reason, message })
   }
 
   private read(line: Line) {
-    const { id, method, params = {}, result, error } = line
-    if (!method) return error ? this.asked[id!]?.reject(new Error(error.message)) : this.asked[id!]?.resolve(result)
+    const { id, method, params = {} } = line
     const { stream, message: partial } = this
     if (!stream) return void this.early.push(line)
     if (method === 'item/agentMessage/delta') {
@@ -160,7 +238,7 @@ class Run implements AppRun {
       if (status !== 'completed') return this.fail(reason?.message ?? status)
       this.finish('stop')
       this.close()
-    } else if (id !== undefined) this.send({ id, error: { code: -32601, message: 'Not supported' } }) // Never leaves Codex waiting for an answer.
+    } else if (id !== undefined) this.server.send({ id, error: { code: -32601, message: 'Not supported' } }) // Never leaves Codex waiting for an answer.
   }
 }
 
@@ -169,11 +247,11 @@ class Run implements AppRun {
  * It follows the user's own Codex settings, including which account or gateway Codex sends requests to.
  * ponytail: spawn cannot run codex.cmd installed by npm on Windows. Handle it when Windows is supported.
  */
-export const codexProvider = (models: readonly Model<Api>[], command = 'codex') =>
+export const codexProvider = (models: readonly Model<Api>[], link: CodexLink) =>
   installedApp({
     id: 'codex',
     name: 'Codex',
     models,
-    signedIn: () => new Promise((resolve) => execFile(command, ['login', 'status'], { timeout: 5000 }, (error) => resolve(!error))),
-    start: async (...request) => new Run(command, ...request),
+    signedIn: () => link.ready(),
+    start: async (...request) => new Run(link, ...request),
   })

@@ -2,7 +2,6 @@
 // Imitates `codex app-server`. Like the real program, it sends each tool call whole and can send two before the first is answered.
 import { createInterface } from 'node:readline'
 
-if (process.argv[2] === 'login') process.exit()
 const send = (message) => console.log(JSON.stringify(message))
 const results = []
 let thread
@@ -14,7 +13,8 @@ const call = (id, change) =>
 for await (const line of createInterface({ input: process.stdin })) {
   const { id, method, params, result } = JSON.parse(line)
   if (method === 'initialize') send({ id, result: {} })
-  else if (method === 'config/read') send({ id, result: { config: { mcp_servers: { notion: { url: 'https://example.com' } } } } })
+  else if (method === 'config/read')
+    send({ id, result: { config: { mcp_servers: { notion: { url: 'https://example.com' } }, model_provider: 'work', model_providers: { work: { name: 'Work Gateway' } } } } })
   else if (method === 'thread/start') {
     thread = params
     send({ id, result: { thread: { id: 't' } } })
@@ -22,6 +22,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     turn = params
     send({ id, result: {} })
     if (turn.input[0].text.endsWith('fail')) finish('failed', { message: "You've hit your usage limit." })
+    else if (turn.input[0].text.endsWith('refuse')) finish('failed', { message: 'unexpected status 401 Unauthorized' })
     else if (turn.input[0].text.endsWith('wait')) send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: 'Thinking' } })
     else {
       call(100, { type: 'add_node', id: 'api', label: 'API' })

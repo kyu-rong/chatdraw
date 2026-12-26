@@ -8,7 +8,7 @@ const known = {
   expired: /login cancelled|code expired|invalid code/i,
   plan: /invalid_grant/,
   forbidden: /user_not_eligible|policy_denied|organization has disabled/,
-  codex: /^Codex: .*(\b401\b|sign in again|log ?in again|not logged in|refresh token)/i,
+  codex: /^Codex refused:/,
   claude: /not logged in|run \/login|failed to authenticate|login expired/i,
   key: /API key (not valid|expired)|invalid x-api-key|OAuth refresh failed/i,
   credit: /insufficient_quota|credit balance|out of usage credits/i,

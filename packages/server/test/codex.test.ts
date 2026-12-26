@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
-import type { Effort } from '@chatdraw/core'
+import type { AiStatus, Effort } from '@chatdraw/core'
 import { start } from './harness.ts'
 
-const { browser } = await start()
+const { browser, server } = await start()
 
 test('Codex draws with only the tools of chatdraw, reports failures and leaves no process behind', { timeout: 8000 }, async () => {
   const me = browser('codex', 'user-aaaa')
@@ -25,6 +25,23 @@ test('Codex draws with only the tools of chatdraw, reports failures and leaves n
   assert.equal(me.state.doc!.meta.title, 'By Codex')
 
   assert.deepEqual(await ask('fail'), { role: 'error', code: 'provider', text: "Codex: You've hit your usage limit." })
+  const codex = async () => {
+    const { providers } = (await (await fetch(`${server.origin}/api/ai`)).json()) as AiStatus
+    const { connected, via, refused } = providers.find((p) => p.id === 'codex')!
+    return { connected, via, refused }
+  }
+  assert.deepEqual(await codex(), { connected: 'app', via: 'Work Gateway', refused: false })
+  assert.deepEqual(await ask('refuse'), { role: 'error', code: 'provider', text: 'Codex refused: unexpected status 401 Unauthorized' })
+  assert.deepEqual(await codex(), { connected: 'app', via: 'Work Gateway', refused: true })
+  // Trying again takes the place of the error.
+  const before = me.state.chat.length
+  me.send({ type: 'chat', text: 'refuse', model, retry: true })
+  await me.until(() => me.state.busy)
+  await me.until(() => !me.state.busy)
+  assert.equal(me.state.chat.length, before)
+  await ask('Draw it')
+  assert.equal((await codex()).refused, false)
+
   await send('wait')
   await me.until(() => me.state.chat.at(-1)?.role === 'assistant')
   me.send({ type: 'chat_stop' })

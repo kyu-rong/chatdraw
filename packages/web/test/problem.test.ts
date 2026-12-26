@@ -34,8 +34,7 @@ const cases: [string, Problem | undefined][] = [
   ["You've hit your session limit · resets 3:45pm", 'usage'],
   ['API Error: 500 Internal server error', 'busy'],
   // Codex
-  ['Codex: unexpected status 401 Unauthorized: Missing bearer', 'codex'],
-  ['Codex: Your access token could not be refreshed. Please log out and sign in again.', 'codex'],
+  ['Codex refused: unexpected status 401 Unauthorized: Missing bearer', 'codex'],
   ["Codex: You've hit your usage limit.", 'usage'],
   // This computer
   ['Failed to fetch', 'network'],

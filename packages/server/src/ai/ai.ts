@@ -9,7 +9,7 @@ import { googleProvider } from '@earendil-works/pi-ai/providers/google'
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
 import { claudeCodeProvider } from './claude-code.ts'
-import { codexProvider } from './codex.ts'
+import { CodexLink, codexProvider } from './codex.ts'
 
 export interface Ai {
   models: Models
@@ -18,6 +18,7 @@ export interface Ai {
   offered: Record<string, string[]>
   /** Models available to the account logged in with ChatGPT. They depend on the plan, so this holds what OpenAI answered. */
   chatgpt?: string[]
+  codex: CodexLink
   /** Starts a provider's login and returns the address to open in the browser. done resolves when the login ends. */
   login(provider: string): Promise<string>
   loggingIn: Map<string, { stop: AbortController; done: Promise<unknown> }>
@@ -117,10 +118,11 @@ export function createAi(credentialsPath: string, claude?: string, codex?: strin
       claude,
     ),
   )
+  const link = new CodexLink(codex)
   models.setProvider(
     codexProvider(
       openai.getModels().filter((m) => offered.codex.includes(m.id)),
-      codex,
+      link,
     ),
   )
 
@@ -147,7 +149,7 @@ export function createAi(credentialsPath: string, claude?: string, codex?: strin
     done.catch(url.reject)
     return url.promise
   }
-  return { models, credentials, offered, login, loggingIn }
+  return { models, credentials, offered, codex: link, login, loggingIn }
 }
 
 /** Models to show when the list could not be fetched */
@@ -176,6 +178,7 @@ export async function aiStatus(ai: Ai): Promise<AiStatus> {
         connected: !auth ? undefined : apps[id] ? ('app' as const) : auth.type === 'oauth' ? ('login' as const) : ('key' as const),
         ...(apps[id] && { app: apps[id] }),
         ...(logins[id] && { login: logins[id] }),
+        ...(id === 'codex' && auth && { ...(ai.codex.via && { via: ai.codex.via }), refused: ai.codex.refused }),
       }
     }),
   )
