@@ -11,7 +11,7 @@
 ## 开始使用
 
 ```bash
-npx chatdraw   # 需要 Node 24 或更高版本，尚未发布到 npm
+npx chatdraw   # 需要 Node 24 或更高版本
 ```
 
 在右上角的面板中连接 Claude Code、ChatGPT、OpenRouter 或 API 密钥，然后告诉 AI 你想画什么。按 `/` 可查看其他所有功能。

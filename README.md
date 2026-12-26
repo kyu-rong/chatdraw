@@ -11,7 +11,7 @@ Draw diagrams with the AI you already use, then fix the details by hand. Inspire
 ## Start
 
 ```bash
-npx chatdraw   # Node 24 or later. Not on npm yet
+npx chatdraw   # Node 24 or later
 ```
 
 Connect Claude Code, ChatGPT, OpenRouter or an API key in the panel at the top right, and ask for a diagram. Press `/` to see everything else you can do.

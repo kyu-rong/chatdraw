@@ -11,7 +11,7 @@
 ## 시작하기
 
 ```bash
-npx chatdraw   # Node 24 이상이 필요합니다. 아직 npm에는 올리지 않았습니다
+npx chatdraw   # Node 24 이상이 필요합니다
 ```
 
 오른쪽 위 패널에서 Claude Code, ChatGPT, OpenRouter나 API 키를 연결한 뒤, 그리고 싶은 것을 말해 주세요. 다른 기능은 `/`를 누르면 모두 볼 수 있습니다.
