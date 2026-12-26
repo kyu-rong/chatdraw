@@ -100,6 +100,8 @@ class Run implements AppRun {
         '',
         '--disable-slash-commands',
         '--no-session-persistence',
+        '--input-format',
+        'stream-json',
         '--output-format',
         'stream-json',
         '--include-partial-messages',
@@ -109,7 +111,9 @@ class Run implements AppRun {
     )
     run = new Run(child, http, model, onClose)
     child.stdin.on('error', () => {}) // It exited right away. close reports the reason.
-    child.stdin.end(promptOf(context))
+    const { text, images } = promptOf(context)
+    const content = [...images.map(({ mimeType, data }) => ({ type: 'image', source: { type: 'base64', media_type: mimeType, data } })), { type: 'text', text }]
+    child.stdin.end(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`)
     return run
   }
 

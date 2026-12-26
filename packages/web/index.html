@@ -205,8 +205,12 @@
           <span></span>
           <button id="chat-untarget" type="button" data-glyph="close" data-compact data-t-label="unselect"></button>
         </p>
+        <ul id="chat-pictures"></ul>
+        <p id="chat-picture-note" role="status"></p>
         <textarea id="chat-input" rows="2" maxlength="4000" data-t-label="chatInput"></textarea>
         <div>
+          <input id="chat-picker" type="file" accept="image/*" multiple hidden />
+          <button id="chat-attach" type="button" data-glyph="picture" data-compact data-t-label="attachPicture"></button>
           <button id="chat-model" type="button" popovertarget="chat-models" aria-haspopup="menu"></button>
           <button id="chat-effort" type="button" popovertarget="chat-efforts" aria-haspopup="menu"></button>
           <button id="chat-send" class="primary" data-glyph="send" data-compact data-t-label="sendChat"></button>

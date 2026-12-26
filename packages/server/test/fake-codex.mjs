@@ -31,7 +31,13 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (!method) {
     results.push(result.success && JSON.parse(result.contentItems[0].text).nodes.length)
     if (results.length < 2) continue
-    const text = JSON.stringify({ effort: turn.effort, tools: thread.dynamicTools.length, others: thread.config.mcp_servers, nodes: results })
+    const text = JSON.stringify({
+      ...(turn.input[1] && { pictures: turn.input.slice(1).map((i) => i.url) }),
+      effort: turn.effort,
+      tools: thread.dynamicTools.length,
+      others: thread.config.mcp_servers,
+      nodes: results,
+    })
     for (const delta of text.match(/.{1,20}/g)) send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta } })
     finish('completed')
   }
