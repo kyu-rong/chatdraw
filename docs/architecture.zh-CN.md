@@ -24,6 +24,12 @@
 
 [pi](https://github.com/earendil-works/pi) 负责连接各家 AI 并运行循环。所用工具与通过 MCP 连接时相同。
 
+### 无需设置即可使用 Claude Code 和 Codex
+
+![打开页面时，chatdraw 询问同一台电脑上的 Claude Code 或 Codex 是否已登录；每次请求时只提供画图工具并启动该应用，由它用自己的登录信息向 Anthropic 或 OpenAI 发出请求](images/local-apps.svg)
+
+chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应用。它只询问是否已登录，不会读取登录信息。这也是部署成网站后无法使用这种方式的原因。
+
 ## 需要遵守的规则
 
 - **AI 不决定坐标。** AI 给出结构或大致的格子，由布局引擎计算位置。

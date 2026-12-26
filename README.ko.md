@@ -17,7 +17,7 @@
 npx chatdraw   # Node 24 이상이 필요합니다
 ```
 
-오른쪽 위 패널에서 Claude Code, ChatGPT, OpenRouter나 API 키를 연결한 뒤, 그리고 싶은 것을 말해 주세요. 다른 기능은 `/`를 누르면 모두 볼 수 있습니다.
+오른쪽 위 패널에서 Claude Code, Codex, ChatGPT, OpenRouter나 API 키를 연결한 뒤, 그리고 싶은 것을 말해 주세요. 다른 기능은 `/`를 누르면 모두 볼 수 있습니다.
 
 그림과 로그인 정보는 내 컴퓨터에만 저장됩니다. AI에게는 요청에 필요한 내용만 전송됩니다.
 

@@ -9,6 +9,7 @@ import { googleProvider } from '@earendil-works/pi-ai/providers/google'
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
 import { claudeCodeProvider } from './claude-code.ts'
+import { CodexLink, codexProvider } from './codex.ts'
 
 export interface Ai {
   models: Models
@@ -17,6 +18,7 @@ export interface Ai {
   offered: Record<string, string[]>
   /** Models available to the account logged in with ChatGPT. They depend on the plan, so this holds what OpenAI answered. */
   chatgpt?: string[]
+  codex: CodexLink
   /** Starts a provider's login and returns the address to open in the browser. done resolves when the login ends. */
   login(provider: string): Promise<string>
   loggingIn: Map<string, { stop: AbortController; done: Promise<unknown> }>
@@ -24,6 +26,7 @@ export interface Ai {
 
 const offered = {
   'claude-code': ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-haiku-5-5'],
+  codex: ['gpt-6-sol', 'gpt-6-astra', 'gpt-6-luna'],
   openai: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-terra'],
   google: ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash'],
   openrouter: ['anthropic/claude-sonnet-5.6', 'openai/gpt-6.2-sol', 'google/gemini-4-hydrogen'],
@@ -35,6 +38,8 @@ const offered = {
  * pi also has a Claude login, but Anthropic does not allow it in other products, so Claude subscriptions go through Claude Code.
  */
 export const logins: Record<string, string> = { openai: 'ChatGPT', openrouter: 'OpenRouter' }
+/** AI programs on this computer that can draw, and the command that opens each to sign in */
+const apps: Record<string, string> = { 'claude-code': 'claude', codex: 'codex' }
 const LOGIN_MS = 5 * 60_000
 
 /** Stores keys only in a file on this computer, readable only by its owner. */
@@ -96,7 +101,7 @@ function deviceId(path: string) {
   }
 }
 
-export function createAi(credentialsPath: string, claude?: string): Ai {
+export function createAi(credentialsPath: string, claude?: string, codex?: string): Ai {
   const credentials = new FileCredentials(credentialsPath)
   const models = createModels({
     credentials,
@@ -105,11 +110,19 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
     identity: { userAgent: { custom: 'chatdraw' }, attribution: null },
   })
   const anthropic = anthropicProvider()
-  for (const provider of [anthropic, openaiProvider(), googleProvider(), openrouterProvider()]) models.setProvider(provider)
+  const openai = openaiProvider()
+  for (const provider of [anthropic, openai, googleProvider(), openrouterProvider()]) models.setProvider(provider)
   models.setProvider(
     claudeCodeProvider(
       anthropic.getModels().filter((m) => offered['claude-code'].includes(m.id)),
       claude,
+    ),
+  )
+  const link = new CodexLink(codex)
+  models.setProvider(
+    codexProvider(
+      openai.getModels().filter((m) => offered.codex.includes(m.id)),
+      link,
     ),
   )
 
@@ -136,11 +149,11 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
     done.catch(url.reject)
     return url.promise
   }
-  return { models, credentials, offered, login, loggingIn }
+  return { models, credentials, offered, codex: link, login, loggingIn }
 }
 
 /** Models to show when the list could not be fetched */
-const CHATGPT_MODELS = ['gpt-6-sol', 'gpt-6-astra', 'gpt-6-luna']
+const CHATGPT_MODELS = offered.codex
 
 async function chatgptModels({ models }: Ai): Promise<string[]> {
   try {
@@ -162,8 +175,10 @@ export async function aiStatus(ai: Ai): Promise<AiStatus> {
       return {
         id,
         name: models.getProvider(id)?.name ?? id,
-        connected: !auth ? undefined : id === 'claude-code' ? ('app' as const) : auth.type === 'oauth' ? ('login' as const) : ('key' as const),
+        connected: !auth ? undefined : apps[id] ? ('app' as const) : auth.type === 'oauth' ? ('login' as const) : ('key' as const),
+        ...(apps[id] && { app: apps[id] }),
         ...(logins[id] && { login: logins[id] }),
+        ...(id === 'codex' && auth && { ...(ai.codex.via && { via: ai.codex.via }), refused: ai.codex.refused }),
       }
     }),
   )

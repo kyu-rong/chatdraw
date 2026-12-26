@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "title": "How chatdraw uses your Claude Code or Codex",
+    "template": "sequence",
+    "theme": "clean",
+    "lang": "en"
+  },
+  "nodes": {
+    "you": {
+      "id": "you",
+      "label": "You",
+      "x": 0,
+      "y": 0,
+      "note": "Browser",
+      "icon": "lucide:user"
+    },
+    "cd": {
+      "id": "cd",
+      "label": "chatdraw",
+      "x": 224,
+      "y": 0,
+      "note": "On your computer",
+      "icon": "lucide:server",
+      "emphasis": true
+    },
+    "app": {
+      "id": "app",
+      "label": "Claude Code or Codex",
+      "x": 456,
+      "y": 0,
+      "note": "On your computer",
+      "icon": "lucide:terminal",
+      "w": 240
+    },
+    "ai": {
+      "id": "ai",
+      "label": "Anthropic or OpenAI",
+      "x": 744,
+      "y": 0,
+      "note": "Your account",
+      "icon": "lucide:cloud",
+      "w": 232
+    }
+  },
+  "edges": {
+    "you-cd": {
+      "id": "you-cd",
+      "from": "you",
+      "to": "cd",
+      "label": "Open the page",
+      "step": 0
+    },
+    "cd-app": {
+      "id": "cd-app",
+      "from": "cd",
+      "to": "app",
+      "label": "Are you signed in?",
+      "step": 1
+    },
+    "app-cd": {
+      "id": "app-cd",
+      "from": "app",
+      "to": "cd",
+      "label": "Yes",
+      "dashed": true,
+      "step": 2
+    },
+    "cd-you": {
+      "id": "cd-you",
+      "from": "cd",
+      "to": "you",
+      "label": "Ready to draw",
+      "dashed": true,
+      "step": 3
+    },
+    "you-cd-2": {
+      "id": "you-cd-2",
+      "from": "you",
+      "to": "cd",
+      "label": "Draw a shop",
+      "step": 4
+    },
+    "cd-app-2": {
+      "id": "cd-app-2",
+      "from": "cd",
+      "to": "app",
+      "label": "Start it with drawing tools only",
+      "step": 5
+    },
+    "app-ai": {
+      "id": "app-ai",
+      "from": "app",
+      "to": "ai",
+      "label": "Ask, with its own sign-in",
+      "step": 6
+    },
+    "ai-app": {
+      "id": "ai-app",
+      "from": "ai",
+      "to": "app",
+      "label": "What to draw",
+      "dashed": true,
+      "step": 7
+    },
+    "app-cd-2": {
+      "id": "app-cd-2",
+      "from": "app",
+      "to": "cd",
+      "label": "Call the drawing tool",
+      "step": 8
+    },
+    "cd-you-2": {
+      "id": "cd-you-2",
+      "from": "cd",
+      "to": "you",
+      "label": "Show the drawing",
+      "dashed": true,
+      "step": 9
+    }
+  },
+  "groups": {},
+  "zones": {},
+  "icons": {
+    "lucide:user": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"#1c1c1c\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></g></svg>",
+    "lucide:server": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"#1c1c1c\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\"/><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\"/><path d=\"M6 6h.01M6 18h.01\"/></g></svg>",
+    "lucide:terminal": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill=\"none\" stroke=\"#1c1c1c\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 19h8M4 17l6-6l-6-6\"/></svg>",
+    "lucide:cloud": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill=\"none\" stroke=\"#1c1c1c\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/></svg>"
+  }
+}

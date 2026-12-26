@@ -861,8 +861,7 @@ nav kbd {
 }
 #chat-log .error button {
   color: var(--ink);
-  display: block;
-  margin-top: 8px;
+  margin: 8px 6px 0 0;
   border: 1px solid var(--line);
 }
 #chat-log .error:not(:last-child) button {
@@ -1018,6 +1017,12 @@ nav kbd {
 #chat-providers {
   display: grid;
 }
+#chat-providers h3 {
+  margin: 14px 6px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
 #chat-providers > button {
   display: grid;
   grid-template-columns: 28px 1fr;
@@ -1046,10 +1051,20 @@ nav kbd {
 #chat-providers > button[data-on] small::before {
   content: '✓ ';
 }
+#chat-providers > button[data-on='refused'] small {
+  color: #c62828;
+}
+#chat-providers > button[data-on='refused'] small::before {
+  content: '! ';
+}
 #chat-connect {
   display: grid;
   gap: 8px;
   padding: 4px 6px 12px 44px;
+}
+/* No button to show */
+#chat-connect > div:not(:has(> button:not([hidden]))) {
+  display: none;
 }
 #chat-keys p {
   margin: 0;

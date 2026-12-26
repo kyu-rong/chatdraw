@@ -24,6 +24,12 @@ A folder can import only from the ones above it. `pnpm lint` checks this.
 
 [pi](https://github.com/earendil-works/pi) connects the AI providers and runs the loop. The tools are the same as over MCP.
 
+### Claude Code and Codex without setup
+
+![When the page opens, chatdraw asks Claude Code or Codex on the same computer whether it is signed in. For each request it starts that app with drawing tools only, and the app asks Anthropic or OpenAI with its own sign-in](images/local-apps.svg)
+
+chatdraw runs on your computer, so it can start the apps installed there. It only asks whether they are signed in and never reads the sign-in itself. This is why a hosted website could not do the same.
+
 ## Rules to keep
 
 - **The AI never sets coordinates.** It gives the structure or rough cells, and the layout engine computes positions.
