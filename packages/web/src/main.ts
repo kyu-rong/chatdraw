@@ -23,6 +23,7 @@ import { setupLabel } from './ui/label.ts'
 import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
+import { setupTools } from './ui/tools.ts'
 
 /** Each tab counts as a different participant. It is kept within the tab, so that the user can still undo their work after a reload. */
 const userId = sessionStorage.getItem('user') ?? crypto.randomUUID()
@@ -110,8 +111,7 @@ const edit = editor
 const panel = setupPanel(edit, view, sync)
 $('#menu-open').innerHTML = glyph('menu')
 
-$('#connect').textContent = `claude mcp add --transport http chatdraw ${location.origin}/mcp`
-$('#connect-codex').textContent = `codex mcp add chatdraw --url ${location.origin}/mcp`
+setupTools()
 
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')

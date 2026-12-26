@@ -17,14 +17,7 @@
         <p data-t="emptyAbout"></p>
         <div id="structures" role="group" data-t-label="emptyTitle"></div>
         <p id="empty-manual"></p>
-        <details>
-          <summary data-t="useClaudeCode"></summary>
-          <p data-t="connectOnce"></p>
-          <code id="connect"></code>
-          <code id="connect-codex"></code>
-          <p data-t="thenAsk"></p>
-          <code id="ask"></code>
-        </details>
+        <button id="tools-open" data-t="useClaudeCode"></button>
       </section>
     </main>
     <header>
@@ -276,6 +269,26 @@
       </figure>
     </dialog>
     <dialog id="help" data-t-label="help"></dialog>
+    <dialog id="tools" aria-labelledby="tools-title">
+      <header>
+        <h1 id="tools-title" data-t="useClaudeCode"></h1>
+        <button id="tools-close" data-t-label="close"></button>
+      </header>
+      <div class="row" role="group" data-t-label="useClaudeCode">
+        <button data-app="claude">Claude Code</button>
+        <button data-app="codex">Codex</button>
+      </div>
+      <ol>
+        <li>
+          <p data-t="connectOnce"></p>
+          <button class="copy" autofocus><code id="connect"></code><span></span></button>
+        </li>
+        <li>
+          <p data-t="thenAsk"></p>
+          <button class="copy"><code id="ask"></code><span></span></button>
+        </li>
+      </ol>
+    </dialog>
     <dialog id="link" data-t-label="link">
       <form method="dialog">
         <input id="link-url" data-t-label="linkUrl" placeholder="https://" maxlength="2000" spellcheck="false" autocomplete="off" />
