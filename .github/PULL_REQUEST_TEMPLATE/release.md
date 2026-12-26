@@ -2,6 +2,8 @@
 
 ## What changes for users
 
+<!-- This list becomes the notes of the GitHub release. -->
+
 -
 
 ## Before merging

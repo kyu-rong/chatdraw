@@ -6,13 +6,10 @@ import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
 import {
   contentText,
-  createAssistantMessageEventStream,
-  createProvider,
   getCurrentTools,
   getInitialSystemMessage,
   getSystemMessageText,
   parseStreamingJson,
-  registerSessionResourceCleanup,
   type Api,
   type AssistantMessage,
   type AssistantMessageEventStream,
@@ -25,7 +22,7 @@ import {
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import { replyOf } from './agent-tools.ts'
+import { emptyMessage, installedApp, promptOf, type AppRun } from './installed-app.ts'
 
 /** The events used here, among those `claude -p` prints line by line. */
 interface Line {
@@ -44,22 +41,12 @@ interface Line {
 const SERVER = 'chatdraw'
 const PREFIX = `mcp__${SERVER}__`
 
-/** Earlier conversation is sent along as text, so it continues even after switching to another provider's model. */
-function promptOf({ messages }: TranscriptContext) {
-  const talk = messages
-    .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .map((m) => ({ role: m.role, text: contentText(m.content) || (m.role === 'assistant' ? replyOf(m.content) : '') }))
-    .filter((m) => m.text)
-  const last = talk.pop()?.text ?? ''
-  return talk.length ? `<conversation>\n${talk.map((m) => `${m.role}: ${m.text}`).join('\n\n')}\n</conversation>\n\n${last}` : last
-}
-
 /**
  * The Claude Code process that handles one request.
  * Claude Code calls the tools itself, but pi runs them. When a tool call is written, one response ends,
  * and the MCP request from Claude Code is held until pi calls again with the result.
  */
-class Run {
+class Run implements AppRun {
   private child: ChildProcess
   private http: HttpServer
   private results = new Map<string, PromiseWithResolvers<ToolResultMessage>>()
@@ -216,71 +203,25 @@ class Run {
   }
 }
 
-const emptyMessage = ({ api, provider, id }: Model<Api>): AssistantMessage => ({
-  role: 'assistant',
-  content: [],
-  api,
-  provider,
-  model: id,
-  stopReason: 'stop',
-  timestamp: Date.now(),
-  usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
-})
-
 /**
  * Uses the Claude Code installed on this computer as a pi provider. The user logs in through Claude Code itself,
  * and chatdraw never reads or stores the login.
  * ponytail: spawn cannot run claude.cmd installed by npm on Windows. Handle it when Windows is supported.
  */
-export function claudeCodeProvider(models: readonly Model<Api>[], command = 'claude') {
-  const runs = new Map<string, Run>()
-  registerSessionResourceCleanup((id) => (id === undefined ? [...runs.values()] : [runs.get(id)]).forEach((run) => run?.close()))
-
-  const streamSimple = (model: Model<Api>, context: TranscriptContext, options?: SimpleStreamOptions) => {
-    const stream = createAssistantMessageEventStream()
-    const id = options?.sessionId ?? randomUUID()
-    const answered = context.messages.slice(context.messages.findLastIndex((m) => m.role === 'assistant') + 1).filter((m) => m.role === 'toolResult')
-    const going = runs.get(id)
-    if (going && answered.length) going.next(stream, answered)
-    else {
-      going?.close()
-      const { signal } = options ?? {}
-      let run: Run | undefined
-      Run.start(command, model, context, options, () => runs.get(id) === run && runs.delete(id)).then(
-        (started) => {
-          run = started
-          runs.set(id, run)
-          run.next(stream, [])
-          const abort = () => started.fail('Stopped by the user', 'aborted')
-          if (signal?.aborted) abort()
-          else signal?.addEventListener('abort', abort, { once: true })
-        },
-        (error: Error) => stream.push({ type: 'error', reason: 'error', error: { ...emptyMessage(model), stopReason: 'error', errorMessage: error.message } }),
-      )
-    }
-    return stream
-  }
-
-  return createProvider({
+export const claudeCodeProvider = (models: readonly Model<Api>[], command = 'claude') =>
+  installedApp({
     id: 'claude-code',
     name: 'Claude Code',
-    auth: {
-      apiKey: {
-        name: 'Claude Code',
-        check: () =>
-          new Promise((resolve) => {
-            execFile(command, ['auth', 'status', '--json'], { timeout: 5000 }, (_error, stdout) => {
-              try {
-                resolve(JSON.parse(stdout).loggedIn ? { type: 'api_key', source: 'Claude Code' } : undefined)
-              } catch {
-                resolve(undefined) // It is not installed.
-              }
-            })
-          }),
-        resolve: async () => ({ auth: {} }),
-      },
-    },
-    models: models.map(({ compat: _, ...m }) => ({ ...m, api: 'claude-code', provider: 'claude-code', cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } })),
-    api: { stream: streamSimple, streamSimple },
+    models,
+    signedIn: () =>
+      new Promise((resolve) => {
+        execFile(command, ['auth', 'status', '--json'], { timeout: 5000 }, (_error, stdout) => {
+          try {
+            resolve(Boolean(JSON.parse(stdout).loggedIn))
+          } catch {
+            resolve(false) // It is not installed.
+          }
+        })
+      }),
+    start: (...request) => Run.start(command, ...request),
   })
-}

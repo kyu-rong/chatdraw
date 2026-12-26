@@ -17,7 +17,7 @@
 npx chatdraw   # 需要 Node 24 或更高版本
 ```
 
-在右上角的面板中连接 Claude Code、ChatGPT、OpenRouter 或 API 密钥，然后告诉 AI 你想画什么。按 `/` 可查看其他所有功能。
+在右上角的面板中连接 Claude Code、Codex、ChatGPT、OpenRouter 或 API 密钥，然后告诉 AI 你想画什么。按 `/` 可查看其他所有功能。
 
 图表和登录信息只保存在你的电脑上，只有请求所需的内容会发送给 AI。
 

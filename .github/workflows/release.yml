@@ -14,7 +14,7 @@ concurrency: release
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -30,3 +30,33 @@ jobs:
       # Fails if this version is already on npm. Raise the version in packages/cli/package.json on main first.
       - run: npm publish
         working-directory: packages/cli
+      # npm takes a few minutes to make a new version public. The run stays in progress until `npx chatdraw@latest` gets it.
+      - name: Wait until it is public on npm
+        timeout-minutes: 15
+        run: |
+          version=$(node -p "require('./packages/cli/package.json').version")
+          until curl -sf -H 'accept: application/vnd.npm.install-v1+json' https://registry.npmjs.org/chatdraw | jq -e --arg version "$version" '."dist-tags".latest == $version' > /dev/null; do
+            echo "chatdraw $version is not public yet"
+            sleep 10
+          done
+          echo "chatdraw $version is public"
+
+  # A separate job, so that the one that builds and publishes cannot write to this repository.
+  announce:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The notes are the "What changes for users" section of the release PR.
+      - name: Create the GitHub release
+        run: |
+          pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].number')
+          version=$(gh api "repos/$GH_REPO/contents/packages/cli/package.json?ref=$GITHUB_SHA" -H 'accept: application/vnd.github.raw' | jq -r .version)
+          gh pr view "$pr" --json body --jq .body | tr -d '\r' | sed -n '/^## What changes for users/,/^## [^W]/p' | sed '/^## /d' > notes.md
+          gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes-file notes.md

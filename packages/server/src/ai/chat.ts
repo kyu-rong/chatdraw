@@ -84,11 +84,15 @@ export class Chat {
     this.emit(this.items.length - 1)
   }
 
-  async send(text: string, modelId: string, effort: Effort, selected?: string) {
+  async send(text: string, modelId: string, effort: Effort, selected?: string, retry?: boolean) {
     if (this.busy) return
     this.busy = true
     this.request = randomUUID()
-    this.push({ role: 'user', text })
+    // Trying again replaces the error, so that the same question does not pile up.
+    if (retry && this.items.at(-1)?.role === 'error') {
+      this.items.pop()
+      this.emit()
+    } else this.push({ role: 'user', text })
     let agent: Agent | undefined
     try {
       const model = await findModel(this.ai, modelId)
