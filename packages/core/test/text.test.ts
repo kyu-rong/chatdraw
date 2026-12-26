@@ -47,6 +47,7 @@ test('zone titles follow the language of the diagram, not of the viewer', () => 
 
 test('an unsupported language falls back to the next preferred one, then to English', () => {
   assert.equal(pickLang(['fr-FR', 'ko-KR', 'en']), 'ko')
+  assert.equal(pickLang(['zh-CN', 'en']), 'zh')
   assert.equal(pickLang(['fr', 'xx']), 'en')
   const { lang: _, ...meta } = emptyDoc().meta
   assert.equal(docSchema.parse({ ...emptyDoc(), meta }).meta.lang, 'en')
@@ -97,4 +98,14 @@ test('a box moved by a person keeps its width and position when its text changes
   assert.ok(sizeOf(now).w > NODE_W)
   assert.equal(now.x + sizeOf(now).w / 2, was.x + NODE_W / 2)
   noOverlap(s.doc)
+})
+
+test('Chinese text fits the same space in a narrow font that lacks its characters', () => {
+  const sizes = (theme: string, label: string) => {
+    const s = new Session(emptyDoc({ template: 'free', theme }))
+    s.submit(ai, [{ type: 'add_node', id: 'a', label }])
+    return buildScene(s.doc).shapes.flatMap((x) => x.prims.flatMap((p) => (p.kind === 'text' ? [p.size] : [])))[0]!
+  }
+  assert.ok(sizes('sketch', '订单服务') < sizes('sketch', '주문접수'))
+  assert.equal(sizes('clean', '订单服务'), sizes('clean', '주문접수'))
 })

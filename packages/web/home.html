@@ -11,10 +11,11 @@
     <header>
       <h1>chatdraw</h1>
       <input id="search" type="search" data-t-label="findDiagram" autocomplete="off" />
+      <button id="language-open" class="card" popovertarget="language" data-compact data-t-label="language"></button>
       <a id="new" class="primary" href="/new"><span data-t="newDiagram"></span><kbd>N</kbd></a>
     </header>
     <main id="diagrams"></main>
     <p id="note" role="status"></p>
-    <footer><select id="language" data-t-label="language"></select></footer>
+    <div id="language" class="card choices" popover role="group" data-t-label="language"></div>
   </body>
 </html>

@@ -14,3 +14,12 @@ test('finds block names and product names in a reply', () => {
   assert.deepEqual(mentions('Redis', new Map()), [{ product: 'Redis' }])
   assert.deepEqual(mentions('', names), [])
 })
+
+test('names are found in Chinese, which has no spaces between words', () => {
+  const zh = new Map(['订单服务', '订单'].map((label): [string, Named] => [label, { ids: [label], label }]))
+  const found = mentions('订单服务将数据写入Redis缓存，再更新订单。', zh)
+  assert.deepEqual(
+    found.map((p) => ('text' in p ? p.text : 'product' in p ? `<${p.product}>` : `[${p.named.label}]${p.tail}`)),
+    ['[订单服务]', '将数据写入', '<Redis>', '缓存，再更新', '[订单]。'],
+  )
+})
