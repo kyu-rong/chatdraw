@@ -1,0 +1,26 @@
+# Working on chatdraw
+
+For any AI coding agent. People should start with [CONTRIBUTING.md](CONTRIBUTING.md), and its rules apply to you too.
+
+- [docs/architecture.md](docs/architecture.md) shows where things are and the rules to keep.
+- Run `pnpm verify` before you say that something works.
+- Never change files in `diagrams/`. They are the user's own drawings.
+- Do not push or open a pull request until the user says so.
+
+## Draw the change before a pull request
+
+Draw it with chatdraw itself when the pull request changes how parts connect or the order in which things happen. Skip it for wording, styles, dependencies and small fixes.
+
+1. Start chatdraw with a folder of its own: `PORT=4900 pnpm dlx chatdraw --no-open /tmp/pr-diagrams`
+2. Draw through MCP at `http://localhost:4900/mcp`: call `open_diagram` with the id `pr-<branch>`, then `edit_diagram`.
+3. Save the picture: `curl -f --retry 5 --retry-all-errors -o pr-<branch>.svg http://localhost:4900/thumbs/pr-<branch>.svg`
+4. Look at the picture. Fix it if a reader could not tell what changed.
+5. Show it to the user together with the draft of the pull request.
+
+What to draw:
+
+- Only the parts that the pull request touches and what they connect to, in 8 boxes or fewer
+- New parts in green, changed parts in yellow, everything else without color
+- `sequence` when the order matters, `free` otherwise
+
+Pictures go on the `pr-diagrams` branch, not in the pull request, so that they never add to the size of `main`. If you cannot push there, ask the user to drag the file into the description.
