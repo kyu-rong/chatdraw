@@ -1,4 +1,7 @@
-<img src="packages/web/logo.svg" width="72" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" width="72" alt="">
+</picture>
 
 # chatdraw
 
@@ -23,6 +26,22 @@ To draw from Claude Code:
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
 ```
+
+## Examples
+
+Each was drawn from the single request below it.
+
+| <img src="docs/images/aws-multi-region.svg" width="420" alt="Design a multi-region online store on AWS that survives a region failure."> | <img src="docs/images/aws-rag.svg" width="420" alt="Design a RAG chatbot on AWS with Bedrock: document ingestion, embeddings, vector search, guardrails, chat API and monitoring."> |
+| --- | --- |
+| Design a multi-region online store on AWS that survives a region failure. | Design a RAG chatbot on AWS with Bedrock: document ingestion, embeddings, vector search, guardrails, chat API and monitoring. |
+
+<img src="docs/images/db-marketplace.svg" width="860" alt="Design the database of an online marketplace: users, sellers, products, variants, carts, orders, payments, shipments and reviews.">
+
+Design the database of an online marketplace: users, sellers, products, variants, carts, orders, payments, shipments and reviews.
+
+<img src="docs/images/sequence-login.svg" width="640" alt="Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh.">
+
+Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh.
 
 ## Develop
 

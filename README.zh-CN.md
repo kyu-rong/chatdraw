@@ -1,4 +1,7 @@
-<img src="packages/web/logo.svg" width="72" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" width="72" alt="">
+</picture>
 
 # chatdraw
 
@@ -23,6 +26,22 @@ npx chatdraw   # 需要 Node 24 或更高版本
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
 ```
+
+## 示例
+
+每张图都只发送了一次图下方的请求（原文为英文）。
+
+| <img src="docs/images/aws-multi-region.svg" width="420" alt="在 AWS 上设计一个能承受单个区域故障的多区域网店。"> | <img src="docs/images/aws-rag.svg" width="420" alt="用 Bedrock 在 AWS 上设计一个 RAG 聊天机器人，包括文档导入、嵌入、向量搜索、防护机制、聊天 API 和监控。"> |
+| --- | --- |
+| 在 AWS 上设计一个能承受单个区域故障的多区域网店。 | 用 Bedrock 在 AWS 上设计一个 RAG 聊天机器人，包括文档导入、嵌入、向量搜索、防护机制、聊天 API 和监控。 |
+
+<img src="docs/images/db-marketplace.svg" width="860" alt="设计一个在线市场的数据库，包括用户、卖家、商品、规格、购物车、订单、支付、配送和评价。">
+
+设计一个在线市场的数据库，包括用户、卖家、商品、规格、购物车、订单、支付、配送和评价。
+
+<img src="docs/images/sequence-login.svg" width="640" alt="画出使用 OAuth 和 PKCE 登录 Google 的时序图，包括令牌刷新。">
+
+画出使用 OAuth 和 PKCE 登录 Google 的时序图，包括令牌刷新。
 
 ## 开发
 

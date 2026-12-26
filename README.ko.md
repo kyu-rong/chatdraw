@@ -1,4 +1,7 @@
-<img src="packages/web/logo.svg" width="72" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" width="72" alt="">
+</picture>
 
 # chatdraw
 
@@ -23,6 +26,22 @@ Claude Code에서 바로 그리려면 다음 명령을 실행해 주세요.
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
 ```
+
+## 예시
+
+모두 그림 아래의 요청을 영어로 한 번만 보내서 그렸습니다.
+
+| <img src="docs/images/aws-multi-region.svg" width="420" alt="리전 하나가 멈춰도 운영되는 쇼핑몰을 AWS로 설계해 줘."> | <img src="docs/images/aws-rag.svg" width="420" alt="Bedrock을 쓰는 RAG 챗봇을 AWS로 설계해 줘. 문서 수집, 임베딩, 벡터 검색, 가드레일, 채팅 API, 모니터링을 포함해 줘."> |
+| --- | --- |
+| 리전 하나가 멈춰도 운영되는 쇼핑몰을 AWS로 설계해 줘. | Bedrock을 쓰는 RAG 챗봇을 AWS로 설계해 줘. 문서 수집, 임베딩, 벡터 검색, 가드레일, 채팅 API, 모니터링을 포함해 줘. |
+
+<img src="docs/images/db-marketplace.svg" width="860" alt="온라인 마켓의 데이터베이스를 설계해 줘. 사용자, 판매자, 상품, 옵션, 장바구니, 주문, 결제, 배송, 리뷰를 포함해 줘.">
+
+온라인 마켓의 데이터베이스를 설계해 줘. 사용자, 판매자, 상품, 옵션, 장바구니, 주문, 결제, 배송, 리뷰를 포함해 줘.
+
+<img src="docs/images/sequence-login.svg" width="640" alt="OAuth와 PKCE로 Google에 로그인하는 순서를 토큰 갱신까지 그려 줘.">
+
+OAuth와 PKCE로 Google에 로그인하는 순서를 토큰 갱신까지 그려 줘.
 
 ## 개발하기
 

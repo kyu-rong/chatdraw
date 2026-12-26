@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .bubble { fill: #1b1b1b }
+    .box { fill: #fff }
+    .dot { fill: #7ea2ff }
+  </style>
+  <path class="bubble" d="M16 6h32a11 11 0 0 1 11 11v20a11 11 0 0 1-11 11H29L16 59V48a11 11 0 0 1-11-11V17A11 11 0 0 1 16 6Z"/>
+  <path class="box" d="M22 25h20v4H22z"/>
+  <rect class="box" x="13" y="20" width="14" height="14" rx="4"/>
+  <circle class="dot" cx="44" cy="27" r="7.5"/>
+</svg>
