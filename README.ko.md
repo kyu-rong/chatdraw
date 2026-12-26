@@ -8,6 +8,8 @@ AI와 함께 그리고, 아쉬운 몇 군데만 직접 고치는 다이어그램
 
 이미 쓰는 AI로 그린다(Bring your own AI). 그림과 로그인 정보는 이 컴퓨터에만 있고, AI에게 요청할 때만 그 내용이 AI 회사로 간다.
 
+[![그림을 부탁하고, 모양을 바꾸고, 내보내는 모습](docs/demo.gif)](docs/demo.mp4)
+
 ```bash
 npx chatdraw   # 아직 npm에 올리지 않았다. Node 24 이상
 claude mcp add --transport http chatdraw http://localhost:4747/mcp   # Claude Code로 그릴 때

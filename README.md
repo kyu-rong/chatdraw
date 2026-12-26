@@ -8,6 +8,8 @@ Draw diagrams with the AI you already have, then fix the few spots you don't lik
 
 **Bring your own AI.** chatdraw runs on your computer. Your diagrams and logins stay there, and only what you ask the AI about is sent to the AI provider you chose.
 
+[![Asking for a diagram, changing its look and exporting it](docs/demo.gif)](docs/demo.mp4)
+
 ```bash
 npx chatdraw   # not on npm yet. Requires Node 24 or later
 ```
