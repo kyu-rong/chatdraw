@@ -13,6 +13,7 @@ const LOGOS: Record<string, string> = {
   anthropic: 'logos:anthropic-icon',
   openai: 'logos:openai-icon',
   google: 'logos:google-gemini-icon',
+  xai: 'logos:grok-icon',
   openrouter: 'logos:openrouter-icon',
 }
 

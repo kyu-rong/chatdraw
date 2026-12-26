@@ -23,6 +23,9 @@ const cases: [string, Problem | undefined][] = [
   ['400: {"error":{"message":"API key not valid. Please pass a valid API key."}}', 'key'],
   ['403: {"error":{"status":"PERMISSION_DENIED"}}', 'forbidden'],
   ['429: {"error":{"status":"RESOURCE_EXHAUSTED"}}', 'usage'],
+  // xAI
+  ['400: {"code":"invalid-argument","error":"Incorrect API key provided. You can obtain an API key from https://console.x.ai."}', 'key'],
+  ["403: Your newly created team doesn't have any credits yet.", 'credit'],
   // Anthropic
   ['401 {"type":"error","error":{"type":"authentication_error"}}', 'key'],
   ['529 {"type":"error","error":{"type":"overloaded_error"}}', 'busy'],
