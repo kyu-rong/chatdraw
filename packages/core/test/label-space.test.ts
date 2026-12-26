@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Session, boxOf, buildScene, emptyDoc, type Command } from '../src/index.ts'
+import { Session, boxOf, buildScene, emptyDoc, routeEdges, themeOf, zoneBoxes, type Command } from '../src/index.ts'
+import { labelsOf } from '../src/routing/labels.ts'
 import { ai, me, noOverlap } from './helpers.ts'
 
 const steps: Command[] = [
@@ -38,4 +39,22 @@ test('does not move a box the user placed to make room for a label, and leaves n
   s.submit(ai, [steps[4]!])
   assert.equal(s.doc.nodes['dev']!.x, x)
   assert.ok(!linesOf(s).includes('후'))
+})
+
+test('spreads areas apart until arrow labels between them do not cross their borders', () => {
+  const s = new Session(emptyDoc({ template: 'web-service' }))
+  s.submit(ai, [
+    { type: 'add_node', id: 'app', label: 'App', zone: 'client' },
+    { type: 'add_node', id: 'api', label: 'API', zone: 'edge' },
+    { type: 'add_node', id: 'orders', label: 'Orders', zone: 'service' },
+    { type: 'add_node', id: 'kitchen', label: 'Kitchen', zone: 'client' },
+    { type: 'add_node', id: 'dispatch', label: 'Dispatch', zone: 'service' },
+    { type: 'connect', from: 'app', to: 'api', label: 'Places order' },
+    { type: 'connect', from: 'api', to: 'orders', label: 'Creates order' },
+    { type: 'connect', from: 'orders', to: 'kitchen', label: 'Sends to restaurant' },
+    { type: 'connect', from: 'kitchen', to: 'dispatch', label: 'Food ready' },
+  ])
+  const labels = [...labelsOf(s.doc, routeEdges(s.doc), themeOf('clean')).values()]
+  assert.equal(labels.length, 4)
+  for (const l of labels) for (const z of zoneBoxes(s.doc).values()) assert.ok(l.x + l.w <= z.x || l.x >= z.x + z.w || (l.x >= z.x && l.x + l.w <= z.x + z.w), l.lines.join(' '))
 })

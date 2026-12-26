@@ -12,7 +12,7 @@ const segmentsOf = (points: Pt[]): Segment[] => points.slice(1).map((p, i) => [p
 
 export interface Label extends Box {
   lines: string[]
-  /** How much it covers or is covered by. Boxes and other labels weigh more than lines. */
+  /** How much it covers or is covered by. Boxes and other labels weigh more than lines and borders. */
   hidden: number
 }
 export const LABEL_SIZE = 12
@@ -59,7 +59,7 @@ function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Bo
     const flat = a[1] === b[1]
     const length = Math.hypot(b[0] - a[0], b[1] - a[1])
     for (const shape of shapes) {
-      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) {
         for (const side of [-1, 1]) {
           const x = a[0] + (b[0] - a[0]) * t + (flat ? 0 : -side * (shape.w / 2 + 5)) - shape.w / 2
           const y = a[1] + (b[1] - a[1]) * t + (flat ? side * (shape.h / 2 + 3) : 0) - shape.h / 2
@@ -72,7 +72,7 @@ function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Bo
           solid.near(x, y, x + box.w, y + box.h, hit(2000))
           if (cost < bestCost) lines.near(x, y, x + box.w, y + box.h, hit(500))
           // The background of a label should not cut a border. If there is no better place, leave it.
-          if (cost < bestCost) borders.near(x, y, x + box.w, y + box.h, hit(40))
+          if (cost < bestCost) borders.near(x, y, x + box.w, y + box.h, hit(120))
           if (cost < bestCost - 1e-6) [best, bestCost] = [{ ...box, lines: shape.lines }, cost]
         }
       }
@@ -83,6 +83,7 @@ function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Bo
   const count = (weight: number) => (other: Box) => void (overlap(best!, other) && (hidden += weight))
   solid.near(x, y, x + w, y + h, count(3))
   lines.near(x, y, x + w, y + h, count(1))
+  borders.near(x, y, x + w, y + h, count(2))
   return { ...best!, hidden }
 }
 

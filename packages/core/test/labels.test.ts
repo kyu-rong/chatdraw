@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildScene, type Doc, type Shape } from '../src/index.ts'
+import { buildScene, pointAt, routeEdges, zoneBoxes, type Doc, type Shape } from '../src/index.ts'
 import { me, web } from './helpers.ts'
 
 const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y: number) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h
@@ -42,6 +42,16 @@ const pay = () => {
     { type: 'connect', from: 'user', to: 'api', label: 'Request payment' },
     { type: 'connect', from: 'api', to: 'pg', label: 'Request approval' },
   ])
+  // The engine keeps labels off the borders, so a person drags them there.
+  const zones = zoneBoxes(s.doc)
+  for (const [id, zone] of [
+    ['user-api', 'service'],
+    ['api-pg', 'external'],
+  ] as const) {
+    const points = routeEdges(s.doc).get(id)!
+    const [x, y] = pointAt(points, 0.5)
+    s.submit(me, [{ type: 'bend_edge', id, labelAt: { t: 0.5, dx: Math.round(zones.get(zone)!.x - x), dy: Math.round(points[0]![1] - y) - 12 } }])
+  }
   return s
 }
 
@@ -53,8 +63,12 @@ test('the background of a label matches the area beneath it, even across the edg
 
 test('making a zone lighter makes the label backgrounds on it lighter too', () => {
   const s = pay()
-  s.submit(me, [{ type: 'set_zone', id: 'client', fill: '#3366ff', opacity: 50 }])
-  const edge = buildScene(s.doc).shapes.find((x) => x.id === 'user-api')!
+  s.submit(me, [
+    { type: 'add_node', id: 'friend', label: 'Friend', zone: 'client' },
+    { type: 'connect', from: 'user', to: 'friend', label: 'Invite' },
+    { type: 'set_zone', id: 'client', fill: '#3366ff', opacity: 50 },
+  ])
+  const edge = buildScene(s.doc).shapes.find((x) => x.id === 'user-friend')!
   assert.ok(fillsOf(edge).some((b) => b.fill === '#99b3ff'))
 })
 
