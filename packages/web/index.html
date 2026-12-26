@@ -40,7 +40,11 @@
         <button data-action="text" data-tool data-compact data-t-label="text" aria-pressed="false"></button>
         <button data-action="eraser" data-tool data-compact data-t-label="eraser" aria-pressed="false"></button>
       </nav>
-      <button data-action="chat" class="card" aria-pressed="false"><span data-t="chat"></span></button>
+      <div id="settings">
+        <button id="theme-open" class="card" popovertarget="themes" data-compact data-t-label="theme"></button>
+        <button id="language-open" class="card" popovertarget="language" data-compact data-t-label="language"></button>
+        <button data-action="chat" class="card" aria-pressed="false"><span data-t="chat"></span></button>
+      </div>
       <p id="hint"></p>
     </header>
     <div id="menu" class="card" popover data-t-label="menu">
@@ -53,12 +57,9 @@
       <button data-action="find"><span data-t="find"></span></button>
       <button data-action="help"><span data-t="help"></span></button>
       <button data-action="clear"><span data-t="clear"></span></button>
-      <hr />
-      <h2 data-t="theme"></h2>
-      <div id="themes" class="row" role="group" data-t-label="theme"></div>
-      <h2 data-t="language"></h2>
-      <select id="language" data-t-label="language"></select>
     </div>
+    <div id="themes" class="card" popover role="group" data-t-label="theme"></div>
+    <div id="language" class="card choices" popover role="group" data-t-label="language"></div>
     <div id="context" class="card" popover="manual" role="group" tabindex="-1" data-t-label="edit">
       <button data-action="cut" data-for="node group"><span data-t="cut"></span></button>
       <button data-action="copy" data-for="node group"><span data-t="copy"></span></button>

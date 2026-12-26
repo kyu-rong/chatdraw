@@ -14,15 +14,15 @@ const always: Action[] = [
 ]
 /** Other words for the same feature */
 const aliases: Partial<Record<Action, string>> = {
-  rect: '사각형 박스 상자 box',
-  diamond: '조건 decision',
-  ellipse: '동그라미 타원 circle',
-  arrow: '화살표 선 arrow line',
-  history: '버전 되돌리기 version restore',
-  home: '홈 목록 home list',
-  png: '이미지 저장 image save',
-  fit: '전체 보기',
-  help: '단축키 shortcut',
+  rect: '사각형 박스 상자 box 方框 长方形',
+  diamond: '조건 decision 判断 条件',
+  ellipse: '동그라미 타원 circle 圆形',
+  arrow: '화살표 선 arrow line 箭头 线条',
+  history: '버전 되돌리기 version restore 版本 恢复',
+  home: '홈 목록 home list 首页 列表',
+  png: '이미지 저장 image save 图片 保存',
+  fit: '전체 보기 适应屏幕',
+  help: '단축키 shortcut 快捷键',
 }
 
 /** The input opened with `/`. Finds and runs features, and if none match, sends the text to the AI as is. */
