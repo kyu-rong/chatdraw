@@ -839,6 +839,10 @@ nav kbd {
 #chat-log li span {
   color: var(--muted);
 }
+#chat-log .error,
+#chat-key-status.failed {
+  color: #c62828;
+}
 #chat-log .error {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -846,6 +850,7 @@ nav kbd {
   font-size: 13px;
 }
 #chat-log .error button {
+  color: var(--ink);
   display: block;
   margin-top: 8px;
   border: 1px solid var(--line);
