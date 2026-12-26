@@ -21,11 +21,12 @@ Connect Claude Code, Codex, ChatGPT, OpenRouter or an API key in the panel at th
 
 Diagrams and logins stay on your computer. Only what you ask the AI is sent to it.
 
-To draw from Claude Code or Codex, keep chatdraw running and connect it once:
+To draw from Claude Code, Codex or Grok Build, keep chatdraw running and connect it once:
 
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
 codex mcp add chatdraw --url http://localhost:4747/mcp
+grok mcp add chatdraw http://localhost:4747/mcp
 ```
 
 Other tools that support MCP can use the same address.

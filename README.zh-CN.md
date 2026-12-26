@@ -21,11 +21,12 @@ npx chatdraw   # 需要 Node 24 或更高版本
 
 图表和登录信息只保存在你的电脑上，只有请求所需的内容会发送给 AI。
 
-如需直接在 Claude Code 或 Codex 中画图，请保持 chatdraw 运行，并执行一次对应的命令：
+如需直接在 Claude Code、Codex 或 Grok Build 中画图，请保持 chatdraw 运行，并执行一次对应的命令：
 
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
 codex mcp add chatdraw --url http://localhost:4747/mcp
+grok mcp add chatdraw http://localhost:4747/mcp
 ```
 
 其他支持 MCP 的工具也可以使用同一地址。
