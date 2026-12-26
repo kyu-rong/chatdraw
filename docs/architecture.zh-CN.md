@@ -1,0 +1,47 @@
+# 架构
+
+[English](architecture.md) | [한국어](architecture.ko.md) | 简体中文
+
+人和 AI 发送相同的**命令**。服务器上的一个 Session 负责确定命令顺序，然后更新所有屏幕并保存文件。
+
+![你、Claude Code 和内置聊天向同一个 Session 发送命令，由它更新所有屏幕并保存文件](images/overview.svg)
+
+## 包
+
+![cli 引用 server 和 icons，server 引用 core 和 icons，web 引用 core，cli 还包含构建好的网页文件](images/packages.svg)
+
+`core` 不涉及浏览器、网络、文件或 AI。只有 `cli` 会发布到 npm，其他包都打包在其中。
+
+### 文件夹与依赖方向
+
+每个文件夹只能引用位于其上方的文件夹，由 `pnpm lint` 检查。
+
+![core：model、geometry、routing、layout、commands、render。server：rooms、ai、http。web：shared、canvas、editor、ui、chat](images/layers.svg)
+
+## 内置聊天
+
+![消息经 Chat 传给 pi Agent，后者向 pi-ai 发出请求并运行 agent-tools.ts，由此产生的命令进入 Session](images/harness.svg)
+
+[pi](https://github.com/earendil-works/pi) 负责连接各家 AI 并运行循环。所用工具与通过 MCP 连接时相同。
+
+## 需要遵守的规则
+
+- **AI 不决定坐标。** AI 给出结构或大致的格子，由布局引擎计算位置。
+- **人移动过的内容保持不变。** 引擎和 AI 会在其周围安排其他内容。
+- **一个请求对应一次撤销。** 只还原该请求的修改，不影响他人的工作。
+- **主题不改变位置。** 只改变外观。
+
+## 在哪里添加功能
+
+| 要添加的内容 | 修改位置 |
+|---|---|
+| 编辑功能 | `core/src/commands/commands.ts` |
+| 模板、主题 | `core/src/model/templates.ts`、`themes.ts` |
+| 布局方式 | `core/src/layout` |
+| 语言 | `core/src/model/locale.ts` |
+| AI 工具 | `server/src/ai/agent-tools.ts` |
+
+## 限制
+
+- 服务器没有身份验证，请勿在 `localhost` 之外公开。
+- 重启服务器后，聊天记录会丢失。

@@ -1,0 +1,47 @@
+# 아키텍처
+
+[English](architecture.md) | 한국어 | [简体中文](architecture.zh-CN.md)
+
+사람과 AI는 같은 **명령**을 보냅니다. 서버의 Session 하나가 명령의 순서를 정한 뒤, 모든 화면을 갱신하고 파일에 저장합니다.
+
+![사용자, Claude Code, 내장 채팅이 하나의 Session에 명령을 보내고, Session이 모든 화면을 갱신하고 파일에 저장하는 구조](images/overview.svg)
+
+## 패키지
+
+![cli는 server와 icons를, server는 core와 icons를, web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
+
+`core`는 브라우저, 네트워크, 파일, AI를 전혀 알지 못합니다. npm에는 나머지를 하나로 묶은 `cli`만 올립니다.
+
+### 폴더와 의존 방향
+
+폴더는 자기보다 위에 있는 폴더만 불러올 수 있습니다. 이 규칙은 `pnpm lint`가 검사합니다.
+
+![core: model, geometry, routing, layout, commands, render. server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
+
+## 내장 채팅
+
+![메시지가 Chat을 거쳐 pi Agent로 가고, pi Agent가 pi-ai에 묻고 agent-tools.ts를 실행하면 명령이 Session으로 가는 구조](images/harness.svg)
+
+[pi](https://github.com/earendil-works/pi)가 여러 AI 회사를 연결하고 반복 실행을 맡습니다. 도구는 MCP로 연결했을 때와 같습니다.
+
+## 지켜야 할 규칙
+
+- **AI는 좌표를 정하지 않습니다.** AI가 구조나 대략적인 칸을 정하면, 배치 엔진이 위치를 계산합니다.
+- **사람이 옮긴 것은 그대로 둡니다.** 엔진과 AI는 그 주위에 다른 것을 배치합니다.
+- **요청 하나는 한 번에 취소됩니다.** 그 요청의 변경만 되돌리고, 다른 사람의 작업은 건드리지 않습니다.
+- **테마는 위치를 바꾸지 않습니다.** 겉모습만 바꿉니다.
+
+## 기능을 추가하는 위치
+
+| 추가할 것 | 고칠 곳 |
+|---|---|
+| 편집 기능 | `core/src/commands/commands.ts` |
+| 템플릿, 테마 | `core/src/model/templates.ts`, `themes.ts` |
+| 배치 방식 | `core/src/layout` |
+| 언어 | `core/src/model/locale.ts` |
+| AI 도구 | `server/src/ai/agent-tools.ts` |
+
+## 한계
+
+- 서버에 인증 기능이 없으므로 `localhost` 밖으로 공개하면 안 됩니다.
+- 서버를 다시 시작하면 채팅 기록이 사라집니다.
