@@ -1,4 +1,4 @@
-import { templateOf } from '@any-draw/core'
+import { templateOf } from '@chatdraw/core'
 import type { Editor } from '../editor/editor.ts'
 import { $ } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'

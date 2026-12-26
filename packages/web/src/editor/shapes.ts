@@ -1,4 +1,4 @@
-import { lookSchema, turn, type Box, type Doc, type Look, type Node } from '@any-draw/core'
+import { lookSchema, turn, type Box, type Doc, type Look, type Node } from '@chatdraw/core'
 import type { Boxy, Point } from './gesture.ts'
 
 /** Sizes, positions and styling of shapes during editing */

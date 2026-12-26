@@ -1,4 +1,4 @@
-import { applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@any-draw/core'
+import { applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@chatdraw/core'
 import { t } from './i18n.ts'
 
 interface Events {

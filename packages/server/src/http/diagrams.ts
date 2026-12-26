@@ -1,4 +1,4 @@
-import type { Actor } from '@any-draw/core'
+import type { Actor } from '@chatdraw/core'
 import { ROOM_ID, newId, type Rooms } from '../rooms/rooms.ts'
 
 type Reply = { status?: number; type?: string; body?: string; headers?: Record<string, string> }

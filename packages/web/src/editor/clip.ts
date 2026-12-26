@@ -1,4 +1,4 @@
-import { sectionOfGroup, templateIn, type Command, type Doc, type Edge, type Group, type Node } from '@any-draw/core'
+import { sectionOfGroup, templateIn, type Command, type Doc, type Edge, type Group, type Node } from '@chatdraw/core'
 import type { Point } from './gesture.ts'
 import { lookOf } from './shapes.ts'
 

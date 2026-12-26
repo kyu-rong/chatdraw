@@ -1,4 +1,4 @@
-import { linkSchema, type Command } from '@any-draw/core'
+import { linkSchema, type Command } from '@chatdraw/core'
 import type { Editor } from '../editor/editor.ts'
 import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'

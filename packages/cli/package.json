@@ -1,11 +1,11 @@
 {
-  "name": "any-draw",
+  "name": "chatdraw",
   "version": "0.1.0",
   "description": "Draw diagrams with the AI you already have, then fix them by hand.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kyu-rong/any-draw.git"
+    "url": "git+https://github.com/kyu-rong/chatdraw.git"
   },
   "bin": "./dist/main.js",
   "files": [
@@ -25,8 +25,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@any-draw/icons": "workspace:*",
-    "@any-draw/server": "workspace:*"
+    "@chatdraw/icons": "workspace:*",
+    "@chatdraw/server": "workspace:*"
   },
   "engines": {
     "node": ">=24"

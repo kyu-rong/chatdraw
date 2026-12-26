@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ChatItem, Doc, Effort, ServerMessage, Session } from '@any-draw/core'
+import type { ChatItem, Doc, Effort, ServerMessage, Session } from '@chatdraw/core'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'

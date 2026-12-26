@@ -1,4 +1,4 @@
-import type { Box, Edge, EdgeRoute, Group, LabelSpot, Node, Pt, ShapeName } from '@any-draw/core'
+import type { Box, Edge, EdgeRoute, Group, LabelSpot, Node, Pt, ShapeName } from '@chatdraw/core'
 
 /** Tools, and the state while pressing and dragging */
 

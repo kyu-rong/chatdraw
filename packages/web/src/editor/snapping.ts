@@ -1,4 +1,4 @@
-import type { Box } from '@any-draw/core'
+import type { Box } from '@chatdraw/core'
 import type { Frame, Gesture, Point } from './gesture.ts'
 import { MIN, around, middle, spin } from './shapes.ts'
 

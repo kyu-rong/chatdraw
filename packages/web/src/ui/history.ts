@@ -1,4 +1,4 @@
-import type { VersionInfo } from '@any-draw/core'
+import type { VersionInfo } from '@chatdraw/core'
 import { room } from '../canvas/renderer.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'

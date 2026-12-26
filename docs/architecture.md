@@ -25,7 +25,7 @@ web ──→ core ←── server ──→ icons
 | `icons` | Searching the icon library and the original SVGs | Diagrams, network |
 | `server` | Storage, sync, AI tools | Screen |
 | `web` | Turning input into commands and drawing the scene on a canvas | AI providers, files |
-| `cli` | The `npx any-draw` executable. Picks the folder and port, then opens the browser | Diagrams, AI |
+| `cli` | The `npx chatdraw` executable. Picks the folder and port, then opens the browser | Diagrams, AI |
 
 ### Folders and dependency direction
 
@@ -104,21 +104,21 @@ message → Chat (conversation, stopping, call limit) → pi Agent (loop, runnin
   - The AI gives icons by name, and `IconLibrary.pick` finds them. It accepts only a certain match, so that a box never gets a wrong logo, and otherwise leaves the icon out. Over MCP, the names it could not find are returned as `iconsNotFound`.
 - Each request carries the current diagram and selection, which saves the AI from reading the diagram again after a person edits it. The cost is that input grows with the conversation. For now, "New chat" clears it.
 - One request calls the AI at most 12 times, so that endless tool calls cannot run up costs.
-- Keys are stored in `~/.any-draw/credentials.json`, readable only by the owner. Environment variables of the shell are not read, and responses never contain keys.
+- Keys are stored in `~/.chatdraw/credentials.json`, readable only by the owner. Environment variables of the shell are not read, and responses never contain keys.
 - Models differ in the thinking levels they offer, so `aiStatus` reads the levels from pi's model data. The model and level are sent with every message, so they can change in the middle of a conversation.
 
 ### Logins follow what each company allows
 
 Checked against the official pages on 2026-12-26. Check them again before selling anything.
 
-- **ChatGPT:** pi signs in with OpenAI's [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) flow. Using a ChatGPT plan this way is open to open-source and locally hosted apps. Paid or remotely hosted apps have to apply to OpenAI. The available models depend on the plan, so any-draw asks OpenAI for the list and falls back to `CHATGPT_MODELS`.
+- **ChatGPT:** pi signs in with OpenAI's [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) flow. Using a ChatGPT plan this way is open to open-source and locally hosted apps. Paid or remotely hosted apps have to apply to OpenAI. The available models depend on the plan, so chatdraw asks OpenAI for the list and falls back to `CHATGPT_MODELS`.
 - **OpenRouter:** pi's browser login is used as is.
-- **Claude subscription:** Anthropic does not let other products offer Claude login or route requests through a user's plan credentials. So any-draw runs the unmodified Claude Code that the user installed and logged in to, and never reads the login. [Offering Claude Code in a product](https://code.claude.com/docs/en/legal-and-compliance) requires agreeing to the Commercial Terms, and usage cannot be resold.
+- **Claude subscription:** Anthropic does not let other products offer Claude login or route requests through a user's plan credentials. So chatdraw runs the unmodified Claude Code that the user installed and logged in to, and never reads the login. [Offering Claude Code in a product](https://code.claude.com/docs/en/legal-and-compliance) requires agreeing to the Commercial Terms, and usage cannot be resold.
 - **Google and Anthropic API:** API keys only.
 
 ### Claude Code is one more provider
 
-`claude-code.ts` wraps `claude -p` as a provider for pi. Claude Code normally calls tools and loops on its own. In any-draw pi has to run the loop, so that live drawing, the call limit and undo work the same as with other models.
+`claude-code.ts` wraps `claude -p` as a provider for pi. Claude Code normally calls tools and loops on its own. In chatdraw pi has to run the loop, so that live drawing, the call limit and undo work the same as with other models.
 
 ```text
 Claude Code writes a tool call → it is passed to pi as one response → pi runs the tool → the held MCP request gets the result → Claude Code continues
@@ -176,7 +176,7 @@ A moved path is stored as the sides at both ends and its bends (`Edge.route`), a
 The SVGs used in a diagram are stored in its file under `icons`. The diagram stays the same if an icon set renames or drops an icon, or if it is opened on another computer. The library (`IconLibrary`) is used only for picking new icons.
 
 - Originals never change, so they stay out of the edit history, undo and sync messages. The page loads them from `/icons/<diagram>/<id>`.
-- The user's own SVGs live in `~/.any-draw/icons`. They are added in the app or put in the folder directly. The id contains a hash of the contents, so an edited file becomes a new icon and existing diagrams keep the old one.
+- The user's own SVGs live in `~/.chatdraw/icons`. They are added in the app or put in the folder directly. The id contains a hash of the contents, so an edited file becomes a new icon and existing diagrams keep the old one.
 - An SVG can contain scripts. The page shows SVGs only as images, and a CSP keeps scripts from running even when the address is opened directly.
 
 ### Themes change only the look
@@ -204,7 +204,7 @@ The bundled fonts were chosen for Latin and Korean. Other scripts may fall back 
 
 ## Development server
 
-`pnpm dev` starts Vite on port 4747 and the any-draw server on port 4748. Vite serves the interface and passes `/api`, `/ws`, `/mcp` and the other server routes on (`packages/web/vite.config.ts`). CSS changes apply in place, other interface changes reload the page, and server changes restart only the server. A restart clears the chat, because conversations live in memory.
+`pnpm dev` starts Vite on port 4747 and the chatdraw server on port 4748. Vite serves the interface and passes `/api`, `/ws`, `/mcp` and the other server routes on (`packages/web/vite.config.ts`). CSS changes apply in place, other interface changes reload the page, and server changes restart only the server. A restart clears the chat, because conversations live in memory.
 
 ## npm package
 
@@ -233,7 +233,7 @@ Time to build the scene while dragging one node (Apple Silicon Mac, Node 24, med
 | 500 | 637 | 6.7ms |
 | 1000 | 1291 | 12.5ms |
 
-A frame at 60fps is about 16.7ms. The table does not include drawing on the canvas, so 1000 nodes may drop below 60fps. If that matters, recompute only the arrows near the moved node. To measure in the browser, add `?perf` to the address and look for `any-draw:scene` and `any-draw:draw` in the Performance tab.
+A frame at 60fps is about 16.7ms. The table does not include drawing on the canvas, so 1000 nodes may drop below 60fps. If that matters, recompute only the arrows near the moved node. To measure in the browser, add `?perf` to the address and look for `chatdraw:scene` and `chatdraw:draw` in the Performance tab.
 
 ## Where to start reading
 
@@ -244,7 +244,7 @@ A frame at 60fps is about 16.7ms. The table does not include drawing on the canv
 ## Not done yet
 
 - Conversations live only in memory and are lost when the server restarts. Long ones are not summarized.
-- any-draw does not sell AI usage. Only the user's own login or API key works.
+- chatdraw does not sell AI usage. Only the user's own login or API key works.
 - The server listens only on `localhost`. Clients choose their own participant id, so it must not be exposed without authentication.
 - If the file of an open diagram is changed from outside, the screen does not update and the next save overwrites it.
 - SVG exports do not embed fonts, so they look different where the fonts are missing.

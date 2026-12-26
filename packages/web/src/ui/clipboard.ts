@@ -1,7 +1,7 @@
 import type { Clip } from '../editor/clip.ts'
 import type { Editor } from '../editor/editor.ts'
 
-const CLIP = 'any-draw/clip'
+const CLIP = 'chatdraw/clip'
 const typing = () => document.activeElement?.closest('input, textarea, select, dialog') || getSelection()?.toString()
 
 /** Uses the clipboard of the operating system, so things can be moved to other diagrams or windows. */

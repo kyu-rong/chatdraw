@@ -1,12 +1,12 @@
 {
-  "name": "@any-draw/server",
+  "name": "@chatdraw/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@any-draw/core": "workspace:*",
-    "@any-draw/icons": "workspace:*",
+    "@chatdraw/core": "workspace:*",
+    "@chatdraw/icons": "workspace:*",
     "@earendil-works/pi-agent-core": "^1.11.0",
     "@earendil-works/pi-ai": "^1.11.0",
     "@modelcontextprotocol/sdk": "^1.32.3",

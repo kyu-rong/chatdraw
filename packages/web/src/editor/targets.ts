@@ -21,7 +21,7 @@ import {
   type Node,
   type Part,
   type Pt,
-} from '@any-draw/core'
+} from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { SyncClient } from '../shared/sync.ts'

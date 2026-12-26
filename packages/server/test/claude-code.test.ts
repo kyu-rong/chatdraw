@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Effort } from '@any-draw/core'
+import type { Effort } from '@chatdraw/core'
 import { start } from './harness.ts'
 
 const { browser } = await start()
 
-test('Claude Code draws like any other provider, and any-draw runs the tools', { timeout: 8000 }, async () => {
+test('Claude Code draws like any other provider, and chatdraw runs the tools', { timeout: 8000 }, async () => {
   const me = browser('claude-code', 'user-aaaa')
   const model = 'claude-code/claude-opus-5-6'
   const ask = async (text: string, effort?: Effort) => {

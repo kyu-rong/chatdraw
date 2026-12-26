@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { IconLibrary } from '../src/index.ts'
 
-const dir = await mkdtemp(join(tmpdir(), 'any-draw-icons-'))
+const dir = await mkdtemp(join(tmpdir(), 'chatdraw-icons-'))
 const library = new IconLibrary(dir)
 const svg = (size: number) => `<?xml version="1.0"?>\n<!-- logo -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"/>`
 

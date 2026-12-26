@@ -1,9 +1,10 @@
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { Session, buildScene, docSchema, emptyDoc, iconsOf, inked, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@any-draw/core'
-import type { IconLibrary } from '@any-draw/icons'
+import { Session, buildScene, docSchema, emptyDoc, iconsOf, inked, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
+import type { IconLibrary } from '@chatdraw/icons'
 import { z } from 'zod'
 
 export const ROOM_ID = /^[a-z0-9][a-z0-9-]{0,62}$/
@@ -12,7 +13,9 @@ export const ROOM_ID = /^[a-z0-9][a-z0-9-]{0,62}$/
 export const newId = () => `d-${randomUUID().slice(0, 8)}`
 const NEW_ID = /^d-[0-9a-f]{8}$/
 
-const ENDING = '.anydraw.json'
+const ENDING = '.chatdraw.json'
+/** Diagrams saved before the project was renamed. They stay where they are. */
+const OLD_ENDING = '.anydraw.json'
 /** After this long without changes, the work counts as paused and the diagram is kept as a version. */
 const PAUSE_MS = 3 * 60_000
 /** A longer pause than this between changes by the AI means a different request. */
@@ -66,7 +69,10 @@ export class Rooms {
     return (await this.icon(id, name)) ? name : this.library.pick(name)
   }
 
-  private path = (id: string) => join(this.dir, id + ENDING)
+  private path(id: string) {
+    const old = join(this.dir, id + OLD_ENDING)
+    return existsSync(old) ? old : join(this.dir, id + ENDING)
+  }
 
   private async load(id: string) {
     let doc = emptyDoc(NEW_ID.test(id) ? {} : { title: id })
@@ -204,26 +210,28 @@ export class Rooms {
   /** All diagrams, most recently changed first */
   async list(): Promise<DiagramInfo[]> {
     await this.saveAll()
-    const files = (await readdir(this.dir).catch(() => [])).filter((f) => f.endsWith(ENDING) && ROOM_ID.test(f.slice(0, -ENDING.length)))
+    const files = await readdir(this.dir).catch(() => [])
+    const ids = new Set([ENDING, OLD_ENDING].flatMap((e) => files.filter((f) => f.endsWith(e)).map((f) => f.slice(0, -e.length))))
     const infos = await Promise.all(
-      files.map(async (f) => {
-        const id = f.slice(0, -ENDING.length)
-        const updated = (await stat(join(this.dir, f))).mtimeMs
-        const known = this.infos.get(id)
-        if (known?.updated === updated) return known
-        // Broken files are listed too. Opening one explains what is wrong.
-        const info = await this.read(join(this.dir, f)).then(
-          ({ doc }) => ({
-            id,
-            updated,
-            title: doc.meta.title,
-            words: [...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((n) => [n.label, n.note ?? '', ...('columns' in n ? (n.columns ?? []) : [])]).filter(Boolean),
-          }),
-          () => ({ id, updated, title: id, words: [] }),
-        )
-        this.infos.set(id, info)
-        return info
-      }),
+      [...ids]
+        .filter((id) => ROOM_ID.test(id))
+        .map(async (id) => {
+          const updated = (await stat(this.path(id))).mtimeMs
+          const known = this.infos.get(id)
+          if (known?.updated === updated) return known
+          // Broken files are listed too. Opening one explains what is wrong.
+          const info = await this.read(this.path(id)).then(
+            ({ doc }) => ({
+              id,
+              updated,
+              title: doc.meta.title,
+              words: [...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((n) => [n.label, n.note ?? '', ...('columns' in n ? (n.columns ?? []) : [])]).filter(Boolean),
+            }),
+            () => ({ id, updated, title: id, words: [] }),
+          )
+          this.infos.set(id, info)
+          return info
+        }),
     )
     return infos.sort((a, b) => b.updated - a.updated)
   }

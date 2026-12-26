@@ -1,4 +1,4 @@
-import { efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type ServerMessage } from '@any-draw/core'
+import { efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type ServerMessage } from '@chatdraw/core'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { t } from '../shared/i18n.ts'

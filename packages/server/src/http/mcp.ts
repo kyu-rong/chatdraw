@@ -5,7 +5,7 @@ import { agentTools, instructions, type AgentContext } from '../ai/agent-tools.t
 
 /** Wraps the tool definitions in MCP format. All state is in Rooms, so it can be created for every request. */
 export async function handleMcp(req: IncomingMessage, res: ServerResponse, ctx: AgentContext) {
-  const server = new McpServer({ name: 'any-draw', version: '0.0.0' }, { instructions })
+  const server = new McpServer({ name: 'chatdraw', version: '0.0.0' }, { instructions })
   for (const tool of agentTools) {
     server.registerTool(
       tool.name,

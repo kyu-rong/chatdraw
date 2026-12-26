@@ -41,7 +41,7 @@ test('the built-in AI draws, and only the requester can undo the whole request i
   ])
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['web', 'api', 'db'])
   assert.deepEqual(peer.state.chat, [])
-  await assert.rejects(readFile(join(dir, 'other.anydraw.json')))
+  await assert.rejects(readFile(join(dir, 'other.chatdraw.json')))
 
   peer.send({ type: 'undo' }) // The work of an AI called by someone else cannot be undone.
   peer.send({ type: 'submit', txId: 'p', commands: [{ type: 'draw_node', id: 'mine', label: 'M', x: 900, y: 900 }] })

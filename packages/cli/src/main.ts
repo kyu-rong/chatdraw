@@ -3,11 +3,11 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { IconLibrary } from '@any-draw/icons'
-import { createAi, startServer } from '@any-draw/server'
+import { IconLibrary } from '@chatdraw/icons'
+import { createAi, startServer } from '@chatdraw/server'
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'no-open': { type: 'boolean' } } })
-const home = join(homedir(), '.any-draw')
+const home = join(homedir(), '.chatdraw')
 const port = Number(process.env['PORT'] ?? 4747)
 
 function open(url: string) {
@@ -19,7 +19,7 @@ function open(url: string) {
     .unref()
 }
 
-/** If any-draw is already running, open it instead of starting another one. */
+/** If chatdraw is already running, open it instead of starting another one. */
 const running = async (url: string) => {
   try {
     return Array.isArray(await (await fetch(`${url}/api/diagrams`, { signal: AbortSignal.timeout(2000) })).json())
@@ -37,10 +37,10 @@ try {
     icons: new IconLibrary(join(home, 'icons')),
     port,
     // During development Vite stands in front, so its address is the one to announce.
-    origin: process.env['ANY_DRAW_ORIGIN'],
+    origin: process.env['CHATDRAW_ORIGIN'],
   })
-  console.log(`any-draw  ${server.origin}
-Connect Claude Code: claude mcp add --transport http any-draw ${server.origin}/mcp`)
+  console.log(`chatdraw  ${server.origin}
+Connect Claude Code: claude mcp add --transport http chatdraw ${server.origin}/mcp`)
   open(server.origin)
   // SIGHUP arrives when the terminal window is closed.
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))
@@ -48,10 +48,10 @@ Connect Claude Code: claude mcp add --transport http any-draw ${server.origin}/m
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
   const url = `http://localhost:${port}`
   if (await running(url)) {
-    console.log(`any-draw is already running  ${url}`)
+    console.log(`chatdraw is already running  ${url}`)
     open(url)
   } else {
-    console.error(`Port ${port} is used by another program. Choose another one: PORT=4848 npx any-draw`)
+    console.error(`Port ${port} is used by another program. Choose another one: PORT=4848 npx chatdraw`)
     process.exitCode = 1
   }
 }

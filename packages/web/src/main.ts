@@ -1,5 +1,5 @@
 import './style.css'
-import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@any-draw/core'
+import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
@@ -110,7 +110,7 @@ const edit = editor
 const panel = setupPanel(edit, view, sync)
 $('#menu-open').innerHTML = glyph('menu')
 
-$('#connect').textContent = `claude mcp add --transport http any-draw ${location.origin}/mcp`
+$('#connect').textContent = `claude mcp add --transport http chatdraw ${location.origin}/mcp`
 
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')
@@ -155,7 +155,7 @@ const titled = (doc: Doc) => (titleOf(doc.meta.title) === t().untitled ? '' : do
 
 function renderChrome(doc: Doc) {
   const nodes = Object.values(doc.nodes)
-  document.title = `${titleOf(doc.meta.title)} · any-draw`
+  document.title = `${titleOf(doc.meta.title)} · chatdraw`
   title.placeholder = t().untitled
   if (document.activeElement !== title) title.value = titled(doc)
   showGuide()

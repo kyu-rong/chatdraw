@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile, rename } from 'node:fs/promises'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { IconLibrary } from '@any-draw/icons'
+import { IconLibrary } from '@chatdraw/icons'
 import { start } from './harness.ts'
 
 const { dir, server, call, browser } = await start()
@@ -74,8 +74,8 @@ test('rejects requests from other sites', async () => {
 })
 
 test('diagrams are kept as files, and a broken file is not overwritten', async () => {
-  const own = await mkdtemp(join(tmpdir(), 'any-draw-'))
-  await writeFile(join(own, 'broken.anydraw.json'), '{ <<<<<<< HEAD')
+  const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
+  await writeFile(join(own, 'broken.chatdraw.json'), '{ <<<<<<< HEAD')
   const { Rooms } = await import('../src/index.ts')
   const library = new IconLibrary(join(own, 'icons'))
   const rooms = new Rooms(own, library)
@@ -84,7 +84,26 @@ test('diagrams are kept as files, and a broken file is not overwritten', async (
   session.submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 2 }])
   await rooms.flush()
   assert.deepEqual((await new Rooms(own, library).open('ok')).doc, session.doc)
-  assert.equal(await readFile(join(own, 'broken.anydraw.json'), 'utf8'), '{ <<<<<<< HEAD')
+  assert.equal(await readFile(join(own, 'broken.chatdraw.json'), 'utf8'), '{ <<<<<<< HEAD')
+})
+
+test('diagrams saved under the old name open and stay in the same file', async () => {
+  const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
+  const { Rooms } = await import('../src/index.ts')
+  const library = new IconLibrary(join(own, 'icons'))
+  const first = new Rooms(own, library)
+  ;(await first.open('old')).submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 2 }])
+  await first.flush()
+  await rename(join(own, 'old.chatdraw.json'), join(own, 'old.anydraw.json'))
+  const rooms = new Rooms(own, library)
+  assert.deepEqual(
+    (await rooms.list()).map((d) => d.id),
+    ['old'],
+  )
+  ;(await rooms.open('old')).submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'b', label: 'B', x: 9, y: 9 }])
+  await rooms.flush()
+  assert.deepEqual(Object.keys(JSON.parse(await readFile(join(own, 'old.anydraw.json'), 'utf8')).nodes), ['a', 'b'])
+  await assert.rejects(readFile(join(own, 'old.chatdraw.json')))
 })
 
 test('saves midway even when changes keep coming', { timeout: 5000 }, async () => {
@@ -94,12 +113,12 @@ test('saves midway even when changes keep coming', { timeout: 5000 }, async () =
     me.send({ type: 'submit', txId: `t${i}`, commands: [{ type: 'add_node', id: `n${i}`, label: `${i}` }] })
     await sleep(60)
   }
-  assert.ok(Object.keys(JSON.parse(await readFile(join(dir, 'steady.anydraw.json'), 'utf8')).nodes).length > 3)
+  assert.ok(Object.keys(JSON.parse(await readFile(join(dir, 'steady.chatdraw.json'), 'utf8')).nodes).length > 3)
   me.ws.close()
 })
 
 test('icons used in a diagram stay in it after they disappear from the library', async () => {
-  const own = await mkdtemp(join(tmpdir(), 'any-draw-'))
+  const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
   const { Rooms } = await import('../src/index.ts')
   const icons = join(own, 'icons')
   const library = new IconLibrary(icons)

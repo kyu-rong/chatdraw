@@ -1,4 +1,4 @@
-import { kindOf, lookKeys, paletteOf, themeOf, type Command, type Edge, type Look, type Node } from '@any-draw/core'
+import { kindOf, lookKeys, paletteOf, themeOf, type Command, type Edge, type Look, type Node } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import { around, lookOf, zoneOf } from '../editor/shapes.ts'

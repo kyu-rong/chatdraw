@@ -1,13 +1,13 @@
-# any-draw
+# chatdraw
 
 [한국어](README.ko.md)
 
 Draw diagrams with the AI you already have, then fix the few spots you don't like by hand. Inspired by [Excalidraw](https://github.com/excalidraw/excalidraw).
 
-**Bring your own AI.** any-draw runs on your computer. Your diagrams and logins stay there, and only what you ask the AI about is sent to the AI provider you chose.
+**Bring your own AI.** chatdraw runs on your computer. Your diagrams and logins stay there, and only what you ask the AI about is sent to the AI provider you chose.
 
 ```bash
-npx any-draw   # not on npm yet. Requires Node 24 or later
+npx chatdraw   # not on npm yet. Requires Node 24 or later
 ```
 
 Your browser opens. Connect an AI in the panel at the top right, then ask for a diagram.
@@ -22,7 +22,7 @@ Your browser opens. Connect an AI in the panel at the top right, then ask for a 
 You can also draw from Claude Code itself:
 
 ```bash
-claude mcp add --transport http any-draw http://localhost:4747/mcp
+claude mcp add --transport http chatdraw http://localhost:4747/mcp
 ```
 
 ## Using it
@@ -32,7 +32,7 @@ claude mcp add --transport http any-draw http://localhost:4747/mcp
 - Hold and drag after `R`, `D` or `O` to draw a rectangle, diamond or ellipse. Press `?` for all shortcuts.
 - Export as PNG or SVG.
 
-Diagrams are saved in `~/.any-draw/diagrams`. To use another folder, run `npx any-draw <folder>`. To add your own icons, press `I` or put SVG files in `~/.any-draw/icons`.
+Diagrams are saved in `~/.chatdraw/diagrams`. To use another folder, run `npx chatdraw <folder>`. To add your own icons, press `I` or put SVG files in `~/.chatdraw/icons`.
 
 ## Development
 

@@ -14,7 +14,7 @@ if (prompt.endsWith('fail')) {
   out({ type: 'result', is_error: true, result: 'usage limit reached' })
   process.exit(1)
 }
-const { url } = JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers['any-draw']
+const { url } = JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers['chatdraw']
 const rpc = async (method, params) => {
   const response = await fetch(url, {
     method: 'POST',
@@ -24,13 +24,13 @@ const rpc = async (method, params) => {
   return (await response.json()).result
 }
 const event = (event) => out({ type: 'stream_event', event })
-// Calls tools endlessly. When disconnected it stays alive instead of exiting with an error, so any-draw has to end it.
+// Calls tools endlessly. When disconnected it stays alive instead of exiting with an error, so chatdraw has to end it.
 if (prompt.endsWith('loop')) {
   setInterval(() => {}, 1000)
   process.on('unhandledRejection', () => {})
   for (let i = 0; ; i++) {
     event({ type: 'message_start' })
-    event({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: `loop-${i}`, name: 'mcp__any-draw__get_diagram' } })
+    event({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: `loop-${i}`, name: 'mcp__chatdraw__get_diagram' } })
     event({ type: 'content_block_stop', index: 0 })
     event({ type: 'message_delta', delta: { stop_reason: 'tool_use' } })
     event({ type: 'message_stop' })
@@ -47,7 +47,7 @@ event({ type: 'message_start' })
 event({ type: 'content_block_start', index: 0, content_block: { type: 'thinking' } })
 event({ type: 'content_block_stop', index: 0 })
 for (const [i, call] of calls.entries()) {
-  event({ type: 'content_block_start', index: i + 1, content_block: { type: 'tool_use', id: call.id, name: `mcp__any-draw__${call.name}` } })
+  event({ type: 'content_block_start', index: i + 1, content_block: { type: 'tool_use', id: call.id, name: `mcp__chatdraw__${call.name}` } })
   for (const part of JSON.stringify(call.arguments).match(/.{1,20}/g)) {
     event({ type: 'content_block_delta', index: i + 1, delta: { partial_json: part } })
     await sleep(5) // Lets the receiver see unfinished content.

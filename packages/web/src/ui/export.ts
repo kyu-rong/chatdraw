@@ -1,4 +1,4 @@
-import { buildScene, toSvg, type Doc } from '@any-draw/core'
+import { buildScene, toSvg, type Doc } from '@chatdraw/core'
 import { drawScene, iconUrl } from '../canvas/renderer.ts'
 import { titleOf } from '../shared/i18n.ts'
 

@@ -1,4 +1,4 @@
-import { boxOf, standIn, visible } from '@any-draw/core'
+import { boxOf, standIn, visible } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import { $ } from '../shared/dom.ts'

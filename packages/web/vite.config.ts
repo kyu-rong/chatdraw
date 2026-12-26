@@ -3,15 +3,15 @@ import { defineConfig, type Plugin } from 'vite-plus'
 
 const at = (path: string) => new URL(path, import.meta.url).pathname
 
-// During development Vite serves the interface and passes other addresses to the any-draw server on the next port.
+// During development Vite serves the interface and passes other addresses to the chatdraw server on the next port.
 const port = Number(process.env['PORT'] ?? 4747)
 
 /** When server code changes, only the server restarts. The page reconnects by itself. */
 const backend: Plugin = {
-  name: 'any-draw-server',
+  name: 'chatdraw-server',
   apply: 'serve',
   configureServer(vite) {
-    const env = { ...process.env, PORT: String(port + 1), ANY_DRAW_ORIGIN: `http://localhost:${port}` }
+    const env = { ...process.env, PORT: String(port + 1), CHATDRAW_ORIGIN: `http://localhost:${port}` }
     const server = spawn(process.execPath, ['--watch', '--watch-preserve-output', at('../cli/src/main.ts'), at('../../diagrams'), '--no-open'], { stdio: 'inherit', env })
     const stop = () => void server.kill()
     process.once('exit', stop)

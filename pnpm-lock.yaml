@@ -45,10 +45,10 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@any-draw/icons':
+      '@chatdraw/icons':
         specifier: workspace:*
         version: link:../icons
-      '@any-draw/server':
+      '@chatdraw/server':
         specifier: workspace:*
         version: link:../server
 
@@ -72,10 +72,10 @@ importers:
 
   packages/server:
     dependencies:
-      '@any-draw/core':
+      '@chatdraw/core':
         specifier: workspace:*
         version: link:../core
-      '@any-draw/icons':
+      '@chatdraw/icons':
         specifier: workspace:*
         version: link:../icons
       '@earendil-works/pi-agent-core':
@@ -96,7 +96,7 @@ importers:
 
   packages/web:
     dependencies:
-      '@any-draw/core':
+      '@chatdraw/core':
         specifier: workspace:*
         version: link:../core
       '@fontsource/d2coding':

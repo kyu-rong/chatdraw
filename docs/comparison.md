@@ -2,7 +2,7 @@
 
 Checked on 2026-12-26 against the official READMEs: Archify 3.4.0, Excalidraw MCP 0.3.2, draw.io MCP (latest commit) and Eraser Diagrams 0.8.2. "Not mentioned" means the documents we read do not say, not that the feature is missing.
 
-| | Archify | Excalidraw MCP | draw.io MCP | Eraser Diagrams | any-draw |
+| | Archify | Excalidraw MCP | draw.io MCP | Eraser Diagrams | chatdraw |
 |---|---|---|---|---|---|
 | **Layout** | The AI decides. Architecture diagrams can opt into automatic placement | The AI gives coordinates | Mermaid, PlantUML and CSV are laid out by the server. For draw.io XML, the AI gives coordinates, with optional ELK layout and libavoid routing | The AI gives coordinates, the engine routes connections | Templates and an engine. Positions set by a person are kept |
 | **Color** | 8 presets, light and dark | A palette suggested to the AI | A calm default theme, other themes and styles by prompt | Palette or any CSS color, can be restricted | Neutral with one accent. Up to three pale backgrounds when boxes are of different kinds |
@@ -22,7 +22,7 @@ Checked on 2026-12-26 against the official READMEs: Archify 3.4.0, Excalidraw MC
 
 Tried by hand on 2026-12-24 with Excalidraw 0.18.1, tldraw 5.7.0 and draw.io on the web. These were still the latest releases of Excalidraw and tldraw on 2026-12-26. `-` means not checked.
 
-| Action | Excalidraw | tldraw | draw.io | any-draw |
+| Action | Excalidraw | tldraw | draw.io | chatdraw |
 |---|---|---|---|---|
 | Double-click on empty space | Text | Text | Shape picker | Text |
 | Area selection | Only what is fully inside | Anything it touches | - | Only what is fully inside |
@@ -31,7 +31,7 @@ Tried by hand on 2026-12-24 with Excalidraw 0.18.1, tldraw 5.7.0 and draw.io on 
 | `Cmd` + arrow key | Faint preview, added on release | - | - | Same as Excalidraw |
 | Right-click | Edit menu | Edit menu | - | Edit menu |
 
-An arrow in any-draw always connects two shapes. With loose arrows, the AI could not read the structure, and the arrows would not follow when shapes move.
+An arrow in chatdraw always connects two shapes. With loose arrows, the AI could not read the structure, and the arrows would not follow when shapes move.
 
 ## What we avoid
 

@@ -1,4 +1,4 @@
-import { buildScene, type Box, type Doc, type Scene, type Shape } from '@any-draw/core'
+import { buildScene, type Box, type Doc, type Scene, type Shape } from '@chatdraw/core'
 import { drawScene, type Camera, type Pose, type Writing } from './renderer.ts'
 
 /** With ?perf in the address, records the time of each stage with performance.measure. */
@@ -7,7 +7,7 @@ const timed = <T>(name: string, run: () => T): T => {
   if (!profiling) return run()
   const start = performance.now()
   const result = run()
-  performance.measure(`any-draw:${name}`, { start })
+  performance.measure(`chatdraw:${name}`, { start })
   return result
 }
 

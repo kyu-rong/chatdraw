@@ -1,5 +1,5 @@
 import './style.css'
-import type { DiagramInfo } from '@any-draw/core'
+import type { DiagramInfo } from '@chatdraw/core'
 import { getHotkeyManager } from '@tanstack/hotkeys'
 import { $ } from './shared/dom.ts'
 import { ago, setupLanguage, t, titleOf } from './shared/i18n.ts'

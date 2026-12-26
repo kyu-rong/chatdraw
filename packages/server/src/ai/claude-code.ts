@@ -41,7 +41,7 @@ interface Line {
   }
 }
 
-const SERVER = 'any-draw'
+const SERVER = 'chatdraw'
 const PREFIX = `mcp__${SERVER}__`
 
 /** Earlier conversation is sent along as text, so it continues even after switching to another provider's model. */
@@ -229,7 +229,7 @@ const emptyMessage = ({ api, provider, id }: Model<Api>): AssistantMessage => ({
 
 /**
  * Uses the Claude Code installed on this computer as a pi provider. The user logs in through Claude Code itself,
- * and any-draw never reads or stores the login.
+ * and chatdraw never reads or stores the login.
  * ponytail: spawn cannot run claude.cmd installed by npm on Windows. Handle it when Windows is supported.
  */
 export function claudeCodeProvider(models: readonly Model<Api>[], command = 'claude') {

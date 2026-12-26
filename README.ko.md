@@ -1,4 +1,4 @@
-# any-draw
+# chatdraw
 
 [English](README.md)
 
@@ -7,8 +7,8 @@ AI와 함께 그리고, 아쉬운 몇 군데만 직접 고치는 다이어그램
 이미 쓰는 AI로 그린다(Bring your own AI). 그림과 로그인 정보는 이 컴퓨터에만 있고, AI에게 요청할 때만 그 내용이 AI 회사로 간다.
 
 ```bash
-npx any-draw   # 아직 npm에 올리지 않았다. Node 24 이상
-claude mcp add --transport http any-draw http://localhost:4747/mcp   # Claude Code로 그릴 때
+npx chatdraw   # 아직 npm에 올리지 않았다. Node 24 이상
+claude mcp add --transport http chatdraw http://localhost:4747/mcp   # Claude Code로 그릴 때
 ```
 
 저장소에서 개발할 때는 다음과 같이 켠다. 그림은 저장소의 `diagrams`에 저장된다.
@@ -31,7 +31,7 @@ pnpm dev     # http://localhost:4747, 코드를 고치면 저절로 반영된다
 
 첫 화면에 모든 그림이 모이고, `N`을 누르면 새 그림을 연다. 편집 화면에서 `/`를 누르면 할 수 있는 일이 나오며, 맞는 기능이 없으면 쓴 말을 AI에게 보낸다.
 
-그림은 `~/.any-draw/diagrams/<이름>.anydraw.json`에 저장된다. 다른 폴더를 쓰려면 `npx any-draw <폴더>`로 켠다. 메뉴의 작업 기록에서 지난 그림을 보고 되돌릴 수 있으며, 기록은 그 안의 `.history`에 있다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.any-draw/icons`에 SVG 파일로 넣는다.
+그림은 `~/.chatdraw/diagrams/<이름>.chatdraw.json`에 저장된다. 다른 폴더를 쓰려면 `npx chatdraw <폴더>`로 켠다. 메뉴의 작업 기록에서 지난 그림을 보고 되돌릴 수 있으며, 기록은 그 안의 `.history`에 있다. 회사 로고처럼 내장되지 않은 아이콘은 아이콘 창(`I`)에서 추가하거나 `~/.chatdraw/icons`에 SVG 파일로 넣는다.
 
 `R`, `D`, `O`를 누르고 끌면 네모, 마름모, 원을 원하는 크기로 그린다. 빈 곳을 두 번 클릭하면 글자를 쓰고, 화살표를 고른 뒤 끝을 끌면 다른 도형에 다시 이어진다. 화살표의 가운데나 이름을 끌면 그 자리에 고정된다. 모든 단축키와 Shift, Alt, Cmd(Ctrl) 조작은 화면에서 `?`를 누르면 나온다.
 

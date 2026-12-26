@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { efforts, type AiStatus } from '@any-draw/core'
+import { efforts, type AiStatus } from '@chatdraw/core'
 import { createModels, getSupportedThinkingLevels, type Credential, type CredentialStore, type Models } from '@earendil-works/pi-ai'
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic'
 import { googleProvider } from '@earendil-works/pi-ai/providers/google'
@@ -102,7 +102,7 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
     credentials,
     // Only keys entered in the app are used, so that a key in the shell is never charged by surprise.
     authContext: { env: async () => undefined, fileExists: async () => false },
-    identity: { userAgent: { custom: 'any-draw' }, attribution: null },
+    identity: { userAgent: { custom: 'chatdraw' }, attribution: null },
   })
   const anthropic = anthropicProvider()
   for (const provider of [anthropic, openaiProvider(), googleProvider(), openrouterProvider()]) models.setProvider(provider)
@@ -130,7 +130,7 @@ export function createAi(credentialsPath: string, claude?: string): Ai {
         // Pasting the address by hand is not offered, so it just waits for the browser to return.
         prompt: ({ signal }) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('Login cancelled')), { once: true })),
       },
-      { agentName: 'any-draw', getDeviceId: () => deviceId(join(dirname(credentialsPath), 'device-id')) },
+      { agentName: 'chatdraw', getDeviceId: () => deviceId(join(dirname(credentialsPath), 'device-id')) },
     )
     loggingIn.set(id, { stop, done })
     done.catch(url.reject)

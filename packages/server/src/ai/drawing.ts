@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CommandError, agentCommandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@any-draw/core'
+import { CommandError, agentCommandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@chatdraw/core'
 
 /** The interval between changes, so that the eye can follow even when they arrive at once. */
 const STEP_MS = 120

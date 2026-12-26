@@ -1,4 +1,4 @@
-import { emptyDoc, langs, languages, pickLang, type CommandName, type Effort, type Lang, type ToolState } from '@any-draw/core'
+import { emptyDoc, langs, languages, pickLang, type CommandName, type Effort, type Lang, type ToolState } from '@chatdraw/core'
 
 export interface Held {
   mod: string
@@ -26,7 +26,7 @@ const en = {
   inside: (word: string) => `Contains “${word}”`,
   noDiagram: 'No diagram matches.',
   firstDiagram: 'Diagrams you draw appear here.',
-  loadFailed: 'Could not load. Check that any-draw is running, then reload.',
+  loadFailed: 'Could not load. Check that chatdraw is running, then reload.',
   history: 'Version history',
   historyAbout: 'A version is kept when you pause for 3 minutes, when you start again, and right before AI changes the diagram.',
   noHistory: 'Nothing kept yet.',
@@ -260,7 +260,7 @@ const en = {
   useClaudeCode: 'Draw with Claude Code instead',
   connectOnce: 'Connect once from your terminal:',
   thenAsk: 'Then ask Claude Code:',
-  ask: (diagram: string, example: string) => `In the any-draw diagram "${diagram}": ${example}`,
+  ask: (diagram: string, example: string) => `In the chatdraw diagram "${diagram}": ${example}`,
   emptyManual: (key: string) => `To draw it yourself, press ${key} and drag on the canvas.`,
   guest: (id: string) => `Guest ${id}`,
   reconnecting: 'Connection lost. Reconnecting…',
@@ -292,7 +292,7 @@ const messages: Record<Lang, Messages> = {
     inside: (word) => `“${word}” 포함`,
     noDiagram: '찾는 그림이 없습니다.',
     firstDiagram: '그린 그림이 여기에 모입니다.',
-    loadFailed: '불러오지 못했습니다. any-draw가 켜져 있는지 확인하고 새로 고치세요.',
+    loadFailed: '불러오지 못했습니다. chatdraw가 켜져 있는지 확인하고 새로 고치세요.',
     history: '작업 기록',
     historyAbout: '3분 동안 손을 떼었을 때, 다시 고치기 시작할 때, AI가 고치기 직전에 자동으로 남깁니다.',
     noHistory: '아직 남긴 기록이 없습니다.',
@@ -524,7 +524,7 @@ const messages: Record<Lang, Messages> = {
     useClaudeCode: 'Claude Code로 그리기',
     connectOnce: '터미널에서 처음 한 번만 연결합니다.',
     thenAsk: '그다음 Claude Code에 이렇게 요청하세요.',
-    ask: (diagram, example) => `any-draw의 "${diagram}" 그림에 그려줘. ${example}`,
+    ask: (diagram, example) => `chatdraw의 "${diagram}" 그림에 그려줘. ${example}`,
     emptyManual: (key) => `직접 그리려면 ${key} 키를 누르고 화면에서 끄세요.`,
     guest: (id) => `손님 ${id}`,
     reconnecting: '연결이 끊겨 다시 연결하는 중',

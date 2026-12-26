@@ -1,10 +1,10 @@
 {
-  "name": "@any-draw/web",
+  "name": "@chatdraw/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@any-draw/core": "workspace:*",
+    "@chatdraw/core": "workspace:*",
     "@fontsource/d2coding": "^5.2.1",
     "@fontsource/gaegu": "^5.3.1",
     "@fontsource/gowun-batang": "^5.3.1",

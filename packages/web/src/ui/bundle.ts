@@ -1,4 +1,4 @@
-import { bundled, type Command, type Node } from '@any-draw/core'
+import { bundled, type Command, type Node } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import type { Point } from '../editor/gesture.ts'

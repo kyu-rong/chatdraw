@@ -1,4 +1,4 @@
-import { bend, boxOf, execute, foldingOf, isCard, messagesWith, spotFor, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node, type Part } from '@any-draw/core'
+import { bend, boxOf, execute, foldingOf, isCard, messagesWith, spotFor, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node, type Part } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'

@@ -1,4 +1,4 @@
-import { execute, foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@any-draw/core'
+import { execute, foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
 import { measure, type Words } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'

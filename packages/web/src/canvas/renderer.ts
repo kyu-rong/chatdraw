@@ -1,4 +1,4 @@
-import { GRID, type Box, type Part, type Prim, type Scene, type Shape } from '@any-draw/core'
+import { GRID, type Box, type Part, type Prim, type Scene, type Shape } from '@chatdraw/core'
 
 export interface Camera {
   x: number

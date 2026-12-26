@@ -6,8 +6,8 @@ import { after } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from '@earendil-works/pi-ai'
-import { applyPatches, type ChatItem, type Doc, type ServerMessage } from '@any-draw/core'
-import { IconLibrary } from '@any-draw/icons'
+import { applyPatches, type ChatItem, type Doc, type ServerMessage } from '@chatdraw/core'
+import { IconLibrary } from '@chatdraw/icons'
 import { WebSocket } from 'ws'
 import { createAi, startServer } from '../src/index.ts'
 
@@ -15,7 +15,7 @@ import { createAi, startServer } from '../src/index.ts'
 export async function start() {
   const faux = fauxProvider({ provider: 'faux' })
   const mcp = new Client({ name: 'test', version: '0' })
-  const dir = await mkdtemp(join(tmpdir(), 'any-draw-'))
+  const dir = await mkdtemp(join(tmpdir(), 'chatdraw-'))
   const ai = createAi(join(dir, 'keys', 'credentials.json'), join(import.meta.dirname, 'fake-claude.mjs'))
   for (const [provider, ids] of Object.entries(ai.offered)) for (const id of ids) assert.ok(ai.models.getModel(provider, id), id)
   ;(ai.models as ReturnType<typeof createModels>).setProvider(faux.provider)

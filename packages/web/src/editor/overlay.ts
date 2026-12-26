@@ -1,4 +1,4 @@
-import { boxOf, isCard, visible, type Box, type Part } from '@any-draw/core'
+import { boxOf, isCard, visible, type Box, type Part } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'

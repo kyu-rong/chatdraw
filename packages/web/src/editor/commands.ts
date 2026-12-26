@@ -1,4 +1,4 @@
-import { boxOf, insideNode, sectionOf, sizeOf, standIn, type Command, type Look, type Node } from '@any-draw/core'
+import { boxOf, insideNode, sectionOf, sizeOf, standIn, type Command, type Look, type Node } from '@chatdraw/core'
 import { cloneOf } from './clip.ts'
 import type { Gesture } from './gesture.ts'
 import { FIRST_COLUMNS, PRESET, boxy, hollow, lookOf, middle, newTable, touching, zoneOf } from './shapes.ts'
