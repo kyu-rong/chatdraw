@@ -331,8 +331,9 @@ export function setupChat(on: {
   }
   const status = $('#chat-key-status')
   const link = $<HTMLAnchorElement>('#chat-login-link')
-  const say = (message: string) => {
+  const say = (message: string, failed = false) => {
     status.textContent = message
+    status.classList.toggle('failed', failed)
     link.hidden = true
   }
   /** Only the login started last is reported on screen. */
@@ -358,7 +359,7 @@ export function setupChat(on: {
       editingKeys = false
       controls()
     } catch (error) {
-      if (mine === latest) say(explain((error as Error).message, t().loginFailed))
+      if (mine === latest) say(explain((error as Error).message, t().loginFailed), true)
     }
   }
   async function request(method: 'GET' | 'PUT' | 'DELETE', path: string, body?: object) {
@@ -366,7 +367,7 @@ export function setupChat(on: {
     const response = await fetch(path, { method, body: body && JSON.stringify(body) }).catch(() => undefined)
     checked = true
     controls()
-    if (!response?.ok) return void (status.textContent = t().keyFailed)
+    if (!response?.ok) return say(t().keyFailed, true)
     showAi((await response.json()) as AiStatus)
     return true
   }
