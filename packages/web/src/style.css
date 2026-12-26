@@ -1177,6 +1177,21 @@ dialog {
   border-radius: 9px;
   background: #f2f2f2;
 }
+#tools [data-app] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Not black like other buttons, so that the logos can be seen. */
+#tools [data-app][aria-pressed='true'] {
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+#tools [data-app] img {
+  width: 16px;
+  height: 16px;
+}
 #tools ol {
   margin: 16px 0 0;
   padding-left: 18px;

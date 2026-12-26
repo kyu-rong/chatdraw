@@ -6,14 +6,20 @@ const commands = {
   codex: `codex mcp add chatdraw --url ${location.origin}/mcp`,
 }
 
+const logos = { claude: 'logos:claude-icon', codex: 'logos:codex' }
+
 /** The dialog for drawing from another AI tool: pick the tool, then copy the command and the request. */
-export function setupTools() {
+export function setupTools(icon: (id: string) => string) {
   const dialog = $<HTMLDialogElement>('#tools')
   const pick = (app: keyof typeof commands) => {
     $('#connect').textContent = commands[app]
     for (const button of dialog.querySelectorAll<HTMLElement>('[data-app]')) button.setAttribute('aria-pressed', String(button.dataset['app'] === app))
   }
-  for (const button of dialog.querySelectorAll<HTMLElement>('[data-app]')) button.onclick = () => pick(button.dataset['app'] as keyof typeof commands)
+  for (const button of dialog.querySelectorAll<HTMLElement>('[data-app]')) {
+    const app = button.dataset['app'] as keyof typeof commands
+    button.prepend(Object.assign(new Image(), { src: icon(logos[app]), alt: '' }))
+    button.onclick = () => pick(app)
+  }
   for (const button of dialog.querySelectorAll<HTMLElement>('.copy')) {
     const icon = button.querySelector('span')!
     icon.innerHTML = glyph('copy')

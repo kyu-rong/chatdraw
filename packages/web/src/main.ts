@@ -72,6 +72,7 @@ function ideas() {
   const usable = meta.chosen ? [templateOf(meta.template)] : Object.values(templates)
   return { drawn: false, ideas: usable.map((template) => template.example[lang()]) }
 }
+const icon = (id: string) => `/icons/${room}/${encodeURIComponent(id)}`
 let opened = false
 // Places the panel before measuring the canvas.
 const chat = setupChat({
@@ -83,7 +84,7 @@ const chat = setupChat({
   target,
   unselect: () => edit.select(),
   ideas,
-  icon: (id) => `/icons/${room}/${encodeURIComponent(id)}`,
+  icon,
   leave: () => overlay.focus(),
   find: goTo,
   names,
@@ -111,7 +112,7 @@ const edit = editor
 const panel = setupPanel(edit, view, sync)
 $('#menu-open').innerHTML = glyph('menu')
 
-setupTools()
+setupTools(icon)
 
 for (const theme of Object.values(themes)) {
   const button = document.createElement('button')
