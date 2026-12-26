@@ -118,7 +118,7 @@ test('reports an AI error and handles the next request normally', { timeout: 500
   faux.setResponses([fauxAssistantMessage('', { stopReason: 'error', errorMessage: '401 {"type":"error"}' })])
   me.send({ type: 'chat', text: 'k', model })
   await settled(me, 8)
-  assert.deepEqual(me.state.chat[7], { role: 'error', code: 'rejected' })
+  assert.deepEqual(me.state.chat[7], { role: 'error', code: 'provider', text: '401 {"type":"error"}' })
 
   const calls = faux.state.callCount
   faux.setResponses(Array.from({ length: MAX_TURNS + 5 }, () => fauxAssistantMessage([fauxToolCall('get_diagram', {})], { stopReason: 'toolUse' })))

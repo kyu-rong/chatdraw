@@ -216,10 +216,7 @@ export class Chat {
           writing = undefined
         }
         if (stopReason !== 'error') return
-        const reason = event.message.errorMessage ?? ''
-        // Error formats differ by provider, so only the most common one, an invalid key, gets a simple message.
-        if (/\b401\b|API key not valid/.test(reason)) this.push({ role: 'error', code: 'rejected' })
-        else this.push({ role: 'error', code: 'provider', text: reason.slice(0, 300) })
+        this.push({ role: 'error', code: 'provider', text: (event.message.errorMessage ?? '').slice(0, 300) })
       } else if (event.type === 'tool_execution_start') {
         if (running.has(event.toolCallId)) return
         const queries = (event.args as { queries?: unknown } | undefined)?.queries
