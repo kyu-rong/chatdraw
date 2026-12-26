@@ -5,8 +5,8 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': 
 /** Size of one grid cell */
 export const GRID = 20
 
-/** iconHref turns an icon id into an image address (such as a data URI). If ink is given, a black logo must be painted with that color (inked). */
-export function toSvg(scene: Scene, iconHref: (icon: string, ink?: string) => string | undefined): string {
+/** iconHref turns an icon id into an image address (such as a data URI). If ink is given, a black logo must be painted with that color (inked). styles is CSS to put in the file, such as its fonts. */
+export function toSvg(scene: Scene, iconHref: (icon: string, ink?: string) => string | undefined, styles = ''): string {
   const pad = 24
   const { x, y, w, h } = scene.bounds
   const draw = (p: Prim): string => {
@@ -26,10 +26,9 @@ export function toSvg(scene: Scene, iconHref: (icon: string, ink?: string) => st
     )
     .join('\n')
   const box = `${x - pad} ${y - pad} ${w + pad * 2} ${h + pad * 2}`
-  // ponytail: fonts are referenced only by name. Embed them if it must look the same everywhere.
   const { paper, grid } = scene.theme.color
   const back = (fill: string) => `<rect x="${x - pad}" y="${y - pad}" width="100%" height="100%" fill="${fill}"/>`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w + pad * 2}" height="${h + pad * 2}" font-family="${escape(scene.theme.font.family)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w + pad * 2}" height="${h + pad * 2}" font-family="${escape(scene.theme.font.family)}">${styles && `<style>${styles}</style>`}
 ${back(paper)}${grid ? `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse"><path d="M${GRID} 0H0V${GRID}" fill="none" stroke="${grid}"/></pattern></defs>${back('url(#grid)')}` : ''}
 ${body}
 </svg>`

@@ -1,4 +1,4 @@
-import { buildScene, toSvg, type Doc } from '@chatdraw/core'
+import { buildScene, toSvg, type Doc, type Scene } from '@chatdraw/core'
 import { drawScene, iconUrl } from '../canvas/renderer.ts'
 import { titleOf } from '../shared/i18n.ts'
 
@@ -19,9 +19,38 @@ export function savePng(doc: Doc) {
   drawScene(canvas.getContext('2d')!, scene, { x: b.x - pad, y: b.y - pad, zoom: 1 }, size, scale, () => {})
   canvas.toBlob((blob) => blob && download(blob, titleOf(doc.meta.title), 'png'))
 }
+const dataUrl = async (url: string) => {
+  const reader = new FileReader()
+  reader.readAsDataURL(await (await fetch(url)).blob())
+  await new Promise((done, fail) => ((reader.onload = done), (reader.onerror = fail)))
+  return reader.result as string
+}
+/** The font files that draw the text of a scene, as CSS, so the picture looks the same on a computer without these fonts. */
+// ponytail: whole files, so the themes in D2Coding (not split by the package) make an SVG of a few MB. Subset it if that matters.
+async function fontsOf({ shapes, theme }: Scene) {
+  const texts = Map.groupBy(
+    shapes.flatMap((s) => s.prims.filter((p) => p.kind === 'text')),
+    (p) => p.weight,
+  )
+  const faces = await Promise.all([...texts].map(([weight, prims]) => document.fonts.load(`${weight} 16px ${theme.font.family}`, prims.map((p) => p.text).join(''))))
+  const keyOf = (...parts: string[]) =>
+    parts
+      .join('|')
+      .replace(/["'\s]/g, '')
+      .toLowerCase()
+  const used = new Set(faces.flat().map((f) => keyOf(f.family, f.weight, f.unicodeRange)))
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules].flatMap((rule) => (rule instanceof CSSFontFaceRule ? [{ style: rule.style, base: sheet.href ?? location.href }] : [])))
+  const css = rules.map(async ({ style, base }) => {
+    const [family, weight, range] = ['font-family', 'font-weight', 'unicode-range'].map((name) => style.getPropertyValue(name)) as [string, string, string]
+    if (!used.has(keyOf(family, weight || 'normal', range || 'U+0-10FFFF'))) return ''
+    const [, url] = style.getPropertyValue('src').match(/url\("?([^")]+)/)!
+    return `@font-face{font-family:${family};font-weight:${weight};${range && `unicode-range:${range};`}src:url(${await dataUrl(new URL(url!, base).href)})}`
+  })
+  return (await Promise.all(css)).join('')
+}
 export async function saveSvg(doc: Doc) {
   const scene = buildScene(doc)
   const used = [...new Set(scene.shapes.flatMap((s) => s.prims.flatMap((p) => (p.kind === 'icon' ? iconUrl(p.icon, p.ink) : []))))]
   const data = new Map(await Promise.all(used.map(async (url) => [url, `data:image/svg+xml,${encodeURIComponent(await (await fetch(url)).text())}`] as const)))
-  download(new Blob([toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)))], { type: 'image/svg+xml' }), titleOf(doc.meta.title), 'svg')
+  download(new Blob([toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)), await fontsOf(scene))], { type: 'image/svg+xml' }), titleOf(doc.meta.title), 'svg')
 }
