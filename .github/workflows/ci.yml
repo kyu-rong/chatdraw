@@ -12,6 +12,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Actions are fixed to a commit, because a tag can be moved to other code.
 jobs:
   # Each check is reported on its own, so the PR shows what failed. They run in parallel, so the total time is that of the slowest one.
   verify:
@@ -29,12 +30,26 @@ jobs:
             args: --format github
           - task: test
           - task: build
+          - task: smoke
+            before: pnpm build
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - if: matrix.before
+        run: ${{ matrix.before }}
       - run: pnpm ${{ matrix.task }} ${{ matrix.args }}
+
+  # Stops a PR that adds a package with a known vulnerability.
+  dependencies:
+    name: dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
