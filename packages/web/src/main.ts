@@ -111,6 +111,7 @@ editor = new Editor(overlay, view, sync)
 const edit = editor
 const panel = setupPanel(edit, view, sync)
 $('#menu-open').innerHTML = glyph('menu')
+$('#theme-open').innerHTML = glyph('theme')
 
 setupTools(icon)
 
@@ -119,7 +120,6 @@ for (const theme of Object.values(themes)) {
   button.dataset['theme'] = theme.id
   const { color, font, stroke } = theme
   const sample = document.createElement('i')
-  sample.textContent = '가A'
   sample.style.cssText = `background:${color.surface};color:${color.ink};border:${Math.max(1, stroke.width)}px solid ${color.accent};border-radius:${stroke.radius / 2}px;font:${font.weight} ${13 * font.scale}px ${font.family}`
   const swatch = document.createElement('span')
   swatch.style.background = color.paper
@@ -175,6 +175,7 @@ function renderChrome(doc: Doc) {
       .map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label))
       .join(', ')
   for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
+    b.querySelector('i')!.textContent = { en: 'Aa', ko: '가A', zh: '文A' }[lang()]
     b.querySelector('small')!.textContent = themes[b.dataset['theme']!]!.title[lang()]
     b.setAttribute('aria-pressed', String(b.dataset['theme'] === doc.meta.theme))
   }
@@ -326,7 +327,7 @@ view.onCamera = () => {
 view.onCamera()
 
 const showManual = () => ($('#empty-manual').textContent = t().emptyManual(keyOf('rect')))
-setupLanguage($('#language'), () => (showManual(), chat.translate(), renderChrome(sync.doc), showHint(edit)))
+setupLanguage(() => (showManual(), chat.translate(), renderChrome(sync.doc), showHint(edit)))
 showManual()
 chat.translate()
 renderChrome(sync.doc)

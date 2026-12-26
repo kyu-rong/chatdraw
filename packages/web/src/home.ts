@@ -58,6 +58,6 @@ const translate = () => {
   search.placeholder = t().findDiagram
   render()
 }
-setupLanguage($('#language'), translate)
+setupLanguage(translate)
 translate()
 void load()

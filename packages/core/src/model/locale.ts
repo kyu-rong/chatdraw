@@ -1,5 +1,5 @@
 /** Supported languages. Add one here and the type checker points out every missing translation. */
-export const languages = { en: 'English', ko: '한국어' }
+export const languages = { en: 'English', ko: '한국어', zh: '简体中文' }
 export type Lang = keyof typeof languages
 export type Localized = Record<Lang, string>
 export const langs = Object.keys(languages) as [Lang, ...Lang[]]

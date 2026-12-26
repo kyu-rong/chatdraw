@@ -1,0 +1,38 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please try `npx chatdraw@latest` first, as it may already be fixed. Write in any language, and do not include API keys or login details.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead. A screenshot or recording helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Draw two boxes
+        2. Connect them
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Computer and browser
+      placeholder: macOS 26, Chrome 150, Node 24
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages in the terminal
+      description: Only if there are any.
+      render: text

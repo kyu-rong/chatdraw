@@ -3,7 +3,7 @@ import { ICON, ICON_GAP, fitText } from '../geometry/fit.ts'
 import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { lifelines } from '../geometry/messages.ts'
 import { TABLE, columnOf, tableOf } from '../geometry/table.ts'
-import { TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
+import { breaksAnywhere, TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
 import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
 import { sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
@@ -375,7 +375,7 @@ function cardPrims(doc: Doc, group: Group, { w, h }: Box, theme: Theme): Prim[] 
   const title = wrap(group.label, size, room, 2)
   const icon = group.icon ? size * 1.4 : 0
   const left = Math.max(0, Math.floor((h - 32 - icon - title.length * size * 1.3) / (small * 1.4)))
-  const about = `${doc.meta.lang === 'ko' ? `${count}개` : `${count} items`} · ${names.join(', ')}`
+  const about = `${{ en: `${count} items`, ko: `${count}개`, zh: `${count} 项` }[doc.meta.lang]} · ${names.join(doc.meta.lang === 'zh' ? '、' : ', ')}`
   const lines = left ? wrap(about, small, room, Math.min(3, left)) : []
   const outline = roundRect(0, 0, w, h, stroke.radius * 1.5)
   let y = (h - icon - title.length * size * 1.3 - lines.length * small * 1.4) / 2
@@ -485,6 +485,9 @@ function areaShapes(doc: Doc, theme: Theme): Shape[] {
   })
 }
 
+/** Narrow fonts have no Chinese or Japanese characters, and the font shown instead is wider. So that text is drawn smaller to fit the same space. */
+const fitted = (prims: Prim[], { font }: Theme) => (font.advance < 1 ? prims.map((p) => (p.kind === 'text' && breaksAnywhere.test(p.text) ? { ...p, size: p.size * font.advance } : p)) : prims)
+
 export function buildScene(whole: Doc): Scene {
   const doc = visible(whole)
   const theme = themeOf(doc.meta.theme)
@@ -494,7 +497,10 @@ export function buildScene(whole: Doc): Scene {
   const frames = framesOf(doc, theme)
   const groups = groupShapes(doc, theme, frames)
   const isSection = (s: Shape) => Boolean(doc.groups[s.id]!.template)
-  const shapes: Shape[] = [...groups.filter(isSection), ...zoneShapes(doc, theme, frames), ...groups.filter((s) => !isSection(s)), ...lifelineShapes(doc, theme)]
+  const shapes: Shape[] = [...groups.filter(isSection), ...zoneShapes(doc, theme, frames), ...groups.filter((s) => !isSection(s)), ...lifelineShapes(doc, theme)].map((s) => ({
+    ...s,
+    prims: fitted(s.prims, theme),
+  }))
   const labels = labelsOf(doc, routes, theme)
   for (const [id, points] of routes) {
     const edge = doc.edges[id]!
@@ -502,17 +508,20 @@ export function buildScene(whole: Doc): Scene {
     const backs = label ? backsOf(frames, label, theme.color.paper) : []
     const key = `${points.join()}|${label?.x},${label?.y},${label?.w}|${backs.map((b) => Object.values(b).join()).join('|')}`
     let hit = edges.get(edge)
-    if (hit?.key !== key) edges.set(edge, (hit = { key, shape: edgeShape(edge, points, label, backs, theme) }))
+    if (hit?.key !== key) {
+      const shape = edgeShape(edge, points, label, backs, theme)
+      edges.set(edge, (hit = { key, shape: { ...shape, prims: fitted(shape.prims, theme) } }))
+    }
     shapes.push(hit!.shape)
   }
   for (const node of stacked(doc)) {
     if (isCard(doc, node.id)) {
       const box = boxOf(node)
-      shapes.push({ id: node.id, kind: 'group', x: box.x, y: box.y, bounds: box, prims: cardPrims(whole, doc.groups[node.id]!, box, theme) })
+      shapes.push({ id: node.id, kind: 'group', x: box.x, y: box.y, bounds: box, prims: fitted(cardPrims(whole, doc.groups[node.id]!, box, theme), theme) })
       continue
     }
     let prims = nodes.get(node)
-    if (!prims) nodes.set(node, (prims = nodePrims(node, theme)))
+    if (!prims) nodes.set(node, (prims = fitted(nodePrims(node, theme), theme)))
     const { w, h } = sizeOf(node)
     shapes.push({
       id: node.id,
