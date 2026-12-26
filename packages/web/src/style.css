@@ -539,11 +539,13 @@ nav kbd {
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 790px);
-  place-content: center;
+  /* On a short window it starts below the toolbar and scrolls. */
+  place-content: safe center center;
+  overflow-y: auto;
   justify-items: center;
   text-align: center;
   pointer-events: none;
-  padding: 24px;
+  padding: 88px 24px 24px;
 }
 #empty h1 {
   color: var(--on-ink);
@@ -1214,8 +1216,6 @@ dialog::backdrop {
   }
   #empty {
     padding: 96px 24px 116px;
-    align-content: safe center;
-    overflow-y: auto;
   }
   #chat {
     left: 12px;
