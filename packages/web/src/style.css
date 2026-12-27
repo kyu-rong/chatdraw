@@ -47,6 +47,10 @@ body {
   height: 100%;
   overflow: hidden;
 }
+/* Swiping sideways over a panel must not go back to the previous page. The canvas handles its own scrolling. */
+html:has(#stage) {
+  overscroll-behavior-x: none;
+}
 #stage {
   position: fixed;
   inset: 0;
