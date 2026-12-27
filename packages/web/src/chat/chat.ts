@@ -1,10 +1,11 @@
-import { efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type ServerMessage } from '@chatdraw/core'
+import { MAX_IMAGES, efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type ServerMessage } from '@chatdraw/core'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { t } from '../shared/i18n.ts'
 import { keyOf } from '../ui/shortcuts.ts'
 import { markdown } from './markdown.ts'
 import { mentions, type Named } from './mentions.ts'
+import { shrink } from './pictures.ts'
 import { problemOf } from './problem.ts'
 
 const LOGOS: Record<string, string> = {
@@ -87,6 +88,10 @@ export function setupChat(on: {
   let busy = false
   let ai: AiStatus = { providers: [], models: [] }
   let editingKeys = false
+  /** Pictures that go with the next message, as data URLs */
+  let images: string[] = []
+  /** Pictures still being made smaller */
+  let adding = 0
   /** The connection screen is not shown before the connection state is known. */
   let checked = false
   /** When this page started watching the task */
@@ -157,7 +162,7 @@ export function setupChat(on: {
     }
     const box = make('div', { className: item.role })
     if (item.role === 'tool') box.dataset['state'] = item.state
-    if (item.role === 'user') box.append(...write(item.text))
+    if (item.role === 'user') box.append(...(item.images ?? []).map((src) => make('img', { className: 'picture', src, alt: t().picture })), ...write(item.text))
     else if (item.role !== 'assistant') box.textContent = text(item)
     if (item.role === 'error') {
       const reason = item.text ?? ''
@@ -168,7 +173,7 @@ export function setupChat(on: {
         ? [t().connectAi, () => editConnections(true)]
         : reason.includes('subscription_sharing_usage_limit')
           ? [t().manageUsage, () => void open('https://chatgpt.com/settings/usage', '_blank', 'noopener')]
-          : [t().retry, () => send(asked(), true)]
+          : [t().retry, () => send(asked().text, asked().images, true)]
       const buttons = make('div', {})
       box.append(buttons)
       buttons.append(make('button', { textContent: label, onclick: action }))
@@ -211,7 +216,7 @@ export function setupChat(on: {
     } else if (old) old.replaceWith(line(item))
     else log.append(line(item))
   }
-  const asked = () => items.flatMap((item) => (item.role === 'user' ? [item.text] : [])).at(-1) ?? ''
+  const asked = () => items.findLast((item) => item.role === 'user') ?? { text: '', images: [] }
   const wait = () => ($('#chat-wait').textContent = t().working(Math.floor((Date.now() - since) / 1000)))
   setInterval(() => busy && wait(), 1000)
   const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40
@@ -255,7 +260,7 @@ export function setupChat(on: {
     if (!shown) log.scrollTop = log.scrollHeight
     $('#chat-wait').hidden = !busy || !keys.hidden
     $<HTMLButtonElement>('#chat-send').hidden = busy
-    $<HTMLButtonElement>('#chat-send').disabled = !input.value.trim()
+    $<HTMLButtonElement>('#chat-send').disabled = adding > 0 || (!input.value.trim() && !images.length)
     $<HTMLButtonElement>('#chat-stop').hidden = !busy
     $<HTMLButtonElement>('#chat-new').disabled = !items.length
     const { name = '', login = '', app = '', connected: by } = ai.providers.find((p) => p.id === opened?.id) ?? {}
@@ -408,16 +413,43 @@ export function setupChat(on: {
   $('#chat-keys-close').onclick = () => editConnections(false)
   $('#chat-new').onclick = () => (on.send({ type: 'chat_reset' }), input.focus())
   $('#chat-stop').onclick = () => (on.send({ type: 'chat_stop' }), input.focus())
-  function send(message: string, retry = false) {
+  function showPictures() {
+    $('#chat-pictures').replaceChildren(
+      ...images.map((src, i) => {
+        const remove = make('button', { type: 'button', innerHTML: glyph('close'), title: t().removePicture, ariaLabel: t().removePicture })
+        remove.onclick = () => (images.splice(i, 1), showPictures(), input.focus())
+        const li = make('li', {})
+        li.append(make('img', { src, alt: t().picture }), remove)
+        return li
+      }),
+    )
+    note('')
+    controls()
+  }
+  const note = (message: string) => ($('#chat-picture-note').textContent = message)
+  async function attach(files: File[]) {
+    toggle(true)
+    adding++
+    controls()
+    const made = await Promise.allSettled(files.slice(0, MAX_IMAGES).map(shrink))
+    adding--
+    const added = [...images, ...made.flatMap((m) => (m.status === 'fulfilled' ? [m.value] : []))]
+    images = added.slice(0, MAX_IMAGES)
+    showPictures()
+    if (made.some((m) => m.status === 'rejected')) note(t().pictureFailed)
+    else if (added.length > MAX_IMAGES || files.length > MAX_IMAGES) note(t().pictureLimit(MAX_IMAGES))
+  }
+  function send(message: string, pictures: string[] = [], retry = false) {
     const now = model()
     if (!message || busy || !now) return
-    on.send({ type: 'chat', text: message, model: now.id, effort: effort(), selected: on.selected(), retry })
+    on.send({ type: 'chat', text: message, model: now.id, effort: effort(), selected: on.selected(), images: pictures, retry })
     return true
   }
   const submit = () => {
-    if (!send(input.value.trim())) return
+    if (adding || !send(input.value.trim() || (images.length ? t().drawPicture : ''), images)) return
     input.value = ''
-    controls()
+    images = []
+    showPictures()
   }
   for (const button of document.querySelectorAll<HTMLElement>('#chat [data-glyph]')) button.innerHTML = glyph(button.dataset['glyph']!)
   $('#chat-close').onclick = () => toggle(false)
@@ -431,6 +463,32 @@ export function setupChat(on: {
     },
     true,
   )
+  const picker = $<HTMLInputElement>('#chat-picker')
+  $('#chat-attach').onclick = () => picker.click()
+  picker.onchange = () => {
+    void attach([...picker.files!])
+    picker.value = '' // So that the same file can be picked again.
+  }
+  // A picture pasted or dropped anywhere on the page goes to the chat. Office apps copy text along with a picture of it, and then the text is meant.
+  document.addEventListener('paste', (e) => {
+    const files = [...(e.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'))
+    if (!files.length || e.clipboardData!.getData('text/plain')) return
+    e.preventDefault()
+    void attach(files)
+  })
+  const drop = (over: boolean) => document.body.classList.toggle('dropping', over)
+  document.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return
+    e.preventDefault() // Otherwise the browser leaves the page to open the file.
+    drop(true)
+  })
+  document.addEventListener('dragleave', (e) => e.relatedTarget || drop(false))
+  document.addEventListener('drop', (e) => {
+    drop(false)
+    if (!e.dataTransfer?.files.length) return
+    e.preventDefault()
+    void attach([...e.dataTransfer.files])
+  })
   $('#chat-untarget').onclick = () => (on.unselect(), input.focus())
   $('#chat-down').onclick = () => (log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }), input.focus())
   log.onscroll = showDown
@@ -443,8 +501,9 @@ export function setupChat(on: {
     // Pressing the up arrow in an empty input brings back the last message to edit and send again.
     if (e.key === 'ArrowUp' && !input.value) {
       e.preventDefault()
-      input.value = asked()
-      controls()
+      input.value = asked().text
+      images = [...(asked().images ?? [])]
+      showPictures()
     }
     if (e.key !== 'Enter' || e.shiftKey) return
     e.preventDefault()
