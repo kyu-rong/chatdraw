@@ -7,7 +7,10 @@ import { usableNow } from './context.ts'
 import { keyOf, shortcuts, type Action, type Shortcut } from './shortcuts.ts'
 
 /** Features for the selection. They appear only when something is selected, at the top. */
-const picked: Action[] = ['label', 'icon', 'emphasis', 'link', 'duplicate', 'group', 'ungroup', 'fold', 'autoRoute', 'copyLook', 'pasteLook', 'front', 'up', 'down', 'back', 'fitPicked', 'remove']
+const picked: Action[] = [
+  ...(['label', 'icon', 'emphasis', 'link', 'duplicate', 'group', 'ungroup', 'fold', 'autoRoute', 'copyLook', 'pasteLook', 'front', 'up', 'down', 'back'] as const),
+  ...(['fitPicked', 'pngPicked', 'svgPicked', 'remove'] as const),
+]
 const always: Action[] = [
   ...(['rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'select', 'hand', 'lock'] as const),
   ...(['chat', 'newDiagram', 'home', 'history', 'find', 'fit', 'zoomIn', 'zoomOut', 'zoomReset', 'selectAll', 'undo', 'redo', 'png', 'svg', 'effort', 'clear', 'help'] as const),
@@ -21,6 +24,7 @@ const aliases: Partial<Record<Action, string>> = {
   history: '버전 되돌리기 version restore 版本 恢复',
   home: '홈 목록 home list 首页 列表',
   png: '이미지 저장 image save 图片 保存',
+  pngPicked: '이미지 저장 image save 图片 保存',
   fit: '전체 보기 适应屏幕',
   help: '단축키 shortcut 快捷键',
 }

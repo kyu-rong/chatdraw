@@ -1,4 +1,4 @@
-import { buildScene, toSvg, type Doc, type Scene } from '@chatdraw/core'
+import { buildScene, pickedScene, toSvg, type Doc, type Scene } from '@chatdraw/core'
 import { drawScene, iconUrl } from '../canvas/renderer.ts'
 import { titleOf } from '../shared/i18n.ts'
 
@@ -9,15 +9,21 @@ function download(blob: Blob, title: string, extension: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-export function savePng(doc: Doc) {
-  const scene = buildScene(doc)
+/** What to draw and the name of the file. With picked, only those and what is inside them. */
+function exported(doc: Doc, picked?: ReadonlySet<string>) {
+  const [only, more] = picked ?? []
+  const name = (only && !more && (doc.groups[only] ?? doc.nodes[only])?.label) || titleOf(doc.meta.title)
+  return { scene: picked ? pickedScene(doc, picked) : buildScene(doc), name }
+}
+export function savePng(doc: Doc, picked?: ReadonlySet<string>) {
+  const { scene, name } = exported(doc, picked)
   const [pad, scale, b] = [24, 2, scene.bounds]
   const canvas = document.createElement('canvas')
   const size = { w: b.w + pad * 2, h: b.h + pad * 2 }
   canvas.width = size.w * scale
   canvas.height = size.h * scale
   drawScene(canvas.getContext('2d')!, scene, { x: b.x - pad, y: b.y - pad, zoom: 1 }, size, scale, () => {})
-  canvas.toBlob((blob) => blob && download(blob, titleOf(doc.meta.title), 'png'))
+  canvas.toBlob((blob) => blob && download(blob, name, 'png'))
 }
 const dataUrl = async (url: string) => {
   const reader = new FileReader()
@@ -48,9 +54,9 @@ async function fontsOf({ shapes, theme }: Scene) {
   })
   return (await Promise.all(css)).join('')
 }
-export async function saveSvg(doc: Doc) {
-  const scene = buildScene(doc)
+export async function saveSvg(doc: Doc, picked?: ReadonlySet<string>) {
+  const { scene, name } = exported(doc, picked)
   const used = [...new Set(scene.shapes.flatMap((s) => s.prims.flatMap((p) => (p.kind === 'icon' ? iconUrl(p.icon, p.ink) : []))))]
   const data = new Map(await Promise.all(used.map(async (url) => [url, `data:image/svg+xml,${encodeURIComponent(await (await fetch(url)).text())}`] as const)))
-  download(new Blob([toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)), await fontsOf(scene))], { type: 'image/svg+xml' }), titleOf(doc.meta.title), 'svg')
+  download(new Blob([toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)), await fontsOf(scene))], { type: 'image/svg+xml' }), name, 'svg')
 }

@@ -539,6 +539,25 @@ export function buildScene(whole: Doc): Scene {
   return { theme, shapes, bounds: unionOf(shapes) }
 }
 
+/** Only the picked shapes and groups with what is inside, exactly where they are. Arrows stay when both ends do. */
+export function pickedScene(whole: Doc, picked: ReadonlySet<string>): Scene {
+  const doc = visible(whole)
+  const inside = (group: string | undefined) => {
+    for (let g = group; g; g = doc.groups[g]?.parent) if (picked.has(g)) return true
+    return false
+  }
+  const kept = (id: string) => picked.has(id) || inside(doc.nodes[id]?.group ?? doc.groups[id]?.parent)
+  const { theme, shapes: all } = buildScene(whole)
+  const shapes = all.filter(({ id, kind }) => {
+    if (kind === 'edge') return kept(doc.edges[id]!.from) && kept(doc.edges[id]!.to)
+    const of = id.slice(id.indexOf(':') + 1)
+    if (kind === 'zone') return picked.has(id) || inside(zoneAt(of).section)
+    // The id of an area names the shapes it belongs to.
+    return kind === 'area' ? of.split(',').every(kept) : kept(id)
+  })
+  return { theme, shapes, bounds: unionOf(shapes) }
+}
+
 function unionOf(shapes: Shape[]): Box {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
   for (const { bounds: b } of shapes) {
