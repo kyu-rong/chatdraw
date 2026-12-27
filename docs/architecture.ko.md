@@ -46,6 +46,7 @@ chatdraw는 사용자의 컴퓨터에서 실행되므로 그 컴퓨터에 설치
 | 배치 방식 | `core/src/layout` |
 | 언어 | `core/src/model/locale.ts` |
 | AI 도구 | `server/src/ai/agent-tools.ts` |
+| 사람이 하는 행동 | `people/src/scenes` |
 
 ## 한계
 

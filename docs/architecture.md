@@ -46,6 +46,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 | A layout method | `core/src/layout` |
 | A language | `core/src/model/locale.ts` |
 | An AI tool | `server/src/ai/agent-tools.ts` |
+| Something a person can do | `people/src/scenes` |
 
 ## Limits
 

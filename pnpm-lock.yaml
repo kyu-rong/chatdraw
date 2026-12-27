@@ -45,6 +45,8 @@ importers:
         specifier: ^1.2.169
         version: 1.2.169
 
+  packages/people: {}
+
   packages/server:
     dependencies:
       '@chatdraw/core':
