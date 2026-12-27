@@ -277,6 +277,14 @@ const actions: Record<Action, () => void> = {
   link: setupLink(edit),
   find: setupFind(edit, view, sync),
   png: () => savePng(sync.doc),
+  pngPicked() {
+    panel.close()
+    savePng(sync.doc, edit.selection)
+  },
+  svgPicked() {
+    panel.close()
+    void saveSvg(sync.doc, edit.selection)
+  },
   svg: () => void saveSvg(sync.doc),
   clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
   help: showHelp,

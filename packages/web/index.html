@@ -84,6 +84,8 @@
       <button data-action="ungroup" data-for="node group"><span data-t="ungroup"></span></button>
       <button data-action="fold" data-for="node group"><span data-t="fold"></span></button>
       <button data-action="duplicate" data-for="node group"><span data-t="duplicate"></span></button>
+      <button data-action="pngPicked" data-for="node group"><span data-t="pngPicked"></span></button>
+      <button data-action="svgPicked" data-for="node group"><span data-t="svgPicked"></span></button>
       <hr data-for="node edge group zone" />
       <button data-action="remove" data-for="node edge group zone"><span data-t="remove"></span></button>
     </div>
@@ -164,6 +166,15 @@
           <button data-action="emphasis" data-compact data-t-label="emphasis" data-for="node edge" data-picked></button>
           <button data-action="link" data-compact data-t-label="link" data-for="node" data-picked></button>
           <button data-action="duplicate" data-compact data-t-label="duplicate" data-for="node group" data-picked></button>
+          <details name="look">
+            <summary data-glyph="export" data-compact data-t-label="export"></summary>
+            <div class="card exports">
+              <section data-for="node group" data-picked>
+                <button data-action="pngPicked" data-t-label="pngPicked"><span>PNG</span></button>
+                <button data-action="svgPicked" data-t-label="svgPicked"><span>SVG</span></button>
+              </section>
+            </div>
+          </details>
           <button data-action="remove" data-compact data-t-label="remove"></button>
         </div>
       </section>
