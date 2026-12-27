@@ -8,6 +8,7 @@ import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic'
 import { googleProvider } from '@earendil-works/pi-ai/providers/google'
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
+import { xaiProvider } from '@earendil-works/pi-ai/providers/xai'
 import { claudeCodeProvider } from './claude-code.ts'
 import { CodexLink, codexProvider } from './codex.ts'
 
@@ -29,13 +30,15 @@ const offered = {
   codex: ['gpt-6-sol', 'gpt-6-astra', 'gpt-6-luna'],
   openai: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-terra'],
   google: ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash'],
-  openrouter: ['anthropic/claude-sonnet-5.6', 'openai/gpt-6.2-sol', 'google/gemini-4-hydrogen'],
+  xai: ['grok-4.7', 'grok-4.3'],
+  openrouter: ['anthropic/claude-sonnet-5.6', 'openai/gpt-6.2-sol', 'google/gemini-4-hydrogen', 'x-ai/grok-4.7'],
   anthropic: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'],
 }
 
 /**
  * Providers with browser login, and the name on their button. Only those that allow login from other apps are listed.
  * pi also has a Claude login, but Anthropic does not allow it in other products, so Claude subscriptions go through Claude Code.
+ * pi has a Grok login too, but xAI does not document that other apps may use it.
  */
 export const logins: Record<string, string> = { openai: 'ChatGPT', openrouter: 'OpenRouter' }
 /** AI programs on this computer that can draw, and the command that opens each to sign in */
@@ -111,7 +114,7 @@ export function createAi(credentialsPath: string, claude?: string, codex?: strin
   })
   const anthropic = anthropicProvider()
   const openai = openaiProvider()
-  for (const provider of [anthropic, openai, googleProvider(), openrouterProvider()]) models.setProvider(provider)
+  for (const provider of [anthropic, openai, googleProvider(), { ...xaiProvider(), name: 'xAI (Grok)' }, openrouterProvider()]) models.setProvider(provider)
   models.setProvider(
     claudeCodeProvider(
       anthropic.getModels().filter((m) => offered['claude-code'].includes(m.id)),

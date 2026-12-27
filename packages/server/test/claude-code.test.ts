@@ -24,5 +24,19 @@ test('Claude Code draws like any other provider, and chatdraw runs the tools', {
   await me.until(() => !Object.keys(me.state.doc!.nodes).length)
 
   assert.deepEqual(await ask('Draw it again', 'max'), { role: 'assistant', text: '{"effort":"max","tools":3,"remembers":true,"nodes":[1,2]}' })
+
+  // Earlier pictures are sent again, with a mark in the text where each one belongs.
+  for (const [i, data] of ['QUJD', 'REVG'].entries()) {
+    me.send({ type: 'chat', text: 'Draw this', model, images: [`data:image/jpeg;base64,${data}`] })
+    await me.until(() => me.state.busy)
+    await me.until(() => !me.state.busy)
+    const { pictures, marked } = JSON.parse((me.state.chat.at(-1) as { text: string }).text)
+    assert.deepEqual(pictures, ['QUJD', 'REVG'].slice(0, i + 1))
+    assert.deepEqual(marked, ['[picture 1]', '[picture 2]'].slice(0, i + 1))
+  }
+  assert.deepEqual(
+    me.state.chat.findLast((i) => i.role === 'user'),
+    { role: 'user', text: 'Draw this', images: ['data:image/jpeg;base64,REVG'] },
+  )
   me.ws.close()
 })

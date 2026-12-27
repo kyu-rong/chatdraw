@@ -42,6 +42,11 @@ test('Codex draws with only the tools of chatdraw, reports failures and leaves n
   await ask('Draw it')
   assert.equal((await codex()).refused, false)
 
+  me.send({ type: 'chat', text: 'Draw this', model, images: ['data:image/jpeg;base64,QUJD'] })
+  await me.until(() => me.state.busy)
+  await me.until(() => !me.state.busy)
+  assert.deepEqual(JSON.parse((me.state.chat.at(-1) as { text: string }).text).pictures, ['data:image/jpeg;base64,QUJD'])
+
   await send('wait')
   await me.until(() => me.state.chat.at(-1)?.role === 'assistant')
   me.send({ type: 'chat_stop' })

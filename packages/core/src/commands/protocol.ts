@@ -8,6 +8,14 @@ import type { Change } from './session.ts'
 export const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 export type Effort = (typeof efforts)[number]
 
+/** The most pictures in one message, and the length of each as a data URL. The browser makes them smaller before sending. */
+export const MAX_IMAGES = 4
+export const MAX_IMAGE_LENGTH = 2_000_000
+const imageSchema = z
+  .string()
+  .max(MAX_IMAGE_LENGTH)
+  .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('submit'), txId: z.string().max(64), commands: z.array(commandSchema).min(1).max(2000) }),
   z.object({
@@ -16,6 +24,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     model: z.string().max(200),
     effort: z.enum(efforts).default('low'),
     selected: z.string().max(64).optional(),
+    images: z.array(imageSchema).max(MAX_IMAGES).optional(),
     retry: z.boolean().optional(),
   }),
   z.object({ type: z.literal('chat_stop') }),
@@ -35,7 +44,9 @@ export interface DrawStep {
 }
 
 export type ChatItem =
-  | { role: 'user' | 'assistant'; text: string }
+  /** images are data URLs. */
+  | { role: 'user'; text: string; images?: string[] }
+  | { role: 'assistant'; text: string }
   | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[] }
   | { role: 'error'; code: 'key' | 'limit' | 'provider'; text?: string }
 
@@ -64,7 +75,7 @@ export interface VersionInfo {
 }
 
 export type ClientMessage =
-  | { type: 'chat'; text: string; model: string; effort: Effort; selected?: string | undefined; retry?: boolean | undefined }
+  | { type: 'chat'; text: string; model: string; effort: Effort; selected?: string | undefined; images?: string[] | undefined; retry?: boolean | undefined }
   | { type: 'chat_stop' }
   | { type: 'chat_reset' }
   | { type: 'submit'; txId: string; commands: Command[] }

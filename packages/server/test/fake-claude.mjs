@@ -9,7 +9,8 @@ if (args[0] === 'auth') {
   out({ loggedIn: true })
   process.exit()
 }
-const prompt = await text(process.stdin)
+const { content } = JSON.parse(await text(process.stdin)).message
+const prompt = content.at(-1).text
 if (prompt.endsWith('fail')) {
   out({ type: 'result', is_error: true, result: 'usage limit reached' })
   process.exit(1)
@@ -62,6 +63,7 @@ for (const { id, ...call } of calls) results.push(await rpc('tools/call', { ...c
 const answer = JSON.stringify({
   effort: args[args.indexOf('--effort') + 1],
   tools: tools.length,
+  ...(content.length > 1 && { pictures: content.slice(0, -1).map((c) => c.source.data), marked: [...new Set(prompt.match(/\[picture \d\]/g))] }),
   remembers: prompt.includes('<conversation>'),
   nodes: results.map((r) => !r.isError && JSON.parse(r.content[0].text).nodes.length),
 })

@@ -304,6 +304,8 @@ const menu = $('#menu')
 menu.addEventListener('click', (e) => (e.target as HTMLElement).closest('[data-action]') && menu.hidePopover())
 // On a Korean keyboard ? is on the same key, so nothing special is needed. Shortcuts rest while a dialog or menu is open.
 bindShortcuts(actions, () => !document.querySelector('dialog[open], :popover-open'))
+// A pinch arrives as a wheel event with Ctrl. Outside the canvas it would zoom the whole page, buttons and all.
+addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { passive: false })
 // Clicking a button leaves the focus on the canvas, so that arrow keys and shortcuts work right away.
 for (const area of document.querySelectorAll('header, #panel, #view-tools, #help-open')) {
   area.addEventListener('mousedown', (e) => {

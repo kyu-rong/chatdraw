@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ChatItem, Doc, Effort, ServerMessage, Session } from '@chatdraw/core'
+import type { ChatItem, ClientMessage, Doc, ServerMessage, Session } from '@chatdraw/core'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'
@@ -84,7 +84,7 @@ export class Chat {
     this.emit(this.items.length - 1)
   }
 
-  async send(text: string, modelId: string, effort: Effort, selected?: string, retry?: boolean) {
+  async send({ text, model: modelId, effort, selected, images = [], retry }: Extract<ClientMessage, { type: 'chat' }>) {
     if (this.busy) return
     this.busy = true
     this.request = randomUUID()
@@ -92,7 +92,7 @@ export class Chat {
     if (retry && this.items.at(-1)?.role === 'error') {
       this.items.pop()
       this.emit()
-    } else this.push({ role: 'user', text })
+    } else this.push({ role: 'user', text, ...(images.length && { images }) })
     let agent: Agent | undefined
     try {
       const model = await findModel(this.ai, modelId)
@@ -104,7 +104,10 @@ export class Chat {
       agent.state.tools = this.tools()
       agent.state.thinkingLevel = clampThinkingLevel(model, effort)
       const target = selected && (room.doc.nodes[selected] || room.doc.edges[selected] || room.doc.groups[selected]) ? `<selected>${selected}</selected>\n` : ''
-      await agent.prompt(`<diagram>${JSON.stringify(describe(room.doc))}</diagram>\n${target}\n${text}`)
+      await agent.prompt(
+        `<diagram>${JSON.stringify(describe(room.doc))}</diagram>\n${target}\n${text}`,
+        images.map((url) => ({ type: 'image', mimeType: 'image/jpeg', data: url.slice(url.indexOf(',') + 1) })),
+      )
     } catch (error) {
       if (agent === this.agent) this.push({ role: 'error', code: 'provider', text: (error as Error).message.slice(0, 300) })
     } finally {

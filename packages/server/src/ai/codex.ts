@@ -174,7 +174,12 @@ class Run implements AppRun {
       baseInstructions: system ? getSystemMessageText(system) : '',
       dynamicTools: getCurrentTools(context.messages).map(({ name, description, parameters }) => ({ type: 'function', name, description, inputSchema: parameters })),
     })
-    await server.request('turn/start', { threadId: thread.id, effort: options?.reasoning ?? 'low', input: [{ type: 'text', text: promptOf(context), text_elements: [] }] })
+    const { text, images } = promptOf(context)
+    await server.request('turn/start', {
+      threadId: thread.id,
+      effort: options?.reasoning ?? 'low',
+      input: [{ type: 'text', text, text_elements: [] }, ...images.map(({ mimeType, data }) => ({ type: 'image', url: `data:${mimeType};base64,${data}` }))],
+    })
   }
 
   next(stream: AssistantMessageEventStream, results: ToolResultMessage[]) {

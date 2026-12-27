@@ -21,11 +21,12 @@ npx chatdraw   # Node 24 이상이 필요합니다
 
 그림과 로그인 정보는 내 컴퓨터에만 저장됩니다. AI에게는 요청에 필요한 내용만 전송됩니다.
 
-Claude Code나 Codex에서 바로 그리려면 chatdraw를 켜 둔 채 쓰는 도구의 명령을 한 번만 실행해 주세요.
+Claude Code, Codex, Grok Build에서 바로 그리려면 chatdraw를 켜 둔 채 쓰는 도구의 명령을 한 번만 실행해 주세요.
 
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
 codex mcp add chatdraw --url http://localhost:4747/mcp
+grok mcp add chatdraw http://localhost:4747/mcp
 ```
 
 MCP를 지원하는 다른 도구도 같은 주소로 연결할 수 있습니다.

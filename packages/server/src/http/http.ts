@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
-import { CommandError, clientMessageSchema, inked, type Actor, type ClientMessage, type ServerMessage } from '@chatdraw/core'
+import { CommandError, MAX_IMAGES, MAX_IMAGE_LENGTH, clientMessageSchema, inked, type Actor, type ClientMessage, type ServerMessage } from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { aiStatus, logins, type Ai } from '../ai/ai.ts'
@@ -112,7 +112,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     }
   })
 
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 + MAX_IMAGES * MAX_IMAGE_LENGTH })
   const members = new Map<string, Set<WebSocket>>()
 
   http.on('upgrade', (req, socket, head) => {
@@ -155,7 +155,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       }
       if (message.type === 'undo') session.undo(actor)
       else if (message.type === 'redo') session.redo(actor)
-      else if (message.type === 'chat') void chat.send(message.text, message.model, message.effort, message.selected, message.retry)
+      else if (message.type === 'chat') void chat.send(message)
       else if (message.type === 'chat_stop') chat.stop()
       else if (message.type === 'chat_reset') chat.reset()
       else if (message.type === 'cursor') toPeers({ type: 'cursor', actor, x: message.x, y: message.y })
