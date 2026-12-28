@@ -1,8 +1,9 @@
+import type { Scene } from '../scene.ts'
 import { clothes, colors, hairColors, palette } from '@chatdraw/colors'
-import { person as P } from '../body/person.mjs'
-import { prop as p } from '../props.mjs'
-import { bar, line } from '../pen.mjs'
-export const scenes = [
+import { person as P } from '../body/person.ts'
+import { prop as p } from '../props.ts'
+import { bar, line } from '../pen.ts'
+export const scenes: Scene[] = [
   {
     name: 'think',
     ko: '생각한다',
@@ -111,7 +112,6 @@ export const scenes = [
           [-20, 132],
           [20, 132],
         ],
-        bend: [1, -1],
         face: 'angry',
       }) +
       p.steam(-40, 30) +

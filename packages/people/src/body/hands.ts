@@ -1,8 +1,13 @@
 import { colors } from '@chatdraw/colors'
-import { line, n, pt, W } from '../pen.mjs'
-import { dot } from './limbs.mjs'
+import { line, type Point, n, pt, W } from '../pen.ts'
+import { dot } from './limbs.ts'
+type Part = [x1: number, y1: number, x2: number, y2: number, width: number]
+interface Drawing {
+  parts: Part[]
+  lines: string
+}
 /** Hands seen from the side, pointing right, the thumb on top. Every part is [x1, y1, x2, y2, width]; they share one outline. */
-export const HANDS = {
+const HANDS = {
   point: {
     parts: [
       [-7, 0, 1, 0, 14],
@@ -93,12 +98,16 @@ export const HANDS = {
     ],
     lines: 'M-3.600 -7.500V0M0 -8V.5M3.600 -7.500V0',
   },
-}
-export const handShape = (kind, at, turn, skin, flip = Math.cos((turn * Math.PI) / 180) < -0.01, wrist = '') => {
-  const { parts, lines } = HANDS[kind],
-    draw = (k, c) => parts.map(([a, b, x, y, w]) => line(`M${a} ${b}L${x} ${y}`, { w: w + k * W, stroke: c })).join('')
+} satisfies Record<string, Drawing>
+
+export type HandName = keyof typeof HANDS
+export const handShape = (kind: HandName, at: Point, turn: number, skin: string, flip = Math.cos((turn * Math.PI) / 180) < -0.01, wrist = '') => {
+  const { parts, lines }: Drawing = HANDS[kind],
+    draw = (k: number, c: string) => parts.map(([a, b, x, y, w]) => line(`M${a} ${b}L${x} ${y}`, { w: w + k * W, stroke: c })).join('')
   const T = `<g transform="translate(${pt(at)}) rotate(${n(turn)})${flip ? ' scale(1 -1)' : ''}${kind === 'open' ? ' scale(.88)' : ''}">`
   return T + draw(1, colors.outline) + '</g>' + wrist + T + draw(-1, skin) + (lines ? line(lines, { w: 1.7 }) : '') + '</g>'
 }
+/** Where a hand is on a thing, and its shape */
+export type Grip = [x: number, y: number, hand?: { kind: HandName; angle: number }]
 /** A hand on a thing: a dot, or a shape when the pose names one */
-export const grip = ([x, y, hand], skin) => (hand ? handShape(hand.kind, [x, y], hand.angle, skin) : dot([x, y], 14 + W) + dot([x, y], 14 - W, skin))
+export const grip = ([x, y, hand]: Grip, skin: string) => (hand ? handShape(hand.kind, [x, y], hand.angle, skin) : dot([x, y], 14 + W) + dot([x, y], 14 - W, skin))

@@ -1,10 +1,12 @@
+import type { Scene } from '../scene.ts'
+import type { Pose } from '../body/pose.ts'
 import { clothes, colors, hairColors, palette, skins, tone } from '@chatdraw/colors'
-import { lookOf } from '../cast.mjs'
-import { person as P } from '../body/person.mjs'
-import { prop as p } from '../props.mjs'
-import { w, f, st, HANG, HID, step, L, seat, chair, ring, g, bolt, beer } from './kit.mjs'
-import { bar, line } from '../pen.mjs'
-export const scenes = [
+import { lookOf } from '../cast.ts'
+import { person as P } from '../body/person.ts'
+import { prop as p } from '../props.ts'
+import { w, f, st, HANG, HID, step, L, seat, chair, ring, g, bolt, beer } from './kit.ts'
+import { bar, line } from '../pen.ts'
+export const scenes: Scene[] = [
   {
     name: 'bow',
     ko: '고개 숙여 인사한다',
@@ -292,8 +294,8 @@ export const scenes = [
     box: [-102, 0, 204, 222],
     draw: () =>
       (() => {
-        const a = { ...st, who: 'one', at: -54, hands: [[28, 84, 18, 110], HID], gesture: [{ kind: 'grip', angle: 90 }], face: 'grin' },
-          b = { ...st, who: 'other', at: 54, flip: true, hands: [HANG, [28, 84, 20, 110, 1]], gesture: [null, { kind: 'grip', angle: 90 }], face: 'smile' }
+        const a: Pose = { ...st, who: 'one', at: -54, hands: [[28, 84, 18, 110], HID], gesture: [{ kind: 'grip', angle: 90 }], face: 'grin' },
+          b: Pose = { ...st, who: 'other', at: 54, flip: true, hands: [HANG, [28, 84, 20, 110, 1]], gesture: [null, { kind: 'grip', angle: 90 }], face: 'smile' }
         return (
           P({ ...a, part: 'body' }) +
           P({ ...b, part: 'body' }) +
@@ -462,7 +464,7 @@ export const scenes = [
     zh: '坐轮椅出行',
     box: [-68, 0, 140, 222],
     draw: () => {
-      const a = {
+      const a: Pose = {
         ...seat,
         hip: [-14, 152],
         feet: [
@@ -489,12 +491,14 @@ export const scenes = [
         line('M-30 150H-4V158H-30Z', f(palette.blue[400])) +
         bar(-32, 133, 2, 133, 5.5, colors.darkPlastic) +
         bar(0, 134, 0, 156, 4.6, colors.darkPlastic) +
-        [
-          [30, 8, colors.outline],
-          [30, 2.6, colors.metal],
-          [23.5, 3.6, colors.outline],
-          [23.5, 1.2, colors.metal],
-        ]
+        (
+          [
+            [30, 8, colors.outline],
+            [30, 2.6, colors.metal],
+            [23.5, 3.6, colors.outline],
+            [23.5, 1.2, colors.metal],
+          ] as const
+        )
           .map(([r, W, c]) => `<circle cx="-18" cy="181" r="${r}" fill="none" stroke="${c}" stroke-width="${W}"/>`)
           .join('') +
         [0, 45, 90, 135].map((d) => g(-18, 181, line('M-22 0H22', { w: 1.5, stroke: colors.printedText }), d)).join('') +
@@ -536,7 +540,7 @@ export const scenes = [
     box: [-52, 0, 144, 222],
     draw: () =>
       (() => {
-        const U = (d, c) => line(d, { w: 8.4 }) + line(d, { w: 2.6, stroke: c })
+        const U = (d: string, c: string) => line(d, { w: 8.4 }) + line(d, { w: 2.6, stroke: c })
         return P({
           ...step,
           lean: 8,
@@ -663,7 +667,7 @@ export const scenes = [
     box: [-114, 26, 228, 190],
     draw: () =>
       (() => {
-        const a = {
+        const a: Pose = {
           who: 'rescuer',
           at: -24,
           legs: false,

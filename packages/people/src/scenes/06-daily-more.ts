@@ -1,19 +1,21 @@
+import type { Scene } from '../scene.ts'
+import type { Pose } from '../body/pose.ts'
 import { clothes, colors, hairColors, palette, skins } from '@chatdraw/colors'
-import { lookOf } from '../cast.mjs'
-import { person as P } from '../body/person.mjs'
-import { prop as p } from '../props.mjs'
-import { w, f, st, HANG, HID, step, L, R, seat, ring, g, trousers } from './kit.mjs'
-import { bar, line } from '../pen.mjs'
-const barber = (x) =>
+import { lookOf } from '../cast.ts'
+import { person as P } from '../body/person.ts'
+import { prop as p } from '../props.ts'
+import { w, f, st, HANG, HID, step, L, R, seat, ring, g, trousers } from './kit.ts'
+import { bar, line } from '../pen.ts'
+const barber = (x: number) =>
   bar(x, 30, x, 34, 7, colors.darkPlastic) +
   line(`M${x - 7} 36h14v44h-14z`, w) +
   line(`M${x - 3.8} 45.500l7.600 -5.300M${x - 3.8} 59.500l7.600 -5.300M${x - 3.8} 73.500l7.600 -5.300`, { w: 3.6, stroke: palette.red[300], cap: 'butt' }) +
   bar(x, 82, x, 85, 7, colors.darkPlastic)
-const drop = (x, y, k = 1) => g(x, y, line('M0 -6q-7 9 0 12q7 -3 0 -12z', { fill: colors.water, w: 2.2 }), 0, k)
-const foam = (x, y, r = 5) => ring(x, y, r)
-const sheet = (x, y, a = 0, W = 22, H = 28) =>
+const drop = (x: number, y: number, k = 1) => g(x, y, line('M0 -6q-7 9 0 12q7 -3 0 -12z', { fill: colors.water, w: 2.2 }), 0, k)
+const foam = (x: number, y: number, r = 5) => ring(x, y, r)
+const sheet = (x: number, y: number, a = 0, W = 22, H = 28) =>
   g(x, y, line(`M${-W / 2} ${-H / 2}h${W}v${H}h${-W}z`, w) + line(`M${-W / 2 + 4} ${-H / 2 + 7}h${W - 8}M${-W / 2 + 4} ${-H / 2 + 13}h${W - 8}M${-W / 2 + 4} ${-H / 2 + 19}h${W - 14}`, { w: 1.8 }), a)
-export const scenes = [
+export const scenes: Scene[] = [
   {
     name: 'haircut',
     ko: '머리를 자른다',
@@ -101,7 +103,7 @@ export const scenes = [
     looks: { client: { skin: skins.light, hair: 'short', dye: hairColors.darkBrown, specs: false, beard: false } },
     box: [-106, 8, 218, 212],
     draw: () => {
-      const m = {
+      const m: Pose = {
           who: 'therapist',
           at: -6,
           hip: [0, 142],
@@ -200,18 +202,20 @@ export const scenes = [
         face: 'smile',
         must: { top: 'tee' },
       }) +
-      [
-        [-66, 140, 12],
-        [-52, 130, 12],
-        [-34, 134, 13],
-        [-16, 130, 12],
-        [-2, 140, 12],
-        [16, 138, 10],
-        [34, 144, 11],
-        [54, 142, 10],
-        [70, 146, 8],
-      ]
-        .map((a) => foam(...a))
+      (
+        [
+          [-66, 140, 12],
+          [-52, 130, 12],
+          [-34, 134, 13],
+          [-16, 130, 12],
+          [-2, 140, 12],
+          [16, 138, 10],
+          [34, 144, 11],
+          [54, 142, 10],
+          [70, 146, 8],
+        ] as const
+      )
+        .map(([x, y, r]) => foam(x, y, r))
         .join('') +
       line('M-84 146H92V152Q92 200 62 202H-54Q-84 200 -84 152Z', f(palette.blue[50])) +
       line('M-88 146H96', { w: 9 }) +
@@ -239,7 +243,7 @@ export const scenes = [
     looks: { person: { specs: false, top: 'plain' } },
     box: [-104, 4, 208, 212],
     draw: () => {
-      const a = {
+      const a: Pose = {
           hip: [0, 140],
           legs: false,
           nod: [0, 1],
@@ -251,7 +255,7 @@ export const scenes = [
           face: 'smile',
         },
         SK = palette.sand[100],
-        limb = (d, k = 9) => line(d, { w: k + 3 }) + line(d, { w: k - 3, stroke: SK }),
+        limb = (d: string, k = 9) => line(d, { w: k + 3 }) + line(d, { w: k - 3, stroke: SK }),
         baby =
           limb('M-12 -2Q-24 -6 -22 -20') +
           limb('M12 -2Q24 -6 22 -20') +
@@ -297,7 +301,7 @@ export const scenes = [
     box: [-62, 0, 124, 222],
     draw: () =>
       (() => {
-        const a = {
+        const a: Pose = {
           hands: [
             [15, 122, -32, 114, 1],
             [14, 104, 36, 118, 1],
@@ -438,11 +442,13 @@ export const scenes = [
       bar(108, 60, 108, 208, 6, colors.metal) +
       bar(18, 58, 116, 58, 6, colors.metal) +
       line('M18 210h16M100 210h16', { w: 6 }) +
-      [
-        [44, palette.teal[200]],
-        [66, palette.yellow[100]],
-        [90, palette.red[300]],
-      ]
+      (
+        [
+          [44, palette.teal[200]],
+          [66, palette.yellow[100]],
+          [90, palette.red[300]],
+        ] as const
+      )
         .map(([x, c]) => line(`M${x} 68V62q0 -5 4 -4`, { w: 2.6 }) + line(`M${x - 4} 69Q${x} 74 ${x + 4} 69L${x + 12} 74L${x + 13} 88L${x + 8} 88V126H${x - 8}V88L${x - 13} 88L${x - 12} 74Z`, f(c)))
         .join('') +
       P({ ...st, at: -22, hands: [[52, 88, 24, 104], 'rest'], up: -1, face: 'calm' }) +
@@ -457,13 +463,15 @@ export const scenes = [
     draw: () =>
       line('M-88 226V196H-60V184H-36V172H-12V160H12V148H36V136H60V124H100V226Z', f(palette.gray[100])) +
       line('M-60 196H-88M-36 184H-60M-12 172H-36M12 160H-12M36 148H12M60 136H36M100 124H60', { w: 5 }) +
-      [
-        [-60, 184],
-        [-36, 172],
-        [-12, 160],
-        [12, 148],
-        [36, 136],
-      ]
+      (
+        [
+          [-60, 184],
+          [-36, 172],
+          [-12, 160],
+          [12, 148],
+          [36, 136],
+        ] as const
+      )
         .map(([x, y]) => line(`M${x + 5} ${y + 2}v9M${x + 10} ${y + 2}v9M${x + 15} ${y + 2}v9M${x + 20} ${y + 2}v9`, { w: 1.8, stroke: colors.printedText }))
         .join('') +
       P({

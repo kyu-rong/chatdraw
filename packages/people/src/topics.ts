@@ -1,7 +1,8 @@
-/** Where to look for an action when choosing by hand. `often` repeats a few from the others, and every action is in one of the others. */
-const list = (names) => names.trim().split(/\s+/)
+const list = (names: string) => names.trim().split(/\s+/)
 
-export const topics = {
+export type Topic = 'often' | 'talk' | 'office' | 'service' | 'daily' | 'health' | 'play' | 'jobs'
+/** Where to look for an action when choosing by hand. `often` repeats a few from the others, and every action is in one of the others. */
+export const topics: Record<Topic, string[]> = {
   often: list('explain work talk meet phone pay happy worry idea delivery support search'),
   talk: list(`talk argue handshake comfort refuse high-five hug bow facepalm shrug no ok propose kiss point cheers sign-language
     think doubt wonder idea worry happy angry sad surprise love laugh pray`),
