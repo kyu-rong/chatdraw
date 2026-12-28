@@ -6,7 +6,7 @@ Each drawing on this page came from one request on an empty canvas. Claude Opus 
 |---|---|---|---|
 | Kubernetes platform | 22.0 s | 29 | 35 |
 | Uber | 21.2 s | 16 | 21 |
-| Video streaming | 17.2 s | 22 | 25 |
+| Netflix | 17.2 s | 22 | 25 |
 | Card fraud detection | 15.4 s | 12 | 15 |
 
 ## Kubernetes platform
@@ -21,7 +21,7 @@ Each drawing on this page came from one request on an empty canvas. Claude Opus 
 
 <video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="Recording of the Uber example being drawn in 21 seconds" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
-## Video streaming
+## Netflix
 
 > Design a video streaming service like Netflix on AWS for 200 million viewers: upload, transcoding, CDN, playback, recommendations and region failover. Show every box, fold nothing.
 

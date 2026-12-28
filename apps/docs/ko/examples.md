@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 쿠버네티스 플랫폼 | 22.0초 | 29 | 35 |
 | Uber | 21.2초 | 16 | 21 |
-| 영상 스트리밍 | 17.2초 | 22 | 25 |
+| Netflix | 17.2초 | 22 | 25 |
 | 카드 사기 탐지 | 15.4초 | 12 | 15 |
 
 ## 쿠버네티스 플랫폼
@@ -21,7 +21,7 @@
 
 <video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="Uber 예시가 21초 만에 그려지는 녹화" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
-## 영상 스트리밍
+## Netflix
 
 > Design a video streaming service like Netflix on AWS for 200 million viewers: upload, transcoding, CDN, playback, recommendations and region failover. Show every box, fold nothing.
 

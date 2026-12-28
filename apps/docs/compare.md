@@ -25,9 +25,11 @@ Each of these tools is good at something different. This page is about two thing
 - **You want to choose the AI.** You can change it in the middle of a chat and keep drawing.
 - **You want to undo safely.** One undo normally takes back a whole request and leaves your other work. Arrows you attached to a box that goes away go with it.
 
-## Is it a copy of Excalidraw?
+## How much of it comes from Excalidraw?
 
-No, but drawing by hand in chatdraw is inspired by it. The main difference is who places the boxes. With Excalidraw's MCP the AI does, and Excalidraw's own text to diagram lays them out through Mermaid. In chatdraw the AI and you send the same commands, and a layout engine arranges the drawing around what you moved.
+A lot of what it feels like to draw by hand. The toolbar, the order of the tools and most of their shortcuts follow Excalidraw, because many people already know them and they work well. We are grateful for it.
+
+What differs is how an AI draws. With Excalidraw's MCP the AI places the boxes, and Excalidraw's own text to diagram lays them out through Mermaid. In chatdraw the AI and you send the same commands, and a layout engine arranges the drawing around what you moved.
 
 ## How this page was checked
 

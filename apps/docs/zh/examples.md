@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Kubernetes 平台 | 22.0 秒 | 29 | 35 |
 | Uber | 21.2 秒 | 16 | 21 |
-| 视频流媒体 | 17.2 秒 | 22 | 25 |
+| Netflix | 17.2 秒 | 22 | 25 |
 | 银行卡欺诈检测 | 15.4 秒 | 12 | 15 |
 
 ## Kubernetes 平台
@@ -21,7 +21,7 @@
 
 <video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="21 秒画出Uber 示例的录像" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
-## 视频流媒体
+## Netflix
 
 > Design a video streaming service like Netflix on AWS for 200 million viewers: upload, transcoding, CDN, playback, recommendations and region failover. Show every box, fold nothing.
 
