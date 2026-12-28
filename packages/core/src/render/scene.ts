@@ -323,7 +323,7 @@ function framesOf(doc: Doc, theme: Theme): Frame[] {
   // A section shows only its title. The backgrounds of zones and groups are already inside.
   for (const [id, box] of groupBoxes(doc)) {
     const { template, fill } = doc.groups[id]!
-    if (!isCard(doc, id) && !template) add(id, box, fill && (paletteOf(theme).fills[fill] ?? fill))
+    if (!isCard(doc, id) && !template && fill !== 'none') add(id, box, fill && (paletteOf(theme).fills[fill] ?? fill))
   }
   return frames
 }
@@ -427,6 +427,8 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       bounds: box,
       prims: [
         ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
+        // Without a background, a thin border still shows what is inside.
+        ...(group.fill === 'none' && !group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.muted, width: 1 }) : []),
         ...(group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.accent, width: theme.stroke.width * 1.8 }) : []),
         ...(group.icon ? [iconOn(fill ?? theme.color.paper, theme.color.ink, { x: 14, y: 11, size: 18, icon: group.icon })] : []),
         { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure || group.emphasis ? ink : muted, align: 'start', part: 'name' },

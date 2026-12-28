@@ -2,7 +2,7 @@ import type { Command } from '../commands/commands.ts'
 import { GROUP, groupBoxes, headOf, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, type Box } from '../geometry/geometry.ts'
 import { sequenceBoxes } from '../geometry/messages.ts'
-import type { Doc, Edge, Group, Node, ZoneFrame } from '../model/model.ts'
+import { isEnd, type Doc, type Edge, type Group, type Node, type ZoneFrame } from '../model/model.ts'
 import { sectionsOf, slice, zoneAt } from '../model/sections.ts'
 
 /**
@@ -154,7 +154,7 @@ function reduce(doc: Doc, like?: Folding): Folding {
   const edges: Record<string, Edge> = {}
   const bundles = new Map<string, Edge[]>()
   for (const e of Object.values(doc.edges)) {
-    if (!doc.nodes[e.from] || !doc.nodes[e.to]) continue
+    if (!isEnd(doc, e.from) || !isEnd(doc, e.to)) continue
     const [from, to] = [standIn(doc, e.from), standIn(doc, e.to)]
     if (from === e.from && to === e.to) edges[e.id] = e
     else if (from !== to) {

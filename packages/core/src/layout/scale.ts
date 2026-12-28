@@ -1,4 +1,4 @@
-import { groupBoxes } from '../geometry/boxes.ts'
+import { endOf, groupBoxes } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { boxOf, sizeOf, type Box } from '../geometry/geometry.ts'
 import { NODE_W, type Doc, type Node, type Scale } from '../model/model.ts'
@@ -83,7 +83,7 @@ function grow(doc: Doc, node: Node, next: Node): Doc {
 function stretch(doc: Doc, node: Node, next: Node): Doc {
   const c = middle(boxOf(node))
   const ends = new Set(Object.values(doc.edges).flatMap((e) => (e.from === node.id ? [e.to] : e.to === node.id ? [e.from] : [])))
-  const linked = [...ends].flatMap((id) => (id !== node.id && doc.nodes[id] ? [doc.nodes[id]] : []))
+  const linked = [...ends].flatMap((id) => (id === node.id ? [] : (endOf(doc, id) ?? [])))
   const rows = (
     [
       ['x', 'w', 'y', 'h'],
@@ -91,9 +91,11 @@ function stretch(doc: Doc, node: Node, next: Node): Doc {
     ] as const
   ).flatMap(([along, length, across, depth]) =>
     [-1, 1].map((sign) => {
-      const boxes = linked.map(boxOf).filter((b) => sign * (b[across] + b[depth] / 2 - c[across]) >= (b[depth] + sizeOf(node)[depth]) / 2)
+      const beside = linked.filter((n) => sign * (middle(boxOf(n))[across] - c[across]) >= (boxOf(n)[depth] + sizeOf(node)[depth]) / 2)
+      // A group is a row of its own.
+      const boxes = beside.map(boxOf)
       const from = Math.min(...boxes.map((b) => b[along]))
-      return { along, length, across, depth, count: new Set(boxes.map((b) => b[along])).size, from, to: Math.max(...boxes.map((b) => b[along] + b[length])) }
+      return { along, length, across, depth, count: new Set(boxes.map((b) => b[along])).size + beside.filter((n) => n.frame).length, from, to: Math.max(...boxes.map((b) => b[along] + b[length])) }
     }),
   )
   const row = rows.reduce((a, b) => (b.count > a.count ? b : a))

@@ -1,4 +1,4 @@
-import type { Doc, Group, Node, ZoneFrame } from './model.ts'
+import { isEnd, scales, type Doc, type Group, type Node, type Scale, type ZoneFrame } from './model.ts'
 import { templateOf, type Template } from './templates.ts'
 
 /**
@@ -13,8 +13,18 @@ export function sectionOfGroup(doc: Doc, group: string | undefined): SectionKey 
   return undefined
 }
 export const sectionOf = (doc: Doc, node: Node): SectionKey => sectionOfGroup(doc, node.group)
+/** The section that an end of an arrow is in. It can be a node or a group. */
+export const sectionOfEnd = (doc: Doc, id: string): SectionKey => sectionOfGroup(doc, doc.nodes[id] ? doc.nodes[id].group : id)
+/** Whether an arrow can end at this group as a whole. In a sequence and a Venn diagram, arrows have other meanings. */
+export const linkable = (doc: Doc, group: string) => !doc.groups[group]?.template && !['sequence', 'sets'].includes(templateIn(doc, sectionOfGroup(doc, group)).flow)
 /** Leaves out cards that stand for folded sections (folding.ts), since they have nothing to lay out inside. */
 export const sectionsOf = (doc: Doc): Group[] => Object.values(doc.groups).filter((g) => g.template && !doc.nodes[g.id])
+/** How a box can stand out by its size. Some structures decide the size of boxes themselves. */
+export function scalesFor(doc: Doc, node: Node): readonly Scale[] {
+  const { flow } = templateIn(doc, sectionOf(doc, node))
+  if (flow === 'sequence' || flow === 'sets' || node.columns || node.shape === 'text') return []
+  return flow === 'layers' || flow === 'free' ? scales : ['large']
+}
 export const templateIn = (doc: Doc, key: SectionKey): Template => templateOf((key && doc.groups[key]?.template) || doc.meta.template)
 
 /** Sections can have zones with the same name, so the section id is put in front when storing and drawing them. */
@@ -59,7 +69,7 @@ export function slice(doc: Doc, key: SectionKey): Doc {
   return {
     meta: { ...meta, template: templateIn(doc, key).id, ...(down && { down }) },
     nodes,
-    edges: Object.fromEntries(Object.entries(doc.edges).filter(([, e]) => nodes[e.from] && nodes[e.to])),
+    edges: Object.fromEntries(Object.entries(doc.edges).filter(([, e]) => isEnd({ nodes, groups }, e.from) && isEnd({ nodes, groups }, e.to))),
     groups,
     zones,
   }

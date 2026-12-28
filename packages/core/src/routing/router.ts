@@ -1,4 +1,4 @@
-import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
+import { endOf, groupBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -25,21 +25,31 @@ const portRoom = (n: Node) => {
   return Math.max(0, n.shape === 'ellipse' || n.shape === 'diamond' ? side * 0.5 : side - 24)
 }
 
-/** The side of a bar that faces the row it was stretched for runs along x (0) or y (1). */
-const barAxis = (bar: Node) => {
-  const { w, h } = boxOf(bar)
-  return bar.scale === 'wide' ? (w >= h ? 0 : 1) : undefined
+/** The axis that a side runs along: x (0) or y (1) */
+const axisOf = (side: PortSide) => (side === 'l' || side === 'r' ? 1 : 0)
+/** Whether arrows can meet this side anywhere, not only near its middle: the long sides of a bar and every side of a group. */
+const isLong = (n: End, axis: 0 | 1) => {
+  const { w, h } = boxOf(n)
+  return n.frame || (n.scale === 'wide' && (w >= h ? 0 : 1) === axis)
 }
-/** Where an arrow meets a bar: right across from the other box, so that it runs straight. */
-const ontoBar = (bar: Node, other: Node): { side: PortSide; offset: number } | undefined => {
-  const axis = barAxis(bar)
-  if (axis === undefined) return
-  const { w, h } = boxOf(bar)
-  const offset = center(other)[axis] - center(bar)[axis]
-  if (Math.abs(offset) > (axis ? h : w) / 2 - CLEAR) return
-  const { right, left, down, up } = gaps(bar, other)
-  const side = axis ? (left >= GAP ? 'l' : right >= GAP ? 'r' : undefined) : up >= GAP ? 't' : down >= GAP ? 'b' : undefined
-  return side && { side, offset }
+/** Where an arrow on a long side should go: right across from the other end, or the middle of what they share if both are long. */
+const across = (self: End, other: End, axis: 0 | 1) => {
+  if (!isLong(other, axis)) return center(other)[axis]
+  const [a, b] = [boxOf(self), boxOf(other)]
+  const [from, size] = axis ? (['y', 'h'] as const) : (['x', 'w'] as const)
+  const [start, end] = [Math.max(a[from], b[from]), Math.min(a[from] + a[size], b[from] + b[size])]
+  return end - start > CLEAR * 2 ? (start + end) / 2 : center(other)[axis]
+}
+/** Where an arrow meets a long side, so that it runs straight. */
+const ontoLong = (self: End, other: End): { side: PortSide; offset: number } | undefined => {
+  const { w, h } = boxOf(self)
+  const { right, left, down, up } = gaps(self, other)
+  for (const axis of [0, 1] as const) {
+    const offset = across(self, other, axis) - center(self)[axis]
+    if (!isLong(self, axis) || Math.abs(offset) > (axis ? h : w) / 2 - CLEAR) continue
+    const side = axis ? (left >= GAP ? 'l' : right >= GAP ? 'r' : undefined) : up >= GAP ? 't' : down >= GAP ? 'b' : undefined
+    if (side) return { side, offset }
+  }
 }
 
 /** Sides and port positions already decided */
@@ -324,11 +334,12 @@ class Surroundings {
   }
 
   /** Detour heights that avoid every obstacle between two nodes */
-  around(from: Node, to: Node): Around {
+  around(from: End, to: End): Around {
     const [a, b] = [boxOf(from), boxOf(to)]
     const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x + a.w, b.x + b.w)]
     const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y + a.h, b.y + b.h)]
-    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
+    // An end can be a group, which is larger than the nodes in it.
+    let [left, right, top, bottom] = from.frame || to.frame ? [x0, x1, y0, y1] : [Infinity, -Infinity, Infinity, -Infinity]
     const [xs, ys]: [number[], number[]] = [[], []]
     let low = 0
     for (let high = this.byX.length; low < high;) {
@@ -423,7 +434,7 @@ function loopAt(n: Node): Pt[] {
 export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const place = new Surroundings(doc)
   const messages = drawnMessages(doc)
-  const drawn = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to] && !messages.has(e.id))
+  const drawn = Object.values(doc.edges).filter((e) => endOf(doc, e.from) && endOf(doc, e.to) && !messages.has(e.id))
   const edges = drawn.filter((e) => e.from !== e.to)
   const sides = new Map<string, Route>()
   /** Arrows moved by a person */
@@ -431,24 +442,29 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
 
   for (const edge of edges) {
-    const a = doc.nodes[edge.from]!
-    const b = doc.nodes[edge.to]!
+    const a = endOf(doc, edge.from)!
+    const b = endOf(doc, edge.to)!
     const bent = edge.route && bentPath(a, b, edge.route)
     const kept = bent && !crossesOwn(bent, [boxOf(a), boxOf(b)])
     if (kept) manual.add(edge.id)
-    const [onA, onB] = edge.sides ? [] : [ontoBar(a, b), ontoBar(b, a)]
+    const [onA, onB] = edge.sides ? [] : [ontoLong(a, b), ontoLong(b, a)]
     const chosen = edge.sides ?? ((onA || onB) && { ...(onA && { from: onA.side }), ...(onB && { to: onB.side }) })
     const fixed = chosen && { ...chosen, offsetA: onA?.offset ?? 0, offsetB: onB?.offset ?? 0 }
-    const route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place, fixed, Boolean(edge.sides))
+    let route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place, fixed, Boolean(edge.sides))
+    // If something stands right across, another side may be free.
+    if (!kept && (onA || onB) && cost(route.points, a, b, place) >= BLOCKED) {
+      const other = bestRoute(a, b, place)
+      if (cost(other.points, a, b, place) < BLOCKED) route = other
+    }
     sides.set(edge.id, route)
     for (const [end, self, other] of [
       ['from', a, b],
       ['to', b, a],
     ] as const) {
-      const vertical = route[end] === 'l' || route[end] === 'r'
+      const axis = axisOf(route[end])
       const key = `${self.id}:${route[end]}`
       const list = ports.get(key) ?? []
-      list.push({ edge, end, toward: center(other)[vertical ? 1 : 0] })
+      list.push({ edge, end, toward: isLong(self, axis) ? across(self, other, axis) : center(other)[axis] })
       ports.set(key, list)
     }
   }
@@ -456,10 +472,10 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const offsets = new Map<string, number>()
   for (const [key, list] of ports) {
     list.sort((p, q) => p.toward - q.toward)
-    const room = Math.min(PORT_STEP, portRoom(doc.nodes[key.slice(0, -2)]!) / Math.max(1, list.length - 1))
-    const self = doc.nodes[key.slice(0, -2)]!
-    const axis = barAxis(self)
-    if (axis !== undefined && /[tb]$/.test(key) === !axis) {
+    const self = endOf(doc, key.slice(0, -2))!
+    const room = Math.min(PORT_STEP, portRoom(self) / Math.max(1, list.length - 1))
+    const axis = axisOf(key.at(-1) as PortSide)
+    if (isLong(self, axis)) {
       const { w, h } = boxOf(self)
       const reach = (axis ? h : w) / 2 - CLEAR
       let last = -Infinity
@@ -471,17 +487,17 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   }
 
   const routes = new Map([...messages].map(([id, { points }]) => [id, points]))
-  for (const e of drawn) if (e.from === e.to) routes.set(e.id, loopAt(doc.nodes[e.from]!))
+  for (const e of drawn) if (e.from === e.to) routes.set(e.id, loopAt(endOf(doc, e.from)!))
   for (const points of routes.values()) place.draw(points)
   // Draw arrows moved by a person first, so that the rest go around them.
   for (const edge of manual.size ? edges.sort((a, b) => Number(manual.has(b.id)) - Number(manual.has(a.id))) : edges) {
-    const a = doc.nodes[edge.from]!
-    const b = doc.nodes[edge.to]!
+    const a = endOf(doc, edge.from)!
+    const b = endOf(doc, edge.to)!
     const { from, to } = sides.get(edge.id)!
     let offsetA = offsets.get(`${edge.id}:from`)!
     let offsetB = offsets.get(`${edge.id}:to`)!
     // Ports that almost face each other are aligned on a straight line, to avoid bends of a few pixels.
-    const axis = from === 'l' || from === 'r' ? 1 : 0
+    const axis = axisOf(from)
     const gap = center(a)[axis] + offsetA - (center(b)[axis] + offsetB)
     if (gap !== 0 && Math.abs(gap) <= PORT_STEP * 1.5) {
       if (ports.get(`${b.id}:${to}`)!.length === 1) offsetB += gap
@@ -500,7 +516,7 @@ export function tangle(doc: Doc): number {
   let total = 0
   for (const [id, points] of routeEdges(doc)) {
     const { from, to } = doc.edges[id]!
-    total += cost(points, doc.nodes[from]!, doc.nodes[to]!, place)
+    total += cost(points, endOf(doc, from)!, endOf(doc, to)!, place)
     place.draw(points)
   }
   return total

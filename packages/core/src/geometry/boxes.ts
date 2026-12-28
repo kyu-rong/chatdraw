@@ -64,6 +64,21 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
   return out
 }
 
+/** Something an arrow can end at. A group counts as one large box. */
+export type End = Node & { frame?: true }
+
+const ends = new WeakMap<Doc, Map<string, End>>()
+/** The node with this id, or the group with this id as a box. Nothing for an empty group. */
+export function endOf(doc: Doc, id: string): End | undefined {
+  if (doc.nodes[id] || !doc.groups[id]) return doc.nodes[id]
+  let known = ends.get(doc)
+  if (!known) {
+    known = new Map([...groupBoxes(doc)].map(([group, box]) => [group, { ...box, id: group, label: doc.groups[group]!.label, frame: true }]))
+    ends.set(doc, known)
+  }
+  return known.get(id)
+}
+
 /** Zone borders. A zone placed by a person stays as it is, and the others are computed from the nodes inside. */
 export function zoneBoxes(doc: Doc): Map<string, Box> {
   const sections = sectionsOf(doc)
