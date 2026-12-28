@@ -8,6 +8,8 @@ export interface Icon {
   name: string
   /** What it shows in Korean, also used for search */
   ko?: string
+  /** The same in Chinese */
+  zh?: string
 }
 
 /** "걷기" and "걷다" also find "걷는다". A word that matches as it is comes first. */
@@ -84,13 +86,13 @@ export class IconLibrary {
     const joined = words.join('')
     return this.sources
       .flatMap(({ rank, list }) =>
-        list().map(({ id, name, ko = '' }) => {
+        list().map(({ id, name, ko = '', zh = '' }) => {
           if (name.replaceAll('-', '') === joined) return { id, score: 100 + rank }
           const parts = name.split('-')
           const hits = words.filter((w) => parts.includes(w)).length
           const partial = words.filter((w) => (w.length > 2 || /[^a-z0-9]/.test(w)) && name.includes(w)).length
-          const korean = words.reduce((sum, w) => sum + inKorean(w, ko), 0)
-          return { id, score: hits || partial || korean ? hits * 10 + partial * 3 + korean - parts.length * 0.5 + rank : 0 }
+          const translated = words.reduce((sum, w) => sum + inKorean(w, ko) + (/\p{Script=Han}/u.test(w) && zh.includes(w) ? 5 : 0), 0)
+          return { id, score: hits || partial || translated ? hits * 10 + partial * 3 + translated - parts.length * 0.5 + rank : 0 }
         }),
       )
       .filter((x) => x.score > 0)

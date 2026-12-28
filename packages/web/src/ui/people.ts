@@ -1,4 +1,4 @@
-import { execute, isPicture, partsOf, type Command, type Node } from '@chatdraw/core'
+import { execute, isPicture, partsOf, type Command, type Localized, type Node } from '@chatdraw/core'
 import { iconUrl } from '../canvas/renderer.ts'
 import type { Editor } from '../editor/editor.ts'
 import { $ } from '../shared/dom.ts'
@@ -6,9 +6,8 @@ import { lang, t, type Messages } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
 
 type Topic = keyof Messages['peopleTopics']
-interface Picture {
+interface Picture extends Localized {
   name: string
-  ko: string
   people: string[]
 }
 /** Large enough for a picture. A smaller box shows only an icon. */
@@ -26,7 +25,7 @@ export function setupPeople(edit: Editor, sync: SyncClient, toIcons: () => void)
   /** Set while a new person is added. Otherwise the selected box changes. */
   let add: ((fields: Partial<Node>) => void) | undefined
 
-  const captionOf = (p: Picture) => (lang() === 'ko' ? p.ko : p.name.replaceAll('-', ' '))
+  const captionOf = (p: Picture) => p[lang()]
   const now = () => (edit.selected ? sync.doc.nodes[edit.selected] : undefined)
   /** The looks are given out by the command, so the numbers here are all 0. */
   const fields = () => ({ icon: `people:${picture!.name}${'-0'.repeat(picture!.people.length)}`, ...(names.some(Boolean) && { people: names }) })
@@ -40,7 +39,7 @@ export function setupPeople(edit: Editor, sync: SyncClient, toIcons: () => void)
     const wanted = query.value.trim().toLowerCase()
     for (const chip of $('#people-topics').children) chip.setAttribute('aria-pressed', String(!wanted && (chip as HTMLElement).dataset['topic'] === topic))
     const found = wanted
-      ? all!.actions.filter((p) => p.ko.includes(wanted) || p.name.replaceAll('-', ' ').includes(wanted))
+      ? all!.actions.filter((p) => [p[lang()], p.en, p.name].some((text) => text.toLowerCase().includes(wanted)))
       : all!.topics[topic].map((name) => all!.actions.find((p) => p.name === name)!)
     $('#people-results').replaceChildren(
       ...found.map((p) => {

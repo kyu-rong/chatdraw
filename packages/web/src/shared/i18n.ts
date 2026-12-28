@@ -698,7 +698,7 @@ const messages: Record<Lang, Messages> = {
     newPerson: '人物',
     newIcon: '图标或标志',
     pickPerson: '选择人物',
-    searchPeople: '按动作搜索（英文）',
+    searchPeople: '按动作搜索',
     noPerson: '没有找到，换个词试试。',
     whoIsIt: '这是谁？',
     sameLook: '同名的人物在整张图中外观一致。也可以留空。',
