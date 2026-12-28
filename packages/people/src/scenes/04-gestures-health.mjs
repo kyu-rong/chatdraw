@@ -1,12 +1,14 @@
 import { person as P } from '../body/person.mjs'
 import { prop as p, WOOD, LIGHT, STEEL } from '../props.mjs'
-import { w, S, f, st, HANG, HID, step, L, seat, chair, RED, BLUE, GRAY, GREEN, ring, g, bolt, beer } from './kit.mjs'
+import { w, f, st, HANG, HID, step, L, seat, chair, RED, BLUE, GRAY, GREEN, ring, g, bolt, beer } from './kit.mjs'
 import { bar, line, C, INK } from '../pen.mjs'
-export const make = () => [
-  S(
-    'bow',
-    '고개 숙여 인사한다',
-    [4, -9].map((x) => g(x, 206, line('M-7.500 -2.500H7Q8 1 13 2Q18.500 3.500 18 8.500H-7.500Z', { fill: '#4a4f5a' }) + line('M-6 5.500H16', { w: 1.6, stroke: '#a9aeb8' }))).join('') +
+export const scenes = [
+  {
+    name: 'bow',
+    ko: '고개 숙여 인사한다',
+    box: [-52, 20, 168, 202],
+    draw: () =>
+      [4, -9].map((x) => g(x, 206, line('M-7.500 -2.500H7Q8 1 13 2Q18.500 3.500 18 8.500H-7.500Z', { fill: '#4a4f5a' }) + line('M-6 5.500H16', { w: 1.6, stroke: '#a9aeb8' }))).join('') +
       line('M-5 127Q-23 128 -21 149L-17.500 174V203.500H12V170L13 146Z', f('#5d636f')) +
       line('M-2.500 160V202', { w: 2.6 }) +
       g(
@@ -37,59 +39,63 @@ export const make = () => [
           '</g>',
         52,
       ),
-    [-52, 20, 168, 202],
-  ),
-  S('facepalm', '이마를 짚는다', P({ hands: [L, [14, 36, 40, 62, 1]], gesture: [null, { kind: 'flat', angle: 195 }], nod: [1, 4], face: 'sad' }), [-66, 0, 132, 222]),
-  S(
-    'shrug',
-    '어깨를 으쓱한다',
-    P({
-      hands: [
-        [-50, 98, -32, 114, 1],
-        [50, 98, 32, 114, 1],
-      ],
-      open: 2,
-      face: 'doubt',
-    }) +
+  },
+  { name: 'facepalm', ko: '이마를 짚는다', box: [-66, 0, 132, 222], draw: () => P({ hands: [L, [14, 36, 40, 62, 1]], gesture: [null, { kind: 'flat', angle: 195 }], nod: [1, 4], face: 'sad' }) },
+  {
+    name: 'shrug',
+    ko: '어깨를 으쓱한다',
+    box: [-76, 0, 152, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-50, 98, -32, 114, 1],
+          [50, 98, 32, 114, 1],
+        ],
+        open: 2,
+        face: 'doubt',
+      }) +
       p.q(-44, 56) +
       p.q(44, 56),
-    [-76, 0, 152, 222],
-  ),
-  S(
-    'no',
-    '안 된다고 손을 X로 엇갈린다',
-    P({
-      hands: [
-        [19, 76, -24, 108, 1],
-        [-19, 76, 24, 108, 1],
-      ],
-      open: 2,
-      face: 'calm',
-      must: { top: 'turtle' },
-    }) + g(44, 30, ring(0, 0, 14, RED) + line('M-5 -5l10 10M5 -5l-10 10', { w: 3.6, stroke: '#fff' })),
-    [-70, 0, 140, 222],
-  ),
-  S(
-    'ok',
-    '머리 위로 동그라미를 그린다',
-    P({
-      hands: [
-        [-13, 0, -45, 28, 1],
-        [13, 0, 45, 28, 1],
-      ],
-      gesture: [
-        { kind: 'flat', angle: 20 },
-        { kind: 'flat', angle: 160 },
-      ],
-      face: 'grin',
-      must: { top: 'turtle' },
-    }) + g(70, 8, ring(0, 0, 14, '#6fc08a') + line('M-6 0l4.500 5l8 -9', { w: 3.8, stroke: '#fff' })),
-    [-72, -14, 164, 236],
-  ),
-  S(
-    'usher',
-    '이쪽이라고 안내한다',
-    '<g transform="translate(20 0)">' +
+  },
+  {
+    name: 'no',
+    ko: '안 된다고 손을 X로 엇갈린다',
+    box: [-70, 0, 140, 222],
+    draw: () =>
+      P({
+        hands: [
+          [19, 76, -24, 108, 1],
+          [-19, 76, 24, 108, 1],
+        ],
+        open: 2,
+        face: 'calm',
+        must: { top: 'turtle' },
+      }) + g(44, 30, ring(0, 0, 14, RED) + line('M-5 -5l10 10M5 -5l-10 10', { w: 3.6, stroke: '#fff' })),
+  },
+  {
+    name: 'ok',
+    ko: '머리 위로 동그라미를 그린다',
+    box: [-72, -14, 164, 236],
+    draw: () =>
+      P({
+        hands: [
+          [-13, 0, -45, 28, 1],
+          [13, 0, 45, 28, 1],
+        ],
+        gesture: [
+          { kind: 'flat', angle: 20 },
+          { kind: 'flat', angle: 160 },
+        ],
+        face: 'grin',
+        must: { top: 'turtle' },
+      }) + g(70, 8, ring(0, 0, 14, '#6fc08a') + line('M-6 0l4.500 5l8 -9', { w: 3.8, stroke: '#fff' })),
+  },
+  {
+    name: 'usher',
+    ko: '이쪽이라고 안내한다',
+    box: [-62, -36, 248, 264],
+    draw: () =>
+      '<g transform="translate(20 0)">' +
       line('M66 2H136V212H66Z', f(WOOD)) +
       line('M74 11H128V212H74Z', f('#fff1d6')) +
       line('M74 186H128', { w: 2, stroke: WOOD }) +
@@ -108,23 +114,27 @@ export const make = () => [
         look: 4,
         face: 'smile',
       }),
-    [-62, -36, 248, 264],
-  ),
-  S(
-    'propose',
-    '무릎 꿇고 청혼한다',
-    P({
-      ...st,
-      at: 53,
-      flip: true,
-      hands: [
-        [14, 74, 16, 104, 1],
-        [24, 74, 26, 104, 1],
-      ],
-      face: 'surprise',
-    }) +
+  },
+  {
+    name: 'propose',
+    ko: '무릎 꿇고 청혼한다',
+    people: ['proposer', 'partner'],
+    box: [-104, 0, 202, 222],
+    draw: () =>
       P({
         ...st,
+        who: 'partner',
+        at: 53,
+        flip: true,
+        hands: [
+          [14, 74, 16, 104, 1],
+          [24, 74, 26, 104, 1],
+        ],
+        face: 'surprise',
+      }) +
+      P({
+        ...st,
+        who: 'proposer',
         at: -46,
         hip: [-4, 175],
         lean: 2,
@@ -158,199 +168,221 @@ export const make = () => [
           line('M35 101H61V111H35Z', f('#a8505f')),
       }) +
       p.heart(-6, 40),
-    [-104, 0, 202, 222],
-  ),
-  S(
-    'kiss',
-    '손키스를 보낸다',
-    P({ ...st, hands: [[33, 72, 15, 98], HID], gesture: [{ kind: 'flat', angle: -10 }], face: 'kiss', look: 6, must: { top: 'turtle' } }) +
+  },
+  {
+    name: 'kiss',
+    ko: '손키스를 보낸다',
+    box: [-50, 0, 138, 222],
+    draw: () =>
+      P({ ...st, hands: [[33, 72, 15, 98], HID], gesture: [{ kind: 'flat', angle: -10 }], face: 'kiss', look: 6, must: { top: 'turtle' } }) +
       g(54, 62, p.heart(0, 0, RED), 12, 0.6) +
       g(70, 40, p.heart(0, 0), -10, 0.9),
-    [-50, 0, 138, 222],
-  ),
-  S(
-    'point',
-    '손가락으로 가리킨다',
-    P({ ...st, lean: 4, hands: [[57, 83, 28, 94], 'rest'], gesture: [{ kind: 'point', angle: -6 }], look: 6, face: 'talk', must: { hair: 'fringe', dye: '#5b3a28', specs: false, bottom: 'pants' } }) +
+  },
+  {
+    name: 'point',
+    ko: '손가락으로 가리킨다',
+    box: [-50, 0, 204, 222],
+    draw: () =>
+      P({
+        ...st,
+        lean: 4,
+        hands: [[57, 83, 28, 94], 'rest'],
+        gesture: [{ kind: 'point', angle: -6 }],
+        look: 6,
+        face: 'talk',
+        must: { hair: 'fringe', dye: '#5b3a28', specs: false, bottom: 'pants' },
+      }) +
       line('M84 76H98', { w: 3.4, dash: '1 8' }) +
       line('M122 108Q104 88 104 74A18 18 0 0 1 140 74Q140 88 122 108Z', f(RED)) +
       ring(122, 74, 6.5),
-    [-50, 0, 204, 222],
-  ),
-  S(
-    'selfie',
-    '셀카를 찍는다',
-    P({
-      hands: [
-        [-47, 66, -41, 98, 1],
-        [37, 76, 42, 108, 1],
-      ],
-      gesture: [{ kind: 'grip', angle: 88 }, 'vee'],
-      look: -3,
-      nod: [-2, 0],
-      face: 'grin',
-      held: p.phone(-47, 50),
-    }),
-    [-74, 0, 140, 222],
-  ),
-  S(
-    'pray',
-    '두 손 모아 빈다',
-    P({
-      hands: [
-        [-4.2, 113, -33, 126, 1],
-        [4.2, 113, 33, 126, 1],
-      ],
-      gesture: [
-        { kind: 'palm', angle: -89 },
-        { kind: 'palm', angle: -91 },
-      ],
-      nod: [0, 2],
-      face: 'sleep',
-    }),
-    [-64, 0, 128, 222],
-  ),
-  S(
-    'laugh',
-    '배를 잡고 웃는다',
-    P({
-      lean: -3,
-      hands: [
-        [-9, 124, -38, 114, 1],
-        [9, 133, 36, 116, 1],
-      ],
-      gesture: ['flat', 'flat'],
-      nod: [-4, 2],
-      tilt: -12,
-      face: 'grin',
-    }) + line('M34 40q7 4 6 12M42 34q10 7 9 18M-46 46q-6 5 -5 12M-54 40q-10 7 -8 19', { w: 3 }),
-    [-76, 0, 144, 222],
-  ),
-  S(
-    'cheers',
-    '건배한다',
-    (() => {
-      const a = { ...st, at: -54, hands: [[28, 84, 18, 110], HID], gesture: [{ kind: 'grip', angle: 90 }], face: 'grin', must: { top: 'sweater' } },
-        b = { ...st, at: 54, flip: true, hands: [HANG, [28, 84, 20, 110, 1]], gesture: [null, { kind: 'grip', angle: 90 }], face: 'smile' }
-      return (
-        P({ ...a, part: 'body' }) +
-        P({ ...b, part: 'body' }) +
-        g(-11, 78, beer(0, 0, 0).replace('scale(1)', 'scale(-1 1)'), 6) +
-        g(12, 78, beer(0, 0, 0), -6) +
-        P({ ...a, part: 'arms' }) +
-        P({ ...b, part: 'arms' }) +
-        P({ ...b, part: 'grips', grips: [[29, 84, { kind: 'grip', angle: 90 }]] })
-      )
-    })() + line('M0 46v-11M-11 49l-6 -9M11 49l6 -9', { w: 3 }),
-    [-102, 0, 204, 222],
-  ),
-  S(
-    'cough',
-    '기침한다',
-    P({ ...st, lean: 9, nod: [4, 3], hands: [[24, 67, 30, 102], HID], look: 4, face: 'wince' }) + line('M50 60l12 -6M52 68h14M50 76l12 6', { w: 3 }) + line('M72 52h.1M78 68h.1M72 84h.1', { w: 5 }),
-    [-54, 0, 148, 222],
-  ),
-  S(
-    'headache',
-    '머리가 아프다',
-    P({
-      hands: [
-        [-22, 46, -41, 74, 1],
-        [22, 46, 41, 74, 1],
-      ],
-      nod: [0, 4],
-      face: 'wince',
-    }) +
+  },
+  {
+    name: 'selfie',
+    ko: '셀카를 찍는다',
+    box: [-74, 0, 140, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-47, 66, -41, 98, 1],
+          [37, 76, 42, 108, 1],
+        ],
+        gesture: [{ kind: 'grip', angle: 88 }, 'vee'],
+        look: -3,
+        nod: [-2, 0],
+        face: 'grin',
+        held: p.phone(-47, 50),
+      }),
+  },
+  {
+    name: 'pray',
+    ko: '두 손 모아 빈다',
+    box: [-64, 0, 128, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-4.2, 113, -33, 126, 1],
+          [4.2, 113, 33, 126, 1],
+        ],
+        gesture: [
+          { kind: 'palm', angle: -89 },
+          { kind: 'palm', angle: -91 },
+        ],
+        nod: [0, 2],
+        face: 'sleep',
+      }),
+  },
+  {
+    name: 'laugh',
+    ko: '배를 잡고 웃는다',
+    box: [-76, 0, 144, 222],
+    draw: () =>
+      P({
+        lean: -3,
+        hands: [
+          [-9, 124, -38, 114, 1],
+          [9, 133, 36, 116, 1],
+        ],
+        gesture: ['flat', 'flat'],
+        nod: [-4, 2],
+        tilt: -12,
+        face: 'grin',
+      }) + line('M34 40q7 4 6 12M42 34q10 7 9 18M-46 46q-6 5 -5 12M-54 40q-10 7 -8 19', { w: 3 }),
+  },
+  {
+    name: 'cheers',
+    ko: '건배한다',
+    people: ['one', 'other'],
+    box: [-102, 0, 204, 222],
+    draw: () =>
+      (() => {
+        const a = { ...st, who: 'one', at: -54, hands: [[28, 84, 18, 110], HID], gesture: [{ kind: 'grip', angle: 90 }], face: 'grin', must: { top: 'sweater' } },
+          b = { ...st, who: 'other', at: 54, flip: true, hands: [HANG, [28, 84, 20, 110, 1]], gesture: [null, { kind: 'grip', angle: 90 }], face: 'smile' }
+        return (
+          P({ ...a, part: 'body' }) +
+          P({ ...b, part: 'body' }) +
+          g(-11, 78, beer(0, 0, 0).replace('scale(1)', 'scale(-1 1)'), 6) +
+          g(12, 78, beer(0, 0, 0), -6) +
+          P({ ...a, part: 'arms' }) +
+          P({ ...b, part: 'arms' }) +
+          P({ ...b, part: 'grips', grips: [[29, 84, { kind: 'grip', angle: 90 }]] })
+        )
+      })() + line('M0 46v-11M-11 49l-6 -9M11 49l6 -9', { w: 3 }),
+  },
+  {
+    name: 'cough',
+    ko: '기침한다',
+    box: [-54, 0, 148, 222],
+    draw: () =>
+      P({ ...st, lean: 9, nod: [4, 3], hands: [[24, 67, 30, 102], HID], look: 4, face: 'wince' }) + line('M50 60l12 -6M52 68h14M50 76l12 6', { w: 3 }) + line('M72 52h.1M78 68h.1M72 84h.1', { w: 5 }),
+  },
+  {
+    name: 'headache',
+    ko: '머리가 아프다',
+    box: [-70, -10, 140, 232],
+    draw: () =>
+      P({
+        hands: [
+          [-22, 46, -41, 74, 1],
+          [22, 46, 41, 74, 1],
+        ],
+        nod: [0, 4],
+        face: 'wince',
+      }) +
       bolt(-26, 20, -35) +
       bolt(26, 20, 35) +
       bolt(0, 10),
-    [-70, -10, 140, 232],
-  ),
-  S(
-    'stomachache',
-    '배가 아프다',
-    P({
-      hands: [
-        [-8, 130, -37, 114, 1],
-        [9, 126, 37, 114, 1],
-      ],
-      nod: [2, 7],
-      up: 2,
-      face: 'worry',
-    }) +
+  },
+  {
+    name: 'stomachache',
+    ko: '배가 아프다',
+    box: [-74, 0, 148, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-8, 130, -37, 114, 1],
+          [9, 126, 37, 114, 1],
+        ],
+        nod: [2, 7],
+        up: 2,
+        face: 'worry',
+      }) +
       bolt(-43, 144, -60) +
       bolt(43, 144, 60) +
       p.sweat(32, 24),
-    [-74, 0, 148, 222],
-  ),
-  S(
-    'backache',
-    '허리가 아프다',
-    P({
-      ...st,
-      lean: 15,
-      hip: [-6, 142],
-      nod: [4, 3],
-      hands: [
-        [-15, 124, -27, 107, 1],
-        [24, 148, 26, 118],
-      ],
-      face: 'worry',
-    }) +
+  },
+  {
+    name: 'backache',
+    ko: '허리가 아프다',
+    box: [-66, 0, 136, 222],
+    draw: () =>
+      P({
+        ...st,
+        lean: 15,
+        hip: [-6, 142],
+        nod: [4, 3],
+        hands: [
+          [-15, 124, -27, 107, 1],
+          [24, 148, 26, 118],
+        ],
+        face: 'worry',
+      }) +
       bolt(-44, 118, -70) +
       bolt(-42, 140, -110),
-    [-66, 0, 136, 222],
-  ),
-  S(
-    'nausea',
-    '속이 메스껍다',
-    P({
-      hands: [
-        [-6, 132, -37, 114, 1],
-        [3, 67, 42, 97, 1],
-      ],
-      nod: [0, 5],
-      face: 'worry',
-      must: { hair: 'bun', dye: INK },
-    }) +
+  },
+  {
+    name: 'nausea',
+    ko: '속이 메스껍다',
+    box: [-68, 0, 140, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-6, 132, -37, 114, 1],
+          [3, 67, 42, 97, 1],
+        ],
+        nod: [0, 5],
+        face: 'worry',
+        must: { hair: 'bun', dye: INK },
+      }) +
       line('M43 26q0 -5 5 -5t5 6t-8 7t-10 -9t13 -11t13 14', { w: 3 }) +
       p.sweat(-32, 24),
-    [-68, 0, 140, 222],
-  ),
-  S(
-    'fever',
-    '열이 나서 담요를 두른다',
-    P({
-      hands: [
-        [-10, 118, -30, 112, 3],
-        [10, 118, 30, 112, 3],
-      ],
-      nod: [0, 2],
-      face: 'sleep',
-      must: { bottom: 'pants' },
-      grips: [
-        [-5, 110, { kind: 'grip', angle: 80 }],
-        [9, 121, { kind: 'grip', angle: 100 }],
-      ],
-      over:
-        line('M-13 72Q-34 76 -40 104L-46 162Q-22 172 2 167Q24 172 46 162L40 104Q34 76 13 72Q8 90 0 97Q-8 90 -13 72Z', f('#e8a08c')) +
-        line('M-41.500 118Q-20 126 3 122Q22 126 41.500 118M-44 142Q-22 150 2 146Q24 150 44 142', { w: 5, stroke: '#fff1d6' }) +
-        line('M-28 82Q-34 124 -33 165M-13 94Q-19 130 -17 168M20 80Q25 124 23 167M33 90Q38 126 37 164', { w: 3, stroke: '#fff1d6' }) +
-        line('M-13 72Q-34 76 -40 104L-46 162Q-22 172 2 167Q24 172 46 162L40 104Q34 76 13 72Q8 90 0 97Q-8 90 -13 72Z', { w: 3 }) +
-        line('M0 97Q10 118 5 134Q10 150 2 167', { w: 3 }) +
-        line('M-13 71Q-26 74 -36 88Q-22 84 -14 94L0 112L14 94Q22 84 36 88Q26 74 13 71Q12 88 0 99Q-12 88 -13 71Z', { fill: '#f4bfae', w: 2.6 }) +
-        line('M-42 165v6M-32 168v6M-21 169v6M-10 169v6M1 169v6M12 170v6M23 169v6M33 167v6M42 165v6', { w: 4.4, stroke: '#c9735c' }) +
-        bar(6, 63, 27, 56, 6.5, '#fff') +
-        line('M14 60.500L25 57', { w: 2.4, stroke: '#e2604a' }),
-    }) +
+  },
+  {
+    name: 'fever',
+    ko: '열이 나서 담요를 두른다',
+    box: [-76, -20, 152, 242],
+    draw: () =>
+      P({
+        hands: [
+          [-10, 118, -30, 112, 3],
+          [10, 118, 30, 112, 3],
+        ],
+        nod: [0, 2],
+        face: 'sleep',
+        must: { bottom: 'pants' },
+        grips: [
+          [-5, 110, { kind: 'grip', angle: 80 }],
+          [9, 121, { kind: 'grip', angle: 100 }],
+        ],
+        over:
+          line('M-13 72Q-34 76 -40 104L-46 162Q-22 172 2 167Q24 172 46 162L40 104Q34 76 13 72Q8 90 0 97Q-8 90 -13 72Z', f('#e8a08c')) +
+          line('M-41.500 118Q-20 126 3 122Q22 126 41.500 118M-44 142Q-22 150 2 146Q24 150 44 142', { w: 5, stroke: '#fff1d6' }) +
+          line('M-28 82Q-34 124 -33 165M-13 94Q-19 130 -17 168M20 80Q25 124 23 167M33 90Q38 126 37 164', { w: 3, stroke: '#fff1d6' }) +
+          line('M-13 72Q-34 76 -40 104L-46 162Q-22 172 2 167Q24 172 46 162L40 104Q34 76 13 72Q8 90 0 97Q-8 90 -13 72Z', { w: 3 }) +
+          line('M0 97Q10 118 5 134Q10 150 2 167', { w: 3 }) +
+          line('M-13 71Q-26 74 -36 88Q-22 84 -14 94L0 112L14 94Q22 84 36 88Q26 74 13 71Q12 88 0 99Q-12 88 -13 71Z', { fill: '#f4bfae', w: 2.6 }) +
+          line('M-42 165v6M-32 168v6M-21 169v6M-10 169v6M1 169v6M12 170v6M23 169v6M33 167v6M42 165v6', { w: 4.4, stroke: '#c9735c' }) +
+          bar(6, 63, 27, 56, 6.5, '#fff') +
+          line('M14 60.500L25 57', { w: 2.4, stroke: '#e2604a' }),
+      }) +
       line('M-58 92l-7 5l7 6l-7 5M58 92l7 5l-7 6l7 5', { w: 2.8 }) +
       line('M-9 6q-5 -6 0 -11t0 -10M9 6q-5 -6 0 -11t0 -10', { w: 3, stroke: '#e2604a' }),
-    [-76, -20, 152, 242],
-  ),
-  S(
-    'crutches',
-    '목발을 짚고 걷는다',
-    [-1, 1].map((k) => bar(k * 48, 116, k * 54, 206, 5.5, STEEL) + line(`M${k * 50} 209h${k * 5}`, { w: 8 })).join('') +
+  },
+  {
+    name: 'crutches',
+    ko: '목발을 짚고 걷는다',
+    box: [-72, 0, 144, 222],
+    draw: () =>
+      [-1, 1].map((k) => bar(k * 48, 116, k * 54, 206, 5.5, STEEL) + line(`M${k * 50} 209h${k * 5}`, { w: 8 })).join('') +
       P({
         hands: [
           [-37, 146, -35, 116, 1],
@@ -370,12 +402,12 @@ export const make = () => [
         held: [-1, 1].map((k) => bar(k * 28, 148, k * 50, 148, 5, GRAY)).join(''),
         over: [-1, 1].map((k) => line(`M${k * 27} 122Q${k * 36} 127 ${k * 48} 120`, { w: 7 }) + line(`M${k * 27} 122Q${k * 36} 127 ${k * 48} 120`, { w: 2.6, stroke: RED })).join(''),
       }),
-    [-72, 0, 144, 222],
-  ),
-  S(
-    'wheelchair',
-    '휠체어를 타고 간다',
-    (() => {
+  },
+  {
+    name: 'wheelchair',
+    ko: '휠체어를 타고 간다',
+    box: [-68, 0, 140, 222],
+    draw: () => {
       const a = {
         ...seat,
         hip: [-14, 152],
@@ -422,73 +454,79 @@ export const make = () => [
           part: 'arms',
         })
       )
-    })(),
-    [-68, 0, 140, 222],
-  ),
-  S(
-    'white-cane',
-    '흰 지팡이로 길을 살핀다',
-    P({
-      ...step,
-      hands: [
-        [33, 122, 14, 114],
-        [-22, 137, -17, 112],
-      ],
-      face: 'smile',
-      held: bar(29, 108, 72, 194, 6.5, '#fff') + bar(70, 190, 78.5, 208, 6.5, '#e2604a') + line('M29 108L36 122', { w: 7 }),
-    }) + line('M62 212.500h34', { w: 2.6 }),
-    [-54, 0, 158, 222],
-  ),
-  S(
-    'walker',
-    '보행기를 밀며 걷는다',
-    (() => {
-      const U = (d, c) => line(d, { w: 8.4 }) + line(d, { w: 2.6, stroke: c })
-      return P({
+    },
+  },
+  {
+    name: 'white-cane',
+    ko: '흰 지팡이로 길을 살핀다',
+    box: [-54, 0, 158, 222],
+    draw: () =>
+      P({
         ...step,
-        lean: 8,
-        nod: [3, 3],
-        feet: [
-          [-26, 199],
-          [2, 206],
-        ],
         hands: [
-          [40, 125, 14, 120],
-          [49, 119, 18, 120],
+          [33, 122, 14, 114],
+          [-22, 137, -17, 112],
         ],
         face: 'smile',
-        must: { dye: '#d4d7dc' },
-        behind: U('M43 198L45 126Q45 122 49 122H64Q68 122 69 126L82 198', '#a9aeb8'),
-        held:
-          U('M31 206L34 132Q34 128 38 128H54Q58 128 59 132L73 206', STEEL) +
-          U('M33 168H66', STEEL) +
-          U('M66 168L76 160', STEEL) +
-          line('M36 128H50', { w: 9 }) +
-          line('M37 128H49', { w: 3.4, stroke: GRAY }),
-      })
-    })() +
+        held: bar(29, 108, 72, 194, 6.5, '#fff') + bar(70, 190, 78.5, 208, 6.5, '#e2604a') + line('M29 108L36 122', { w: 7 }),
+      }) + line('M62 212.500h34', { w: 2.6 }),
+  },
+  {
+    name: 'walker',
+    ko: '보행기를 밀며 걷는다',
+    box: [-52, 0, 144, 222],
+    draw: () =>
+      (() => {
+        const U = (d, c) => line(d, { w: 8.4 }) + line(d, { w: 2.6, stroke: c })
+        return P({
+          ...step,
+          lean: 8,
+          nod: [3, 3],
+          feet: [
+            [-26, 199],
+            [2, 206],
+          ],
+          hands: [
+            [40, 125, 14, 120],
+            [49, 119, 18, 120],
+          ],
+          face: 'smile',
+          must: { dye: '#d4d7dc' },
+          behind: U('M43 198L45 126Q45 122 49 122H64Q68 122 69 126L82 198', '#a9aeb8'),
+          held:
+            U('M31 206L34 132Q34 128 38 128H54Q58 128 59 132L73 206', STEEL) +
+            U('M33 168H66', STEEL) +
+            U('M66 168L76 160', STEEL) +
+            line('M36 128H50', { w: 9 }) +
+            line('M37 128H49', { w: 3.4, stroke: GRAY }),
+        })
+      })() +
       ring(31, 208, 5, GRAY) +
       ring(73, 208, 5, GRAY),
-    [-52, 0, 144, 222],
-  ),
-  S(
-    'sign-language',
-    '수어로 이야기한다',
-    P({
-      ...st,
-      at: -54,
-      hands: [
-        [34, 98, 14, 116],
-        [34, 72, 28, 102, 1, 8],
-      ],
-      gesture: [
-        { kind: 'flat', angle: -12 },
-        { kind: 'open', angle: -80 },
-      ],
-      face: 'smile',
-    }) +
+  },
+  {
+    name: 'sign-language',
+    ko: '수어로 이야기한다',
+    people: ['one', 'other'],
+    box: [-104, 0, 208, 222],
+    draw: () =>
       P({
         ...st,
+        who: 'one',
+        at: -54,
+        hands: [
+          [34, 98, 14, 116],
+          [34, 72, 28, 102, 1, 8],
+        ],
+        gesture: [
+          { kind: 'flat', angle: -12 },
+          { kind: 'open', angle: -80 },
+        ],
+        face: 'smile',
+      }) +
+      P({
+        ...st,
+        who: 'other',
         at: 54,
         flip: true,
         hands: [
@@ -502,34 +540,39 @@ export const make = () => [
         face: 'smile',
       }) +
       line('M-10 118q-3 7 -11 7M10 124q6 5 13 1M-8 38q8 -6 16 0', { w: 2.6 }),
-    [-104, 0, 208, 222],
-  ),
-  S(
-    'vaccinate',
-    '예방접종을 한다',
-    P({
-      ...seat,
-      at: 50,
-      flip: true,
-      hands: [
-        [6, 151, 3, 130, 1],
-        [15, 152, -2, 132, 1],
-      ],
-      rolled: true,
-      whole: true,
-      look: -2,
-      face: 'worry',
-      behind: chair,
-      must: { skin: '#ffe6d5', specs: false, beard: false, top: 'tee', shirt: '#c9e8d0', hair: 'bun', dye: '#c8552d', bottom: 'pants' },
-    }) +
+  },
+  {
+    name: 'vaccinate',
+    ko: '예방접종을 한다',
+    people: ['nurse', 'patient'],
+    looks: { nurse: { skin: '#c98d5e' }, patient: { skin: '#ffe6d5', specs: false, beard: false, shirt: '#c9e8d0', hair: 'bun', dye: '#c8552d' } },
+    box: [-76, 0, 188, 222],
+    draw: () =>
+      P({
+        ...seat,
+        who: 'patient',
+        at: 50,
+        flip: true,
+        hands: [
+          [6, 151, 3, 130, 1],
+          [15, 152, -2, 132, 1],
+        ],
+        rolled: true,
+        whole: true,
+        look: -2,
+        face: 'worry',
+        behind: chair,
+        must: { top: 'tee', bottom: 'pants' },
+      }) +
       P({
         ...st,
+        who: 'nurse',
         at: -31,
         lean: 7,
         hands: [[38, 119, 16, 119], HID],
         up: 4,
         face: 'calm',
-        must: { skin: '#c98d5e', top: 'scrubs', shirt: '#cfe0ff', bottom: 'pants', pants: '#cfe0ff' },
+        must: { top: 'scrubs', shirt: '#cfe0ff', bottom: 'pants', pants: '#cfe0ff' },
         gesture: [{ kind: 'grip', angle: 0 }],
         held: g(
           38,
@@ -543,118 +586,128 @@ export const make = () => [
           1,
         ),
       }),
-    [-76, 0, 188, 222],
-  ),
-  S(
-    'cpr',
-    '심폐소생술을 한다',
-    (() => {
-      const a = {
-        at: -24,
-        legs: false,
-        hip: [0, 172],
-        nod: [0, 7],
-        up: 4,
-        hands: [
-          [-2, 169, -11, 142, 1],
-          [4, 166, 11, 142, 1],
-        ],
-        gesture: [
-          { kind: 'flat', angle: 75 },
-          { kind: 'flat', angle: 105 },
-        ],
-        face: 'worry',
-        must: { skin: '#b0764b', hair: 'curly', dye: INK, specs: false, top: 'tee', shirt: RED, pants: '#4a6291', bottom: 'pants' },
-      }
-      return (
-        line('M-104 204H104Q108 204 108 208T104 212H-104Q-108 212 -108 208T-104 204Z', f(BLUE)) +
-        P({ ...a, part: 'body' }) +
-        g(
-          -122,
-          187,
-          P({
-            ...st,
-            lean: 0,
-            hip: [-3, 142],
-            nod: [7, 0],
-            hands: [
-              [-4, 146, -7, 116],
-              [14, 148, 10, 120],
-            ],
-            feet: [
-              [-10, 206],
-              [-9, 206],
-            ],
-            face: 'sleep',
-            must: { skin: '#f8cda9', hair: 'side', dye: '#7a4a2a', specs: false, beard: false, top: 'sweater', shirt: '#e0d6ff', pants: '#5d636f', bottom: 'pants' },
-          }),
-          -90,
-        ) +
-        P({ ...a, part: 'arms' })
-      )
-    })() +
+  },
+  {
+    name: 'cpr',
+    ko: '심폐소생술을 한다',
+    people: ['rescuer', 'patient'],
+    looks: {
+      rescuer: { skin: '#b0764b', hair: 'curly', dye: INK, specs: false, top: 'tee', shirt: RED, pants: '#4a6291' },
+      patient: { skin: '#f8cda9', hair: 'side', dye: '#7a4a2a', specs: false, beard: false, top: 'sweater', shirt: '#e0d6ff', pants: '#5d636f' },
+    },
+    box: [-114, 26, 228, 190],
+    draw: () =>
+      (() => {
+        const a = {
+          who: 'rescuer',
+          at: -24,
+          legs: false,
+          hip: [0, 172],
+          nod: [0, 7],
+          up: 4,
+          hands: [
+            [-2, 169, -11, 142, 1],
+            [4, 166, 11, 142, 1],
+          ],
+          gesture: [
+            { kind: 'flat', angle: 75 },
+            { kind: 'flat', angle: 105 },
+          ],
+          face: 'worry',
+          must: { bottom: 'pants' },
+        }
+        return (
+          line('M-104 204H104Q108 204 108 208T104 212H-104Q-108 212 -108 208T-104 204Z', f(BLUE)) +
+          P({ ...a, part: 'body' }) +
+          g(
+            -122,
+            187,
+            P({
+              who: 'patient',
+              ...st,
+              lean: 0,
+              hip: [-3, 142],
+              nod: [7, 0],
+              hands: [
+                [-4, 146, -7, 116],
+                [14, 148, 10, 120],
+              ],
+              feet: [
+                [-10, 206],
+                [-9, 206],
+              ],
+              face: 'sleep',
+              must: { bottom: 'pants' },
+            }),
+            -90,
+          ) +
+          P({ ...a, part: 'arms' })
+        )
+      })() +
       p.heart(52, 116, RED) +
       line('M40 116h7l3 -6l4 11l3 -5h8', { w: 2, stroke: '#fff' }),
-    [-114, 26, 228, 190],
-  ),
-  S(
-    'pregnant',
-    '임신한 배를 쓰다듬는다',
-    P({
-      ...st,
-      lean: 1,
-      whole: true,
-      hands: [
-        [25, 134, 2, 126, 1],
-        [35, 110, 29, 92, 1, 8],
-      ],
-      grips: [[34, 108, { kind: 'flat', angle: 72 }]],
-      gesture: [{ kind: 'flat', angle: -12 }],
-      nod: [2, 3],
-      up: 5,
-      face: 'smile',
-      must: { hair: 'bob', dye: '#5b3a28', top: 'jacket', shirt: RED, bottom: 'pants', pants: '#4a6291' },
-      held: line('M15.500 94C24 101 37 110 37 126Q36 147 9 147.500', f(RED)) + line('M32.500 121q1 8 -3 14', { w: 2, stroke: '#c96a56' }),
-    }) + g(56, 92, p.heart(0, 0), 0, 0.8),
-    [-50, 0, 130, 222],
-  ),
-  S(
-    'mask',
-    '마스크를 쓴다',
-    P({
-      hands: [
-        [-39, 58, -48, 88, 1],
-        [39, 58, 48, 88, 1],
-      ],
-      gesture: [
-        { kind: 'pinch', angle: -12 },
-        { kind: 'pinch', angle: 192 },
-      ],
-      face: 'calm',
-      held:
-        line('M-13 57Q-24 49 -30 55M-13 65Q-24 67 -30 58M13 57Q24 49 30 55M13 65Q24 67 30 58', { w: 2.2 }) +
-        line('M-14 56Q0 51.500 14 56V65Q9 74 0 74T-14 65Z', f(C.blue)) +
-        line('M-9 60H9M-9 65H9', { w: 1.8, stroke: '#8fa9dc' }),
-    }),
-    [-72, 0, 144, 222],
-  ),
-  S(
-    'smoke',
-    '담배를 피운다',
-    P({
-      ...st,
-      hands: [[33, 72, 21, 108], HID],
-      gesture: [{ kind: 'cigarette', angle: -98 }],
-      look: 4,
-      face: 'calm',
-      must: { top: 'turtle' },
-      over: line('M34 57L46.500 55.400', { w: 7, cap: 'butt' }) + line('M33 57.200L44 55.800', { w: 3.2, stroke: '#fff', cap: 'butt' }) + line('M43 56L45 55.700', { w: 3.6, stroke: RED }),
-      held:
-        line('M15 59.500L45 55.600', { w: 7 }) +
-        line('M15 59.500L45 55.600', { w: 3.2, stroke: '#fff' }) +
-        line('M15 59.500L21 58.700', { w: 3.2, stroke: '#e0a45c' }) +
-        line('M42 56L44.500 55.700', { w: 3.6, stroke: RED }),
-    }) + line('M51 46q-7 -8 0 -16t0 -16M61 42q-6 -7 0 -14t0 -12', { w: 3, stroke: '#a9aeb8' }),
-    [-50, 0, 132, 222],
-  ),
+  },
+  {
+    name: 'pregnant',
+    ko: '임신한 배를 쓰다듬는다',
+    box: [-50, 0, 130, 222],
+    draw: () =>
+      P({
+        ...st,
+        lean: 1,
+        whole: true,
+        hands: [
+          [25, 134, 2, 126, 1],
+          [35, 110, 29, 92, 1, 8],
+        ],
+        grips: [[34, 108, { kind: 'flat', angle: 72 }]],
+        gesture: [{ kind: 'flat', angle: -12 }],
+        nod: [2, 3],
+        up: 5,
+        face: 'smile',
+        must: { hair: 'bob', dye: '#5b3a28', top: 'jacket', shirt: RED, bottom: 'pants', pants: '#4a6291' },
+        held: line('M15.500 94C24 101 37 110 37 126Q36 147 9 147.500', f(RED)) + line('M32.500 121q1 8 -3 14', { w: 2, stroke: '#c96a56' }),
+      }) + g(56, 92, p.heart(0, 0), 0, 0.8),
+  },
+  {
+    name: 'mask',
+    ko: '마스크를 쓴다',
+    box: [-72, 0, 144, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-39, 58, -48, 88, 1],
+          [39, 58, 48, 88, 1],
+        ],
+        gesture: [
+          { kind: 'pinch', angle: -12 },
+          { kind: 'pinch', angle: 192 },
+        ],
+        face: 'calm',
+        held:
+          line('M-13 57Q-24 49 -30 55M-13 65Q-24 67 -30 58M13 57Q24 49 30 55M13 65Q24 67 30 58', { w: 2.2 }) +
+          line('M-14 56Q0 51.500 14 56V65Q9 74 0 74T-14 65Z', f(C.blue)) +
+          line('M-9 60H9M-9 65H9', { w: 1.8, stroke: '#8fa9dc' }),
+      }),
+  },
+  {
+    name: 'smoke',
+    ko: '담배를 피운다',
+    box: [-50, 0, 132, 222],
+    draw: () =>
+      P({
+        ...st,
+        hands: [[33, 72, 21, 108], HID],
+        gesture: [{ kind: 'cigarette', angle: -98 }],
+        look: 4,
+        face: 'calm',
+        must: { top: 'turtle' },
+        over: line('M34 57L46.500 55.400', { w: 7, cap: 'butt' }) + line('M33 57.200L44 55.800', { w: 3.2, stroke: '#fff', cap: 'butt' }) + line('M43 56L45 55.700', { w: 3.6, stroke: RED }),
+        held:
+          line('M15 59.500L45 55.600', { w: 7 }) +
+          line('M15 59.500L45 55.600', { w: 3.2, stroke: '#fff' }) +
+          line('M15 59.500L21 58.700', { w: 3.2, stroke: '#e0a45c' }) +
+          line('M42 56L44.500 55.700', { w: 3.6, stroke: RED }),
+      }) + line('M51 46q-7 -8 0 -16t0 -16M61 42q-6 -7 0 -14t0 -12', { w: 3, stroke: '#a9aeb8' }),
+  },
 ]

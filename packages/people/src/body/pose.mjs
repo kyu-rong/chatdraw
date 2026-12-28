@@ -1,4 +1,4 @@
-import { castAt, setSkin } from '../cast.mjs'
+import { lookOf } from '../cast.mjs'
 import { hairs } from '../clothes/hair.mjs'
 import { tops } from '../clothes/tops.mjs'
 import { C, INK, SKIN } from '../pen.mjs'
@@ -7,6 +7,8 @@ import { HANDS } from './hands.mjs'
 import { joint, reach } from './limbs.mjs'
 /** Everything that a scene can say about a person, and what holds when it does not. */
 const DEFAULTS = {
+  /** Who it is: a name from the `people` of the scene */
+  who: undefined,
   // Where they stand
   at: 0,
   flip: false,
@@ -103,8 +105,7 @@ const known = (what, name, list) => {
 export function figure(given) {
   const pose = rested(given)
   const p = { ...DEFAULTS }
-  for (const from of [pose, castAt(pose.at ?? 0), pose.must ?? {}]) for (const key in from) if (from[key] !== undefined) p[key] = from[key]
-  setSkin(p.skin)
+  for (const from of [pose, lookOf(pose.who), pose.must ?? {}]) for (const key in from) if (from[key] !== undefined) p[key] = from[key]
   known('top', p.top, tops)
   known('hair', p.hair, hairs)
   if (p.face !== 'none') known('face', p.face, faces)

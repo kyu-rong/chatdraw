@@ -1,4 +1,3 @@
-import { lastSkin } from './cast.mjs'
 import { bar, C, INK, line, n, W } from './pen.mjs'
 const w = { fill: '#fff' }
 export const WOOD = '#cf9a62',
@@ -88,7 +87,6 @@ export const prop = {
           line(`M${c} ${y - 19}v6`, { w: 4 }) + `<circle cx="${c}" cy="${y - 6}" r="6.500" fill="#5d636f" stroke="${INK}" stroke-width="${W}"/><circle cx="${c}" cy="${y - 6}" r="1.800" fill="#fff"/>`,
       )
       .join(''),
-  grip: (...at) => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${lastSkin()}" stroke="${INK}" stroke-width="${W}"/>`).join(''),
   paper: (x, y) => line(`M${x - 9} ${y - 7}h22l-4 14h-22z`, w),
   cup: (x, y) => line(`M${x + 6} ${y - 5}q8 0 7 5q-1 4 -7 3`, { w: 3 }) + line(`M${x - 7} ${y - 9}h14v12q0 3 -3 3h-8q-3 0 -3 -3z`, { fill: C.pink }),
   /** A desk from the side: a thick top, a leg near the person and drawers at the far end */

@@ -1,6 +1,6 @@
 import { person as P } from '../body/person.mjs'
 import { prop as p, WOOD, LIGHT, STEEL } from '../props.mjs'
-import { w, S, f, st, HANG, HID, step, L, R, RED, BLUE, GRAY, GREEN, CREAM, ring, g, WATER, GRASS } from './kit.mjs'
+import { w, f, st, HANG, HID, step, L, R, RED, BLUE, GRAY, GREEN, CREAM, ring, g, WATER, GRASS } from './kit.mjs'
 import { bar, line, C, INK } from '../pen.mjs'
 const HAT = '#f5c542'
 /** Head gear, drawn in the coordinates of a head whose middle is at x, y */
@@ -14,11 +14,13 @@ const vestOn = (x = 0) =>
 const uni = (top, shirt, pants) => ({ top, shirt, bottom: 'pants', pants, specs: true }),
   NAVY2 = '#3f5380'
 const work = { bottom: 'pants' }
-export const make = () => [
-  S(
-    'build',
-    '망치로 못을 박는다',
-    bar(56, 142, 52, 210, 7, WOOD) +
+export const scenes = [
+  {
+    name: 'build',
+    ko: '망치로 못을 박는다',
+    box: [-60, 0, 174, 222],
+    draw: () =>
+      bar(56, 142, 52, 210, 7, WOOD) +
       bar(94, 142, 98, 210, 7, WOOD) +
       line('M44 128H106V138H44Z', f(LIGHT)) +
       line('M50 104H100V128H50Z', f(WOOD)) +
@@ -42,12 +44,13 @@ export const make = () => [
         must: { ...work, specs: false, top: 'turtle', shirt: '#f08a3c', hair: 'short' },
         held: hardhat(4, 48) + bar(29, 95, 62, 55, 5.5, WOOD) + g(63, 54, line('M-5 -5Q-6 -15 4 -19Q1 -11 5 -5V7H8V14H-8V7H-5Z', f(GRAY)), -140 + 90),
       }),
-    [-60, 0, 174, 222],
-  ),
-  S(
-    'farm',
-    '밭을 맨다',
-    line('M-72 208Q-54 200 -36 206T0 207T40 207T80 206T106 206V216H-72Z', f('#a9764f')) +
+  },
+  {
+    name: 'farm',
+    ko: '밭을 맨다',
+    box: [-78, 0, 190, 222],
+    draw: () =>
+      line('M-72 208Q-54 200 -36 206T0 207T40 207T80 206T106 206V216H-72Z', f('#a9764f')) +
       [
         [66, 1],
         [94, 0.9],
@@ -79,20 +82,21 @@ export const make = () => [
         held: bar(28, 86, 64, 195, 5, WOOD) + line('M70 188Q58 190 48 201L46 212L58 205Q66 200 72 196Z', f(GRAY)),
         over: line('M-20 42Q12 30 46 42Q50 47 40 47H-14Q-25 47 -20 42Z', f('#e8c36a')) + line('M-9 41Q-9 18 13 18T35 41Z', f('#e8c36a')) + line('M-8 37Q13 43 34 37', { w: 3, stroke: RED }),
       }),
-    [-78, 0, 190, 222],
-  ),
-  S(
-    'firefight',
-    '불을 끈다',
-    g(
-      84,
-      204,
-      line('M-160 11H34', { w: 3 }) +
-        line('M0 0Q-34 -4 -28 -36Q-24 -50 -14 -60Q-12 -46 -4 -44Q-10 -72 12 -92Q12 -70 24 -58Q36 -42 32 -22Q28 -2 0 0Z', f('#f28a4b')) +
-        line('M2 -4Q-16 -8 -12 -26Q-6 -38 2 -44Q4 -32 14 -26Q20 -8 2 -4Z', f(C.yellow)) +
-        line('M-24 -8H26V11H-24Z', f('#8a5a33')) +
-        line('M-24 1H26M-8 -8V1M10 1V11', { w: 2 }),
-    ) +
+  },
+  {
+    name: 'firefight',
+    ko: '불을 끈다',
+    box: [-92, 0, 214, 222],
+    draw: () =>
+      g(
+        84,
+        204,
+        line('M-160 11H34', { w: 3 }) +
+          line('M0 0Q-34 -4 -28 -36Q-24 -50 -14 -60Q-12 -46 -4 -44Q-10 -72 12 -92Q12 -70 24 -58Q36 -42 32 -22Q28 -2 0 0Z', f('#f28a4b')) +
+          line('M2 -4Q-16 -8 -12 -26Q-6 -38 2 -44Q4 -32 14 -26Q20 -8 2 -4Z', f(C.yellow)) +
+          line('M-24 -8H26V11H-24Z', f('#8a5a33')) +
+          line('M-24 1H26M-8 -8V1M10 1V11', { w: 2 }),
+      ) +
       P({
         ...st,
         at: -46,
@@ -137,12 +141,13 @@ export const make = () => [
       ]
         .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d6eafa" stroke="#5a8fc7" stroke-width="2.6"/>`)
         .join(''),
-    [-92, 0, 214, 222],
-  ),
-  S(
-    'repair',
-    '기계를 고친다',
-    line('M34 122H106V206H34Z', f(STEEL)) +
+  },
+  {
+    name: 'repair',
+    ko: '기계를 고친다',
+    box: [-58, 0, 172, 222],
+    draw: () =>
+      line('M34 122H106V206H34Z', f(STEEL)) +
       line('M40 128H100V178H40Z', { fill: '#eef0f3', w: 2.4 }) +
       `<g transform="translate(66 152)">${[0, 45, 90, 135].map((a) => `<g transform="rotate(${a})">${line('M-17 0H17', { w: 9 })}${line('M-17 0H17', { w: 4, stroke: '#e9b96a' })}</g>`).join('')}${ring(0, 0, 13, '#e9b96a')}</g>` +
       line('M40 188h20M84 188h.1M92 188h.1', { w: 4 }) +
@@ -181,12 +186,12 @@ export const make = () => [
           })
         )
       })(),
-    [-58, 0, 172, 222],
-  ),
-  S(
-    'factory',
-    '공장에서 물건을 포장한다',
-    (() => {
+  },
+  {
+    name: 'factory',
+    ko: '공장에서 물건을 포장한다',
+    box: [-52, 8, 176, 208],
+    draw: () => {
       const a = {
           at: 14,
           hip: [0, 142],
@@ -224,13 +229,13 @@ export const make = () => [
         line('M76 88V104M108 88V104M76 88H108', { w: 6 }) +
         P({ ...a, part: 'arms' })
       )
-    })(),
-    [-52, 8, 176, 208],
-  ),
-  S(
-    'experiment',
-    '실험을 한다',
-    (() => {
+    },
+  },
+  {
+    name: 'experiment',
+    ko: '실험을 한다',
+    box: [-106, 10, 212, 206],
+    draw: () => {
       const a = {
         legs: false,
         hip: [0, 150],
@@ -265,13 +270,14 @@ export const make = () => [
           .join('') +
         P({ ...a, part: 'arms', grips: [[-42, 97, { kind: 'grip', angle: 84 }]], over: g(-44, 82, line('M-4 -18H4V10Q0 16 -4 10Z', w) + line('M-4 -4H4V10Q0 16 -4 10Z', { fill: RED, w: 2 }), -6) })
       )
-    })(),
-    [-106, 10, 212, 206],
-  ),
-  S(
-    'judge',
-    '판결을 내린다',
-    line('M-50 60H50V212H-50Z', f('#a5744a')) +
+    },
+  },
+  {
+    name: 'judge',
+    ko: '판결을 내린다',
+    box: [-90, 16, 180, 200],
+    draw: () =>
+      line('M-50 60H50V212H-50Z', f('#a5744a')) +
       line('M-42 68H42V140H-42Z', { w: 2, stroke: '#c99a6a' }) +
       P({
         hip: [0, 152],
@@ -303,22 +309,23 @@ export const make = () => [
       bar(40, 101, 58, 74, 5, WOOD) +
       g(61, 69, line('M-12 -7H12V7H-12Z', f(LIGHT)) + line('M-6 -7v14M6 -7v14', { w: 2 }), 33) +
       P({ hip: [0, 152], hands: [HANG, HANG], part: 'grips', grips: [[46, 92, { kind: 'grip', angle: -56 }]] }),
-    [-90, 16, 180, 200],
-  ),
-  S(
-    'traffic',
-    '교통정리를 한다',
-    P({
-      hands: [
-        [-56, 84, -38, 92, 1],
-        [46, 58, 42, 92, 1],
-      ],
-      open: 1,
-      gesture: [{ kind: 'grip', angle: 12 }],
-      face: 'calm',
-      must: { ...uni('shirt', '#8fb4e8', NAVY2), specs: false, hair: 'short' },
-      held: cap(0, 48, NAVY2, badge) + vestOn(0) + bar(-49, 85, -90, 76, 6.5, RED) + line('M-76 79h.1', { w: 3, stroke: '#fff' }),
-    }) +
+  },
+  {
+    name: 'traffic',
+    ko: '교통정리를 한다',
+    box: [-100, 0, 202, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-56, 84, -38, 92, 1],
+          [46, 58, 42, 92, 1],
+        ],
+        open: 1,
+        gesture: [{ kind: 'grip', angle: 12 }],
+        face: 'calm',
+        must: { ...uni('shirt', '#8fb4e8', NAVY2), specs: false, hair: 'short' },
+        held: cap(0, 48, NAVY2, badge) + vestOn(0) + bar(-49, 85, -90, 76, 6.5, RED) + line('M-76 79h.1', { w: 3, stroke: '#fff' }),
+      }) +
       g(
         78,
         0,
@@ -329,12 +336,13 @@ export const make = () => [
           ring(0, 121, 7, '#6fc08a') +
           line('M-10 212h20', { w: 6 }),
       ),
-    [-100, 0, 202, 222],
-  ),
-  S(
-    'drive-truck',
-    '트럭을 운전한다',
-    line('M-110 60H36V180H-110Z', f(C.white)) +
+  },
+  {
+    name: 'drive-truck',
+    ko: '트럭을 운전한다',
+    box: [-146, 40, 282, 174],
+    draw: () =>
+      line('M-110 60H36V180H-110Z', f(C.white)) +
       line('M-108.500 82H34.500', { w: 6, stroke: BLUE, cap: 'butt' }) +
       line('M-74 104H0V146H-74Z', { w: 2.4 }) +
       line('M-48 114h22v22h-22zM-41 114v7h8v-7', { fill: C.yellow, w: 2.4 }) +
@@ -364,12 +372,13 @@ export const make = () => [
       [-78, -46, 84].map((x) => ring(x, 190, 18, GRAY) + ring(x, 190, 7)).join('') +
       line('M-124 210H132', { w: 3 }) +
       line('M-122 100h-14M-122 116h-20', { w: 3 }),
-    [-146, 40, 282, 174],
-  ),
-  S(
-    'guard',
-    '문 앞을 지킨다',
-    line('M-20 40H92V212H-20Z', f('#d9c3a8')) +
+  },
+  {
+    name: 'guard',
+    ko: '문 앞을 지킨다',
+    box: [-98, 0, 198, 222],
+    draw: () =>
+      line('M-20 40H92V212H-20Z', f('#d9c3a8')) +
       line('M-10 52H82V212H-10Z', f('#8fb0c9')) +
       line('M36 52V212', { w: 3 }) +
       line('M28 130v18M44 130v18', { w: 4.4 }) +
@@ -389,12 +398,13 @@ export const make = () => [
           line('M-16.500 137H16.500', { w: 3.6, cap: 'butt', stroke: '#8a5a33' }) +
           line('M-4 133h8v8h-8z', { fill: C.yellow, w: 2 }),
       }),
-    [-98, 0, 198, 222],
-  ),
-  S(
-    'mine',
-    '곡괭이로 캔다',
-    line('M42 214L36 170L52 134L46 104L64 70L110 52V214Z', f('#8d8a92')) +
+  },
+  {
+    name: 'mine',
+    ko: '곡괭이로 캔다',
+    box: [-66, 0, 188, 218],
+    draw: () =>
+      line('M42 214L36 170L52 134L46 104L64 70L110 52V214Z', f('#8d8a92')) +
       line('M60 120l16 8M80 90l12 -6M64 176l18 -8M92 140l10 8', { w: 2.4, stroke: '#6d6a74' }) +
       [
         [72, 106],
@@ -425,12 +435,13 @@ export const make = () => [
         held: line('M42 34Q56 44 64 56Q74 66 84 82Q70 72 58 63Q46 50 42 34Z', f(STEEL)) + bar(12, 131, 67, 53, 5.5, WOOD),
         over: line('M88 76l6 -7M92 84l9 -2M86 90l5 6', { w: 2.8 }) + hardhat(5, 48) + ring(20, 33, 5, '#fffbe0'),
       }),
-    [-66, 0, 188, 218],
-  ),
-  S(
-    'teach-class',
-    '수업을 한다',
-    line('M-34 22H116V112H-34Z', f(WOOD)) +
+  },
+  {
+    name: 'teach-class',
+    ko: '수업을 한다',
+    box: [-104, 0, 232, 218],
+    draw: () =>
+      line('M-34 22H116V112H-34Z', f(WOOD)) +
       line('M-28 28H110V106H-28Z', { fill: GREEN, w: 2.4 }) +
       line('M20 42v18M30 51h12M36 45v12M50 45q9 -7 10 2q0 5 -10 13h11M69 48h10M69 55h10M88 43q9 -4 9 3q-1 4 -5 4q6 0 6 6q-1 6 -11 4M20 86h30M58 86h16', { w: 3, stroke: '#fff' }) +
       P({
@@ -466,21 +477,22 @@ export const make = () => [
           ),
         )
         .join(''),
-    [-104, 0, 232, 218],
-  ),
-  S(
-    'speech',
-    '연단에서 연설한다',
-    P({
-      legs: false,
-      hands: [
-        [-50, 86, -38, 110, 1],
-        [28, 128, 36, 114, 1],
-      ],
-      open: 0,
-      face: 'talk',
-      must: { ...uni('suit', '#3f5380', '#3f5380') },
-    }) +
+  },
+  {
+    name: 'speech',
+    ko: '연단에서 연설한다',
+    box: [-84, 0, 184, 242],
+    draw: () =>
+      P({
+        legs: false,
+        hands: [
+          [-50, 86, -38, 110, 1],
+          [28, 128, 36, 114, 1],
+        ],
+        open: 0,
+        face: 'talk',
+        must: { ...uni('suit', '#3f5380', '#3f5380') },
+      }) +
       line('M-30 126H34L30 136H-26Z', f(LIGHT)) +
       line('M-24 136H28L24 208H-20Z', f(WOOD)) +
       line('M-30 208H34V214H-30Z', f(WOOD)) +
@@ -505,12 +517,13 @@ export const make = () => [
             ring(x, 210, 10, [INK, '#a5744a', '#5b3a28', INK, '#e8c36a', '#5b3a28'][i]),
         )
         .join(''),
-    [-84, 0, 184, 242],
-  ),
-  S(
-    'fired',
-    '해고당해 짐을 싸서 나간다',
-    line('M44 40H112V212H44Z', f(WOOD)) +
+  },
+  {
+    name: 'fired',
+    ko: '해고당해 짐을 싸서 나간다',
+    box: [-98, 0, 242, 224],
+    draw: () =>
+      line('M44 40H112V212H44Z', f(WOOD)) +
       line('M52 50H104V212H52Z', f(CREAM)) +
       line('M52 186H104', { w: 2, stroke: WOOD }) +
       line('M104 50L136 62V220L104 212Z', f(LIGHT)) +
@@ -555,23 +568,26 @@ export const make = () => [
         must: { ...work, skin: '#c98d5e', hair: 'side', dye: '#5b3a28', specs: false },
       }) +
       line('M-34 18q-8 -2 -8 -8M30 96l8 -4M30 106h9', { w: 0, stroke: 'none' }),
-    [-98, 0, 242, 224],
-  ),
-  S(
-    'puzzle',
-    '함께 퍼즐을 맞춘다',
-    (() => {
-      const a = { ...st, at: -66, hands: [[35, 102, 18, 115], HID], gesture: [{ kind: 'hold', angle: 0 }], face: 'smile' },
-        b = { ...st, at: 66, flip: true, hands: [[32, 102, 17, 115], HID], gesture: [{ kind: 'hold', angle: 0 }], face: 'smile' }
-      const pieces = line('M-32 86H-4V96Q6 92 6 102T-4 108V118H-32Z', f(C.yellow)) + line('M36 86H10V94Q20 90 20 102T10 110V118H36Z', f('#8fd0c0'))
-      return pieces + P({ ...a, part: 'body' }) + P({ ...b, part: 'body' }) + P({ ...a, part: 'arms' }) + P({ ...b, part: 'arms' })
-    })() + line('M2 72v-10M-9 74l-6 -8M13 74l6 -8', { w: 3 }),
-    [-114, 0, 228, 222],
-  ),
-  S(
-    'face-scan',
-    '얼굴로 출입 인증을 한다',
-    line('M46 40H86Q90 40 90 44V102Q90 106 86 106H46Q42 106 42 102V44Q42 40 46 40Z', f(GRAY)) +
+  },
+  {
+    name: 'puzzle',
+    ko: '함께 퍼즐을 맞춘다',
+    people: ['one', 'other'],
+    box: [-114, 0, 228, 222],
+    draw: () =>
+      (() => {
+        const a = { ...st, who: 'one', at: -66, hands: [[35, 102, 18, 115], HID], gesture: [{ kind: 'hold', angle: 0 }], face: 'smile' },
+          b = { ...st, who: 'other', at: 66, flip: true, hands: [[32, 102, 17, 115], HID], gesture: [{ kind: 'hold', angle: 0 }], face: 'smile' }
+        const pieces = line('M-32 86H-4V96Q6 92 6 102T-4 108V118H-32Z', f(C.yellow)) + line('M36 86H10V94Q20 90 20 102T10 110V118H36Z', f('#8fd0c0'))
+        return pieces + P({ ...a, part: 'body' }) + P({ ...b, part: 'body' }) + P({ ...a, part: 'arms' }) + P({ ...b, part: 'arms' })
+      })() + line('M2 72v-10M-9 74l-6 -8M13 74l6 -8', { w: 3 }),
+  },
+  {
+    name: 'face-scan',
+    ko: '얼굴로 출입 인증을 한다',
+    box: [-62, 0, 172, 222],
+    draw: () =>
+      line('M46 40H86Q90 40 90 44V102Q90 106 86 106H46Q42 106 42 102V44Q42 40 46 40Z', f(GRAY)) +
       line('M48 47H84V99H48Z', f(C.blue)) +
       `<g transform="translate(77 47) scale(.52)">${P({ at: -26, hands: [HANG, HID], side: false, face: 'smile', part: 'head', must: { top: 'hoodie' } })}</g>` +
       line('M52 60V52H60M72 52H80V60M80 82V90H72M60 90H52V82', { w: 2.6, stroke: '#4a6291' }) +
@@ -581,30 +597,31 @@ export const make = () => [
       line('M40 58L4 38M40 80L0 66', { w: 2.4, stroke: '#5a8fc7', dash: '5 5' }) +
       ring(92, 38, 11, '#6fc08a') +
       line('M87 38l4 4l7 -8', { w: 3, stroke: '#fff' }),
-    [-62, 0, 172, 222],
-  ),
-  S(
-    'disinfect',
-    '소독약을 뿌린다',
-    P({
-      ...st,
-      at: -26,
-      glove: BLUE,
-      gesture: [{ kind: 'grip', angle: -22 }],
-      hands: [[40, 106, 16, 114], HID],
-      face: 'calm',
-      must: { ...uni('turtle', C.white, '#eef0f3') },
-      behind: line('M-34 82H-12V134H-34Q-40 134 -40 128V88Q-40 82 -34 82Z', f('#8fd0c0')) + line('M-32 82v-6h10v6', { w: 3 }) + line('M-34 100h14', { w: 2.4 }),
-      held:
-        line('M-3 60L-14 52M-3 66L-15 60', { w: 2.2 }) +
-        line('M-3 58Q8 54 21 58V67Q16 75 8 75T-3 67Z', f(C.blue)) +
-        line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4, cap: 'butt' }) +
-        line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, cap: 'butt', stroke: '#8fd0c0' }) +
-        line('M-20 122Q-6 138 14 126T38 110', { w: 8 }) +
-        line('M-20 122Q-6 138 14 126T38 110', { w: 3, stroke: '#f0a35e' }) +
-        bar(38, 108, 68, 96, 5, STEEL) +
-        line('M64 93L74 86L79 99L68 101Z', f(GRAY)),
-    }) +
+  },
+  {
+    name: 'disinfect',
+    ko: '소독약을 뿌린다',
+    box: [-72, 0, 184, 222],
+    draw: () =>
+      P({
+        ...st,
+        at: -26,
+        glove: BLUE,
+        gesture: [{ kind: 'grip', angle: -22 }],
+        hands: [[40, 106, 16, 114], HID],
+        face: 'calm',
+        must: { ...uni('turtle', C.white, '#eef0f3') },
+        behind: line('M-34 82H-12V134H-34Q-40 134 -40 128V88Q-40 82 -34 82Z', f('#8fd0c0')) + line('M-32 82v-6h10v6', { w: 3 }) + line('M-34 100h14', { w: 2.4 }),
+        held:
+          line('M-3 60L-14 52M-3 66L-15 60', { w: 2.2 }) +
+          line('M-3 58Q8 54 21 58V67Q16 75 8 75T-3 67Z', f(C.blue)) +
+          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4, cap: 'butt' }) +
+          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, cap: 'butt', stroke: '#8fd0c0' }) +
+          line('M-20 122Q-6 138 14 126T38 110', { w: 8 }) +
+          line('M-20 122Q-6 138 14 126T38 110', { w: 3, stroke: '#f0a35e' }) +
+          bar(38, 108, 68, 96, 5, STEEL) +
+          line('M64 93L74 86L79 99L68 101Z', f(GRAY)),
+      }) +
       line('M54 92l12 -9M57 98h15M54 104l12 7', { w: 2.8, stroke: '#5a8fc7' }) +
       [
         [92, 66],
@@ -613,12 +630,13 @@ export const make = () => [
         .map(([x, y]) => line(`M${x - 8} ${y}H${x + 8}M${x} ${y - 8}V${y + 8}M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12`, { w: 2.2 }) + ring(x, y, 5, '#a9cf9a'))
         .join('') +
       line('M76 78h.1M82 90h.1M84 102h.1M78 114h.1M94 98h.1M90 110h.1', { w: 5, stroke: '#7fb3de' }),
-    [-72, 0, 184, 222],
-  ),
-  S(
-    'fly-plane',
-    '비행기를 조종한다',
-    line('M-100 108L-122 62H-98L-62 94Z', f(RED)) +
+  },
+  {
+    name: 'fly-plane',
+    ko: '비행기를 조종한다',
+    box: [-164, 50, 286, 160],
+    draw: () =>
+      line('M-100 108L-122 62H-98L-62 94Z', f(RED)) +
       line('M-110 114Q-104 94 -64 91L46 82Q92 80 114 112Q118 130 86 138L-60 144Q-104 142 -110 114Z', f(C.white)) +
       line('M-105 122.500Q0 134 110 122.500', { w: 6, stroke: BLUE, cap: 'butt' }) +
       line('M-104 112L-130 104H-112L-86 110Z', f(RED)) +
@@ -639,27 +657,27 @@ export const make = () => [
       g(-96, 196, line('M-20 0Q-28 -12 -14 -14Q-8 -26 6 -18Q22 -20 20 -6Q26 0 18 0Z', { fill: '#fff', w: 2.6 })) +
       g(82, 184, line('M-20 0Q-28 -12 -14 -14Q-8 -26 6 -18Q22 -20 20 -6Q26 0 18 0Z', { fill: '#fff', w: 2.6 })) +
       line('M-140 118h-14M-138 132h-22', { w: 3 }),
-    [-164, 50, 286, 160],
-  ),
-  S(
-    'coach',
-    '호루라기를 불며 지도한다',
-    P({
-      hands: [
-        [-54, 82, -40, 104, 1],
-        [20, 132, 40, 110, 1],
-      ],
-      gesture: [{ kind: 'point', angle: -168 }],
-      face: 'calm',
-      must: { ...work, specs: false, top: 'tee', shirt: RED, hair: 'short' },
-      held: cap(0, 48, '#4a6291') + line('M-8 81Q0 90 7 69', { w: 2 }) + line('M-5 57.500H12V62A5 5 0 1 1 3.500 62H-5Z', { fill: C.yellow, w: 2.4 }),
-    }) +
+  },
+  {
+    name: 'coach',
+    ko: '호루라기를 불며 지도한다',
+    box: [-78, 0, 162, 222],
+    draw: () =>
+      P({
+        hands: [
+          [-54, 82, -40, 104, 1],
+          [20, 132, 40, 110, 1],
+        ],
+        gesture: [{ kind: 'point', angle: -168 }],
+        face: 'calm',
+        must: { ...work, specs: false, top: 'tee', shirt: RED, hair: 'short' },
+        held: cap(0, 48, '#4a6291') + line('M-8 81Q0 90 7 69', { w: 2 }) + line('M-5 57.500H12V62A5 5 0 1 1 3.500 62H-5Z', { fill: C.yellow, w: 2.4 }),
+      }) +
       line('M24 56l11 -4M25 64h12', { w: 3 }) +
       line('M50 210L58 182H64L72 210Z', f('#f28a4b')) +
       line('M55 198H67', { w: 4, stroke: '#fff' }) +
       line('M46 211H76', { w: 5 }) +
       ring(-46, 202, 10) +
       line('M-46 197l5 3.500l-2 5.500h-6l-2 -5.500z', { fill: INK, w: 1 }),
-    [-78, 0, 162, 222],
-  ),
+  },
 ]

@@ -17,11 +17,15 @@ export interface Look {
 /** Ready-made looks */
 export const looks: Look[]
 
-/** What people can do. `ko` is the caption in Korean. */
-export function actions(): { name: string; ko: string }[]
+/**
+ * What people can do. `ko` is the caption in Korean. `people` names everyone in the picture, the main person first:
+ * 'teach' has a 'teacher' and a 'student'. Someone alone is the 'person'.
+ */
+export function actions(): { name: string; ko: string; people: string[] }[]
 
 /**
- * Draws an action as SVG. Without `people`, the ready-made looks take turns.
+ * Draws an action as SVG. `people` gives looks by name, such as { teacher: ann, student: bob }.
+ * Everyone else gets a ready-made look, always the same one in the same picture.
  * A scene keeps the clothes that it needs, such as the helmet of a firefighter.
  */
-export function draw(name: string, people?: Look[]): string
+export function draw(name: string, people?: Record<string, Look>): string
