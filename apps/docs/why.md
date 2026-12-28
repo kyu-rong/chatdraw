@@ -1,0 +1,36 @@
+---
+aside: false
+---
+
+# Why chatdraw
+
+An AI makes a picture in seconds, but you cannot move a single box in it. Drawing by hand gives you every box, and takes the afternoon. chatdraw is for the place where they meet.
+
+![Three circles: fast, easy to change and tidy. An AI image is only fast, a whiteboard only easy to change, diagram code only tidy. chatdraw is where all three meet](picture:meet)
+
+## You and the AI use the same commands
+
+Whatever the AI can make or change, you can too, starting from an empty canvas. Nothing is possible only by asking.
+
+![You and the AI send the same commands to one canvas, and both see every change](picture:door)
+
+## Everyone does what they are good at
+
+The AI knows what belongs together, but it is poor at placing things. So an engine places them, and you have the last word. What you moved stays where you put it.
+
+![The AI decides what belongs together, the engine where everything goes, and you have the last word](picture:roles)
+
+## One request, one undo
+
+You can let an AI change your work only if going back is easy. However much a request changed, one undo takes back all of it, and nothing else.
+
+![A request adds boxes and arrows and changes a name. One undo goes back to before the request](picture:undo)
+
+## The look never changes the meaning
+
+A drawing starts almost without color, so a color can mean something. A theme changes the lines, letters and colors, but never the words or their places.
+
+![Order, pay and ship in the clean theme](picture:look-clean)
+![The same in the sketch theme](picture:look-sketch)
+![The same in the blueprint theme](picture:look-blueprint)
+![The same in the chalkboard theme](picture:look-chalk)

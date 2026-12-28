@@ -1,10 +1,14 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
+import { picture } from './pictures.ts'
 
 const repo = 'https://github.com/kyu-rong/chatdraw'
 
 /** The words around the pages in one language. The pages themselves are in the folder of that language. */
-const theme = (at: string, docs: string, [start, connect, edit, help]: string[], words: DefaultTheme.Config): DefaultTheme.Config => ({
-  nav: [{ text: docs, link: `${at}start` }],
+const theme = (at: string, docs: string, [start, connect, edit, help, why, how]: [string, string, string, string, string, string], words: DefaultTheme.Config): DefaultTheme.Config => ({
+  nav: [
+    { text: docs, link: `${at}start` },
+    { text: why, link: `${at}why` },
+  ],
   sidebar: [
     {
       items: [
@@ -14,6 +18,12 @@ const theme = (at: string, docs: string, [start, connect, edit, help]: string[],
         { text: help, link: `${at}help` },
       ],
     },
+    {
+      items: [
+        { text: why, link: `${at}why` },
+        { text: how, link: `${at}how` },
+      ],
+    },
   ],
   ...words,
 })
@@ -21,6 +31,19 @@ const theme = (at: string, docs: string, [start, connect, edit, help]: string[],
 export default defineConfig({
   title: 'chatdraw',
   cleanUrls: true,
+  markdown: {
+    config(md) {
+      const image = md.renderer.rules.image!
+      // ![what it shows](picture:door) is drawn here. It is part of the page and not a file, so it uses the fonts of the page.
+      md.renderer.rules.image = (...args) => {
+        const [tokens, i, , env] = args
+        const [, name] = /^picture:(.+)$/.exec(tokens[i]!.attrGet('src') ?? '') ?? []
+        if (!name) return image(...args)
+        const lang = /^(ko|zh)\//.exec((env as { relativePath: string }).relativePath)?.[1] as 'ko' | 'zh' | undefined
+        return `<span class="picture" role="img" aria-label="${md.utils.escapeHtml(tokens[i]!.content)}" v-pre>${picture(name, lang ?? 'en')}</span>`
+      }
+    },
+  },
   head: [['link', { rel: 'icon', href: '/logo-light.svg' }]],
   themeConfig: {
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg' },
@@ -35,13 +58,13 @@ export default defineConfig({
       label: 'English',
       lang: 'en',
       description: 'Draw diagrams with the AI you already use, then fix the details by hand.',
-      themeConfig: theme('/', 'Docs', ['Start', 'Connect an AI', 'Edit by hand', 'When something is wrong'], {}),
+      themeConfig: theme('/', 'Docs', ['Start', 'Connect an AI', 'Edit by hand', 'When something is wrong', 'Why chatdraw', 'How it works'], {}),
     },
     ko: {
       label: '한국어',
       lang: 'ko',
       description: '쓰던 AI로 다이어그램을 그리고, 아쉬운 부분만 직접 고쳐 보세요.',
-      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결', '직접 고치기', '문제 해결'], {
+      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결', '직접 고치기', '문제 해결', '왜 만들었나요', '어떻게 움직이나요'], {
         outline: { label: '이 페이지에서' },
         docFooter: { prev: '이전', next: '다음' },
         sidebarMenuLabel: '메뉴',
@@ -58,7 +81,7 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       description: '用你已有的 AI 绘制图表，再亲手调整细节。',
-      themeConfig: theme('/zh/', '文档', ['开始使用', '连接 AI', '亲手修改', '解决问题'], {
+      themeConfig: theme('/zh/', '文档', ['开始使用', '连接 AI', '亲手修改', '解决问题', '为什么做 chatdraw', '工作原理'], {
         outline: { label: '本页内容' },
         docFooter: { prev: '上一页', next: '下一页' },
         sidebarMenuLabel: '菜单',

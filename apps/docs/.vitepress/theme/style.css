@@ -23,3 +23,22 @@
 :lang(ko) {
   word-break: keep-all;
 }
+
+/* Drawn for paper, so it stays light on a dark page. On a phone it scrolls sideways, because smaller letters cannot be read. */
+.picture {
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+.picture svg {
+  display: block;
+  min-width: 560px;
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+  background: #fff;
+}
+.picture + .picture {
+  margin-top: 12px;
+}
