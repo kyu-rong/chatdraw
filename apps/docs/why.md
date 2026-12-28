@@ -16,15 +16,15 @@ The best AI this year may not be the best one next year, so chatdraw is not tied
 
 ## You and the AI use the same commands
 
-Whatever the AI can make or change, you can too, starting from an empty canvas. Nothing is possible only by asking.
+Whatever the AI can make or change, you can too, starting from an empty canvas. Nothing is possible only by asking. What you moved stays where you put it, unless you ask.
 
 ![You and the AI send the same commands to one canvas, and both see every change](picture:door)
 
-## Everyone does what they are good at
+## The AI and the engine each do what they are good at
 
-The AI knows what belongs together, but it is poor at placing things. So an engine places them, and you have the last word. What you moved stays where you put it.
+An AI is good at understanding what you mean, but poor at working out exact positions. An engine is far better at that. So the AI decides what to draw, and the layout engine decides where.
 
-![The AI decides what belongs together, the engine where everything goes, and you have the last word](picture:roles)
+![The AI finds the boxes, connects them and names them. The layout engine takes that list, places the boxes, routes the arrows and lines everything up](picture:roles)
 
 ## One request, one undo
 

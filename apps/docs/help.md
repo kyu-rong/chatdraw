@@ -1,34 +1,26 @@
 # When something is wrong
 
-## It does not start
+chatdraw tells you why and what to do where the problem happens, and links to the official page of the provider that refused. Come here when that did not help.
 
-- Check that `node --version` shows 24 or later.
-- If the port is used by another program, choose another one:
+## Signed in, but the app does not connect
 
-```bash
-PORT=4848 npx chatdraw                # macOS and Linux
-$env:PORT=4848; npx chatdraw          # Windows PowerShell
-```
-
-## The AI does not connect
-
-For Claude Code or Codex, sign in to the app in your terminal first, then check again in the AI panel.
+Check that the app runs in the terminal where you started chatdraw. If no version appears, chatdraw cannot find the app either.
 
 ```bash
-claude
-codex login
+claude --version
+codex --version
 ```
 
-On Windows, the AI panel may not be able to start these apps yet. [Ask from your own tool](./connect#ask-from-your-own-tool) or use an API key instead.
+If you have just installed it, open a new terminal and start chatdraw again. On Windows, apps installed with npm do not connect yet, so [ask from your own tool](./connect#ask-from-your-own-tool) or use an API key.
 
-## The provider refuses my account
+## Still refused after following the official page
 
-Free plans and plans of an organization may not allow it. Use another account or an API key.
+Send the same request with another AI. If that works, the cause is the account, so ask its provider. If every AI fails, it may be chatdraw, so [tell us](#tell-us).
 
 ## My diagrams are not in the list
 
 The list shows one folder. If you started chatdraw with a folder name before, start it with the same name.
 
-## Something else
+## Tell us {#tell-us}
 
-[Tell us on GitHub](https://github.com/kyu-rong/chatdraw/issues/new/choose). Never include API keys.
+Copy the "Original message" in the chat and [post it on GitHub](https://github.com/kyu-rong/chatdraw/issues/new/choose). Never include API keys.

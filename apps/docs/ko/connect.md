@@ -29,6 +29,6 @@ grok mcp add chatdraw http://localhost:4747/mcp
 | MCP 도구 | 하는 일 |
 |---|---|
 | `open_diagram` | 그림을 열거나 새로 만들고, 주소를 돌려줍니다 |
-| `get_diagram` | 지금 그림을 읽습니다. 손으로 고친 내용도 들어 있습니다 |
+| `get_diagram` | 지금 그림을 읽습니다. 손으로 수정한 내용도 들어 있습니다 |
 | `edit_diagram` | 요청받은 변경을 한 번에 반영합니다. 실행 취소도 한 번이면 됩니다 |
 | `search_icons` | 제품 로고나 일반 아이콘을 찾습니다 |

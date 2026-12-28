@@ -64,8 +64,8 @@ export default defineConfig({
     ko: {
       label: '한국어',
       lang: 'ko',
-      description: '쓰던 AI에게 말만 하면 다이어그램이 나옵니다. 아쉬운 부분은 바로 고치세요.',
-      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결하기', '직접 고치기', '문제 해결', '만든 이유', '작동 방식'], {
+      description: '쓰던 AI 그대로, 함께 그리는 다이어그램. 말로 그리고 아쉬운 부분은 바로 수정하세요.',
+      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결하기', '직접 수정하기', '문제 해결', '만든 이유', '작동 방식'], {
         outline: { label: '목차' },
         docFooter: { prev: '이전', next: '다음' },
         sidebarMenuLabel: '메뉴',

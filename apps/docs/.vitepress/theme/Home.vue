@@ -31,6 +31,8 @@ onMounted(() => {
 
 <template>
   <main class="home">
+    <img class="logo light" :src="withBase('/logo-light.svg')" alt="" width="88" height="88" />
+    <img class="logo dark" :src="withBase('/logo-dark.svg')" alt="" width="88" height="88" />
     <h1>
       <span v-for="line in words.heading" :key="line">{{ line }}</span>
     </h1>
@@ -45,8 +47,14 @@ onMounted(() => {
     <video ref="player" :src="`${video}#t=${from}`" :aria-label="words.video" controls muted playsinline preload="metadata" width="1280" height="720" @ended="again" />
     <h2>{{ words.examples.title }}</h2>
     <figure v-for="(request, i) in words.examples.requests" :key="request">
-      <figcaption>{{ request }}</figcaption>
-      <a :href="pictures[i]" target="_blank"><img :src="pictures[i]" :alt="request" loading="lazy" /></a>
+      <figcaption>
+        <span class="name">{{ words.examples.me }}</span>
+        <span class="said">{{ request }}</span>
+      </figcaption>
+      <div class="answer">
+        <span class="name"><img class="light" :src="withBase('/logo-light.svg')" alt="" /><img class="dark" :src="withBase('/logo-dark.svg')" alt="" />chatdraw</span>
+        <a :href="pictures[i]" target="_blank"><img :src="pictures[i]" :alt="request" loading="lazy" /></a>
+      </div>
     </figure>
   </main>
 </template>
@@ -119,15 +127,37 @@ h2 {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+/* A chat: what the person said is on the right, and the drawing answers from the left. */
 figure {
-  margin: 40px 0 0;
+  margin: 56px 0 0;
+  text-align: left;
 }
 figcaption {
-  margin: 0 auto 16px;
-  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.name img {
+  width: 24px;
+  height: 24px;
+}
+.said {
+  max-width: min(560px, 88%);
+  padding: 14px 20px;
+  border-radius: 20px 4px 20px 20px;
+  font-size: 17px;
   line-height: 1.6;
-  color: var(--vp-c-text-2);
-  text-wrap: balance;
+  background: var(--vp-c-brand-3);
+  color: #fff;
 }
 /* The pictures are drawn for white paper. */
 figure a {
@@ -137,13 +167,26 @@ figure a {
   border-radius: 14px;
   background: #fff;
 }
-img {
+figure a img {
   margin: 0 auto;
   max-height: 860px;
+}
+.logo {
+  margin: 0 auto 28px;
+}
+.dark,
+:global(.dark .home .light) {
+  display: none;
+}
+:global(.dark .home .dark) {
+  display: block;
 }
 @media (max-width: 640px) {
   .home {
     padding-top: 48px;
+  }
+  .said {
+    font-size: 16px;
   }
   figure a {
     padding: 10px;
