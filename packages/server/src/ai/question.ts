@@ -8,11 +8,11 @@ const input = z.object({
     .trim()
     .min(1)
     .max(160)
-    .describe("One short, plain question in the user's language. It names what differs, without an apology or an introduction, and without saying that they can type."),
+    .describe("One short sentence in the user's language. It names what differs, without an apology or an introduction, and without saying that they can type."),
   options: z
     .array(
       z.object({
-        label: z.string().trim().min(1).max(40).describe("An answer in the user's own words, 1 to 6 words. It is sent as their next message, so it must make sense by itself."),
+        label: z.string().trim().min(1).max(40).describe("The subject of the picture alone, in 1 to 6 words, without a verb. It is sent as the user's next message."),
         note: z.string().trim().max(80).optional().describe('What the picture would show, in a few words'),
       }),
     )
