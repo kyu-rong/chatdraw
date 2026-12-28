@@ -530,7 +530,7 @@ const messages: Record<Lang, Messages> = {
     searchIcons: '아이콘 검색(내장 아이콘은 영어로)',
     clearIcon: '아이콘 없애기',
     addIcon: '내 SVG 추가',
-    addIconHint: '검색하거나 직접 가진 SVG를 추가하세요. 추가한 아이콘은 여기에 모입니다.',
+    addIconHint: '검색하거나 SVG를 추가하세요. 추가한 아이콘은 여기에 모입니다.',
     noIcon: '찾는 아이콘이 없습니다. SVG 파일을 직접 추가할 수 있습니다.',
     badIcon: '추가하지 못했습니다. 200KB 이하의 SVG 파일을 골라 주세요.',
     chat: 'AI',

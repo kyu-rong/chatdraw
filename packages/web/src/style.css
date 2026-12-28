@@ -1266,6 +1266,21 @@ body.dropping #chat-form {
 button.primary:hover:not(:disabled) {
   background: #000;
 }
+/* Every button with words that stands alone is primary or secondary. Without a background it reads as plain text until the pointer is over it. */
+.secondary {
+  background: #f2f2f2;
+}
+button.secondary:hover:not(:disabled),
+a.secondary:hover {
+  background: #e4e4e4;
+}
+a.secondary {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
 
 dialog {
   border: 1px solid var(--line);
@@ -1748,9 +1763,6 @@ dialog::backdrop {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-}
-#history-keep button {
-  background: #f2f2f2;
 }
 #history-list {
   flex: 1;

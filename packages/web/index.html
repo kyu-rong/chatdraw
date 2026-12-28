@@ -230,17 +230,17 @@
         <div id="chat-connect" hidden>
           <p id="chat-way"></p>
           <button id="chat-login" class="primary" type="button"></button>
-          <a id="chat-login-link" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
-          <button id="chat-recheck" type="button" data-t="recheck"></button>
+          <a id="chat-login-link" class="secondary" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
+          <button id="chat-recheck" class="secondary" type="button" data-t="recheck"></button>
           <input id="chat-key" type="password" autocomplete="off" spellcheck="false" required data-t-label="apiKey" data-t-placeholder="apiKey" />
           <p id="chat-key-status" role="status"></p>
           <div>
             <button id="chat-key-save" class="primary" data-t="saveKey"></button>
-            <button id="chat-disconnect" type="button" data-t="disconnect" hidden></button>
+            <button id="chat-disconnect" class="secondary" type="button" data-t="disconnect" hidden></button>
           </div>
         </div>
         <p data-t="keyStorage"></p>
-        <button id="chat-keys-close" type="button" data-t="close"></button>
+        <button id="chat-keys-close" class="secondary" type="button" data-t="close"></button>
       </form>
       <form id="chat-form">
         <p id="chat-target" hidden>
@@ -278,9 +278,9 @@
       <input id="icon-query" type="search" data-t-label="searchIcons" placeholder="redis, aws s3, user" />
       <div id="icon-results"></div>
       <p id="icon-note" role="status"></p>
-      <button id="icon-add" data-t="addIcon"></button>
-      <button id="icon-clear" data-t="clearIcon"></button>
-      <button id="icon-people" data-t="pickPerson"></button>
+      <button id="icon-add" class="secondary" data-t="addIcon"></button>
+      <button id="icon-clear" class="secondary" data-t="clearIcon"></button>
+      <button id="icon-people" class="secondary" data-t="pickPerson"></button>
       <input id="icon-file" type="file" accept=".svg,image/svg+xml" hidden />
     </dialog>
     <dialog id="people" data-t-label="pickPerson">
@@ -288,7 +288,7 @@
         <input id="people-query" type="search" data-t-label="searchPeople" data-t-placeholder="searchPeople" />
         <div id="people-topics" role="group" data-t-label="pickPerson"></div>
         <div id="people-results"></div>
-        <button id="people-icons" data-t="pickIcon"></button>
+        <button id="people-icons" class="secondary" data-t="pickIcon"></button>
       </div>
       <form id="people-who" method="dialog">
         <img id="people-now" alt="" />
@@ -297,7 +297,7 @@
         <div id="people-names"></div>
         <datalist id="people-known"></datalist>
         <footer>
-          <button id="people-other" type="button" data-t="otherPicture"></button>
+          <button id="people-other" class="secondary" type="button" data-t="otherPicture"></button>
           <button class="primary" data-t="done"></button>
         </footer>
       </form>
@@ -324,7 +324,7 @@
       <section>
         <form id="history-keep">
           <input id="history-name" autofocus data-t-label="versionName" maxlength="80" required autocomplete="off" />
-          <button data-t="keepVersion"></button>
+          <button class="secondary" data-t="keepVersion"></button>
         </form>
         <div id="history-list"></div>
         <p data-t="historyAbout"></p>
@@ -361,7 +361,7 @@
         <input id="link-url" data-t-label="linkUrl" placeholder="https://" maxlength="2000" spellcheck="false" autocomplete="off" />
         <p id="link-note" role="status"></p>
         <button class="primary" data-t="save"></button>
-        <button id="link-clear" type="button" data-t="clearLink"></button>
+        <button id="link-clear" class="secondary" type="button" data-t="clearLink"></button>
       </form>
     </dialog>
     <dialog id="star" aria-labelledby="star-title">
@@ -375,7 +375,7 @@
             /></svg
           ><span data-t="starGo"></span
         ></a>
-        <button id="star-later" data-t="starLater"></button>
+        <button id="star-later" class="secondary" data-t="starLater"></button>
       </div>
       <label><input id="star-never" type="checkbox" /><span data-t="starNever"></span></label>
     </dialog>

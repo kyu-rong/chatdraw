@@ -131,6 +131,13 @@ test('a person can start everything from an empty canvas, with few choices at on
   assert.ok(count(more) <= 5, 'too many choices in the + list')
 })
 
+test('a button with words that stands alone looks like a button before the pointer is over it', () => {
+  // In menus the words are in a <span>, and the frame around the menu shows what they are. #tools-open has a style of its own.
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const plain = [...page.matchAll(/<button\b[^>]*\sdata-t="[^>]*>/g)].map(([tag]) => tag).filter((tag) => !/class="(primary|secondary)"|id="tools-open"/.test(tag))
+  assert.deepEqual(plain, [], 'Add class="primary" or class="secondary"')
+})
+
 test('everything that the commands can do has a control on screen', () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
   const page = read('../index.html')
