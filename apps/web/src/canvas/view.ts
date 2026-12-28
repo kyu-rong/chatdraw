@@ -162,7 +162,11 @@ export class View {
     ctx.setTransform(k, 0, 0, k, -this.camera.x * k, -this.camera.y * k)
     this.dirty = { base: false, overlay: false }
     const moving = this.motion && performance.now() - this.motion.start < MOTION_MS
-    if (this.motion && !moving) this.motion = undefined
+    if (this.motion && !moving) {
+      this.motion = undefined
+      // The last frame still has the old look under the new one.
+      this.repaint()
+    }
     if (this.paintOverlay(ctx)) this.repaint('overlay')
     if (moving || this.glide) this.repaint()
   }
