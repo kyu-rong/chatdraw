@@ -29,7 +29,11 @@ for await (const line of createInterface({ input: process.stdin })) {
       finish('completed')
     } else if (turn.input[0].text.endsWith('fail')) finish('failed', { message: "You've hit your usage limit." })
     else if (turn.input[0].text.endsWith('refuse')) finish('failed', { message: 'unexpected status 401 Unauthorized' })
-    else if (turn.input[0].text.endsWith('wait')) send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: 'Thinking' } })
+    else if (turn.input[0].text.endsWith('format')) {
+      const { description, inputSchema } = thread.dynamicTools.find((t) => t.name === 'edit_diagram')
+      send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: String(description.endsWith(JSON.stringify(inputSchema))) } })
+      finish('completed')
+    } else if (turn.input[0].text.endsWith('wait')) send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: 'Thinking' } })
     else {
       call(100, { type: 'add_node', id: 'api', label: 'API' })
       call(101, { type: 'add_node', id: 'db', label: 'DB' })
