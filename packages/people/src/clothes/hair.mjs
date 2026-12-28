@@ -1,7 +1,5 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
+import { colors, palette, tone } from '@chatdraw/colors'
 import { line, W } from '../pen.mjs'
-import { tone } from '../colors/tone.mjs'
 const ball = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="${W}"/>`
 const cap = 'M-21.500 0C-25 -29 25 -29 21.500 0C19 -8 12 -12 2 -11C-8 -10 -17 -10 -21.500 0Z'
 const part = 'M-21.500 3C-27 -31 27 -31 21.500 3C19 -7 10 -12 0 -19C-10 -12 -19 -7 -21.500 3Z'

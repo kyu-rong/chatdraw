@@ -1,7 +1,5 @@
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors } from '../colors/semantic.mjs'
+import { clothes, colors, palette, tone } from '@chatdraw/colors'
 import { line } from '../pen.mjs'
-import { tone } from '../colors/tone.mjs'
 const path =
   (at) =>
   (...p) =>

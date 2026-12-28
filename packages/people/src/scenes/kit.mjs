@@ -1,6 +1,5 @@
 // What several scene files share: poses to start from, and small things
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors } from '../colors/semantic.mjs'
+import { clothes, colors, palette } from '@chatdraw/colors'
 import { prop as p } from '../props.mjs'
 import { line } from '../pen.mjs'
 export const w = { fill: palette.white },

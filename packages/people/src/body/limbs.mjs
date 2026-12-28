@@ -1,4 +1,4 @@
-import { colors } from '../colors/semantic.mjs'
+import { colors } from '@chatdraw/colors'
 import { line, pt, W } from '../pen.mjs'
 export const joint = ([x1, y1], [x2, y2], a, b, side) => {
   const dx = x2 - x1,

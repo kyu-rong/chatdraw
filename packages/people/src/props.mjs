@@ -1,5 +1,4 @@
-import { palette } from './colors/palette.mjs'
-import { colors } from './colors/semantic.mjs'
+import { colors, palette } from '@chatdraw/colors'
 import { bar, line, n, W } from './pen.mjs'
 const w = { fill: palette.white }
 

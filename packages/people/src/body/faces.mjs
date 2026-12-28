@@ -1,5 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
+import { colors, palette } from '@chatdraw/colors'
 import { line, n } from '../pen.mjs'
 export const eye = (x, y) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="2.2" ry="2.8" fill="${colors.outline}" stroke="none"/>`
 /** One entry per face. `e.eyes` are open eyes; `e.mouth` and `e.brow` make room for glasses and hair. */

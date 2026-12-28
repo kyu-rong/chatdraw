@@ -1,4 +1,4 @@
-import { colors } from '../colors/semantic.mjs'
+import { colors } from '@chatdraw/colors'
 import { line, n, pt, W } from '../pen.mjs'
 import { dot } from './limbs.mjs'
 /** Hands seen from the side, pointing right, the thumb on top. Every part is [x1, y1, x2, y2, width]; they share one outline. */

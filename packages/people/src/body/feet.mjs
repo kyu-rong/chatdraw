@@ -1,5 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
+import { colors, palette } from '@chatdraw/colors'
 import { line, n, pt } from '../pen.mjs'
 const degrees = ([x, y], [a, b]) => (Math.atan2(b - y, a - x) * 180) / Math.PI
 const skate = ({ knees, ankles, toes }, i) => {

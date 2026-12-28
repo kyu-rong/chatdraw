@@ -1,7 +1,5 @@
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors, hairColors, skins } from '../colors/semantic.mjs'
+import { clothes, colors, hairColors, palette, skins, tone } from '@chatdraw/colors'
 import { lookOf } from '../cast.mjs'
-import { tone } from '../colors/tone.mjs'
 import { person as P } from '../body/person.mjs'
 import { prop as p } from '../props.mjs'
 import { w, f, st, HANG, HID, step, L, seat, chair, ring, g, bolt, beer } from './kit.mjs'

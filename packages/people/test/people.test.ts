@@ -89,13 +89,13 @@ test('gives each role to the right person', () => {
   order('refuse', 'asker', 'refuser')
 })
 
-test('keeps every color in the palette', () => {
+test('takes every color from @chatdraw/colors', () => {
   const src = fileURLToPath(new URL('../src/', import.meta.url))
-  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.mjs') && file !== join('colors', 'palette.mjs'))
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.mjs'))
   assert.deepEqual(
     files.filter((file) => /#[0-9a-f]{3,8}['"`\s;]/i.test(readFileSync(join(src, file), 'utf8'))),
     [],
-    'use a name from colors/semantic.mjs, or colors/palette.mjs for something that is only a color',
+    'use a name from semantic.mjs in packages/colors, or palette.mjs for something that is only a color',
   )
   // A color that does not exist
   for (const { name } of actions()) assert.doesNotMatch(draw(name), /undefined/, name)

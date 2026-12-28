@@ -1,6 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
-import { tone } from '../colors/tone.mjs'
+import { colors, palette, tone } from '@chatdraw/colors'
 import { line, n, pt, W } from '../pen.mjs'
 import { withFeet } from './feet.mjs'
 import { away, band, between, dot, tube } from './limbs.mjs'

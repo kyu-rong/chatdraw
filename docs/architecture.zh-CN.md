@@ -48,7 +48,7 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 | AI 工具 | `server/src/ai/agent-tools.ts` |
 | 人物的动作 | `people/src/scenes` |
 | 人物的衣服、发型、表情和手势 | `people/src/clothes`、`people/src/body` |
-| 人物图片的颜色 | `people/src/colors`：有含义的颜色放在 `semantic.mjs`，单纯的颜色放在 `palette.mjs` |
+| 人物图片的颜色 | `colors/src`：有含义的颜色放在 `semantic.mjs`，单纯的颜色放在 `palette.mjs` |
 
 ## 限制
 
