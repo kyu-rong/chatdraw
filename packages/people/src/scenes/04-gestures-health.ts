@@ -600,7 +600,7 @@ export const scenes: Scene[] = [
             line('M2 -3.500h26v7h-26z', w) +
             line('M16 -3.500h12v7h-12z', f(palette.teal[200])) +
             line('M12 -3.500v3M16 -3.500v3M20 -3.500v3M24 -3.500v3', { w: 1.5 }) +
-            line('M28 0h14', { w: 1.8 }),
+            line('M28 0h11', { w: 1.8 }),
           1,
         ),
       }),
