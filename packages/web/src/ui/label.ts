@@ -177,14 +177,17 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     if ((hint === 'typing' || hint === 'table') && e.key === 'Enter' && e.shiftKey) edit.onEdit(id, sync.doc.nodes[id]?.columns ? 'columns' : 'note')
   }
 
-  edit.onDraw = (at, shape, { from, keepEmpty }) => {
+  edit.onDraw = (at, shape, { from, side, keepEmpty }) => {
     const id = crypto.randomUUID()
     const source = from ? sync.doc.nodes[from] : undefined
     const table = shape === 'rect' && (source ? source.columns && { columns: FIRST_COLUMNS } : newTable(sync.doc))
     const draw = (label: string): Command => ({ type: 'draw_node', id, label, shape, ...(source ? lookOf(source) : edit.look), ...table, ...presetOf(shape, at) })
     const commit = (text: string) => {
       if (!text && !keepEmpty) return
-      edit.run(draw(text), ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []))
+      const edge = crypto.randomUUID()
+      const link: Command[] = from && sync.doc.nodes[from] ? [{ type: 'connect', id: edge, from, to: id }] : []
+      if (link.length && side) link.push({ type: 'bend_edge', id: edge, sides: { from: side } })
+      edit.run(draw(text), ...link)
       edit.select(id)
     }
     // Shows which shape will be created, even while its name is typed.

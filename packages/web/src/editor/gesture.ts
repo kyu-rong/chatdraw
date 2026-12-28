@@ -1,4 +1,4 @@
-import type { Box, Edge, EdgeRoute, Group, LabelSpot, Node, Pt, ShapeName } from '@chatdraw/core'
+import type { Sides, Box, Edge, EdgeRoute, Group, LabelSpot, Node, Pt, ShapeName } from '@chatdraw/core'
 
 /** Tools, and the state while pressing and dragging */
 
@@ -8,6 +8,7 @@ export type Point = { x: number; y: number }
 export type Edges = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export type Grip = Edges | 'turn'
 export type End = 'from' | 'to'
+export type Side = NonNullable<Sides['from']>
 /** The rectangle around the selection. With a single shape it rotates with the shape. */
 export interface Frame extends Box {
   angle: number
@@ -19,8 +20,8 @@ export type Leg = { edge: Edge; points: Pt[] } & ({ leg: number } | { leg: 'labe
 export type Gesture =
   | { kind: 'pan'; last: Point }
   | { kind: 'marquee'; start: Point; at: Point; base: string[]; under?: string }
-  | { kind: 'connect'; id: string; from: string; at: Point; over?: string }
-  | { kind: 'rewire'; edge: Edge; end: End; at: Point; over?: string }
+  | { kind: 'connect'; id: string; from: string; side?: Side; at: Point; over?: string; onto?: Side }
+  | { kind: 'rewire'; edge: Edge; end: End; at: Point; over?: string; onto?: Side }
   | { kind: 'grow'; from: Node; way: [number, number]; ids: { node: string; edge: string }[] }
   /** Dragging a message of a sequence up or down to reorder it. If after is undefined, nothing changes. */
   | { kind: 'order'; edge: Edge; after?: string | null }

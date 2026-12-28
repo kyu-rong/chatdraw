@@ -27,8 +27,8 @@ const portRoom = (n: Node) => {
 
 /** Sides and port positions already decided */
 interface Fixed {
-  from: PortSide
-  to: PortSide
+  from?: PortSide
+  to?: PortSide
   offsetA: number
   offsetB: number
 }
@@ -66,7 +66,7 @@ interface Around {
 function collect(a: Node, b: Node, fixed?: Fixed) {
   const out: Route[] = []
   const add = (from: PortSide, to: PortSide, build: (s: Pt, e: Pt) => Pt[]) => {
-    if (fixed && (from !== fixed.from || to !== fixed.to)) return
+    if ((fixed?.from && from !== fixed.from) || (fixed?.to && to !== fixed.to)) return
     const s = portOf(a, from, fixed?.offsetA ?? 0)
     const e = portOf(b, to, fixed?.offsetB ?? 0)
     out.push({ from, to, points: simplify([s, ...build(s, e), e]) })
@@ -183,6 +183,38 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
       [around.right + extra, e[1]],
     ])
   }
+  return out
+}
+
+const SIDES: PortSide[] = ['r', 'l', 'b', 't']
+/** Paths between any two sides, also those facing away from each other. Used when a person chose a side. */
+function anySides(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
+  const { out, add } = collect(a, b, fixed)
+  const exit = ([x, y]: Pt, side: PortSide): Pt => (side === 'l' ? [x - GAP, y] : side === 'r' ? [x + GAP, y] : side === 't' ? [x, y - GAP] : [x, y + GAP])
+  const { right, left, down, up } = gaps(a, b)
+  const [p, q] = [boxOf(a), boxOf(b)]
+  const xs = [around.left, around.right, ...(right > 0 ? [q.x - right / 2] : left > 0 ? [p.x - left / 2] : [])]
+  const ys = [around.top, around.bottom, ...(down > 0 ? [q.y - down / 2] : up > 0 ? [p.y - up / 2] : [])]
+  for (const from of SIDES)
+    for (const to of SIDES) {
+      const via = (build: (s: Pt, e: Pt) => Pt[]) =>
+        add(from, to, (s, e) => {
+          const [m, n] = [exit(s, from), exit(e, to)]
+          return [m, ...build(m, n), n]
+        })
+      via((s, e) => [[e[0], s[1]]])
+      via((s, e) => [[s[0], e[1]]])
+      for (const x of xs)
+        via((s, e) => [
+          [x, s[1]],
+          [x, e[1]],
+        ])
+      for (const y of ys)
+        via((s, e) => [
+          [s[0], y],
+          [e[0], y],
+        ])
+    }
   return out
 }
 
@@ -326,7 +358,7 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroun
   return total
 }
 
-function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
+function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed, chosen = false) {
   const around = place.around(a, b)
   let best: Route | undefined
   let bestCost = Infinity
@@ -335,12 +367,20 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed) {
     // Rounding errors must not decide between candidates of equal length. On a tie, use the one listed first.
     if (!best || c < bestCost - 1e-6) [best, bestCost] = [route, c]
   }
-  candidates(a, b, around, fixed).forEach(pick)
-  if (bestCost >= BLOCKED) detours(a, b, around, fixed).forEach(pick)
+  const ends = [boxOf(a), boxOf(b)]
+  const clear = ({ points }: Route) => !chosen || !crossesOwn(points, ends)
+  candidates(a, b, around, fixed).filter(clear).forEach(pick)
+  if (chosen) {
+    const routes = anySides(a, b, around, fixed)
+    routes.filter(clear).forEach(pick)
+    // Shapes that touch may leave no free path.
+    if (!best) routes.forEach(pick)
+  }
+  if (bestCost >= BLOCKED) detours(a, b, around, fixed).filter(clear).forEach(pick)
   // Moving one away can bring it next to another, so repeat until nothing improves.
   for (let i = 0; i < 4; i++) {
     const before: Route = best!
-    for (const points of place.apart(before.points, [boxOf(a), boxOf(b)])) pick({ ...before, points })
+    for (const points of place.apart(before.points, ends)) pick({ ...before, points })
     if (best === before) break
   }
   return best!
@@ -379,7 +419,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
     const bent = edge.route && bentPath(a, b, edge.route)
     const kept = bent && !crossesOwn(bent, [boxOf(a), boxOf(b)])
     if (kept) manual.add(edge.id)
-    const route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place)
+    const route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place, edge.sides && { ...edge.sides, offsetA: 0, offsetB: 0 }, Boolean(edge.sides))
     sides.set(edge.id, route)
     for (const [end, self, other] of [
       ['from', a, b],
@@ -417,7 +457,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       if (ports.get(`${b.id}:${to}`)!.length === 1) offsetB += gap
       else if (ports.get(`${a.id}:${from}`)!.length === 1) offsetA -= gap
     }
-    const points = manual.has(edge.id) ? simplify(bentPath(a, b, edge.route!, offsetA, offsetB)) : bestRoute(a, b, place, { from, to, offsetA, offsetB }).points
+    const points = manual.has(edge.id) ? simplify(bentPath(a, b, edge.route!, offsetA, offsetB)) : bestRoute(a, b, place, { from, to, offsetA, offsetB }, Boolean(edge.sides)).points
     routes.set(edge.id, points)
     place.draw(points)
   }

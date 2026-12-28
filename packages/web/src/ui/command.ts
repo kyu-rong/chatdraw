@@ -8,7 +8,7 @@ import { keyOf, shortcuts, type Action, type Shortcut } from './shortcuts.ts'
 
 /** Features for the selection. They appear only when something is selected, at the top. */
 const picked: Action[] = [
-  ...(['label', 'icon', 'emphasis', 'link', 'duplicate', 'group', 'ungroup', 'fold', 'autoRoute', 'copyLook', 'pasteLook', 'front', 'up', 'down', 'back'] as const),
+  ...(['label', 'icon', 'emphasis', 'link', 'duplicate', 'group', 'ungroup', 'fold', 'reverse', 'autoRoute', 'copyLook', 'pasteLook', 'front', 'up', 'down', 'back'] as const),
   ...(['fitPicked', 'pngPicked', 'svgPicked', 'remove'] as const),
 ]
 const always: Action[] = [
@@ -21,6 +21,7 @@ const aliases: Partial<Record<Action, string>> = {
   diamond: '조건 decision 判断 条件',
   ellipse: '동그라미 타원 circle 圆形',
   arrow: '화살표 선 arrow line 箭头 线条',
+  reverse: '화살표 뒤집기 반대로 flip arrow 箭头 翻转',
   history: '버전 되돌리기 version restore 版本 恢复',
   home: '홈 목록 home list 首页 列表',
   png: '이미지 저장 image save 图片 保存',

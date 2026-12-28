@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { langs } from '../model/locale.ts'
 import { linkSchema, lookSchema, shapes, type Actor, type Doc } from '../model/model.ts'
-import { commandSchema, labelAtSchema, routeSchema, type Command, type CommandName } from './commands.ts'
+import { commandSchema, labelAtSchema, routeSchema, sidesSchema, type Command, type CommandName } from './commands.ts'
 import type { Change } from './session.ts'
 
 /** How much the AI thinks before answering. The available levels differ by model. */
@@ -137,6 +137,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         emphasis: flag,
         step: z.number().optional(),
         route: routeSchema.optional(),
+        sides: sidesSchema.optional(),
         labelAt: labelAtSchema.optional(),
         ...look,
       }),

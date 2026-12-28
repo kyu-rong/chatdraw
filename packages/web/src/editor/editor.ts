@@ -4,7 +4,7 @@ import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import { cloneOf, type Clip } from './clip.ts'
 import { commandsFor, removalOf } from './commands.ts'
-import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
+import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { FLASH_MS, paintOverlay } from './overlay.ts'
 import { MIN, around, boxy, middle, spin, within, zoneOf } from './shapes.ts'
 import { align, resized, snap, type Magnet } from './snapping.ts'
@@ -26,7 +26,7 @@ export class Editor {
   /** A thick line that merges several arrows was clicked. */
   onBundle = (_id: string, _at: Point) => {}
   /** Asks for a name on the spot and creates a new shape. */
-  onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; keepEmpty?: boolean }) => {}
+  onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; side?: Side; keepEmpty?: boolean }) => {}
   /** Takes borderless text that starts at that point. */
   onText = (_at: Point) => {}
   private gesture?: Gesture
@@ -38,7 +38,7 @@ export class Editor {
   /** The draggable part of an arrow under the mouse */
   private leg?: Leg
   private bundle?: string
-  private handle?: Point
+  private handle?: Point & { side: Side }
   private grip?: Grip
   private end?: End
   private guides: { x?: number; y?: number } = {}
@@ -358,7 +358,7 @@ export class Editor {
     const { tool } = this
     if (tool === 'arrow') {
       const from = this.targets.dock(p)
-      if (from) this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: from.id, at: p }
+      if (from) this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: from.id, side: this.targets.sideAt(from.id, p), at: p }
       return
     }
     if (tool === 'eraser') {
@@ -385,7 +385,7 @@ export class Editor {
       }
       return
     }
-    if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, at: p })
+    if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, side: this.targets.sided(this.hover!) ? this.handle.side : undefined, at: p })
     const hit = this.targets.hit(p)
     const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit ?? this.targets.nodeAt(p)?.id ?? this.targets.areaAt(p) })
     // Even where shapes are dense, holding Cmd (Ctrl) selects an area instead of moving a shape.
@@ -476,13 +476,14 @@ export class Editor {
       return this.select(...g.base, ...this.targets.withLinks(caught), ...areas.map((z) => z.id))
     }
     if (g.kind === 'connect' || g.kind === 'rewire') {
-      const was = g.over
+      const [was, on] = [g.over, g.onto]
       const other = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
       const over = this.targets.dock(p)?.id
       g.at = p
       g.over = over === other ? undefined : over
-      // The real path is recomputed only when the target shape changes. A detached arrow is hidden at its old place.
-      return g.over !== was || (g.kind === 'rewire' && !g.over && this.view.doc?.edges[g.edge.id]) ? this.preview() : this.view.repaint('overlay')
+      g.onto = g.over ? this.targets.sideAt(g.over, p) : undefined
+      // The real path is recomputed only when the target shape or its side changes. A detached arrow is hidden at its old place.
+      return g.over !== was || g.onto !== on || (g.kind === 'rewire' && !g.over && this.view.doc?.edges[g.edge.id]) ? this.preview() : this.view.repaint('overlay')
     }
     if (g.kind === 'draw') {
       if (g.shape === 'text') return
@@ -580,7 +581,7 @@ export class Editor {
       const from = this.targets.shown.nodes[g.from]!
       if (g.over) this.select(g.id)
       // Dropping on empty space creates a new box there and connects it.
-      else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, boxy(from), { from: g.from })
+      else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, boxy(from), { from: g.from, side: g.side })
     } else if (g.kind === 'grow') this.select(g.ids[0]!.node)
     else if ((g.kind === 'rewire' || g.kind === 'erase') && !commands.length) this.view.show(this.sync.doc)
     this.point(this.pointer)

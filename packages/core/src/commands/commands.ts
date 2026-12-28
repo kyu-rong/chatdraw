@@ -5,7 +5,7 @@ import { messagesWith } from '../geometry/messages.ts'
 import { arrange, besideOf, type Cell, type Request } from '../layout/index.ts'
 import { makeRoom } from '../layout/spacing.ts'
 import { langs } from '../model/locale.ts'
-import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from '../model/model.ts'
+import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, sidesOf, stacked, type Actor, type Doc, type Edge, type Group, type Node } from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey } from '../model/sections.ts'
 import { templateOf, templates } from '../model/templates.ts'
 import { themes } from '../model/themes.ts'
@@ -67,6 +67,7 @@ const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
 
 const side = z.enum(['l', 'r', 't', 'b'])
 export const routeSchema = z.object({ from: side, to: side, via: z.array(coord).max(40) })
+export const sidesSchema = z.object({ from: side.optional(), to: side.optional() })
 export const labelAtSchema = z.object({ t: z.number().min(0).max(1), dx: coord, dy: coord })
 
 const nodeOf = (doc: Doc, nodeId: string): Node => {
@@ -455,7 +456,17 @@ export const commands = {
       // A path moved by hand no longer fits once the arrow connects to another shape.
       const moved = (fields.from ?? was.from) !== was.from || (fields.to ?? was.to) !== was.to
       const relation = tablesAt(doc, { ...was, ...fields } as Edge) ? (fields.relation ?? was.relation ?? '1:N') : null
-      const edge = patched(was, { ...fields, relation, ...(moved && { route: null, labelAt: null }) })
+      // An arrow that only turns around keeps the form that a person gave it.
+      const turned = fields.from === was.to && fields.to === was.from
+      const edgeEnd = (end: 'from' | 'to') => (fields[end] && fields[end] !== was[end] ? undefined : was.sides?.[end])
+      const path = turned
+        ? {
+            route: was.route && { from: was.route.to, to: was.route.from, via: was.route.via.toReversed() },
+            sides: sidesOf(was.sides?.to, was.sides?.from),
+            labelAt: was.labelAt && { ...was.labelAt, t: 1 - was.labelAt.t },
+          }
+        : moved && { route: null, labelAt: null, sides: sidesOf(edgeEnd('from'), edgeEnd('to')) }
+      const edge = patched(was, { ...fields, relation, ...path })
       if (!fields.from && !fields.to && prev === undefined) {
         const key = sectionOf(doc, doc.nodes[was.from]!)
         // These two structures leave room for the label itself.
@@ -469,9 +480,9 @@ export const commands = {
   }),
 
   bend_edge: define({
-    description: 'Move the path or the label of an arrow by hand. null lets the engine place it again.',
+    description: 'Move the path or the label of an arrow by hand, or attach its ends to sides of the shapes. null lets the engine place it again.',
     audience: 'human',
-    input: z.object({ id, route: routeSchema.nullish(), labelAt: labelAtSchema.nullish() }),
+    input: z.object({ id, route: routeSchema.nullish(), sides: sidesSchema.nullish(), labelAt: labelAtSchema.nullish() }),
     run: (doc, { id: edgeId, ...fields }) => putEdge(doc, patched(edgeOf(doc, edgeId), fields)),
   }),
 

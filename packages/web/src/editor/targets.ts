@@ -25,7 +25,7 @@ import {
 import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { SyncClient } from '../shared/sync.ts'
-import type { End, Frame, Grip, Leg, Point, Tool } from './gesture.ts'
+import type { End, Frame, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { around, hollow, middle, spin, within, zoneOf } from './shapes.ts'
 
 const scratch = document.createElement('canvas').getContext('2d')!
@@ -209,15 +209,29 @@ export class Targets {
     return { x, y }
   }
 
+  /** Whether an arrow can be attached to a side of the shape. In a sequence, messages go between the lifelines. */
+  sided(id: string) {
+    const { doc } = this.sync
+    return Boolean(doc.nodes[id]) && templateIn(doc, sectionOf(doc, doc.nodes[id]!)).flow !== 'sequence'
+  }
+  /** The side of the shape near the point. In the middle there is none, and the engine chooses. */
+  sideAt(id: string, p: Point): Side | undefined {
+    if (!this.sided(id)) return
+    const { x, y, w, h } = boxOf(this.shown.nodes[id]!)
+    const [dx, dy] = [(p.x - x - w / 2) / (w / 2), (p.y - y - h / 2) / (h / 2)]
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.6) return
+    return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : dy < 0 ? 't' : 'b'
+  }
+
   /** Connection points around a box. Dragging one makes an arrow. */
-  handlesOf(id: string): Point[] {
+  handlesOf(id: string): (Point & { side: Side })[] {
     const { x, y, w, h } = boxOf(this.shown.nodes[id]!)
     const out = 14 / this.view.camera.zoom
     return [
-      { x: x - out, y: y + h / 2 },
-      { x: x + w + out, y: y + h / 2 },
-      { x: x + w / 2, y: y - out },
-      { x: x + w / 2, y: y + h + out },
+      { side: 'l', x: x - out, y: y + h / 2 },
+      { side: 'r', x: x + w + out, y: y + h / 2 },
+      { side: 't', x: x + w / 2, y: y - out },
+      { side: 'b', x: x + w / 2, y: y + h + out },
     ]
   }
   frameOf(doc: Doc, ids: Iterable<string> = this.chosen.selection): Frame | undefined {
