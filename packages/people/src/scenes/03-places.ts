@@ -461,7 +461,7 @@ export const scenes: Scene[] = [
             .map(([x, y]) => line(`M${x} ${y - 2}h5v4.500h-5z`, { w: 1.6 }) + line(`M${x + 9} ${y}h${y > 145 ? 6 : 14}`, { w: 1.8 }))
             .join('') +
           line('M-15 140.500l1.800 1.800l4 -5', { w: 2, stroke: palette.green[500] }) +
-          p.pen(5, 150, 24, 116),
+          p.pen(5, 150, 20, 123),
       ),
   }),
   scene({

@@ -613,8 +613,8 @@ export const scenes: Scene[] = [
           line('M-3 58Q8 54 21 58V67Q16 75 8 75T-3 67Z', f(palette.blue[100])) +
           line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4 }) +
           line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, stroke: palette.teal[200] }) +
-          line('M-20 122Q-6 138 14 126T38 110', { w: 8 }) +
-          line('M-20 122Q-6 138 14 126T38 110', { w: 3, stroke: palette.yellow[400] }) +
+          line('M-32 118Q-10 140 14 126T38 110', { w: 8 }) +
+          line('M-32 118Q-10 140 14 126T38 110', { w: 3, stroke: palette.yellow[400] }) +
           bar(38, 108, 68, 96, 5, colors.metal) +
           line('M64 93L74 86L79 99L68 101Z', f(colors.darkPlastic)),
       }) +
@@ -627,7 +627,7 @@ export const scenes: Scene[] = [
       )
         .map(([x, y]) => line(`M${x - 8} ${y}H${x + 8}M${x} ${y - 8}V${y + 8}M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12`, { w: 2.2 }) + ring(x, y, 5, palette.green[200]))
         .join('') +
-      line('M76 78h.1M82 90h.1M84 102h.1M78 114h.1M94 98h.1M90 110h.1', { w: 5, stroke: palette.blue[300] }),
+      line('M76 78h.1M82 90h.1M84 102h.1M78 114h.1M94 96h.1M86 120h.1', { w: 5, stroke: palette.blue[300] }),
   }),
   scene({
     name: 'fly-plane',
@@ -676,7 +676,7 @@ export const scenes: Scene[] = [
         must: { hat: true },
         held: cap(0, 48, palette.blue[600]) + line('M-8 81Q0 90 7 69', { w: 2 }) + line('M-5 57.500H12V62A5 5 0 1 1 3.500 62H-5Z', { fill: colors.gold, w: 2.4 }),
       }) +
-      line('M24 56l11 -4M25 64h12', { w: 3 }) +
+      line('M33 55l11 -4M34 63h12', { w: 3 }) +
       line('M50 210L58 182H64L72 210Z', f(palette.orange[300])) +
       line('M55 198H67', { w: 4, stroke: palette.white }) +
       line('M46 211H76', { w: 5 }) +

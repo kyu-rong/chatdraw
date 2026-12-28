@@ -116,13 +116,13 @@ export const scenes: Scene[] = [
         bar(80, 184, 86, 210, 7, colors.wood) +
         line('M-94 168Q-96 158 -84 157H-60Q-50 159 -50 168Z', w) +
         line('M86 154H98Q106 156 105 170L102 184Q96 188 93 182L90 168H84Z', { fill: skin }) +
-        g(-117, 143, client.head({ face: 'sleep', must: { top: 'tee' } }), -90) +
-        line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
         line('M-52 167Q-60 141 -40 136Q-6 134 30 146V167Z', { fill: skin }) +
         line('M-22 154Q-6 150 14 154', { w: 2, stroke: palette.brown[200] }) +
         line('M22 167V147Q24 141 32 142Q66 146 92 154V167Z', f(palette.sand[100])) +
         line('M34 150Q60 152 84 160', { w: 2, stroke: palette.brown[100] }) +
-        line('M-42 148L-56 163H-88', { w: 15 }) +
+        g(-117, 143, client.head({ face: 'sleep', must: { top: 'tee' } }), -90) +
+        line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
+        line('M-46 152L-56 163H-88', { w: 15 }) +
         line('M-36 145L-56 163H-88', { w: 9, stroke: skin }) +
         line('M-93 160.500h5M-93 164.500h5', { w: 1.6 }) +
         therapist.arms(m)
@@ -331,7 +331,7 @@ export const scenes: Scene[] = [
         face: 'smile',
       }) +
       bar(38, 118, 58, 176, 5.5, colors.darkPlastic) +
-      bar(23, 119, 56, 119, 5.5, colors.darkPlastic) +
+      bar(19, 119, 61, 119, 5.5, colors.darkPlastic) +
       person.hands([
         { at: [47, 120], shape: 'grip', angle: 0 },
         { at: [31, 120], shape: 'grip', angle: 0 },
@@ -693,9 +693,8 @@ export const scenes: Scene[] = [
           { hand: [31, 137], elbow: [25, 112], shoulder: 9 },
         ],
         look: 6,
-        whole: true,
         face: 'smile',
-        held: bar(52, 108, 82, 79, 5, colors.wood) + bar(81, 80, 86, 75, 6.5, colors.metal) + line('M83.500 72.500Q90 68 95 66Q93 72 88.500 77.500Z', { fill: palette.red[400], w: 2.2 }),
+        held: bar(43, 117, 82, 79, 5, colors.wood) + bar(81, 80, 86, 75, 6.5, colors.metal) + line('M83.500 72.500Q90 68 95 66Q93 72 88.500 77.500Z', { fill: palette.red[400], w: 2.2 }),
       }) +
       g(
         20,

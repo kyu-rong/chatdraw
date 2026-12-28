@@ -102,7 +102,8 @@ const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
     side ? '' : line(`M${n(hx - 6)} ${n(hy + 7)}H${n(hx + 6)}`, { w: 11, stroke: legColor }) + line(`M${n(hx - 9)} ${n(hy + 13.5)}Q${n(hx)} ${n(hy + 11)} ${n(hx + 9)} ${n(hy + 13.5)}`, { w: 3 }),
   /** Around both thighs, with a hem before the knees */
   skirt: ({ hx, hy, hipAt, knees, side, legColor }) => {
-    const sitting = side && Math.max(knees[0][1], knees[1][1]) - hy < 20,
+    const top = side ? 13 : 15,
+      sitting = side && Math.max(knees[0][1], knees[1][1]) - hy < 20,
       ends = ([0, 1] as const).flatMap((i) => acrossLeg(hipAt[i], knees[i], 0.92, sitting ? 11 : 13)),
       // On a chair the cloth also lies under the thighs
       seat: Point[] = sitting ? [[hx - 13, hy + 10]] : [],
@@ -111,10 +112,10 @@ const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
       line(
         around(
           [
-            [hx - 15, hy - 2],
-            [hx + 15, hy - 2],
+            [hx - top, hy - 2],
+            [hx + top, hy - 2],
           ],
-          sitting ? [...seat, ...ends.map(([x, y]): Point => [x, Math.min(y, hy + 15)])] : skirtHem(ends),
+          sitting ? [...seat, ...ends.map(([x, y]): Point => [x, Math.min(y, Math.max(hy + 15, knees[0][1] + 6, knees[1][1] + 6))])] : skirtHem(ends),
         ),
         { fill: legColor },
       ) + (sitting ? '' : line(pleat(0) + pleat(1), { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline }))

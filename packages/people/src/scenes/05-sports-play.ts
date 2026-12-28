@@ -362,7 +362,7 @@ export const scenes: Scene[] = [
           [32, 174],
         ],
         arms: [
-          { hand: [47, 41], elbow: [31, 70], shape: 'grip', angle: 12 },
+          { hand: [47, 41], elbowNear: [31, 70], shape: 'grip', angle: 12 },
           { hand: [43, 80], elbow: [24, 98], shape: 'grip', angle: 12, onTop: true },
         ],
         up: -4,
