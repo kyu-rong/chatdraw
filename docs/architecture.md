@@ -32,7 +32,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 
 ## Rules to keep
 
-- **People and the AI use the same commands.** A new command or field also needs a control on screen, and `web/test/controls.test.ts` checks it. The same test checks that everything can be started from an empty canvas and that the toolbar and the + list stay short.
+- **People and the AI use the same commands.** A new command or field also needs a control on screen, and `apps/web/test/controls.test.ts` checks it. The same test checks that everything can be started from an empty canvas and that the toolbar and the + list stay short.
 - **The layout engine computes positions.** The AI gives the structure or rough cells, and an exact place only when the user asks for one.
 - **What a person moved stays.** The engine and the AI place other things around it.
 - **One request is one undo.** Undo reverts only those changes, not the work of others.

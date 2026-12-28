@@ -12,7 +12,7 @@ const backend: Plugin = {
   apply: 'serve',
   configureServer(vite) {
     const env = { ...process.env, PORT: String(port + 1), CHATDRAW_ORIGIN: `http://localhost:${port}` }
-    const server = spawn(process.execPath, ['--watch', '--watch-preserve-output', at('../cli/src/main.ts'), at('../../diagrams'), '--no-open'], { stdio: 'inherit', env })
+    const server = spawn(process.execPath, ['--watch', '--watch-preserve-output', at('../../packages/cli/src/main.ts'), at('../../diagrams'), '--no-open'], { stdio: 'inherit', env })
     const stop = () => void server.kill()
     process.once('exit', stop)
     process.once('SIGINT', () => process.exit())
@@ -28,5 +28,5 @@ const backend: Plugin = {
 export default defineConfig({
   plugins: [backend],
   server: { port, strictPort: true, proxy: { '^/(api|icons|thumbs|ws|mcp|new)(/|\\?|$)': { target: `http://localhost:${port + 1}`, ws: true } } },
-  build: { outDir: at('../cli/web'), emptyOutDir: true, rollupOptions: { input: ['home.html', 'index.html'].map(at) } },
+  build: { outDir: at('../../packages/cli/web'), emptyOutDir: true, rollupOptions: { input: ['home.html', 'index.html'].map(at) } },
 })

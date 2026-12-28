@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import type { Command, CommandName } from '../../core/src/index.ts'
+import type { Command, CommandName } from '../../../packages/core/src/index.ts'
 
 type Fields<K extends CommandName> = Exclude<keyof Extract<Command, { type: K }>, 'type' | 'id'>
 /** The file that sends the command, then how a person does it: an element of index.html, or words for a gesture or a list made in code. */
