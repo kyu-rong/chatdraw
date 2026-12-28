@@ -20,7 +20,7 @@ test('Codex draws with only the tools of chatdraw, reports failures and leaves n
     return me.state.chat.at(-1)!
   }
   await me.until(() => me.state.doc)
-  assert.deepEqual(await ask('Draw it', 'high'), { role: 'assistant', text: '{"effort":"high","tools":3,"others":{"notion":{"enabled":false}},"nodes":[1,2]}' })
+  assert.deepEqual(await ask('Draw it', 'high'), { role: 'assistant', text: '{"effort":"high","tools":5,"others":{"notion":{"enabled":false}},"nodes":[1,2]}' })
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
   assert.equal(me.state.doc!.meta.title, 'By Codex')
 
@@ -46,6 +46,9 @@ test('Codex draws with only the tools of chatdraw, reports failures and leaves n
   await me.until(() => me.state.busy)
   await me.until(() => !me.state.busy)
   assert.deepEqual(JSON.parse((me.state.chat.at(-1) as { text: string }).text).pictures, ['data:image/jpeg;base64,QUJD'])
+
+  // Codex cuts a format this large, so it also has to be in the description.
+  assert.deepEqual(await ask('format'), { role: 'assistant', text: 'true' })
 
   await send('wait')
   await me.until(() => me.state.chat.at(-1)?.role === 'assistant')

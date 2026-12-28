@@ -43,11 +43,25 @@ export interface DrawStep {
   text: string
 }
 
+/** A web page the AI read. The title comes from the page, so show it only as plain text. */
+export interface Page {
+  url: string
+  title: string
+}
+
+/** Something the AI has to know before it can draw. A click sends the label as the next message. */
+export interface Question {
+  text: string
+  options: { label: string; note?: string | undefined }[]
+}
+
 export type ChatItem =
   /** images are data URLs. */
   | { role: 'user'; text: string; images?: string[] }
-  | { role: 'assistant'; text: string }
-  | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[] }
+  /** sources are the pages behind the answer. */
+  | { role: 'assistant'; text: string; sources?: Page[] }
+  | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[]; pages?: Page[] }
+  | ({ role: 'question' } & Question)
   | { role: 'error'; code: 'key' | 'limit' | 'provider'; text?: string }
 
 /** The response of GET /api/ai. It never contains keys or login details. */

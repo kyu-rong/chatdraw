@@ -21,9 +21,19 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (method === 'turn/start') {
     turn = params
     send({ id, result: {} })
-    if (turn.input[0].text.endsWith('fail')) finish('failed', { message: "You've hit your usage limit." })
+    if (process.argv.includes('web_search="live"')) {
+      const item = (item) => send({ method: 'item/completed', params: { item } })
+      item({ type: 'webSearch', action: { type: 'search', query: 'q' }, results: [{ title: 'Widget guide', url: 'https://docs.example.com/widgets?trk=1' }] })
+      item({ type: 'webSearch', action: { type: 'openPage', url: 'https://docs.example.com/widgets' }, results: null })
+      item({ type: 'agentMessage', text: `Every 15 minutes. ${JSON.stringify({ mcp: thread.config.mcp_servers, tools: thread.dynamicTools })}` })
+      finish('completed')
+    } else if (turn.input[0].text.endsWith('fail')) finish('failed', { message: "You've hit your usage limit." })
     else if (turn.input[0].text.endsWith('refuse')) finish('failed', { message: 'unexpected status 401 Unauthorized' })
-    else if (turn.input[0].text.endsWith('wait')) send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: 'Thinking' } })
+    else if (turn.input[0].text.endsWith('format')) {
+      const { description, inputSchema } = thread.dynamicTools.find((t) => t.name === 'edit_diagram')
+      send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: String(description.endsWith(JSON.stringify(inputSchema))) } })
+      finish('completed')
+    } else if (turn.input[0].text.endsWith('wait')) send({ method: 'item/agentMessage/delta', params: { itemId: 'm', delta: 'Thinking' } })
     else {
       call(100, { type: 'add_node', id: 'api', label: 'API' })
       call(101, { type: 'add_node', id: 'db', label: 'DB' })

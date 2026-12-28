@@ -11,6 +11,7 @@ import {
   type AssistantMessageEventStream,
   type Model,
   type SimpleStreamOptions,
+  type Tool,
   type ToolCall,
   type ToolResultMessage,
   type TranscriptContext,
@@ -29,12 +30,14 @@ interface Line {
     callId?: string
     tool?: string
     arguments?: ToolCall['arguments']
+    item?: { type: string; text?: string; action?: { type: string; url?: string | null } | null; results?: { url?: unknown; title?: unknown }[] | null }
     turn?: { status: string; error?: { message: string } }
   }
 }
 
 /** Tools of Codex that are not needed to draw. Without them it cannot touch files, run commands or reach the user's other services. */
 const UNUSED = ['shell_tool', 'unified_exec', 'image_generation', 'in_app_browser', 'multi_agent', 'apps', 'plugins']
+export const QUIET = ['project_doc_max_bytes=0', ...UNUSED.map((name) => `features.${name}=false`)]
 
 /** The parts of the Codex settings used here. The rest is ignored. */
 interface Config {
@@ -43,8 +46,30 @@ interface Config {
   model_providers?: Record<string, { name?: string; requires_openai_auth?: boolean }>
 }
 
+/** Codex cuts the format of a tool above this size down to almost nothing, without saying so (compaction.rs in codex-rs/tools). */
+const MAX_SCHEMA_BYTES = 5000
+/** Descriptions are never cut, so the format of a large tool goes there as well. Otherwise Codex has to guess it and fails first. */
+const toolOf = ({ name, description, parameters }: Tool) => {
+  const format = JSON.stringify(parameters)
+  return {
+    type: 'function',
+    name,
+    description: Buffer.byteLength(format) > MAX_SCHEMA_BYTES ? `${description}\n\nThe arguments follow this JSON Schema exactly:\n${format}` : description,
+    inputSchema: parameters,
+  }
+}
+
+/** Settings of a conversation that leaves no trace and cannot reach files or the user's MCP servers */
+export const withoutServers = ({ mcp_servers = {} }: Config) => ({
+  ephemeral: true,
+  environments: [],
+  approvalPolicy: 'never',
+  sandbox: 'read-only',
+  config: { mcp_servers: Object.fromEntries(Object.keys(mcp_servers).map((name) => [name, { enabled: false }])) },
+})
+
 /** A `codex app-server` process and the requests sent to it */
-class AppServer {
+export class AppServer {
   readonly child: ChildProcess
   private asked: PromiseWithResolvers<unknown>[] = []
 
@@ -151,8 +176,7 @@ class Run implements AppRun {
     this.link = link
     this.model = model
     this.onClose = onClose
-    const settings = ['web_search="disabled"', 'project_doc_max_bytes=0', ...UNUSED.map((name) => `features.${name}=false`)]
-    this.server = new AppServer(link.command, settings, (line) => this.read(line))
+    this.server = new AppServer(link.command, ['web_search="disabled"', ...QUIET], (line) => this.read(line))
     const { child } = this.server
     child.stderr!.on('data', (chunk) => (this.errors = (this.errors + chunk).slice(-300)))
     child.on('error', (error) => this.fail(error.message))
@@ -165,14 +189,10 @@ class Run implements AppRun {
     const config = await server.open()
     const system = getInitialSystemMessage(context.messages)
     const { thread } = await server.request<{ thread: { id: string } }>('thread/start', {
+      ...withoutServers(config),
       model: this.model.id,
-      ephemeral: true,
-      environments: [],
-      approvalPolicy: 'never',
-      sandbox: 'read-only',
-      config: { mcp_servers: Object.fromEntries(Object.keys(config.mcp_servers ?? {}).map((name) => [name, { enabled: false }])) },
       baseInstructions: system ? getSystemMessageText(system) : '',
-      dynamicTools: getCurrentTools(context.messages).map(({ name, description, parameters }) => ({ type: 'function', name, description, inputSchema: parameters })),
+      dynamicTools: getCurrentTools(context.messages).map(toolOf),
     })
     const { text, images } = promptOf(context)
     await server.request('turn/start', {

@@ -712,8 +712,8 @@ function loosened(doc: Doc, before: Doc): Doc {
   return stale.reduce((d, e) => putEdge(d, patched(e, { route: null })), doc)
 }
 
-/** Runs a batch of commands. If any of them fails it throws, so a batch is never applied in part. */
-export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
+/** Runs a batch of commands. If any of them fails it throws, so a batch is never applied in part. unfinished shows a batch that is still arriving. */
+export function execute(doc: Doc, batch: Command[], actor: Actor, unfinished = false): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
   const rewritten: string[] = []
@@ -756,7 +756,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  const placed = arrange(doc, before, { ids: pending, cells, rewritten, resized, rewired, tidied, sides })
+  const placed = arrange(doc, before, { ids: pending, cells, rewritten, resized, rewired, tidied, sides, unfinished })
   return actor.kind === 'agent' ? loosened(placed, before) : placed
 }
 

@@ -8,6 +8,8 @@ export const scenes = [
   {
     name: 'swim',
     ko: '자유형으로 수영한다',
+    en: 'Swimming',
+    zh: '自由泳',
     box: [-104, 30, 216, 174],
     draw: () =>
       `<g transform="translate(12 130) rotate(82) translate(0 -90)">${P({
@@ -48,6 +50,8 @@ export const scenes = [
   {
     name: 'meditate',
     ko: '명상한다',
+    en: 'Meditating',
+    zh: '冥想',
     box: [-70, 12, 140, 204],
     draw: () =>
       line('M-58 204Q-58 198 -50 198H50Q58 198 58 204T50 211H-50Q-58 211 -58 204Z', f(palette.purple[100])) +
@@ -65,6 +69,8 @@ export const scenes = [
   {
     name: 'tai-chi',
     ko: '태극권을 한다',
+    en: 'Doing tai chi',
+    zh: '打太极拳',
     box: [-72, 12, 162, 210],
     draw: () =>
       P({
@@ -88,6 +94,8 @@ export const scenes = [
   {
     name: 'ballet',
     ko: '발레를 한다',
+    en: 'Dancing ballet',
+    zh: '跳芭蕾',
     box: [-70, -20, 140, 240],
     draw: () =>
       P({
@@ -113,6 +121,8 @@ export const scenes = [
   {
     name: 'hike',
     ko: '배낭을 메고 산을 오른다',
+    en: 'Hiking',
+    zh: '背包登山',
     box: [-84, 0, 196, 216],
     draw: () =>
       line('M-40 212L22 70L46 108L62 88L112 212Z', { fill: palette.green[100], w: 2.6 }) +
@@ -152,6 +162,8 @@ export const scenes = [
   {
     name: 'ski',
     ko: '스키를 탄다',
+    en: 'Skiing',
+    zh: '滑雪',
     box: [-98, 4, 204, 212],
     draw: () =>
       line('M-96 178L104 214H-96Z', { fill: colors.snow, w: 3 }) +
@@ -197,6 +209,8 @@ export const scenes = [
   {
     name: 'snowboard',
     ko: '스노보드를 탄다',
+    en: 'Snowboarding',
+    zh: '单板滑雪',
     box: [-98, 4, 204, 212],
     draw: () =>
       line('M-96 184L104 214H-96Z', { fill: colors.snow, w: 3 }) +
@@ -242,6 +256,8 @@ export const scenes = [
   {
     name: 'throw',
     ko: '공을 던진다',
+    en: 'Throwing a ball',
+    zh: '投球',
     looks: { person: { bottom: 'pants' } },
     box: [-74, -14, 148, 236],
     draw: () =>
@@ -263,6 +279,8 @@ export const scenes = [
   {
     name: 'basketball',
     ko: '농구공을 튀긴다',
+    en: 'Dribbling a basketball',
+    zh: '运篮球',
     box: [-54, 0, 138, 218],
     draw: () =>
       P({
@@ -284,6 +302,8 @@ export const scenes = [
   {
     name: 'golf',
     ko: '골프를 친다',
+    en: 'Playing golf',
+    zh: '打高尔夫',
     looks: { person: { bottom: 'pants', top: 'plain', shirt: clothes.sky, pants: clothes.navy } },
     box: [-72, 10, 180, 208],
     draw: () =>
@@ -312,6 +332,8 @@ export const scenes = [
   {
     name: 'climb',
     ko: '암벽을 오른다',
+    en: 'Rock climbing',
+    zh: '攀岩',
     looks: { person: { top: 'turtle', shirt: clothes.teal } },
     box: [-70, -6, 164, 222],
     draw: () =>
@@ -360,6 +382,8 @@ export const scenes = [
   {
     name: 'cartwheel',
     ko: '옆돌기를 한다',
+    en: 'Doing a cartwheel',
+    zh: '侧手翻',
     looks: { person: { top: 'turtle' } },
     box: [-128, -20, 234, 250],
     draw: () =>
@@ -384,6 +408,8 @@ export const scenes = [
   {
     name: 'surf',
     ko: '서핑을 한다',
+    en: 'Surfing',
+    zh: '冲浪',
     box: [-96, 0, 212, 216],
     draw: () =>
       line('M-96 188Q-84 66 -6 36Q-34 70 -14 122Q12 178 116 192V214H-96Z', f(colors.water)) +
@@ -414,6 +440,8 @@ export const scenes = [
   {
     name: 'row',
     ko: '배에서 노를 젓는다',
+    en: 'Rowing a boat',
+    zh: '划船',
     looks: { person: { top: 'turtle' } },
     box: [-106, 22, 206, 194],
     draw: () =>
@@ -455,6 +483,8 @@ export const scenes = [
   {
     name: 'juggle',
     ko: '저글링을 한다',
+    en: 'Juggling',
+    zh: '抛接杂耍',
     box: [-66, -18, 132, 240],
     draw: () =>
       P({
@@ -478,6 +508,8 @@ export const scenes = [
   {
     name: 'dance',
     ko: '신나게 춤춘다',
+    en: 'Dancing',
+    zh: '跳舞',
     box: [-76, 0, 150, 222],
     draw: () =>
       P({
@@ -504,6 +536,8 @@ export const scenes = [
   {
     name: 'fence',
     ko: '펜싱을 한다',
+    en: 'Fencing',
+    zh: '击剑',
     people: ['one', 'other'],
     box: [-116, 8, 232, 214],
     draw: () =>
@@ -564,6 +598,8 @@ export const scenes = [
   {
     name: 'wrestle',
     ko: '씨름을 한다',
+    en: 'Wrestling',
+    zh: '摔跤',
     people: ['one', 'other'],
     looks: { one: { hair: 'fringe', dye: hairColors.brown }, other: { hair: 'bun' } },
     box: [-108, 14, 216, 206],
@@ -611,6 +647,8 @@ export const scenes = [
   {
     name: 'skate',
     ko: '롤러스케이트를 탄다',
+    en: 'Roller skating',
+    zh: '轮滑',
     box: [-86, -6, 160, 224],
     draw: () =>
       P({
@@ -639,6 +677,8 @@ export const scenes = [
   {
     name: 'swing',
     ko: '그네를 탄다',
+    en: 'On a swing',
+    zh: '荡秋千',
     looks: { person: { bottom: 'pants' } },
     box: [-88, 0, 212, 218],
     draw: () =>
@@ -682,6 +722,8 @@ export const scenes = [
   {
     name: 'dog-play',
     ko: '강아지와 뛰논다',
+    en: 'Playing with a dog',
+    zh: '和小狗玩耍',
     looks: { person: { bottom: 'pants' } },
     box: [-80, 0, 186, 218],
     draw: () =>
@@ -711,6 +753,8 @@ export const scenes = [
   {
     name: 'lie-phone',
     ko: '누워서 휴대폰을 본다',
+    en: 'Lying down with a phone',
+    zh: '躺着看手机',
     looks: { person: { bottom: 'pants', hair: 'side' } },
     box: [-110, 98, 222, 126],
     draw: () =>
@@ -757,6 +801,8 @@ export const scenes = [
   {
     name: 'music',
     ko: '헤드폰으로 음악을 듣는다',
+    en: 'Listening to music',
+    zh: '戴耳机听音乐',
     box: [-66, 0, 136, 222],
     draw: () =>
       P({
@@ -776,6 +822,8 @@ export const scenes = [
   {
     name: 'ice-cream',
     ko: '아이스크림을 먹는다',
+    en: 'Eating ice cream',
+    zh: '吃冰淇淋',
     box: [-46, 0, 120, 222],
     draw: () =>
       P({
@@ -796,6 +844,8 @@ export const scenes = [
   {
     name: 'pet-dog',
     ko: '강아지를 쓰다듬는다',
+    en: 'Petting a dog',
+    zh: '抚摸小狗',
     box: [-94, 40, 192, 176],
     draw: () =>
       P({
@@ -822,6 +872,8 @@ export const scenes = [
   {
     name: 'video-game',
     ko: '소파에 앉아 게임을 한다',
+    en: 'Playing a video game',
+    zh: '坐在沙发上玩游戏',
     box: [-84, 20, 168, 198],
     draw: () =>
       line('M-60 212V124Q-60 112 -48 112H48Q60 112 60 124V212Z', f(palette.teal[300])) +
@@ -849,6 +901,8 @@ export const scenes = [
   {
     name: 'vr',
     ko: 'VR을 체험한다',
+    en: 'Trying VR',
+    zh: '体验 VR',
     box: [-78, 0, 156, 222],
     draw: () =>
       P({
@@ -873,6 +927,8 @@ export const scenes = [
   {
     name: 'chess',
     ko: '체스를 둔다',
+    en: 'Playing chess',
+    zh: '下国际象棋',
     people: ['one', 'other'],
     looks: { other: { dye: hairColors.gray }, one: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-128, 0, 256, 222],
@@ -935,6 +991,8 @@ export const scenes = [
   {
     name: 'sing',
     ko: '노래를 부른다',
+    en: 'Singing',
+    zh: '唱歌',
     box: [-70, 0, 144, 222],
     draw: () =>
       P({
@@ -954,6 +1012,8 @@ export const scenes = [
   {
     name: 'guitar',
     ko: '기타를 친다',
+    en: 'Playing the guitar',
+    zh: '弹吉他',
     looks: { person: { top: 'turtle' } },
     box: [-66, 0, 150, 222],
     draw: () =>
@@ -1010,6 +1070,8 @@ export const scenes = [
   {
     name: 'drums',
     ko: '드럼을 친다',
+    en: 'Playing the drums',
+    zh: '打鼓',
     box: [-118, 4, 246, 216],
     draw: () =>
       (() => {
@@ -1078,6 +1140,8 @@ export const scenes = [
   {
     name: 'child-ball',
     ko: '아이와 공놀이를 한다',
+    en: 'Playing ball with a child',
+    zh: '和孩子玩球',
     people: ['adult', 'child'],
     looks: { child: { top: 'tee', shirt: clothes.butter, bottom: 'shorts', pants: clothes.blue } },
     box: [-92, 0, 190, 222],

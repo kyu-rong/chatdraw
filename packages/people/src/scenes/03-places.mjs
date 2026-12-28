@@ -33,6 +33,8 @@ export const scenes = [
   {
     name: 'whiteboard',
     ko: '화이트보드에 그리며 의논한다',
+    en: 'Discussing at a whiteboard',
+    zh: '在白板前讨论',
     people: ['speaker', 'listener'],
     looks: { listener: { top: 'jacket', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-90, 0, 232, 222],
@@ -51,6 +53,8 @@ export const scenes = [
   {
     name: 'pair',
     ko: '한 화면을 같이 본다',
+    en: 'Sharing one screen',
+    zh: '一起看屏幕',
     people: ['speaker', 'listener'],
     box: [-108, 0, 216, 222],
     draw: () =>
@@ -89,6 +93,8 @@ export const scenes = [
   {
     name: 'video',
     ko: '화상 회의를 한다',
+    en: 'On a video call',
+    zh: '视频会议',
     box: [-60, 10, 190, 212],
     draw: () =>
       P({
@@ -115,6 +121,8 @@ export const scenes = [
   {
     name: 'overtime',
     ko: '밤늦게까지 일한다',
+    en: 'Working late',
+    zh: '加班到深夜',
     box: [-60, 4, 180, 218],
     draw: () =>
       line('M42 14h58v52h-58z', f(palette.blue[600])) +
@@ -145,6 +153,8 @@ export const scenes = [
   {
     name: 'incident',
     ko: '장애 알림에 깜짝 놀란다',
+    en: 'Alarmed by an outage alert',
+    zh: '收到故障警报',
     looks: { person: { top: 'turtle', pants: clothes.navy } },
     box: [-60, 10, 190, 212],
     draw: () =>
@@ -170,6 +180,8 @@ export const scenes = [
   {
     name: 'sign',
     ko: '계약서에 서명한다',
+    en: 'Signing a contract',
+    zh: '签合同',
     people: ['signer', 'partner'],
     box: [-108, 0, 216, 222],
     draw: () =>
@@ -196,6 +208,8 @@ export const scenes = [
   {
     name: 'notes',
     ko: '메모를 벽에 붙인다',
+    en: 'Putting up sticky notes',
+    zh: '贴便利贴',
     box: [-50, 0, 180, 222],
     draw: () =>
       line('M40 14h84v112h-84z', f(colors.wood)) +
@@ -215,6 +229,8 @@ export const scenes = [
   {
     name: 'job-interview',
     ko: '면접을 본다',
+    en: 'In a job interview',
+    zh: '参加面试',
     people: ['candidate', 'interviewer'],
     box: [-136, 20, 272, 202],
     draw: () =>
@@ -248,6 +264,8 @@ export const scenes = [
   {
     name: 'award',
     ko: '상을 받고 축하받는다',
+    en: 'Winning an award',
+    zh: '获奖并接受祝贺',
     people: ['winner', 'friend', 'colleague'],
     box: [-130, -8, 268, 230],
     draw: () =>
@@ -298,6 +316,8 @@ export const scenes = [
   {
     name: 'leave',
     ko: '인사하고 퇴근한다',
+    en: 'Leaving work',
+    zh: '下班告别',
     box: [-70, 0, 140, 222],
     draw: () =>
       P({
@@ -316,6 +336,8 @@ export const scenes = [
   {
     name: 'support',
     ko: '전화로 상담한다',
+    en: 'Helping a customer by phone',
+    zh: '电话客服',
     box: [-95, -46, 190, 268],
     draw: () =>
       table(
@@ -342,6 +364,8 @@ export const scenes = [
   {
     name: 'complain',
     ko: '불만을 듣고 사과한다',
+    en: 'Handling a complaint',
+    zh: '处理投诉并道歉',
     people: ['clerk', 'customer'],
     looks: { clerk: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-107, -46, 225, 268],
@@ -368,6 +392,8 @@ export const scenes = [
   {
     name: 'delivery',
     ko: '택배를 받는다',
+    en: 'Receiving a package',
+    zh: '收快递',
     people: ['receiver', 'courier'],
     box: [-90, 0, 222, 224],
     draw: () => {
@@ -413,6 +439,8 @@ export const scenes = [
   {
     name: 'survey',
     ko: '설문에 답한다',
+    en: 'Filling in a survey',
+    zh: '填写问卷',
     looks: { person: { top: 'jacket', shirt: clothes.coral } },
     box: [-88, 10, 176, 206],
     draw: () =>
@@ -445,6 +473,8 @@ export const scenes = [
   {
     name: 'compare',
     ko: '둘을 들고 비교한다',
+    en: 'Comparing two things',
+    zh: '比较两样东西',
     draw: () =>
       P({
         hands: [
@@ -471,6 +501,8 @@ export const scenes = [
   {
     name: 'guide',
     ko: '길을 알려 준다',
+    en: 'Giving directions',
+    zh: '指路',
     people: ['guide', 'asker'],
     box: [-138, 0, 238, 222],
     draw: () =>
@@ -496,6 +528,8 @@ export const scenes = [
   {
     name: 'refund',
     ko: '환불을 요청한다',
+    en: 'Asking for a refund',
+    zh: '申请退款',
     people: ['customer', 'clerk'],
     box: [-90, -46, 210, 268],
     draw: () =>
@@ -516,6 +550,8 @@ export const scenes = [
   {
     name: 'stars',
     ko: '별점을 남긴다',
+    en: 'Leaving a star rating',
+    zh: '打星评价',
     box: [-70, -46, 140, 268],
     draw: () =>
       P({
@@ -536,6 +572,8 @@ export const scenes = [
   {
     name: 'unbox',
     ko: '선물 상자를 열어 본다',
+    en: 'Opening a gift',
+    zh: '拆礼物',
     box: [-90, 10, 180, 212],
     draw: () =>
       table(
@@ -573,6 +611,8 @@ export const scenes = [
   {
     name: 'waiting',
     ko: '앉아서 순서를 기다린다',
+    en: 'Sitting in a waiting room',
+    zh: '坐着等候叫号',
     people: ['one', 'other'],
     box: [-104, 6, 192, 216],
     draw: () =>
@@ -608,6 +648,8 @@ export const scenes = [
   {
     name: 'cook',
     ko: '요리한다',
+    en: 'Cooking',
+    zh: '做饭',
     looks: { person: { shirt: clothes.white, bottom: 'pants' } },
     box: [-50, 0, 156, 222],
     draw: () =>
@@ -639,6 +681,8 @@ export const scenes = [
   {
     name: 'sweep',
     ko: '바닥을 쓴다',
+    en: 'Sweeping the floor',
+    zh: '扫地',
     box: [-50, 0, 166, 222],
     draw: () =>
       P({
@@ -664,6 +708,8 @@ export const scenes = [
   {
     name: 'baby',
     ko: '아기를 안아 달랜다',
+    en: 'Soothing a baby',
+    zh: '哄宝宝',
     box: [-60, 0, 120, 222],
     draw: () =>
       P({
@@ -696,6 +742,8 @@ export const scenes = [
   {
     name: 'dog',
     ko: '강아지를 산책시킨다',
+    en: 'Walking a dog',
+    zh: '遛狗',
     box: [-60, 0, 196, 222],
     draw: () =>
       P({
@@ -712,6 +760,8 @@ export const scenes = [
   {
     name: 'bike',
     ko: '자전거를 탄다',
+    en: 'Riding a bike',
+    zh: '骑自行车',
     looks: { person: { pants: clothes.navy } },
     box: [-96, -4, 180, 220],
     draw: () =>
@@ -763,6 +813,8 @@ export const scenes = [
   {
     name: 'lift',
     ko: '역기를 든다',
+    en: 'Lifting weights',
+    zh: '举重',
     box: [-84, -16, 168, 238],
     draw: () =>
       P({
@@ -789,6 +841,8 @@ export const scenes = [
   {
     name: 'doctor',
     ko: '진찰을 받는다',
+    en: 'Seeing a doctor',
+    zh: '看医生',
     people: ['patient', 'doctor'],
     looks: {
       patient: { skin: skins.light, hair: 'side', dye: hairColors.brown, specs: false, beard: false, top: 'sweater', shirt: clothes.mustard, bottom: 'pants', pants: clothes.navy },
@@ -827,6 +881,8 @@ export const scenes = [
   {
     name: 'bus',
     ko: '손잡이를 잡고 버스를 탄다',
+    en: 'Riding a bus',
+    zh: '坐公交车',
     people: ['passenger', 'sleeper', 'driver'],
     box: [-230, -30, 500, 268],
     draw: () => {
@@ -898,6 +954,8 @@ export const scenes = [
   {
     name: 'sleep',
     ko: '잠을 잔다',
+    en: 'Sleeping',
+    zh: '睡觉',
     looks: { person: { top: 'tee', hair: 'side', dye: hairColors.brown } },
     box: [-110, 50, 220, 168],
     draw: () =>
@@ -915,6 +973,8 @@ export const scenes = [
   {
     name: 'eat',
     ko: '밥을 먹는다',
+    en: 'Eating a meal',
+    zh: '吃饭',
     looks: { person: { top: 'sweater', shirt: clothes.olive, pants: clothes.brown } },
     box: [-88, 10, 176, 212],
     draw: () =>
@@ -946,6 +1006,8 @@ export const scenes = [
   {
     name: 'hug',
     ko: '포옹한다',
+    en: 'Hugging',
+    zh: '拥抱',
     people: ['one', 'other'],
     looks: { one: { top: 'jacket', shirt: clothes.sky }, other: { top: 'turtle', shirt: clothes.mustard } },
     box: [-80, -14, 160, 236],
@@ -985,6 +1047,8 @@ export const scenes = [
   {
     name: 'travel',
     ko: '캐리어를 끌고 떠난다',
+    en: 'Leaving on a trip',
+    zh: '拖着行李箱出发',
     looks: { person: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-106, 0, 166, 222],
     draw: () =>
@@ -1003,6 +1067,8 @@ export const scenes = [
   {
     name: 'photo',
     ko: '사진을 찍어 준다',
+    en: "Taking someone's photo",
+    zh: '给人拍照',
     people: ['photographer', 'model'],
     looks: { photographer: { top: 'turtle' } },
     box: [-98, 0, 214, 222],
@@ -1040,6 +1106,8 @@ export const scenes = [
   {
     name: 'water',
     ko: '화분에 물을 준다',
+    en: 'Watering a plant',
+    zh: '浇花',
     box: [-50, 0, 158, 222],
     draw: () =>
       P({

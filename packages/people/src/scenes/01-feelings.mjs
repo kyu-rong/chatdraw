@@ -6,6 +6,8 @@ export const scenes = [
   {
     name: 'think',
     ko: '생각한다',
+    en: 'Thinking',
+    zh: '思考',
     box: [-80, -62, 160, 284],
     draw: () =>
       P({
@@ -21,6 +23,8 @@ export const scenes = [
   {
     name: 'doubt',
     ko: '의심한다',
+    en: 'Having doubts',
+    zh: '怀疑',
     draw: () =>
       P({
         hands: [
@@ -33,6 +37,8 @@ export const scenes = [
   {
     name: 'wonder',
     ko: '궁금해한다',
+    en: 'Wondering',
+    zh: '感到好奇',
     draw: () =>
       P({
         hands: [
@@ -48,6 +54,8 @@ export const scenes = [
   {
     name: 'idea',
     ko: '떠올린다',
+    en: 'Having an idea',
+    zh: '想到主意',
     box: [-70, -45, 160, 267],
     draw: () =>
       P({
@@ -62,6 +70,8 @@ export const scenes = [
   {
     name: 'worry',
     ko: '걱정한다',
+    en: 'Worrying',
+    zh: '担心',
     draw: () =>
       P({
         hands: [
@@ -74,6 +84,8 @@ export const scenes = [
   {
     name: 'happy',
     ko: '기뻐한다',
+    en: 'Jumping for joy',
+    zh: '开心',
     draw: () =>
       P({
         open: 2,
@@ -91,6 +103,8 @@ export const scenes = [
   {
     name: 'angry',
     ko: '화낸다',
+    en: 'Getting angry',
+    zh: '生气',
     draw: () =>
       P({
         hands: [
@@ -106,6 +120,8 @@ export const scenes = [
   {
     name: 'sad',
     ko: '실망한다',
+    en: 'Feeling let down',
+    zh: '失望',
     draw: () =>
       P({
         hands: [
@@ -122,6 +138,8 @@ export const scenes = [
   {
     name: 'surprise',
     ko: '놀란다',
+    en: 'Being surprised',
+    zh: '吃惊',
     draw: () =>
       P({
         hands: [
@@ -135,6 +153,8 @@ export const scenes = [
   {
     name: 'explain',
     ko: '설명한다',
+    en: 'Explaining',
+    zh: '讲解',
     box: [-50, 0, 178, 222],
     draw: () =>
       p.board(52, 24) +
@@ -151,6 +171,8 @@ export const scenes = [
   {
     name: 'work',
     ko: '일한다',
+    en: 'Working',
+    zh: '工作',
     looks: { person: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-60, 20, 170, 202],
     draw: () =>
@@ -181,6 +203,8 @@ export const scenes = [
   {
     name: 'phone',
     ko: '휴대폰을 본다',
+    en: 'Using a phone',
+    zh: '看手机',
     draw: () =>
       P({
         hands: [
@@ -199,6 +223,8 @@ export const scenes = [
   {
     name: 'read',
     ko: '읽는다',
+    en: 'Reading',
+    zh: '阅读',
     looks: { person: { hair: 'bob', dye: hairColors.darkBrown } },
     draw: () =>
       P({
@@ -228,6 +254,8 @@ export const scenes = [
   {
     name: 'walk',
     ko: '걷는다',
+    en: 'Walking',
+    zh: '走路',
     draw: () =>
       P({
         lean: 3,
@@ -250,6 +278,8 @@ export const scenes = [
   {
     name: 'run',
     ko: '서두른다',
+    en: 'Hurrying',
+    zh: '赶路',
     looks: { person: { top: 'sweater' } },
     box: [-90, 0, 170, 222],
     draw: () =>
@@ -275,6 +305,8 @@ export const scenes = [
   {
     name: 'carry',
     ko: '옮긴다',
+    en: 'Carrying a box',
+    zh: '搬东西',
     box: [-60, 0, 150, 222],
     draw: () =>
       P({
@@ -300,6 +332,8 @@ export const scenes = [
   {
     name: 'shop',
     ko: '장을 본다',
+    en: 'Shopping for groceries',
+    zh: '买菜',
     box: [-55, 0, 187, 222],
     draw: () =>
       P({
@@ -328,6 +362,8 @@ export const scenes = [
   {
     name: 'search',
     ko: '찾는다',
+    en: 'Searching',
+    zh: '查找',
     box: [-60, 0, 150, 222],
     draw: () =>
       P({
@@ -346,6 +382,8 @@ export const scenes = [
   {
     name: 'wait',
     ko: '기다린다',
+    en: 'Waiting',
+    zh: '等待',
     draw: () =>
       P({
         hands: [
@@ -360,6 +398,8 @@ export const scenes = [
   {
     name: 'love',
     ko: '좋아한다',
+    en: 'Loving it',
+    zh: '喜欢',
     looks: { person: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     draw: () =>
       P({
@@ -389,6 +429,8 @@ export const scenes = [
   {
     name: 'handshake',
     ko: '합의한다',
+    en: 'Shaking hands',
+    zh: '握手达成一致',
     people: ['one', 'other'],
     box: [-104, 0, 208, 222],
     draw: () =>
@@ -438,6 +480,8 @@ export const scenes = [
   {
     name: 'talk',
     ko: '대화한다',
+    en: 'Talking',
+    zh: '交谈',
     people: ['speaker', 'listener'],
     box: [-100, -46, 200, 268],
     draw: () =>
@@ -482,6 +526,8 @@ export const scenes = [
   {
     name: 'meet',
     ko: '회의한다',
+    en: 'Having a meeting',
+    zh: '开会',
     people: ['speaker', 'listener', 'colleague'],
     box: [-138, 0, 276, 222],
     draw: () =>
@@ -570,6 +616,8 @@ export const scenes = [
   {
     name: 'argue',
     ko: '다툰다',
+    en: 'Arguing',
+    zh: '争吵',
     people: ['one', 'other'],
     box: [-100, 0, 200, 222],
     draw: () =>

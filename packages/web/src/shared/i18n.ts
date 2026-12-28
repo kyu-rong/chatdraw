@@ -59,6 +59,19 @@ const en = {
   fold: 'Fold or unfold',
   groupName: 'Group',
   tidy: 'Tidy up',
+  add: 'Add',
+  newTable: 'DB table',
+  newPerson: 'Person',
+  newIcon: 'Icon or logo',
+  pickPerson: 'Choose a person',
+  searchPeople: 'Search what they do',
+  noPerson: 'No such picture. Try another word.',
+  whoIsIt: 'Who is it?',
+  sameLook: 'The same name looks the same everywhere in this diagram. You can leave it empty.',
+  otherPicture: 'Another picture',
+  done: 'Done',
+  peopleTopics: { often: 'Common', talk: 'Social', office: 'Office', service: 'Customers', daily: 'Daily', health: 'Health', play: 'Play', jobs: 'Jobs' },
+  personName: (place: number, of: number) => (of > 1 ? `Name ${place}` : 'Name'),
   addFigure: 'Add another figure',
   shape: 'Shape',
   boxSize: 'Box size',
@@ -196,6 +209,8 @@ const en = {
   chatLog: 'Conversation',
   chatInput: 'Message to AI',
   chatPlaceholder: 'Ask AI to draw or change something',
+  answerPlaceholder: 'Or type your own answer',
+  youDecide: 'You decide',
   sendChat: 'Send',
   attachPicture: 'Attach a picture',
   picture: 'Attached picture',
@@ -222,6 +237,10 @@ const en = {
   apiKey: 'API key',
   keySettings: 'Connect another AI…',
   close: 'Close',
+  starTitle: 'Enjoying chatdraw?',
+  starWhy: 'A star on GitHub helps other people find it. You will not be asked again.',
+  starGo: 'Star on GitHub',
+  starLater: 'No thanks',
   effort: 'Reasoning',
   effortNote: 'Higher is more careful but slower and uses more of your plan.',
   efforts: { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' } as Record<Effort, string>,
@@ -282,12 +301,15 @@ const en = {
     set_zone: 'Change zone',
     set_template: 'Structure',
   } as Partial<Record<CommandName, string>>,
+  sources: 'Sources',
   tool: (name: string, state: ToolState) =>
-    state === 'failed'
-      ? 'Fixing a mistake and trying again'
-      : state === 'stopped'
-        ? 'Stopped drawing'
-        : ({ search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
+    name === 'search_web'
+      ? { running: 'Searching the web', done: 'Searched the web', failed: 'Could not search the web', stopped: 'Stopped searching' }[state]
+      : state === 'failed'
+        ? 'Fixing a mistake and trying again'
+        : state === 'stopped'
+          ? 'Stopped drawing'
+          : ({ search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
   hand: 'Pan',
   viewTools: 'History and zoom',
   undo: 'Undo',
@@ -304,7 +326,7 @@ const en = {
   connectOnce: 'Run this once in a terminal.',
   thenAsk: 'Then ask for a diagram.',
   ask: (diagram: string, example: string) => `In the chatdraw diagram "${diagram}": ${example}`,
-  emptyManual: (key: string) => `To draw it yourself, press ${key} and drag on the canvas.`,
+  emptyManual: (key: string) => `To draw it yourself, press ${key} and drag on the canvas. Tables, people and icons are under +.`,
   guest: (id: string) => `Guest ${id}`,
   reconnecting: 'Connection lost. Reconnecting…',
   cannotOpen: (reason: string) => `Could not open: ${reason}`,
@@ -366,6 +388,19 @@ const messages: Record<Lang, Messages> = {
     fold: '접기 / 펼치기',
     groupName: '그룹',
     tidy: '정돈하기',
+    add: '넣기',
+    newTable: 'DB 테이블',
+    newPerson: '사람',
+    newIcon: '아이콘·로고',
+    pickPerson: '사람 그림 선택',
+    searchPeople: '하는 일로 검색',
+    noPerson: '맞는 그림이 없습니다. 다른 말로 찾아 보세요.',
+    whoIsIt: '누구인가요?',
+    sameLook: '이름이 같으면 이 그림 어디서나 같은 모습으로 나옵니다. 비워 두어도 됩니다.',
+    otherPicture: '다른 그림',
+    done: '완료',
+    peopleTopics: { often: '자주 쓰는', talk: '대화·감정', office: '회사', service: '손님·서비스', daily: '일상', health: '건강', play: '놀이·운동', jobs: '직업' },
+    personName: (place: number, of: number) => (of > 1 ? `이름 ${place}` : '이름'),
     addFigure: '다른 그림 추가',
     shape: '모양',
     boxSize: '상자 크기',
@@ -501,6 +536,8 @@ const messages: Record<Lang, Messages> = {
     chatLog: '대화',
     chatInput: 'AI에게 보낼 말',
     chatPlaceholder: '그리거나 바꿀 내용을 적어 주세요',
+    answerPlaceholder: '또는 직접 답을 적어 주세요',
+    youDecide: '알아서 그려 주세요',
     sendChat: '보내기',
     attachPicture: '이미지 첨부',
     picture: '첨부한 이미지',
@@ -527,6 +564,10 @@ const messages: Record<Lang, Messages> = {
     apiKey: 'API 키',
     keySettings: '다른 AI 연결…',
     close: '닫기',
+    starTitle: 'chatdraw가 도움이 되었나요?',
+    starWhy: 'GitHub에서 스타를 눌러 주시면 더 많은 사람이 찾을 수 있습니다. 다시 묻지 않습니다.',
+    starGo: '스타 누르러 가기',
+    starLater: '괜찮습니다',
     effort: '추론 강도',
     effortNote: '높을수록 꼼꼼하지만 느리고 사용량이 늘어납니다.',
     efforts: { low: '낮음', medium: '보통', high: '높음', xhigh: '매우 높음', max: '최대' },
@@ -587,12 +628,15 @@ const messages: Record<Lang, Messages> = {
       set_zone: '영역 수정',
       set_template: '구조',
     },
+    sources: '출처',
     tool: (name, state) =>
-      state === 'failed'
-        ? '잘못된 부분을 고쳐 다시 시도합니다'
-        : state === 'stopped'
-          ? '그리기를 멈췄습니다'
-          : ({ search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
+      name === 'search_web'
+        ? { running: '웹에서 찾는 중', done: '웹에서 찾았습니다', failed: '웹에서 찾지 못했습니다', stopped: '찾기를 멈췄습니다' }[state]
+        : state === 'failed'
+          ? '잘못된 부분을 고쳐 다시 시도합니다'
+          : state === 'stopped'
+            ? '그리기를 멈췄습니다'
+            : ({ search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
     hand: '화면 끌기',
     viewTools: '되돌리기와 확대',
     undo: '실행 취소',
@@ -609,7 +653,7 @@ const messages: Record<Lang, Messages> = {
     connectOnce: '터미널에서 한 번만 실행하세요.',
     thenAsk: '이제 그림을 요청하세요.',
     ask: (diagram, example) => `chatdraw의 "${diagram}" 그림에 그려줘. ${example}`,
-    emptyManual: (key) => `직접 그리려면 ${key} 키를 누르고 화면에서 끄세요.`,
+    emptyManual: (key) => `직접 그리려면 ${key} 키를 누르고 화면에서 끄세요. 테이블, 사람, 아이콘은 +에 있습니다.`,
     guest: (id) => `손님 ${id}`,
     reconnecting: '연결이 끊겨 다시 연결하는 중',
     cannotOpen: (reason) => `열 수 없습니다: ${reason}`,
@@ -667,6 +711,19 @@ const messages: Record<Lang, Messages> = {
     fold: '折叠／展开',
     groupName: '分组',
     tidy: '整理布局',
+    add: '插入',
+    newTable: '数据库表',
+    newPerson: '人物',
+    newIcon: '图标或标志',
+    pickPerson: '选择人物',
+    searchPeople: '按动作搜索',
+    noPerson: '没有找到，换个词试试。',
+    whoIsIt: '这是谁？',
+    sameLook: '同名的人物在整张图中外观一致。也可以留空。',
+    otherPicture: '换一张',
+    done: '完成',
+    peopleTopics: { often: '常用', talk: '对话与情绪', office: '办公', service: '顾客与服务', daily: '日常', health: '健康', play: '娱乐运动', jobs: '职业' },
+    personName: (place: number, of: number) => (of > 1 ? `名字 ${place}` : '名字'),
     addFigure: '添加另一张图',
     shape: '形状',
     boxSize: '方框大小',
@@ -804,6 +861,8 @@ const messages: Record<Lang, Messages> = {
     chatLog: '对话',
     chatInput: '发给 AI 的消息',
     chatPlaceholder: '告诉 AI 要画什么或改什么',
+    answerPlaceholder: '或者自己输入答案',
+    youDecide: '你来决定',
     sendChat: '发送',
     attachPicture: '添加图片',
     picture: '已添加的图片',
@@ -830,6 +889,10 @@ const messages: Record<Lang, Messages> = {
     apiKey: 'API 密钥',
     keySettings: '连接其他 AI…',
     close: '关闭',
+    starTitle: 'chatdraw 对你有帮助吗？',
+    starWhy: '在 GitHub 上点个 Star，能让更多人发现它。之后不会再询问。',
+    starGo: '去点 Star',
+    starLater: '不用了',
     effort: '思考强度',
     effortNote: '强度越高，思考越细致，但速度更慢，用量也更多。',
     efforts: { low: '低', medium: '中', high: '高', xhigh: '超高', max: '最高' },
@@ -890,12 +953,15 @@ const messages: Record<Lang, Messages> = {
       set_zone: '修改区域',
       set_template: '结构',
     },
+    sources: '来源',
     tool: (name, state) =>
-      state === 'failed'
-        ? '正在修正错误并重试'
-        : state === 'stopped'
-          ? '已停止绘制'
-          : (state === 'running' ? '正在' : '') + ({ search_icons: '查找图标', edit_diagram: '画图' }[name] ?? '读取图表') + (state === 'running' ? '…' : ''),
+      name === 'search_web'
+        ? { running: '正在搜索网页', done: '已搜索网页', failed: '未能搜索网页', stopped: '已停止搜索' }[state]
+        : state === 'failed'
+          ? '正在修正错误并重试'
+          : state === 'stopped'
+            ? '已停止绘制'
+            : (state === 'running' ? '正在' : '') + ({ search_icons: '查找图标', edit_diagram: '画图' }[name] ?? '读取图表') + (state === 'running' ? '…' : ''),
     hand: '移动画布',
     viewTools: '撤销与缩放',
     undo: '撤销',
@@ -912,7 +978,7 @@ const messages: Record<Lang, Messages> = {
     connectOnce: '在终端运行一次即可。',
     thenAsk: '然后就可以让它画图了。',
     ask: (diagram, example) => `在 chatdraw 的图表“${diagram}”中：${example}`,
-    emptyManual: (key) => `想自己画，请按 ${key} 键，然后在画布上拖动。`,
+    emptyManual: (key) => `想自己画，请按 ${key} 键，然后在画布上拖动。表、人物和图标在 + 里。`,
     guest: (id) => `访客 ${id}`,
     reconnecting: '连接已断开，正在重新连接…',
     cannotOpen: (reason) => `无法打开：${reason}`,
@@ -935,6 +1001,7 @@ function translatePage() {
   // Chinese characters are drawn differently by region, so the browser needs the exact one to pick a font.
   document.documentElement.lang = current === 'zh' ? 'zh-CN' : current
   for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(t()[el.dataset['t'] as keyof Messages])
+  for (const el of document.querySelectorAll<HTMLInputElement>('[data-t-placeholder]')) el.placeholder = String(t()[el.dataset['tPlaceholder'] as keyof Messages])
   for (const el of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
     el.ariaLabel = String(t()[el.dataset['tLabel'] as keyof Messages])
     if ('compact' in el.dataset) el.title = `${el.ariaLabel} ${el.dataset['key'] ?? ''}`.trim()

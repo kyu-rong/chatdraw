@@ -24,7 +24,7 @@ export function showHelp() {
   const columns = document.createElement('div')
   columns.append(
     section(m.start, keys('command', 'newDiagram')),
-    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'lock')),
+    section(m.tools, keys('select', 'hand', 'rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'add', 'lock')),
     section(m.gestures, m.moves(held)),
     section(m.edit, [
       ...keys('label', 'icon', 'emphasis', 'link', 'duplicate'),

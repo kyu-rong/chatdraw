@@ -17,6 +17,8 @@ export const scenes = [
   {
     name: 'haircut',
     ko: '머리를 자른다',
+    en: 'Getting a haircut',
+    zh: '理发',
     people: ['barber', 'customer'],
     looks: { customer: { dye: palette.brown[300], specs: false, bottom: 'pants', hair: 'side' } },
     box: [-90, 0, 204, 222],
@@ -93,6 +95,8 @@ export const scenes = [
   {
     name: 'massage',
     ko: '마사지를 받는다',
+    en: 'Getting a massage',
+    zh: '做按摩',
     people: ['client', 'therapist'],
     looks: { client: { skin: skins.light, hair: 'short', dye: hairColors.darkBrown, specs: false, beard: false } },
     box: [-106, 8, 218, 212],
@@ -137,6 +141,8 @@ export const scenes = [
   {
     name: 'sauna',
     ko: '사우나를 한다',
+    en: 'In a sauna',
+    zh: '蒸桑拿',
     box: [-88, 20, 202, 210],
     draw: () =>
       line('M-84 60H108M-84 90H108M-84 120H108M-84 150H108', { w: 2.2, stroke: palette.sand[300] }) +
@@ -177,6 +183,8 @@ export const scenes = [
   {
     name: 'bath',
     ko: '거품 목욕을 한다',
+    en: 'Taking a bubble bath',
+    zh: '泡泡浴',
     looks: { person: { specs: false, shirt: clothes.white } },
     box: [-98, 54, 204, 162],
     draw: () =>
@@ -226,6 +234,8 @@ export const scenes = [
   {
     name: 'diaper',
     ko: '기저귀를 갈아 준다',
+    en: 'Changing a diaper',
+    zh: '换尿布',
     looks: { person: { specs: false, top: 'plain' } },
     box: [-104, 4, 208, 212],
     draw: () => {
@@ -282,6 +292,8 @@ export const scenes = [
   {
     name: 'feed-baby',
     ko: '아기에게 우유를 먹인다',
+    en: 'Bottle-feeding a baby',
+    zh: '给宝宝喂奶',
     box: [-62, 0, 124, 222],
     draw: () =>
       (() => {
@@ -315,6 +327,8 @@ export const scenes = [
   {
     name: 'stroller',
     ko: '유아차를 밀며 걷는다',
+    en: 'Pushing a stroller',
+    zh: '推婴儿车',
     box: [-50, 0, 170, 222],
     draw: () =>
       P({
@@ -352,6 +366,8 @@ export const scenes = [
   {
     name: 'wash-hands',
     ko: '손을 씻는다',
+    en: 'Washing hands',
+    zh: '洗手',
     looks: { person: { top: 'plain', shirt: clothes.teal } },
     box: [-44, 0, 160, 222],
     draw: () =>
@@ -388,6 +404,8 @@ export const scenes = [
   {
     name: 'laundry',
     ko: '빨래를 넌다',
+    en: 'Hanging up laundry',
+    zh: '晾衣服',
     looks: { person: { top: 'turtle' } },
     box: [-94, 0, 214, 218],
     draw: () =>
@@ -412,6 +430,8 @@ export const scenes = [
   {
     name: 'choose-clothes',
     ko: '옷을 고른다',
+    en: 'Choosing clothes',
+    zh: '挑衣服',
     box: [-74, 0, 202, 222],
     draw: () =>
       bar(26, 60, 26, 208, 6, colors.metal) +
@@ -431,6 +451,8 @@ export const scenes = [
   {
     name: 'escalator',
     ko: '에스컬레이터를 타고 올라간다',
+    en: 'Riding an escalator',
+    zh: '乘自动扶梯',
     box: [-98, -34, 206, 266],
     draw: () =>
       line('M-88 226V196H-60V184H-36V172H-12V160H12V148H36V136H60V124H100V226Z', f(palette.gray[100])) +
@@ -465,6 +487,8 @@ export const scenes = [
   {
     name: 'elevator',
     ko: '엘리베이터를 기다린다',
+    en: 'Waiting for an elevator',
+    zh: '等电梯',
     box: [-112, -4, 222, 226],
     draw: () =>
       line('M-2 18H104V212H-2Z', f(palette.gray[100])) +
@@ -482,6 +506,8 @@ export const scenes = [
   {
     name: 'newspaper',
     ko: '신문을 읽는다',
+    en: 'Reading a newspaper',
+    zh: '看报纸',
     looks: { person: { dye: hairColors.gray } },
     box: [-80, 20, 160, 204],
     draw: () =>
@@ -517,6 +543,8 @@ export const scenes = [
   {
     name: 'trip',
     ko: '걷다가 넘어진다',
+    en: 'Tripping over',
+    zh: '走路绊倒',
     box: [-108, -6, 206, 226],
     draw: () =>
       g(
@@ -554,6 +582,8 @@ export const scenes = [
   {
     name: 'letter',
     ko: '편지를 쓴다',
+    en: 'Writing a letter',
+    zh: '写信',
     looks: { person: { dye: hairColors.gray } },
     box: [-84, 10, 168, 206],
     draw: () =>
@@ -595,6 +625,8 @@ export const scenes = [
   {
     name: 'mail',
     ko: '편지를 부친다',
+    en: 'Mailing a letter',
+    zh: '寄信',
     box: [-66, 0, 166, 222],
     draw: () =>
       line('M40 88Q40 66 64 66T88 88V190H40Z', f(palette.red[400])) +
@@ -616,6 +648,8 @@ export const scenes = [
   {
     name: 'donate',
     ko: '모금함에 기부한다',
+    en: 'Donating',
+    zh: '往募捐箱捐款',
     box: [-62, 0, 150, 222],
     draw: () =>
       p.stand(16, 148, 66) +
@@ -638,6 +672,8 @@ export const scenes = [
   {
     name: 'atm',
     ko: '현금을 찾는다',
+    en: 'Withdrawing cash',
+    zh: '取现金',
     box: [-56, 0, 164, 222],
     draw: () =>
       line('M28 44H98V212H28Z', f(palette.sky[300])) +
@@ -658,6 +694,8 @@ export const scenes = [
   {
     name: 'draw',
     ko: '그림을 그린다',
+    en: 'Drawing a picture',
+    zh: '画画',
     box: [-62, 0, 182, 222],
     draw: () =>
       '<g transform="translate(12 0)">' +
@@ -701,6 +739,8 @@ export const scenes = [
   {
     name: 'trash',
     ko: '쓰레기를 분리해 버린다',
+    en: 'Sorting the trash',
+    zh: '垃圾分类',
     box: [-52, 0, 178, 222],
     draw: () =>
       line('M22 144H60V154H22Z', f(colors.outline)) +

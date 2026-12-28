@@ -8,6 +8,8 @@ export const scenes = [
   {
     name: 'bow',
     ko: '고개 숙여 인사한다',
+    en: 'Bowing',
+    zh: '鞠躬',
     looks: { person: { pants: clothes.charcoal, top: 'jacket', shirt: clothes.sky } },
     box: [-52, 20, 168, 202],
     draw: () =>
@@ -44,10 +46,19 @@ export const scenes = [
         52,
       ),
   },
-  { name: 'facepalm', ko: '이마를 짚는다', box: [-66, 0, 132, 222], draw: () => P({ hands: [L, [14, 36, 40, 62, 1]], gesture: [null, { kind: 'flat', angle: 195 }], nod: [1, 4], face: 'sad' }) },
+  {
+    name: 'facepalm',
+    ko: '이마를 짚는다',
+    en: 'Facepalming',
+    zh: '扶额',
+    box: [-66, 0, 132, 222],
+    draw: () => P({ hands: [L, [14, 36, 40, 62, 1]], gesture: [null, { kind: 'flat', angle: 195 }], nod: [1, 4], face: 'sad' }),
+  },
   {
     name: 'shrug',
     ko: '어깨를 으쓱한다',
+    en: 'Shrugging',
+    zh: '耸肩',
     box: [-76, 0, 152, 222],
     draw: () =>
       P({
@@ -64,6 +75,8 @@ export const scenes = [
   {
     name: 'no',
     ko: '안 된다고 손을 X로 엇갈린다',
+    en: 'Saying no with crossed arms',
+    zh: '双臂交叉说不',
     looks: { person: { top: 'turtle' } },
     box: [-70, 0, 140, 222],
     draw: () =>
@@ -79,6 +92,8 @@ export const scenes = [
   {
     name: 'ok',
     ko: '머리 위로 동그라미를 그린다',
+    en: 'Making an OK sign overhead',
+    zh: '双臂举过头顶比圈',
     looks: { person: { top: 'turtle' } },
     box: [-72, -14, 164, 236],
     draw: () =>
@@ -97,6 +112,8 @@ export const scenes = [
   {
     name: 'usher',
     ko: '이쪽이라고 안내한다',
+    en: 'Showing the way in',
+    zh: '引导入内',
     box: [-62, -36, 248, 264],
     draw: () =>
       '<g transform="translate(20 0)">' +
@@ -122,6 +139,8 @@ export const scenes = [
   {
     name: 'propose',
     ko: '무릎 꿇고 청혼한다',
+    en: 'Proposing',
+    zh: '单膝跪地求婚',
     people: ['proposer', 'partner'],
     box: [-104, 0, 202, 222],
     draw: () =>
@@ -176,6 +195,8 @@ export const scenes = [
   {
     name: 'kiss',
     ko: '손키스를 보낸다',
+    en: 'Blowing a kiss',
+    zh: '飞吻',
     looks: { person: { top: 'turtle' } },
     box: [-50, 0, 138, 222],
     draw: () =>
@@ -186,6 +207,8 @@ export const scenes = [
   {
     name: 'point',
     ko: '손가락으로 가리킨다',
+    en: 'Pointing',
+    zh: '用手指指',
     looks: { person: { hair: 'fringe', dye: hairColors.darkBrown, specs: false, bottom: 'pants' } },
     box: [-50, 0, 204, 222],
     draw: () =>
@@ -204,6 +227,8 @@ export const scenes = [
   {
     name: 'selfie',
     ko: '셀카를 찍는다',
+    en: 'Taking a selfie',
+    zh: '自拍',
     box: [-74, 0, 140, 222],
     draw: () =>
       P({
@@ -221,6 +246,8 @@ export const scenes = [
   {
     name: 'pray',
     ko: '두 손 모아 빈다',
+    en: 'Praying',
+    zh: '双手合十祈祷',
     box: [-64, 0, 128, 222],
     draw: () =>
       P({
@@ -239,6 +266,8 @@ export const scenes = [
   {
     name: 'laugh',
     ko: '배를 잡고 웃는다',
+    en: 'Laughing out loud',
+    zh: '捧腹大笑',
     box: [-76, 0, 144, 222],
     draw: () =>
       P({
@@ -256,6 +285,8 @@ export const scenes = [
   {
     name: 'cheers',
     ko: '건배한다',
+    en: 'Making a toast',
+    zh: '干杯',
     people: ['one', 'other'],
     looks: { one: { top: 'sweater' } },
     box: [-102, 0, 204, 222],
@@ -277,6 +308,8 @@ export const scenes = [
   {
     name: 'cough',
     ko: '기침한다',
+    en: 'Coughing',
+    zh: '咳嗽',
     box: [-54, 0, 148, 222],
     draw: () =>
       P({ ...st, lean: 9, nod: [4, 3], hands: [[24, 67, 30, 102], HID], look: 4, face: 'wince' }) + line('M50 60l12 -6M52 68h14M50 76l12 6', { w: 3 }) + line('M72 52h.1M78 68h.1M72 84h.1', { w: 5 }),
@@ -284,6 +317,8 @@ export const scenes = [
   {
     name: 'headache',
     ko: '머리가 아프다',
+    en: 'Having a headache',
+    zh: '头痛',
     box: [-70, -10, 140, 232],
     draw: () =>
       P({
@@ -301,6 +336,8 @@ export const scenes = [
   {
     name: 'stomachache',
     ko: '배가 아프다',
+    en: 'Having a stomachache',
+    zh: '肚子痛',
     box: [-74, 0, 148, 222],
     draw: () =>
       P({
@@ -319,6 +356,8 @@ export const scenes = [
   {
     name: 'backache',
     ko: '허리가 아프다',
+    en: 'Having a backache',
+    zh: '腰痛',
     box: [-66, 0, 136, 222],
     draw: () =>
       P({
@@ -338,6 +377,8 @@ export const scenes = [
   {
     name: 'nausea',
     ko: '속이 메스껍다',
+    en: 'Feeling sick',
+    zh: '恶心想吐',
     looks: { person: { hair: 'bun', dye: hairColors.black } },
     box: [-68, 0, 140, 222],
     draw: () =>
@@ -355,6 +396,8 @@ export const scenes = [
   {
     name: 'fever',
     ko: '열이 나서 담요를 두른다',
+    en: 'Having a fever',
+    zh: '发烧裹着毯子',
     looks: { person: { bottom: 'pants' } },
     box: [-76, -20, 152, 242],
     draw: () =>
@@ -387,6 +430,8 @@ export const scenes = [
   {
     name: 'crutches',
     ko: '목발을 짚고 걷는다',
+    en: 'Walking on crutches',
+    zh: '拄拐杖走路',
     box: [-72, 0, 144, 222],
     draw: () =>
       [-1, 1].map((k) => bar(k * 48, 116, k * 54, 206, 5.5, colors.metal) + line(`M${k * 50} 209h${k * 5}`, { w: 8 })).join('') +
@@ -413,6 +458,8 @@ export const scenes = [
   {
     name: 'wheelchair',
     ko: '휠체어를 타고 간다',
+    en: 'Using a wheelchair',
+    zh: '坐轮椅出行',
     box: [-68, 0, 140, 222],
     draw: () => {
       const a = {
@@ -466,6 +513,8 @@ export const scenes = [
   {
     name: 'white-cane',
     ko: '흰 지팡이로 길을 살핀다',
+    en: 'Using a white cane',
+    zh: '用盲杖探路',
     box: [-54, 0, 158, 222],
     draw: () =>
       P({
@@ -481,6 +530,8 @@ export const scenes = [
   {
     name: 'walker',
     ko: '보행기를 밀며 걷는다',
+    en: 'Using a walker',
+    zh: '推着助行器走路',
     looks: { person: { dye: palette.gray[100] } },
     box: [-52, 0, 144, 222],
     draw: () =>
@@ -515,6 +566,8 @@ export const scenes = [
   {
     name: 'sign-language',
     ko: '수어로 이야기한다',
+    en: 'Talking in sign language',
+    zh: '用手语交流',
     people: ['one', 'other'],
     box: [-104, 0, 208, 222],
     draw: () =>
@@ -552,6 +605,8 @@ export const scenes = [
   {
     name: 'vaccinate',
     ko: '예방접종을 한다',
+    en: 'Getting a vaccine',
+    zh: '接种疫苗',
     people: ['nurse', 'patient'],
     looks: { nurse: { skin: skins.bronze }, patient: { skin: skins.pale, specs: false, beard: false, shirt: clothes.mint, hair: 'bun', dye: hairColors.red } },
     box: [-76, 0, 188, 222],
@@ -598,6 +653,8 @@ export const scenes = [
   {
     name: 'cpr',
     ko: '심폐소생술을 한다',
+    en: 'Giving CPR',
+    zh: '做心肺复苏',
     people: ['rescuer', 'patient'],
     looks: {
       rescuer: { skin: skins.brown, hair: 'curly', dye: hairColors.black, specs: false, top: 'tee', shirt: clothes.coral, pants: clothes.navy },
@@ -658,6 +715,8 @@ export const scenes = [
   {
     name: 'pregnant',
     ko: '임신한 배를 쓰다듬는다',
+    en: 'Being pregnant',
+    zh: '抚摸孕肚',
     looks: { person: { hair: 'bob', dye: hairColors.darkBrown, top: 'jacket', shirt: clothes.coral, pants: clothes.navy } },
     box: [-50, 0, 130, 222],
     draw: () =>
@@ -681,6 +740,8 @@ export const scenes = [
   {
     name: 'mask',
     ko: '마스크를 쓴다',
+    en: 'Wearing a mask',
+    zh: '戴口罩',
     box: [-72, 0, 144, 222],
     draw: () =>
       P({
@@ -702,6 +763,8 @@ export const scenes = [
   {
     name: 'smoke',
     ko: '담배를 피운다',
+    en: 'Smoking',
+    zh: '抽烟',
     looks: { person: { top: 'turtle' } },
     box: [-50, 0, 132, 222],
     draw: () =>

@@ -29,9 +29,14 @@ test('finds icons common in development as the first result', () => {
   }
 })
 
-test('finds people by Korean words, whatever the ending', () => {
+test('finds people by Korean and Chinese words, whatever the ending', () => {
   const expected = { 걷기: 'walk-0', 걷다: 'walk-0', 요리하기: 'cook-0', 커피: 'coffee-work-0', 회의: 'meet-0-0-0', 아기: 'baby-0' }
   for (const [query, id] of Object.entries(expected)) assert.ok(library.search(query).includes(`people:${id}`), `${query}: ${library.search(query).join(' ')}`)
+  for (const [query, id] of [
+    ['付款', 'pay'],
+    ['开会', 'meet'],
+  ] as const)
+    assert.ok(library.search(query).includes(`people:${id}${id === 'pay' ? '-0-0' : '-0-0-0'}`), query)
   assert.match(library.search('사람', 24).join(' '), /^(people:[a-z-]+[-\d]+ ?){24}$/)
 })
 

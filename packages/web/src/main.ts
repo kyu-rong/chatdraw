@@ -1,5 +1,5 @@
 import './style.css'
-import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
+import { buildScene, partsOf, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
@@ -9,6 +9,7 @@ import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
 import { lang, setupLanguage, t, titleOf } from './shared/i18n.ts'
 import { SyncClient } from './shared/sync.ts'
+import { setupAdd } from './ui/add.ts'
 import { setupBundle } from './ui/bundle.ts'
 import { setupClipboard } from './ui/clipboard.ts'
 import { setupCommand } from './ui/command.ts'
@@ -23,7 +24,9 @@ import { setupIcons } from './ui/icons.ts'
 import { setupLabel } from './ui/label.ts'
 import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
+import { setupPeople } from './ui/people.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
+import { setupStar } from './ui/star.ts'
 import { setupTools } from './ui/tools.ts'
 
 /** Each tab counts as a different participant. It is kept within the tab, so that the user can still undo their work after a reload. */
@@ -75,6 +78,8 @@ function ideas() {
 }
 const icon = (id: string) => `/icons/${room}/${encodeURIComponent(id)}`
 let opened = false
+/** The view made room for a drawing in progress, so it has to be fitted once at the end. */
+let roomy = false
 // Places the panel before measuring the canvas.
 const chat = setupChat({
   send(message) {
@@ -89,6 +94,7 @@ const chat = setupChat({
   leave: () => overlay.focus(),
   find: goTo,
   names,
+  drawn: setupStar(),
 })
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
@@ -98,14 +104,27 @@ const sync = new SyncClient(room, userId, {
     label.redraw()
     renderChrome(sync.doc)
     const touched = new Set(change?.actor.kind === 'agent' ? change.patches.flatMap((p) => ('id' in p ? [p.id] : [])) : [])
-    const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && touched.has(s.id) && !view.contains(s.bounds))
+    // What is inside a folded group shows as the card of the group.
+    const seen = new Set(touched)
+    for (const id of touched) for (let g = sync.doc.nodes[id]?.group ?? sync.doc.groups[id]?.parent; g; g = sync.doc.groups[g]?.parent) seen.add(g)
+    const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && seen.has(s.id) && !view.contains(s.bounds))
     // When the AI folds groups the diagram gets smaller, so fit the view again.
     const folded = [...touched].some((id) => sync.doc.groups[id]?.folded)
-    if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(chat.busy && view.steered))) view.fit()
+    const drawing = chat.busy && opened
+    if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(drawing && view.steered))) {
+      if (drawing) view.makeRoom()
+      else view.fit()
+      roomy = drawing
+    }
     opened = true
   },
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
-  chat: chat.receive,
+  chat(message) {
+    chat.receive(message)
+    if (chat.busy || !roomy) return
+    roomy = false
+    if (!view.steered) view.fit()
+  },
   status: (text) => (status.textContent = text),
 })
 editor = new Editor(overlay, view, sync)
@@ -208,6 +227,9 @@ const reorder = (to: 'front' | 'back' | 'up' | 'down') => {
 }
 
 const openHistory = setupHistory(userId)
+const adding = setupAdd(edit, view, sync)
+const openIcons = setupIcons(edit, sync, () => void openPeople())
+const openPeople = setupPeople(edit, sync, () => openIcons())
 const actions: Record<Action, () => void> = {
   select: () => edit.setTool('select'),
   hand: () => edit.setTool('hand'),
@@ -223,7 +245,11 @@ const actions: Record<Action, () => void> = {
     edit.onChange()
   },
   label: () => edit.selected && edit.onEdit(edit.selected),
-  icon: setupIcons(edit, sync),
+  icon: () => (partsOf(sync.doc.nodes[edit.selected ?? '']?.icon) ? void openPeople() : openIcons()),
+  add: adding.open,
+  newTable: adding.table,
+  newPerson: () => void openPeople(adding.add),
+  newIcon: () => openIcons(adding.add),
   emphasis() {
     const { nodes, edges, groups } = sync.doc
     const ids = [...edit.selection].filter((id) => nodes[id] || edges[id] || groups[id])
