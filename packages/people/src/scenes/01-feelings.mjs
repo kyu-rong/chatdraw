@@ -1,6 +1,6 @@
 import { person as P, prop as p, bar } from '../figure.mjs'
+import { S } from '../kit.mjs'
 import { line, INK } from '../pen.mjs'
-const S = (name, ko, svg, box = [-80, 0, 160, 222]) => ({ name, ko, svg, box })
 export const make = () => [
   S(
     'think',

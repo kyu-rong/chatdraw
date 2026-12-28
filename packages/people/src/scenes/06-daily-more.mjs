@@ -1,8 +1,6 @@
 import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
-import { w, S, f, st, HANG, HID, step, L, R, seat, RED, BLUE, GRAY, ring, g, WATER, GRASS, trousers } from '../kit.mjs'
+import { w, S, f, st, HANG, HID, step, L, R, seat, RED, BLUE, GRAY, CREAM, ring, g, WATER, GRASS, trousers } from '../kit.mjs'
 import { line, C, INK } from '../pen.mjs'
-/** Pain: a small red flash pointing at the place that hurts */
-const CREAM = '#fff1d6'
 const barber = (x) =>
   bar(x, 30, x, 34, 7, GRAY) +
   line(`M${x - 7} 36h14v44h-14z`, w) +

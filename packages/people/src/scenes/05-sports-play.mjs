@@ -1,7 +1,6 @@
 import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
 import { w, S, f, st, HID, step, R, seat, chair, RED, BLUE, GRAY, ring, g, SNOW, WATER, GRASS, trousers, sporty, ground, wave, note, ball, PAD } from '../kit.mjs'
 import { line, C, INK } from '../pen.mjs'
-/** Pain: a small red flash pointing at the place that hurts */
 export const make = () => [
   S(
     'swim',

@@ -1,9 +1,7 @@
 import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
-import { w, S, f, st, HANG, HID, step, L, R, RED, BLUE, GRAY, GREEN, ring, g, WATER, GRASS } from '../kit.mjs'
+import { w, S, f, st, HANG, HID, step, L, R, RED, BLUE, GRAY, GREEN, CREAM, ring, g, WATER, GRASS } from '../kit.mjs'
 import { line, C, INK } from '../pen.mjs'
-/** Pain: a small red flash pointing at the place that hurts */
-const CREAM = '#fff1d6',
-  HAT = '#f5c542'
+const HAT = '#f5c542'
 /** Head gear, drawn in the coordinates of a head whose middle is at x, y */
 const hardhat = (x, y, c = HAT) =>
   g(x, y, line('M-22 -5Q-23 -27 0 -28Q23 -27 22 -5Z', f(c)) + line('M-26 -5H28', { w: 7 }) + line('M-25 -5H27', { w: 2.4, stroke: c }) + line('M-4 -27V-8M4 -27V-8', { w: 2 }))

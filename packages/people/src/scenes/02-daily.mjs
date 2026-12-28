@@ -1,28 +1,6 @@
 import { person as P, prop as p, bar, WOOD } from '../figure.mjs'
-import { st, HANG, HID } from '../kit.mjs'
+import { w, S, st, HANG, HID, step, seat, chair } from '../kit.mjs'
 import { line, C, INK } from '../pen.mjs'
-const w = { fill: '#fff' },
-  S = (name, ko, svg, box) => ({ name, ko, svg, box })
-// Facing right, standing still. The far arm hangs behind the body unless a scene says otherwise.
-const step = {
-  ...st,
-  lean: 3,
-  feet: [
-    [-26, 198.5],
-    [24, 206],
-  ],
-}
-const seat = {
-  ...st,
-  hip: [-14, 158],
-  lean: 5,
-  feet: [
-    [3, 206],
-    [13, 206],
-  ],
-  up: 1,
-}
-const chair = p.chair(-16, 166)
 const mug = (x, y, c = C.pink) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
 const steam = (x, y) => line(`M${x - 4} ${y}q-3 -4 0 -7M${x + 4} ${y}q-3 -4 0 -7`, { w: 2.2 })
 const sheet = (x, y, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})">${line('M-11 -14H11V14H-11Z', w)}${line('M-6 -7H6M-6 -1H6M-6 5H1', { w: 2 })}</g>`

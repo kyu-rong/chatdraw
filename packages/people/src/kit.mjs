@@ -1,5 +1,5 @@
 // What several scene files share: poses to start from, and small things
-import { prop as p, WOOD } from './figure.mjs'
+import { prop as p } from './figure.mjs'
 import { line, C, INK } from './pen.mjs'
 export const w = { fill: '#fff' },
   S = (name, ko, svg, box = [-80, 0, 160, 222]) => ({ name, ko, svg, box }),
@@ -42,11 +42,13 @@ export const seat = {
 export const RED = '#f08f7a',
   BLUE = '#7fa3dc',
   GRAY = '#5d636f',
-  GREEN = '#4f8265'
+  GREEN = '#4f8265',
+  CREAM = '#fff1d6'
 export const ring = (x, y, r, c = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="3"/>`
 export const g = (x, y, s, a = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`
 export const bubble = (x, s, W = 26) =>
   g(x, 0, line(`M${6 - W} -42H${W - 6}Q${W} -42 ${W} -36V-20Q${W} -14 ${W - 6} -14H6L0 -3L-6 -14H${6 - W}Q${-W} -14 ${-W} -20V-36Q${-W} -42 ${6 - W} -42Z`, w) + s)
+/** Pain: a small red flash pointing at the place that hurts */
 export const bolt = (x, y, a = 0, k = 1) => g(x, y, line('M2 -11L-6 2H0L-3 11L7 -3H1Z', { fill: RED, w: 2.4 }), a, k)
 export const beer = (x, y, a = 0) =>
   g(

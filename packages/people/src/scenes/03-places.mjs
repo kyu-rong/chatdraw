@@ -1,21 +1,6 @@
 import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
-import { st, HANG, HID, step, L, R, ring, g, bubble } from '../kit.mjs'
+import { w, S, f, st, HANG, HID, step, L, R, seat, chair, GRAY, ring, g, bubble } from '../kit.mjs'
 import { line, C, INK } from '../pen.mjs'
-const w = { fill: '#fff' },
-  S = (name, ko, svg, box = [-80, 0, 160, 222]) => ({ name, ko, svg, box }),
-  f = (c) => ({ fill: c }),
-  GRAY = '#5d636f'
-const seat = {
-    ...st,
-    hip: [-14, 158],
-    lean: 5,
-    feet: [
-      [3, 206],
-      [13, 206],
-    ],
-    up: 1,
-  },
-  chair = p.chair(-16, 166)
 const F = { legs: false, hip: [0, 150] },
   REST = [
     [-8, 142, -27, 121, 1],
@@ -35,8 +20,6 @@ const star = (x, y, r = 7) => {
 /** People behind a table, seen from the front: bodies, the table, what lies on it, then the arms on top. */
 const table = (half, people, on = '', front = '') =>
   people.map((a) => P({ ...F, ...a, part: 'body' })).join('') + p.table(half) + on + people.map((a) => P({ ...F, ...a, part: 'arms' })).join('') + front
-const counter = p.counter
-const monitor = p.screen
 const tiny = (x, y, c) => `<circle cx="${x}" cy="${y - 3}" r="4.500" fill="${c}" stroke="${INK}" stroke-width="2"/>` + line(`M${x - 7} ${y + 8}q0 -7 7 -7t7 7`, { w: 2 })
 const bag = (x, y) =>
   line(`M${x - 7} ${y}v-6q0 -3 3 -3h8q3 0 3 3v6`, { w: 3 }) +
@@ -116,7 +99,7 @@ export const make = () => [
         ],
         part: 'arms',
       }) +
-      monitor(56, line('M85 84v44M56 106h58', { w: 2.2 }) + tiny(70, 97, '#f8cda9') + tiny(100, 97, '#99623f') + tiny(70, 119, '#e0a878') + tiny(100, 119, '#ffe6d5')),
+      p.screen(56, line('M85 84v44M56 106h58', { w: 2.2 }) + tiny(70, 97, '#f8cda9') + tiny(100, 97, '#99623f') + tiny(70, 119, '#e0a878') + tiny(100, 119, '#ffe6d5')),
     [-60, 10, 190, 212],
   ),
   S(
@@ -167,7 +150,7 @@ export const make = () => [
       behind: chair,
     }) +
       p.desk(22, 142, 98) +
-      monitor(56, line('M85 92l15 27h-30z', f('#f08f7a')) + line('M85 102v7M85 114v.1', { w: 3.4 })) +
+      p.screen(56, line('M85 92l15 27h-30z', f('#f08f7a')) + line('M85 102v7M85 114v.1', { w: 3.4 })) +
       line('M62 72l-4 -8M85 70v-9M108 72l4 -8', { w: 3 }),
     [-60, 10, 190, 212],
   ),
@@ -345,7 +328,7 @@ export const make = () => [
       ],
       face: 'sad',
     }) +
-      counter(-2, 112) +
+      p.counter(-2, 112) +
       P({ ...st, at: -63, lean: 5, hands: [[41, 92, 18, 114], HID], face: 'angry' }) +
       bubble(-57, line('M0 -36v9M0 -21v.1', { w: 4 })),
     [-107, -46, 225, 268],
@@ -474,7 +457,7 @@ export const make = () => [
     'refund',
     '환불을 요청한다',
     P({ ...st, at: 58, flip: true, hands: [HANG, HID], face: 'calm' }) +
-      counter(-14, 126) +
+      p.counter(-14, 126) +
       box(18, 108, 36, 30) +
       P({
         ...st,
