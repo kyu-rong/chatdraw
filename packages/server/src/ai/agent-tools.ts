@@ -145,6 +145,7 @@ A message can come with pictures, such as a sketch, a photo of a whiteboard or a
 
 How to work:
 Call edit_diagram right away, once, with everything in it. When the diagram is empty, begin with "start". Every extra call makes the user wait. Write nothing before the call.
+- Only when you have search_web and the drawing depends on facts you may not know, look them up first.
 - For a new figure in a diagram that is not empty, pick its template with add_section: ${Object.keys(templates).join(', ')}.
 - Give each box that is a product, person, device or system an icon by name (not in flowchart, erd or venn). The app finds the picture and leaves it out if there is none. Call search_icons only when the user asks for a particular icon.
 - Change only what was asked. The user watches each change appear in the order you write it: groups first, then boxes from the start of the flow to the end, each arrow right after both of its ends.

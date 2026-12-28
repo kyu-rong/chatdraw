@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import type { ChatItem, ClientMessage, Doc, ServerMessage, Session } from '@chatdraw/core'
+import type { ChatItem, ClientMessage, Doc, Page, ServerMessage, Session } from '@chatdraw/core'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'
 import { agentTools, chatEdit, chatInstructions, describe, replyOf, setUp, startSchema, withIcon, type AgentContext, type AgentTool } from './agent-tools.ts'
 import { findModel, type Ai } from './ai.ts'
 import { Drawing } from './drawing.ts'
+import { webSearch } from './web-search.ts'
 
 type ToolItem = Extract<ChatItem, { role: 'tool' }>
 type ChatMessage = Extract<ServerMessage, { type: 'chat' }>
@@ -53,9 +54,11 @@ export class Chat {
   private items: ChatItem[] = []
   private busy = false
   private request = ''
+  /** The web pages read for this request */
+  private sources = new Map<string, Page>()
   private agent?: Agent
-  /** The format of the drawing tool depends on whether the diagram is empty, so it is created for each request. */
-  private tools: () => PiTool[] = () => []
+  /** The format of the drawing tool depends on whether the diagram is empty, and web search on the model, so they are created for each request. */
+  private tools: (model: Agent['state']['model']) => PiTool[] = () => []
   /** The changes being shown right now. Tools run one at a time, so there are never two. */
   private drawing?: Drawing
   private listeners = new Set<(message: ChatMessage) => void>()
@@ -88,6 +91,7 @@ export class Chat {
     if (this.busy) return
     this.busy = true
     this.request = randomUUID()
+    this.sources.clear()
     // Trying again replaces the error, so that the same question does not pile up.
     if (retry && this.items.at(-1)?.role === 'error') {
       this.items.pop()
@@ -101,13 +105,18 @@ export class Chat {
       if (!model) return this.push({ role: 'error', code: 'key' })
       agent = this.agent ??= this.create(model, room)
       agent.state.model = model
-      agent.state.tools = this.tools()
+      agent.state.tools = this.tools(model)
       agent.state.thinkingLevel = clampThinkingLevel(model, effort)
       const target = selected && (room.doc.nodes[selected] || room.doc.edges[selected] || room.doc.groups[selected]) ? `<selected>${selected}</selected>\n` : ''
       await agent.prompt(
         `<diagram>${JSON.stringify(describe(room.doc))}</diagram>\n${target}\n${text}`,
         images.map((url) => ({ type: 'image', mimeType: 'image/jpeg', data: url.slice(url.indexOf(',') + 1) })),
       )
+      const last = this.items.at(-1)
+      if (agent === this.agent && this.sources.size && last?.role === 'assistant') {
+        last.sources = [...this.sources.values()]
+        this.emit(this.items.length - 1)
+      }
     } catch (error) {
       if (agent === this.agent) this.push({ role: 'error', code: 'provider', text: (error as Error).message.slice(0, 300) })
     } finally {
@@ -171,7 +180,17 @@ export class Chat {
       if (drawing.stopped) throw new Error('Stopped by the user')
       return { ...base, draft: drawing }
     }
-    this.tools = () => agentTools.filter((tool) => tool.name !== 'open_diagram').map((tool) => toPi(tool, this.diagram, session, context))
+    const onPages = (callId: string, pages: Page[]) => {
+      const item = running.get(callId)
+      if (!item || agent !== this.agent) return
+      item.pages = pages
+      for (const page of pages) this.sources.set(page.url, page)
+      this.emit(this.items.indexOf(item))
+    }
+    this.tools = ({ provider, id }) => [
+      ...agentTools.filter((tool) => tool.name !== 'open_diagram').map((tool) => toPi(tool, this.diagram, session, context)),
+      ...webSearch(provider, id, this.ai.commands[provider], onPages),
+    ]
     const agent = new Agent({
       initialState: { systemPrompt: chatInstructions, model },
       streamFn: this.ai.models.streamSimple.bind(this.ai.models),
@@ -226,15 +245,16 @@ export class Chat {
         this.push({ role: 'error', code: 'provider', text: (event.message.errorMessage ?? '').slice(0, 300) })
       } else if (event.type === 'tool_execution_start') {
         if (running.has(event.toolCallId)) return
-        const queries = (event.args as { queries?: unknown } | undefined)?.queries
-        const item: ToolItem = { role: 'tool', name: event.toolName, state: 'running', ...(Array.isArray(queries) && { detail: queries.join(', ') }) }
+        const { queries, question } = (event.args ?? {}) as { queries?: unknown; question?: unknown }
+        const detail = Array.isArray(queries) ? queries.join(', ') : question
+        const item: ToolItem = { role: 'tool', name: event.toolName, state: 'running', ...(typeof detail === 'string' && { detail }), ...(event.toolName === 'search_web' && { pages: [] }) }
         running.set(event.toolCallId, item)
         this.push(item)
       } else if (event.type === 'tool_execution_end') {
         const item = running.get(event.toolCallId)
         if (!item) return
         running.delete(event.toolCallId)
-        settle(item, event.isError ? 'failed' : 'done')
+        settle(item, !event.isError ? 'done' : item.pages && agent.signal?.aborted ? 'stopped' : 'failed')
       }
     })
     return agent

@@ -1,4 +1,4 @@
-import { MAX_IMAGES, efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type ServerMessage } from '@chatdraw/core'
+import { MAX_IMAGES, efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type Page, type ServerMessage } from '@chatdraw/core'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { t } from '../shared/i18n.ts'
@@ -153,12 +153,13 @@ export function setupChat(on: {
       ]
     return item.text
   }
+  const pageLink = ({ url, title }: Page) => make('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: title, title: url })
   const line = (item: ChatItem) => {
-    if (item.role === 'tool' && item.steps) {
+    if (item.role === 'tool' && (item.steps || item.pages)) {
       const box = make('details', { className: 'tool', open: item.state === 'running' })
       box.dataset['state'] = item.state
       box.append(make('summary', { textContent: text(item) }), make('ol', {}))
-      addSteps(box, item.steps)
+      fillList(box, item)
       return box
     }
     const box = make('div', { className: item.role })
@@ -187,7 +188,13 @@ export function setupChat(on: {
         copy.innerHTML = glyph('done')
         setTimeout(() => (copy.innerHTML = glyph('copy')), 1500)
       }
-      box.append(markdown(item.text, write), copy)
+      box.append(markdown(item.text, write))
+      if (item.sources) {
+        const sources = make('p', { className: 'sources' })
+        sources.append(t().sources, ...item.sources.map(pageLink))
+        box.append(sources)
+      }
+      box.append(copy)
     }
     return box
   }
@@ -205,15 +212,24 @@ export function setupChat(on: {
     }
     dress(box)
   }
+  const fillList = (box: Element, { steps, pages }: Extract<ChatItem, { role: 'tool' }>) => {
+    if (steps) return addSteps(box, steps)
+    const items = (pages ?? []).map((page) => {
+      const li = make('li', {})
+      li.append(pageLink(page))
+      return li
+    })
+    box.querySelector('ol')!.replaceChildren(...items)
+  }
   const row = (item: ChatItem, index: number) => {
     const old = log.children[index]
-    if (old instanceof HTMLDetailsElement && item.role === 'tool' && item.steps) {
+    if (old instanceof HTMLDetailsElement && item.role === 'tool' && (item.steps || item.pages)) {
       const head = old.querySelector('summary')!
       if (head.textContent !== text(item)) head.textContent = text(item)
       // Folds when the drawing is done, so that the reply is visible right away.
       if (old.dataset['state'] === 'running' && item.state !== 'running') old.open = false
       old.dataset['state'] = item.state
-      addSteps(old, item.steps)
+      fillList(old, item)
     } else if (old) old.replaceWith(line(item))
     else log.append(line(item))
   }

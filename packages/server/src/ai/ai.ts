@@ -20,6 +20,8 @@ export interface Ai {
   /** Models available to the account logged in with ChatGPT. They depend on the plan, so this holds what OpenAI answered. */
   chatgpt?: string[]
   codex: CodexLink
+  /** The programs of the apps installed on this computer, by provider */
+  commands: Record<string, string>
   /** Starts a provider's login and returns the address to open in the browser. done resolves when the login ends. */
   login(provider: string): Promise<string>
   loggingIn: Map<string, { stop: AbortController; done: Promise<unknown> }>
@@ -104,7 +106,7 @@ function deviceId(path: string) {
   }
 }
 
-export function createAi(credentialsPath: string, claude?: string, codex?: string): Ai {
+export function createAi(credentialsPath: string, claude = 'claude', codex = 'codex'): Ai {
   const credentials = new FileCredentials(credentialsPath)
   const models = createModels({
     credentials,
@@ -152,7 +154,7 @@ export function createAi(credentialsPath: string, claude?: string, codex?: strin
     done.catch(url.reject)
     return url.promise
   }
-  return { models, credentials, offered, codex: link, login, loggingIn }
+  return { models, credentials, offered, codex: link, commands: { 'claude-code': claude, codex }, login, loggingIn }
 }
 
 /** Models to show when the list could not be fetched */

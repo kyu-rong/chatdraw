@@ -295,12 +295,15 @@ const en = {
     set_zone: 'Change zone',
     set_template: 'Structure',
   } as Partial<Record<CommandName, string>>,
+  sources: 'Sources',
   tool: (name: string, state: ToolState) =>
-    state === 'failed'
-      ? 'Fixing a mistake and trying again'
-      : state === 'stopped'
-        ? 'Stopped drawing'
-        : ({ search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
+    name === 'search_web'
+      ? { running: 'Searching the web', done: 'Searched the web', failed: 'Could not search the web', stopped: 'Stopped searching' }[state]
+      : state === 'failed'
+        ? 'Fixing a mistake and trying again'
+        : state === 'stopped'
+          ? 'Stopped drawing'
+          : ({ search_icons: 'Finding icons', edit_diagram: 'Drawing' }[name] ?? 'Reading the diagram') + (state === 'running' ? '…' : ''),
   hand: 'Pan',
   viewTools: 'History and zoom',
   undo: 'Undo',
@@ -613,12 +616,15 @@ const messages: Record<Lang, Messages> = {
       set_zone: '영역 수정',
       set_template: '구조',
     },
+    sources: '출처',
     tool: (name, state) =>
-      state === 'failed'
-        ? '잘못된 부분을 고쳐 다시 시도합니다'
-        : state === 'stopped'
-          ? '그리기를 멈췄습니다'
-          : ({ search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
+      name === 'search_web'
+        ? { running: '웹에서 찾는 중', done: '웹에서 찾았습니다', failed: '웹에서 찾지 못했습니다', stopped: '찾기를 멈췄습니다' }[state]
+        : state === 'failed'
+          ? '잘못된 부분을 고쳐 다시 시도합니다'
+          : state === 'stopped'
+            ? '그리기를 멈췄습니다'
+            : ({ search_icons: '아이콘 찾기', edit_diagram: '그리기' }[name] ?? '그림 읽기') + (state === 'running' ? ' 중…' : ''),
     hand: '화면 끌기',
     viewTools: '되돌리기와 확대',
     undo: '실행 취소',
@@ -929,12 +935,15 @@ const messages: Record<Lang, Messages> = {
       set_zone: '修改区域',
       set_template: '结构',
     },
+    sources: '来源',
     tool: (name, state) =>
-      state === 'failed'
-        ? '正在修正错误并重试'
-        : state === 'stopped'
-          ? '已停止绘制'
-          : (state === 'running' ? '正在' : '') + ({ search_icons: '查找图标', edit_diagram: '画图' }[name] ?? '读取图表') + (state === 'running' ? '…' : ''),
+      name === 'search_web'
+        ? { running: '正在搜索网页', done: '已搜索网页', failed: '未能搜索网页', stopped: '已停止搜索' }[state]
+        : state === 'failed'
+          ? '正在修正错误并重试'
+          : state === 'stopped'
+            ? '已停止绘制'
+            : (state === 'running' ? '正在' : '') + ({ search_icons: '查找图标', edit_diagram: '画图' }[name] ?? '读取图表') + (state === 'running' ? '…' : ''),
     hand: '移动画布',
     viewTools: '撤销与缩放',
     undo: '撤销',

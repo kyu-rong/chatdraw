@@ -9,6 +9,27 @@ if (args[0] === 'auth') {
   out({ loggedIn: true })
   process.exit()
 }
+// The separate process that reads the web gets a plain question instead of a conversation.
+if (args.includes('WebSearch,WebFetch')) {
+  const question = await text(process.stdin)
+  if (question.startsWith('wait')) await new Promise(() => setInterval(() => {}, 1000))
+  const say = (type, ...content) => out({ type, message: { content } })
+  if (question.startsWith('nothing')) {
+    out({ type: 'result', is_error: false, result: 'See https://made-up.example/page' })
+    process.exit()
+  }
+  say('assistant', { type: 'tool_use', name: 'WebSearch', input: { query: question } })
+  const links = [
+    { title: 'Widget guide', url: 'https://docs.example.com/widgets?utm_source=x' },
+    { title: 'Listed only', url: 'https://blog.example.com/a' },
+    { title: 'Prices', url: 'https://example.com/prices' },
+    { title: 'Not a page', url: 'javascript:alert(1)' },
+  ]
+  say('user', { type: 'tool_result', content: `Web search results\n\nLinks: ${JSON.stringify(links)}\n\nDone` })
+  say('assistant', { type: 'tool_use', name: 'WebFetch', input: { url: 'https://docs.example.com/widgets' } })
+  out({ type: 'result', is_error: false, result: 'Every 15 minutes. https://docs.example.com/widgets\nFree. (https://example.com/prices).\nhttps://made-up.example/page javascript:alert(1)' })
+  process.exit()
+}
 const { content } = JSON.parse(await text(process.stdin)).message
 const prompt = content.at(-1).text
 if (prompt.endsWith('fail')) {
@@ -39,6 +60,23 @@ if (prompt.endsWith('loop')) {
   }
 }
 const { tools } = await rpc('tools/list')
+if (prompt.includes('look up:')) {
+  const question = prompt.split('look up:').at(-1).trim()
+  event({ type: 'message_start' })
+  event({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'web', name: 'mcp__chatdraw__search_web' } })
+  event({ type: 'content_block_delta', index: 0, delta: { partial_json: JSON.stringify({ question }) } })
+  event({ type: 'content_block_stop', index: 0 })
+  event({ type: 'message_delta', delta: { stop_reason: 'tool_use' } })
+  event({ type: 'message_stop' })
+  const { content, isError } = await rpc('tools/call', { name: 'search_web', arguments: { question }, _meta: { 'claudecode/toolUseId': 'web' } })
+  event({ type: 'message_start' })
+  event({ type: 'content_block_start', index: 0, content_block: { type: 'text' } })
+  event({ type: 'content_block_delta', index: 0, delta: { text: `${isError ? 'Failed' : 'Found'}: ${content[0].text}` } })
+  event({ type: 'content_block_stop', index: 0 })
+  event({ type: 'message_delta', delta: { stop_reason: 'end_turn' } })
+  event({ type: 'message_stop' })
+  process.exit()
+}
 const calls = [
   { type: 'add_node', id: 'api', label: 'API' },
   { type: 'add_node', id: 'db', label: 'DB' },
