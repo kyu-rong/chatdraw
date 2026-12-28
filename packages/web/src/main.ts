@@ -77,6 +77,8 @@ function ideas() {
 }
 const icon = (id: string) => `/icons/${room}/${encodeURIComponent(id)}`
 let opened = false
+/** The view made room for a drawing in progress, so it has to be fitted once at the end. */
+let roomy = false
 // Places the panel before measuring the canvas.
 const chat = setupChat({
   send(message) {
@@ -100,14 +102,27 @@ const sync = new SyncClient(room, userId, {
     label.redraw()
     renderChrome(sync.doc)
     const touched = new Set(change?.actor.kind === 'agent' ? change.patches.flatMap((p) => ('id' in p ? [p.id] : [])) : [])
-    const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && touched.has(s.id) && !view.contains(s.bounds))
+    // What is inside a folded group shows as the card of the group.
+    const seen = new Set(touched)
+    for (const id of touched) for (let g = sync.doc.nodes[id]?.group ?? sync.doc.groups[id]?.parent; g; g = sync.doc.groups[g]?.parent) seen.add(g)
+    const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && seen.has(s.id) && !view.contains(s.bounds))
     // When the AI folds groups the diagram gets smaller, so fit the view again.
     const folded = [...touched].some((id) => sync.doc.groups[id]?.folded)
-    if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(chat.busy && view.steered))) view.fit()
+    const drawing = chat.busy && opened
+    if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(drawing && view.steered))) {
+      if (drawing) view.makeRoom()
+      else view.fit()
+      roomy = drawing
+    }
     opened = true
   },
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
-  chat: chat.receive,
+  chat(message) {
+    chat.receive(message)
+    if (chat.busy || !roomy) return
+    roomy = false
+    if (!view.steered) view.fit()
+  },
   status: (text) => (status.textContent = text),
 })
 editor = new Editor(overlay, view, sync)

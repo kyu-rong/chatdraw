@@ -26,7 +26,7 @@ export interface AgentContext {
   /** The unit that undo works on. A harness that knows it sets it directly, and otherwise (MCP) the request written by the AI is used. */
   request?: string
   /** If the harness is already previewing the changes, completes that preview instead of applying them again. */
-  draft?: Pick<Draft, 'update'>
+  draft?: Pick<Draft, 'finish'>
 }
 
 /**
@@ -204,7 +204,7 @@ export const agentTools: AgentTool[] = [
       const iconsNotFound = asked.flatMap((change, i) => ('icon' in change && change.icon && !(changes[i] as { icon?: string }).icon ? [change.icon] : []))
       const room = await rooms.open(input.diagram)
       if (!draft) room.submit(actor, changes, { request })
-      else if (!draft.update(changes)) throw new CommandError('The user undid this request.')
+      else if (!draft.finish(changes)) throw new CommandError('The user undid this request.')
       return { ...describe(room.doc), ...(iconsNotFound.length && { iconsNotFound }) }
     },
   }),

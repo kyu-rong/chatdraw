@@ -44,15 +44,28 @@ export class Drawing {
   }
 
   /** Waits until everything that arrived has been shown. */
-  async finish(changes: unknown[]) {
+  async wait(changes: unknown[]) {
     do await this.feed(changes)
     while (this.behind)
   }
 
-  update(commands: Command[]) {
-    const drawn = this.draft.update(commands)
-    if (!drawn) this.on.undone()
-    return drawn
+  add(command: Command) {
+    return this.drawn(this.draft.add(command))
+  }
+
+  finish(commands: Command[]) {
+    return this.drawn(this.draft.finish(commands))
+  }
+
+  /** Keeps what has been shown so far, and arranges it. */
+  stop() {
+    if (!this.stopped && this.shown.length) this.draft.finish(this.shown)
+    this.stopped = true
+  }
+
+  private drawn(done: boolean) {
+    if (!done) this.on.undone()
+    return done
   }
 
   discard() {
@@ -69,7 +82,7 @@ export class Drawing {
       if (this.stopped) return
       const before = this.session.doc
       try {
-        if (!this.update([...this.shown, change])) return
+        if (!this.add(change)) return
       } catch (error) {
         if (!(error instanceof CommandError)) console.error(error)
         return void (this.broken = true)

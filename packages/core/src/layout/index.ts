@@ -1,7 +1,7 @@
 import { apart, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
-import type { Doc, Scale } from '../model/model.ts'
+import type { Doc, Node, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
@@ -12,7 +12,7 @@ import { settle } from './sections.ts'
 import { joinSequence, layoutSequence } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
 import { clearGroups, rescale, unscaled } from './scale.ts'
-import { MARGIN, SCREEN, roomiest, sized, withPositions, withWidth, type Layout } from './spacing.ts'
+import { MARGIN, SCREEN, STEP_X, STEP_Y, nearestFree, roomiest, sized, withPositions, withWidth, type Layout, type Point } from './spacing.ts'
 
 export { besideOf, type Cell, type Side } from './free.ts'
 
@@ -34,19 +34,68 @@ export interface Request {
   tidied: Set<SectionKey>
   /** Which side to put a new section on */
   sides: Record<string, 'right' | 'below'>
+  /** More is about to come, so what is already there stays in place and new nodes take a free spot. */
+  unfinished?: boolean
 }
 
 /** Lays out each section on its own, then places the sections without overlap. before is the document before the commands ran. */
-export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized, rewired, tidied, sides }: Request): Doc {
+export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized, rewired, tidied, sides, unfinished }: Request): Doc {
   const touched = new Set<SectionKey>(rewired)
   for (const id of [...ids, ...rewritten, ...resized.keys()]) if (doc.nodes[id]) touched.add(sectionOf(doc, doc.nodes[id]))
   if (!touched.size) return doc
   for (const key of touched) {
     if (key && !doc.groups[key]) continue
     const mine = (id: string) => doc.nodes[id] && sectionOf(doc, doc.nodes[id]) === key
-    doc = merge(doc, key, arrangePart(slice(doc, key), ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), new Map([...resized].filter(([id]) => mine(id))), tidied.has(key)))
+    const part = slice(doc, key)
+    const larger = new Map([...resized].filter(([id]) => mine(id)))
+    doc = merge(
+      doc,
+      key,
+      unfinished
+        ? squeezeIn(
+            part,
+            ids.filter((id) => mine(id) && !before.nodes[id]),
+            cells,
+          )
+        : arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key)),
+    )
   }
   return sectionsOf(doc).length ? settle(doc, before, touched, sides) : doc
+}
+
+/** Finds places for new nodes only. The rest does not move, even where that leaves the drawing less tidy for now. */
+function squeezeIn(doc: Doc, targets: string[], cells: Record<string, Cell>): Doc {
+  if (!targets.length) return doc
+  const settled = Object.values(doc.nodes).filter((n) => !targets.includes(n.id))
+  const { flow } = templateOf(doc.meta.template)
+  let next = doc
+  if (flow === 'sets') next = placeInSets(joinFigures(doc), targets)
+  else if (flow === 'sequence') next = joinSequence(doc, targets)
+  else if (flow === 'columns' || flow === 'lanes') next = place(doc, targets, cells)
+  // Boxes arrive before their arrows, so most have nothing to be near yet. Those line up in rows, like words.
+  else
+    for (const id of targets) {
+      const { group } = doc.nodes[id]!
+      if (cells[id]) next = arrangeFree(next, [id], cells)
+      else next = settled.some((n) => group && n.group === group) ? arrangeNear(next, [id]) : withPositions(next, new Map([[id, afterLast(settled)]]))
+    }
+  // The usual methods may push others aside. Here the new node gives way instead.
+  for (const id of targets) {
+    const node = next.nodes[id]!
+    settled.push({ ...node, ...nearestFree(node, 'y', settled) })
+  }
+  return withPositions(doc, new Map(settled.map((n) => [n.id, { x: n.x, y: n.y }])))
+}
+
+/** The spot to the right of the last box in the bottom row, or the start of a new row */
+function afterLast(nodes: Node[]): Point {
+  if (!nodes.length) return { x: 0, y: 0 }
+  const left = Math.min(...nodes.map((n) => n.x))
+  const right = Math.max(left + STEP_X * 3, ...nodes.map((n) => n.x))
+  const bottom = Math.max(...nodes.map((n) => n.y))
+  const x = Math.max(...nodes.filter((n) => n.y > bottom - STEP_Y).map((n) => n.x)) + STEP_X
+  // Leaves room for the title of a group.
+  return x <= right + 1 ? { x, y: bottom } : { x: left, y: bottom + STEP_Y * 1.5 }
 }
 
 /** Whether no person has touched the section, so that all of it can be laid out again */
