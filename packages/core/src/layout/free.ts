@@ -1,3 +1,4 @@
+import { endOf } from '../geometry/boxes.ts'
 import { boxOf, type Box } from '../geometry/geometry.ts'
 import { labelWidth } from '../routing/labels.ts'
 import { NODE_H, NODE_W, type Doc, type Node } from '../model/model.ts'
@@ -30,11 +31,11 @@ function columnsOf(nodes: Node[]) {
 /** Pushes columns apart until each arrow between side by side boxes is long enough for its label on one line. */
 export function openUp(doc: Doc): Doc {
   const pairs = Object.values(doc.edges)
-    .filter((e) => e.label && e.from !== e.to)
-    .map((e) => ({ need: labelWidth(e.label!) + 8, ends: [e.from, e.to].sort((a, b) => boxOf(doc.nodes[a]!).x - boxOf(doc.nodes[b]!).x) as [string, string] }))
-    .sort((a, b) => boxOf(doc.nodes[a.ends[0]]!).x - boxOf(doc.nodes[b.ends[0]]!).x)
+    .filter((e) => e.label && e.from !== e.to && endOf(doc, e.from) && endOf(doc, e.to))
+    .map((e) => ({ need: labelWidth(e.label!) + 8, ends: [e.from, e.to].sort((a, b) => boxOf(endOf(doc, a)!).x - boxOf(endOf(doc, b)!).x) as [string, string] }))
+    .sort((a, b) => boxOf(endOf(doc, a.ends[0])!).x - boxOf(endOf(doc, b.ends[0])!).x)
   for (const { need, ends } of pairs) {
-    const [a, b] = ends.map((id) => boxOf(doc.nodes[id]!)) as [Box, Box]
+    const [a, b] = ends.map((id) => boxOf(endOf(doc, id)!)) as [Box, Box]
     const gap = b.x - a.x - a.w
     if (gap < 0 || gap >= need || a.y >= b.y + b.h || b.y >= a.y + a.h) continue
     const right = Object.values(doc.nodes).filter((n) => centerOf(n) >= b.x + b.w / 2 - 1)

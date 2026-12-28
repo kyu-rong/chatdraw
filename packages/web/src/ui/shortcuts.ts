@@ -53,7 +53,7 @@ export const shortcuts = {
 
 export type Shortcut = keyof typeof shortcuts
 /** Includes actions that are only in menus, without a shortcut */
-export type Action = Shortcut | 'chat' | 'home' | 'history' | 'pngPicked' | 'svg' | 'svgPicked' | 'reverse' | 'autoRoute' | 'clear' | 'cut' | 'copy' | 'paste'
+export type Action = Shortcut | 'tidy' | 'addFigure' | 'chat' | 'home' | 'history' | 'pngPicked' | 'svg' | 'svgPicked' | 'reverse' | 'autoRoute' | 'clear' | 'cut' | 'copy' | 'paste'
 
 export const keyOf = (action: Shortcut, index = 0) => (action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!))
 const inText = new Set<Shortcut>(['undo', 'redo', 'selectAll'])

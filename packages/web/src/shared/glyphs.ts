@@ -16,6 +16,8 @@ const bodies: Record<string, string> = {
     '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20"/></g>',
   theme:
     '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 22a1 1 0 0 1 0-20a10 9 0 0 1 10 9a5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></g>',
+  tidy: line('M4 5h4v14H4zM16 8h4v8h-4zM12 3v18'),
+  addFigure: line('M3 4h8v7H3zM17 13v8m-4-4h8'),
   menu: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16M4 12h16M4 19h16"/>',
   lock: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></g>',
   locked:
@@ -38,6 +40,9 @@ const bodies: Record<string, string> = {
   noHead: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12h16"/>',
   endHead: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12h16m-5-5l5 5l-5 5"/>',
   bothHeads: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12h16m-4-4l4 4l-4 4M8 8l-4 4l4 4"/>',
+  boxNormal: line('M8 9h8v6H8z'),
+  boxLarge: line('M4 6h16v12H4z'),
+  boxWide: line('M2 9h20v6H2z'),
   small: '<text x="12" y="12" fill="currentColor" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">S</text>',
   normal: '<text x="12" y="12" fill="currentColor" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">M</text>',
   large: '<text x="12" y="12" fill="currentColor" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">L</text>',

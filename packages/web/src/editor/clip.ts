@@ -16,11 +16,11 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
   // A zone only has meaning inside its new section.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
   return [
-    ...groups.flatMap(({ id, label, template, parent, icon, note, folded }): Command[] => [
+    ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, fill }): Command[] => [
       template
         ? { type: 'add_section', id: idOf(id), label, template }
         : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }) },
-      ...(icon || folded ? [{ type: 'update_group', id: idOf(id), icon, folded } as Command] : []),
+      ...(icon || folded || emphasis || fill ? [{ type: 'update_group', id: idOf(id), icon, folded, emphasis, fill } as Command] : []),
     ]),
     ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
       ...n,

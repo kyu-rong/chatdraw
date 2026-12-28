@@ -12,7 +12,10 @@ export type Pt = [number, number]
 export type PortSide = 'l' | 'r' | 't' | 'b'
 
 /** The size of a shape whose size is not set. A diamond is larger because it has less room for text. */
-export const baseOf = ({ shape }: Pick<Node, 'shape'>) => (shape === 'diamond' ? { w: 200, h: 104 } : { w: NODE_W, h: shape === 'pill' ? 56 : NODE_H })
+export const baseOf = (n: Pick<Node, 'shape' | 'scale'>) => {
+  const { w, h } = n.shape === 'diamond' ? { w: 200, h: 104 } : { w: NODE_W, h: n.shape === 'pill' ? 56 : NODE_H }
+  return n.scale === 'large' ? { w: w * 1.5, h: h * 1.5 } : { w, h }
+}
 /** The size before rotation. Boxes made by the AI have no size, so the default is used. */
 export const sizeOf = (n: Node) => {
   if (n.shape === 'text') return textSize(n)

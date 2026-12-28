@@ -1,12 +1,29 @@
 import { z } from 'zod'
-import { zoneBoxes } from '../geometry/boxes.ts'
+import { endOf, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, sizeOf } from '../geometry/geometry.ts'
 import { messagesWith } from '../geometry/messages.ts'
 import { arrange, besideOf, type Cell, type Request } from '../layout/index.ts'
 import { makeRoom } from '../layout/spacing.ts'
 import { langs } from '../model/locale.ts'
-import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, sidesOf, stacked, type Actor, type Doc, type Edge, type Group, type Node } from '../model/model.ts'
-import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey } from '../model/sections.ts'
+import {
+  dropDanglingEdges,
+  emptyDoc,
+  kindOf,
+  linkSchema,
+  lookKeys,
+  lookSchema,
+  scales,
+  shapes,
+  sidesOf,
+  stacked,
+  type Actor,
+  type Doc,
+  type Edge,
+  type Group,
+  type Node,
+  type Scale,
+} from '../model/model.ts'
+import { linkable, scalesFor, sectionOf, sectionOfEnd, sectionOfGroup, sectionsOf, templateIn, zoneAt, zoneKey, type SectionKey } from '../model/sections.ts'
 import { templateOf, templates } from '../model/templates.ts'
 import { themes } from '../model/themes.ts'
 
@@ -19,8 +36,12 @@ interface Context {
   arrange(id: string, cell?: Cell): void
   /** The text changed, so the width of the box has to be decided again. */
   rewrite(id: string): void
+  /** The box becomes larger, or goes back to the usual size. */
+  resize(id: string, scale: Scale | undefined): void
   /** Asks for the section to be laid out again along its flow, even when the AI only changed connections. */
   rewire(section: SectionKey): void
+  /** Lays the section out again even where a person placed things. */
+  tidy(section: SectionKey): void
   /** Which side to put a new section on */
   beside(id: string, side: 'right' | 'below'): void
 }
@@ -60,6 +81,16 @@ const members = z.array(id).min(1).max(3).optional().describe('Venn template onl
 const look = lookSchema.partial().shape
 /** The AI only uses colors that follow the theme. */
 const agentFill = z.enum(['blue', 'green', 'yellow', 'red'])
+const groupLook = {
+  emphasis: z.boolean().optional().describe('Use when the whole group is the one thing the reader must notice'),
+  fill: agentFill.nullish().describe('Pale background, when the whole group is of one kind. The boxes inside then need no fill'),
+}
+const agentSize = z
+  .enum(['normal', ...scales])
+  .optional()
+  .describe(
+    'How large the box is. large: half as big again, with larger text. wide: a bar as long as the row of boxes connected to it, such as a layer that several boxes feed or stand on. Not in sequence, erd or venn',
+  )
 const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
 /** Drops styling that does not apply to the target. */
 const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
@@ -96,6 +127,17 @@ const checkZone = (doc: Doc, zone: string | undefined, key: SectionKey) => {
   if (zones.length === 0 || zones.some((z) => z.id === zone)) return
   throw new CommandError(`Template "${name}" needs a zone, one of: ${zones.map((z) => z.id).join(', ')}`)
 }
+/** Sets how large a box is, once the layout is done. */
+const putSize = (doc: Doc, nodeId: string, size: z.infer<typeof agentSize>, ctx: Context) => {
+  if (!size) return
+  const node = doc.nodes[nodeId]!
+  const key = sectionOf(doc, node)
+  const allowed = scalesFor(doc, node)
+  if (size !== 'normal' && !allowed.includes(size))
+    throw new CommandError(allowed.length ? `"${size}" does not work in the "${templateIn(doc, key).id}" template. Use "large"` : `"size" does not work in the "${templateIn(doc, key).id}" template`)
+  ctx.resize(nodeId, size === 'normal' ? undefined : size)
+  ctx.rewire(key)
+}
 const drawsSets = (doc: Doc, key: SectionKey) => templateIn(doc, key).flow === 'sets'
 const checkSets = (doc: Doc, ids: string[] | undefined, key: SectionKey) => {
   if (!ids && !drawsSets(doc, key)) return
@@ -124,10 +166,25 @@ const patched = <T extends object>(target: T, fields: Record<string, unknown>): 
 }
 
 const after = id.nullish().describe('Sequence template only. Id of the message this one comes right after; null for the very first. Omit to put it last')
+/** An arrow can end at a box or at a whole group, but not at something that contains its other end. */
+function checkEnds(doc: Doc, { from, to }: { from: string; to: string }) {
+  for (const [end, other] of [
+    [from, to],
+    [to, from],
+  ] as const) {
+    if (!doc.groups[end]) {
+      nodeOf(doc, end)
+      continue
+    }
+    if (doc.groups[end].template) throw new CommandError(`"${end}" is a section. Connect a box or a group inside it.`)
+    if (!linkable(doc, end)) throw new CommandError(`Arrows cannot connect to a group in the "${templateIn(doc, sectionOfGroup(doc, end)).id}" template`)
+    for (let g: string | undefined = doc.nodes[other] ? doc.nodes[other].group : other; g; g = doc.groups[g]?.parent)
+      if (g === end) throw new CommandError(`"${other}" is ${other === end ? 'the same group' : `inside "${end}"`}. Connect it to something outside.`)
+  }
+}
 /** Checks both ends and, for a message in a sequence, decides its order. Without prev it goes last. */
 function stepFor(doc: Doc, edge: { id?: string; from: string; to: string }, prev: string | null | undefined): number | undefined {
-  nodeOf(doc, edge.from)
-  nodeOf(doc, edge.to)
+  checkEnds(doc, edge)
   const messages = messagesWith(doc, edge)
     ?.map((m) => m.edge)
     .filter((e) => e.id !== edge.id)
@@ -154,6 +211,7 @@ export const commands = {
       group: id.optional().describe('Innermost group or section that contains this box'),
       icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), or an id from search_icons'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
+      size: agentSize,
       fill: agentFill.optional().describe('Pale background that tells kinds of boxes apart'),
       shape: flowShape,
       columns: agentColumns.optional(),
@@ -163,7 +221,7 @@ export const commands = {
         .optional()
         .describe('Rough grid cell. Free template only.'),
     }),
-    run(doc, { cell, ...input }, ctx) {
+    run(doc, { cell, size, ...input }, ctx) {
       requireNew(doc, input.id)
       if (input.group) groupOf(doc, input.group)
       const key = sectionOfGroup(doc, input.group)
@@ -191,7 +249,9 @@ export const commands = {
         const { [frame]: _gone, ...zones } = doc.zones
         doc = { ...doc, zones }
       }
-      return putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
+      const next = putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
+      putSize(next, input.id, size, ctx)
+      return next
     },
   }),
 
@@ -226,6 +286,7 @@ export const commands = {
       columns: columns.optional(),
       icon: icon.optional(),
       emphasis: z.boolean().optional(),
+      scale: z.enum(scales).optional(),
       link: linkSchema.optional(),
       group: id.optional(),
       set: z.enum(['top', 'bottom']).optional(),
@@ -264,12 +325,13 @@ export const commands = {
       group: id.nullish(),
       icon: icon.nullish(),
       emphasis: z.boolean().optional(),
+      size: agentSize,
       fill: agentFill.nullish(),
       shape: flowShape,
       columns: agentColumns.nullish(),
       in: members,
     }),
-    run(doc, { id: nodeId, ...fields }, ctx) {
+    run(doc, { id: nodeId, size, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       checkLabel(fields.label, node.shape)
       if (fields.group) groupOf(doc, fields.group)
@@ -295,6 +357,7 @@ export const commands = {
       const next = patched(node, fitting(kindOf(node), strange ? { ...fields, zone: null } : fields))
       // An item in a Venn diagram has to grow from its center to stay centered in its circle.
       const put = putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
+      putSize(put, nodeId, size, ctx)
       return node.columns && next.columns ? makeRoom(put, node) : put
     },
   }),
@@ -325,7 +388,7 @@ export const commands = {
   }),
 
   style: define({
-    description: 'Change how a shape or an arrow looks. null goes back to the theme.',
+    description: 'Change how a shape, an arrow or a group looks. null goes back to the theme.',
     audience: 'human',
     input: z.object({ id, shape: shape.nullish(), link: linkSchema.nullish(), ...nullableLook }),
     run(doc, { id: target, ...fields }) {
@@ -333,6 +396,7 @@ export const commands = {
         const { shape: _s, link: _l, ...rest } = fields
         return putEdge(doc, patched(edgeOf(doc, target), fitting('edge', rest)))
       }
+      if (Object.hasOwn(doc.groups, target)) return putGroup(doc, patched(groupOf(doc, target), { fill: fields.fill }))
       const node = nodeOf(doc, target)
       // A table is always a rectangle.
       return putNode(doc, patched(node, fitting(kindOf(node), node.columns ? { ...fields, shape: undefined } : fields)))
@@ -422,8 +486,41 @@ export const commands = {
     },
   }),
 
+  tidy: define({
+    description:
+      'Lay out a figure again from its arrows and groups, also where a person placed things. Use this, not place_beside, when the user asks to rearrange, align or tidy up. It changes only positions: no box, word or arrow is added or removed.',
+    audience: 'everyone',
+    input: z.object({ id: id.optional().describe('Id of a section. Omit to tidy the whole diagram') }),
+    run(doc, { id: only }, ctx) {
+      if (only && !groupOf(doc, only).template) throw new CommandError(`"${only}" is not a section. Omit "id" to tidy the whole diagram`)
+      const keys = new Set<SectionKey>(only ? [only] : [undefined, ...sectionsOf(doc).map((g) => g.id)])
+      for (const key of keys) ctx.tidy(key)
+      const each = <T>(items: Record<string, T>, key: (item: T) => SectionKey, change: (item: T) => T) =>
+        Object.fromEntries(Object.entries(items).map(([k, v]) => [k, keys.has(key(v)) ? change(v) : v]))
+      return {
+        ...doc,
+        nodes: each(
+          doc.nodes,
+          (n) => sectionOf(doc, n),
+          ({ pinned: _pinned, ...n }) => n,
+        ),
+        // A path or a zone frame set by hand fits only the old places.
+        edges: each(
+          doc.edges,
+          (e) => sectionOfEnd(doc, e.from),
+          ({ route: _route, sides: _sides, labelAt: _labelAt, ...e }) => e,
+        ),
+        zones: each(
+          doc.zones,
+          (z) => zoneAt(z.id).section,
+          ({ x: _x, y: _y, w: _w, h: _h, ...z }) => z,
+        ),
+      }
+    },
+  }),
+
   connect: define({
-    description: 'Draw an arrow between two boxes.',
+    description: 'Draw an arrow. Each end is a box, or a group when the arrow is about all of it.',
     audience: 'everyone',
     input: z.object({
       id: id.optional().describe('Defaults to "<from>-<to>"'),
@@ -442,13 +539,13 @@ export const commands = {
       let edgeId = input.id ?? base
       for (let i = 2; !input.id && step !== undefined && Object.hasOwn(doc.edges, edgeId); i++) edgeId = `${base}-${i}`
       requireNew(doc, edgeId)
-      ctx.rewire(sectionOf(doc, doc.nodes[input.from]!))
+      ctx.rewire(sectionOfEnd(doc, input.from))
       return putEdge(doc, patched({ id: edgeId, from: input.from, to: input.to } as Edge, { ...input, id: edgeId, step, relation: tablesAt(doc, input) ? (input.relation ?? '1:N') : undefined }))
     },
   }),
 
   update_edge: define({
-    description: 'Change an arrow, or connect it to other boxes with from and to. Pass null to clear the label.',
+    description: 'Change an arrow, or connect it to other boxes or groups with from and to. Pass null to clear the label.',
     audience: 'everyone',
     input: z.object({ id, from: id.optional(), to: id.optional(), label: label.nullish(), relation, dashed: z.boolean().optional(), emphasis: z.boolean().optional(), after }),
     run(doc, { id: edgeId, after: prev, ...fields }, ctx) {
@@ -468,13 +565,13 @@ export const commands = {
         : moved && { route: null, labelAt: null, sides: sidesOf(edgeEnd('from'), edgeEnd('to')) }
       const edge = patched(was, { ...fields, relation, ...path })
       if (!fields.from && !fields.to && prev === undefined) {
-        const key = sectionOf(doc, doc.nodes[was.from]!)
+        const key = sectionOfEnd(doc, was.from)
         // These two structures leave room for the label itself.
         if (fields.label !== undefined && (was.step !== undefined || templateIn(doc, key).flow === 'free')) ctx.rewire(key)
         return putEdge(doc, edge)
       }
       const step = stepFor(doc, edge, prev)
-      ctx.rewire(sectionOf(doc, doc.nodes[edge.from]!))
+      ctx.rewire(sectionOfEnd(doc, edge.from))
       return putEdge(doc, patched(edge, { step: step === undefined ? null : prev === undefined ? (was.step ?? step) : step }))
     },
   }),
@@ -507,7 +604,14 @@ export const commands = {
     description:
       'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group". Inside a section, set "parent" to the section.',
     audience: 'everyone',
-    input: z.object({ id, label, note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'), icon: icon.optional(), parent: id.optional() }),
+    input: z.object({
+      id,
+      label,
+      note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'),
+      icon: icon.optional(),
+      parent: id.optional(),
+      ...groupLook,
+    }),
     run(doc, input) {
       requireNew(doc, input.id)
       const parent = input.parent ? groupOf(doc, input.parent) : undefined
@@ -522,9 +626,9 @@ export const commands = {
 
   update_group: define({
     description:
-      'Rename a group or section, change its icon, or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
+      'Rename a group or section, change its icon or how it stands out, or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
     audience: 'everyone',
-    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish(), folded: z.boolean().optional() }),
+    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish(), folded: z.boolean().optional(), ...groupLook }),
     run(doc, { id: groupId, ...fields }, ctx) {
       const key = sectionOfGroup(doc, groupId)
       if (fields.folded && key !== groupId && templateIn(doc, key).flow === 'sequence') throw new CommandError('A group inside a sequence cannot fold. Fold the whole section instead.')
@@ -559,11 +663,11 @@ export const commands = {
             Object.entries(doc.nodes).map(([k, n]) => [k, inside(n.group) ? patched(n, { ...(n.group === target && { group: up }), ...(gone!.template && { zone: null }), pinned: true }) : n]),
           )
           const freed = Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.parent === target ? patched(g, { parent: up }) : g]))
-          return { ...doc, nodes, groups: freed, zones: Object.fromEntries(Object.entries(doc.zones).filter(([k]) => zoneAt(k).section !== target)) }
+          return dropDanglingEdges({ ...doc, nodes, groups: freed, zones: Object.fromEntries(Object.entries(doc.zones).filter(([k]) => zoneAt(k).section !== target)) })
         }
         const lift = <T extends object>(items: Record<string, T>, key: 'group' | 'parent') =>
           Object.fromEntries(Object.entries(items).map(([k, v]) => [k, (v as Record<string, unknown>)[key] === target ? patched(v, { [key]: gone!.parent ?? null }) : v]))
-        return { ...doc, nodes: lift(doc.nodes, 'group'), groups: lift(groups, 'parent') }
+        return dropDanglingEdges({ ...doc, nodes: lift(doc.nodes, 'group'), groups: lift(groups, 'parent') })
       }
       const { set } = nodeOf(doc, target)
       const home = sectionOf(doc, doc.nodes[target]!)
@@ -610,8 +714,8 @@ export const chatCommandSchema = schemaFor(agentNames.filter((n) => n !== 'set_t
 
 /** If the AI's layout moved two shapes far from each other's old position, release the path that was adjusted for the old positions. */
 function loosened(doc: Doc, before: Doc): Doc {
-  const apart = ({ nodes }: Doc, { from, to }: Edge) => {
-    const [a, b] = [nodes[from], nodes[to]]
+  const apart = (at: Doc, { from, to }: Edge) => {
+    const [a, b] = [endOf(at, from), endOf(at, to)]
     return a && b && [b.x - a.x, b.y - a.y]
   }
   const stale = Object.values(doc.edges).filter((e) => {
@@ -626,7 +730,9 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
   const rewritten: string[] = []
+  const resized: Request['resized'] = new Map()
   const rewired: Request['rewired'] = new Set()
+  const tidied: Request['tidied'] = new Set()
   const sides: Request['sides'] = {}
   const before = doc
   const ctx: Context = {
@@ -639,8 +745,15 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       rewritten.push(nodeId)
       ctx.rewire(sectionOf(doc, doc.nodes[nodeId]!))
     },
+    resize(nodeId, scale) {
+      resized.set(nodeId, scale)
+    },
     rewire(section) {
       if (actor.kind === 'agent') rewired.add(section)
+    },
+    tidy(section) {
+      tidied.add(section)
+      rewired.add(section)
     },
     beside(id, side) {
       sides[id] = side
@@ -657,7 +770,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  const placed = arrange(doc, before, { ids: pending, cells, rewritten, rewired, sides })
+  const placed = arrange(doc, before, { ids: pending, cells, rewritten, resized, rewired, tidied, sides })
   return actor.kind === 'agent' ? loosened(placed, before) : placed
 }
 

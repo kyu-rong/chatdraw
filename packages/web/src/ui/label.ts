@@ -1,4 +1,4 @@
-import { execute, foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
+import { execute, foldingOf, isEnd, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
 import { measure, type Words } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
@@ -185,7 +185,7 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     const commit = (text: string) => {
       if (!text && !keepEmpty) return
       const edge = crypto.randomUUID()
-      const link: Command[] = from && sync.doc.nodes[from] ? [{ type: 'connect', id: edge, from, to: id }] : []
+      const link: Command[] = from && isEnd(sync.doc, from) ? [{ type: 'connect', id: edge, from, to: id }] : []
       if (link.length && side) link.push({ type: 'bend_edge', id: edge, sides: { from: side } })
       edit.run(draw(text), ...link)
       edit.select(id)

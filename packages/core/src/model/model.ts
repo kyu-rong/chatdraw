@@ -44,6 +44,7 @@ export const lookKeys = {
   shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
   text: ['stroke', 'size', 'opacity'],
   edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'relation', 'opacity'],
+  group: ['fill'],
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** Blocks addresses that would run a script when opened. */
@@ -79,9 +80,14 @@ export interface Node extends Look {
   in?: string[]
   icon?: string
   emphasis?: boolean
+  /** A box that stands out by its size, with larger text. A wide one is a bar as long as the row of boxes it is connected to. */
+  scale?: Scale
   /** Marks that a person chose the position. The engine and the AI never move this node. */
   pinned?: boolean
 }
+
+export const scales = ['large', 'wide'] as const
+export type Scale = (typeof scales)[number]
 
 export interface EdgeRoute {
   /** The sides the arrow leaves from and arrives at */
@@ -99,6 +105,7 @@ export interface LabelSpot {
 
 export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   id: string
+  /** The id of a node or a group */
   from: string
   to: string
   label?: string
@@ -130,6 +137,8 @@ export interface Group {
   template?: string
   /** Folded, so it shows as a single card. */
   folded?: boolean
+  emphasis?: boolean
+  fill?: string
   /** The section flows downward. */
   down?: boolean
 }
@@ -279,8 +288,11 @@ const dropDanglingGroups = (doc: Doc): Doc => {
   }
 }
 
+/** Whether an arrow can end at it: a node, or a group as a whole */
+export const isEnd = (doc: Pick<Doc, 'nodes' | 'groups'>, id: string) => Boolean(doc.nodes[id] || doc.groups[id])
+
 export const dropDanglingEdges = (doc: Doc): Doc => {
-  const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to])
+  const edges = Object.values(doc.edges).filter((e) => isEnd(doc, e.from) && isEnd(doc, e.to))
   return edges.length === Object.keys(doc.edges).length ? doc : { ...doc, edges: Object.fromEntries(edges.map((e) => [e.id, e])) }
 }
 

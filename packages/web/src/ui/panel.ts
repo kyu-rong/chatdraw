@@ -1,4 +1,4 @@
-import { kindOf, lookKeys, paletteOf, themeOf, type Command, type Edge, type Look, type Node } from '@chatdraw/core'
+import { kindOf as kindOfShape, lookKeys, paletteOf, scalesFor, shadeOf, themeOf, type Command, type Edge, type Group, type Look, type Node, type Scale } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import { around, lookOf, zoneOf } from '../editor/shapes.ts'
@@ -82,9 +82,16 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   const custom = new Map<Key, HTMLInputElement>()
   let sliding = false
 
+  const kindOf = (item: Parameters<typeof kindOfShape>[0]) => (item.id && sync.doc.groups[item.id] ? 'group' : kindOfShape(item))
+  /** Everything selected that has a look. A section shows only its title. */
+  const styled = () => {
+    const { nodes, edges, groups, zones } = edit.picked
+    return [...nodes, ...edges, ...groups.filter((g) => !g.template), ...zones]
+  }
   const commandsFor = (key: Key, value: Value | null): Command[] => {
-    const { nodes, edges, zones } = edit.picked
-    return [...nodes, ...edges, ...zones].filter((item) => has(kindOf(item), key)).map(({ id }) => ({ ...target(id), [key]: value }) as Command)
+    return styled()
+      .filter((item) => has(kindOf(item), key))
+      .map(({ id }) => ({ ...target(id), [key]: value }) as Command)
   }
   const preview = (key: Key, value: Value) => {
     sliding = true
@@ -120,6 +127,9 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     custom.set(key, input)
     row.append(input)
   }
+  const scale = $('#scale')
+  for (const button of scale.querySelectorAll<HTMLElement>('button'))
+    button.onclick = () => edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'update_node', id, size: button.dataset['scale'] as Scale | 'normal' })))
   opacity.oninput = () => {
     $('#opacity-value').textContent = opacity.value
     preview('opacity', Number(opacity.value))
@@ -129,7 +139,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   function render() {
     const { nodes, edges, groups, zones } = edit.picked
     const drawing = edit.tool !== 'select' && edit.tool !== 'hand' && edit.tool !== 'eraser'
-    const looks = drawing ? ([edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const) : [...nodes, ...edges, ...zones].map(kindOf)
+    const looks = drawing ? ([edit.tool === 'arrow' ? 'edge' : edit.tool === 'text' ? 'text' : 'shape'] as const) : styled().map(kindOf)
     const kinds = drawing ? [edit.tool === 'arrow' ? 'edge' : 'node'] : [nodes.length && 'node', edges.length && 'edge', groups.length && 'group', zones.length && 'zone'].filter(Boolean)
     // Hides while typing or dragging, to stay out of the way.
     panel.hidden = !kinds.length || edit.typing || Boolean(edit.doing)
@@ -138,11 +148,19 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       section.hidden = (drawing && 'picked' in section.dataset) || !section.dataset['for']!.split(' ').some((kind) => kinds.includes(kind))
     }
     for (const key of Object.keys(choices) as Key[]) $(`[data-look="${key}"]`).closest('section')!.hidden = !looks.some((kind) => has(kind, key))
+    // Only the sizes that work for everything selected
+    const fitting = nodes.map((n) => scalesFor(sync.doc, n))
+    if (!fitting[0]?.length || fitting.some((s) => !s.length)) scale.hidden = true
+    for (const button of scale.querySelectorAll<HTMLElement>('button')) {
+      const size = button.dataset['scale'] as Scale | 'normal'
+      button.hidden = size !== 'normal' && fitting.some((s) => !s.includes(size))
+      button.setAttribute('aria-pressed', String(nodes.every((n) => (n.scale ?? 'normal') === size)))
+    }
     for (const menu of menus) menu.hidden = [...menu.querySelectorAll('section')].every((s) => s.hidden)
     const { doc } = sync
     const theme = themeOf(doc.meta.theme)
-    const items: (Node | Edge | Look)[] = drawing ? [edit.look] : [...nodes, ...edges, ...zones]
-    const valueOf = (item: Node | Edge | Look, key: Key): Value =>
+    const items: (Node | Edge | Group | Look)[] = drawing ? [edit.look] : styled()
+    const valueOf = (item: Node | Edge | Group | Look, key: Key): Value =>
       (item as Look)[key] ??
       ('id' in item && zoneOf(item.id) && key === 'fill' ? 'none' : undefined) ??
       {
@@ -164,7 +182,12 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       return values.size === 1 ? [...values][0] : undefined
     }
     const { strokes, fills } = paletteOf(theme)
-    const colorOf = (key: Key, value: Value) => (key === 'stroke' ? (strokes[value] ?? (value || theme.color.ink)) : value === 'none' ? '' : (fills[value] ?? (value || theme.color.surface))) as string
+    const colorOf = (key: Key, value: Value) =>
+      (key === 'stroke'
+        ? (strokes[value] ?? (value || theme.color.ink))
+        : value === 'none'
+          ? ''
+          : (fills[value] ?? (value || (!drawing && looks.every((kind) => kind === 'group') ? shadeOf(theme, 1) : theme.color.surface)))) as string
     for (const key of Object.keys(choices) as Key[]) {
       const now = shared(key)
       const row = $(`[data-look="${key}"]`)
@@ -196,7 +219,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     $('#opacity-value').textContent = alpha === undefined ? '–' : String(alpha)
     for (const action of ['label', 'icon'] as const)
       $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && (nodes[0]?.shape === 'text' || nodes[0]?.set !== undefined))
-    $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges].every((i) => i.emphasis)))
+    $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges, ...groups].every((i) => i.emphasis)))
   }
 
   /** Goes right above the selection, or below if there is no room. With a drawing tool it goes below the toolbar. */
@@ -230,14 +253,13 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     place,
     close,
     copyLook() {
-      const from = edit.picked.nodes[0] ?? edit.picked.edges[0] ?? edit.picked.zones[0]
+      const [from] = styled()
       // Unset values must be copied too for the look to be identical.
       if (from) copied = { ...(Object.fromEntries(lookKeys[kindOf(from)].map((key) => [key, null])) as Look), ...lookOf(from) }
     },
     pasteLook() {
       if (!copied) return
-      const { nodes, edges, zones } = edit.picked
-      const commands = [...nodes, ...edges, ...zones].map(({ id }) => ({ ...target(id), ...copied }) as Command)
+      const commands = styled().map(({ id }) => ({ ...target(id), ...copied }) as Command)
       if (commands.length) edit.run(...commands)
     },
   }

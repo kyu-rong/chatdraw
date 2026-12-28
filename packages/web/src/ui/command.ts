@@ -13,7 +13,7 @@ const picked: Action[] = [
 ]
 const always: Action[] = [
   ...(['rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'select', 'hand', 'lock'] as const),
-  ...(['chat', 'newDiagram', 'home', 'history', 'find', 'fit', 'zoomIn', 'zoomOut', 'zoomReset', 'selectAll', 'undo', 'redo', 'png', 'svg', 'effort', 'clear', 'help'] as const),
+  ...(['chat', 'tidy', 'addFigure', 'newDiagram', 'home', 'history', 'find', 'fit', 'zoomIn', 'zoomOut', 'zoomReset', 'selectAll', 'undo', 'redo', 'png', 'svg', 'effort', 'clear', 'help'] as const),
 ]
 /** Other words for the same feature */
 const aliases: Partial<Record<Action, string>> = {
@@ -27,6 +27,8 @@ const aliases: Partial<Record<Action, string>> = {
   png: '이미지 저장 image save 图片 保存',
   pngPicked: '이미지 저장 image save 图片 保存',
   fit: '전체 보기 适应屏幕',
+  tidy: '정렬 재정렬 배치 align arrange layout 排列 对齐 布局',
+  addFigure: '섹션 구조 템플릿 section structure template 结构 模板',
   help: '단축키 shortcut 快捷键',
 }
 
