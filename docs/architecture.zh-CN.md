@@ -8,6 +8,8 @@
 
 ## 包
 
+`apps/` 存放在浏览器中打开的内容：`web` 是编辑器，`docs` 是网站。`packages/` 存放供其他代码使用的内容。
+
 ![cli 引用 server 和 icons，server 引用 core 和 icons，web 引用 core，cli 还包含构建好的网页文件](images/packages.svg)
 
 `core` 不涉及浏览器、网络、文件或 AI。只有 `cli` 会发布到 npm，其他包都打包在其中。
@@ -32,7 +34,7 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 
 ## 需要遵守的规则
 
-- **人和 AI 使用相同的命令。** 新增命令或字段时，也要在界面上提供对应的操作，`web/test/controls.test.ts` 会检查这一点。这个测试还会检查：所有内容都能从空白画布开始创建，工具栏和 + 列表保持简短。
+- **人和 AI 使用相同的命令。** 新增命令或字段时，也要在界面上提供对应的操作，`apps/web/test/controls.test.ts` 会检查这一点。这个测试还会检查：所有内容都能从空白画布开始创建，工具栏和 + 列表保持简短。
 - **位置由布局引擎计算。** AI 给出结构或大致的格子，只有在用户要求时才指定准确位置。
 - **人移动过的内容保持不变。** 引擎和 AI 会在其周围安排其他内容。
 - **一个请求对应一次撤销。** 只还原该请求的修改，不影响他人的工作。
@@ -45,6 +47,7 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 | 编辑功能 | `core/src/commands/commands.ts` |
 | 模板、主题 | `core/src/model/templates.ts`、`themes.ts` |
 | 布局方式 | `core/src/layout` |
+| 网站页面 | `apps/docs`，三种语言都要写 |
 | 语言 | `core/src/model/locale.ts` |
 | AI 工具 | `server/src/ai/agent-tools.ts` |
 | 人物的动作 | `people/src/scenes` |

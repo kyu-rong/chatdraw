@@ -1,0 +1,88 @@
+:root {
+  --vp-font-family-base: 'Pretendard Variable', Pretendard, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --vp-c-brand-1: #2f5fe0;
+  --vp-c-brand-2: #4a75e6;
+  --vp-c-brand-3: #2f5fe0;
+  --vp-c-brand-soft: rgb(47 95 224 / 0.12);
+}
+.dark {
+  --vp-c-brand-1: #9db8ff;
+  --vp-c-brand-2: #7ea2ff;
+  --vp-c-brand-3: #4a75e6;
+  --vp-c-text-1: #ededed;
+}
+/* No line with only one short word */
+.vp-doc :is(h1, h2, h3, td),
+.home h2 {
+  text-wrap: balance;
+}
+.vp-doc :is(p, li) {
+  text-wrap: pretty;
+}
+/* Korean breaks between words, not inside them. */
+:lang(ko) {
+  word-break: keep-all;
+}
+
+/* Drawn for paper, so it stays light on a dark page. */
+.picture {
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: #fff;
+}
+.picture svg {
+  display: block;
+  width: 100%;
+  max-height: 560px;
+}
+.picture .tall {
+  display: none;
+}
+@media (max-width: 640px) {
+  .picture .wide {
+    display: none;
+  }
+  .picture .tall {
+    display: block;
+    max-height: none;
+  }
+  /* Tapped, it shows its letters larger and scrolls sideways. */
+  .picture.large svg:not(.tall) {
+    min-width: 760px;
+    max-height: none;
+  }
+}
+.picture + .picture {
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  p:has(> .picture + .picture) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .picture + .picture {
+    margin-top: 0;
+  }
+}
+
+.vp-doc th {
+  white-space: nowrap;
+}
+
+/* The logo and its name stay on one line. */
+.with-logo {
+  white-space: nowrap;
+}
+:is(.vp-doc, .lead) .inline-logo {
+  display: inline-block;
+  height: 1em;
+  max-width: 1.4em;
+  margin: 0 0.28em 0 0;
+  vertical-align: -0.14em;
+}
+.dark .inline-logo.gray {
+  filter: invert(1);
+}

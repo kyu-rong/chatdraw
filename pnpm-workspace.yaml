@@ -1,7 +1,14 @@
 packages:
+  - apps/*
   - packages/*
 
 # Protection against hacked packages. Most are found and removed within days.
 minimumReleaseAge: 4320 # minutes, 3 days
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
+
+# VitePress asks for 4.7.1. It came out without a proof of origin after 5.x already had one, so trustPolicy refuses it. The docs do not use this search.
+overrides:
+  '@docsearch/js': 4.7.0
+  '@docsearch/css': 4.7.0
+  '@docsearch/sidepanel-js': 4.7.0

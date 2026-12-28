@@ -24,14 +24,14 @@ test('Codex draws with only the tools of chatdraw, reports failures and leaves n
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
   assert.equal(me.state.doc!.meta.title, 'By Codex')
 
-  assert.deepEqual(await ask('fail'), { role: 'error', code: 'provider', text: "Codex: You've hit your usage limit." })
+  assert.deepEqual(await ask('fail'), { role: 'error', code: 'provider', text: "Codex: You've hit your usage limit.", from: 'codex' })
   const codex = async () => {
     const { providers } = (await (await fetch(`${server.origin}/api/ai`)).json()) as AiStatus
     const { connected, via, refused } = providers.find((p) => p.id === 'codex')!
     return { connected, via, refused }
   }
   assert.deepEqual(await codex(), { connected: 'app', via: 'Work Gateway', refused: false })
-  assert.deepEqual(await ask('refuse'), { role: 'error', code: 'provider', text: 'Codex refused: unexpected status 401 Unauthorized' })
+  assert.deepEqual(await ask('refuse'), { role: 'error', code: 'provider', text: 'Codex refused: unexpected status 401 Unauthorized', from: 'codex' })
   assert.deepEqual(await codex(), { connected: 'app', via: 'Work Gateway', refused: true })
   // Trying again takes the place of the error.
   const before = me.state.chat.length
