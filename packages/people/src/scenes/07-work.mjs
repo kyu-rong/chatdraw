@@ -18,6 +18,8 @@ export const scenes = [
   {
     name: 'build',
     ko: '망치로 못을 박는다',
+    en: 'Hammering a nail',
+    zh: '用锤子钉钉子',
     looks: { person: { bottom: 'pants', top: 'turtle', shirt: clothes.orange } },
     box: [-60, 0, 174, 222],
     draw: () =>
@@ -49,6 +51,8 @@ export const scenes = [
   {
     name: 'farm',
     ko: '밭을 맨다',
+    en: 'Working in a field',
+    zh: '锄地',
     looks: { person: { bottom: 'pants' } },
     box: [-78, 0, 190, 222],
     draw: () =>
@@ -91,6 +95,8 @@ export const scenes = [
   {
     name: 'firefight',
     ko: '불을 끈다',
+    en: 'Putting out a fire',
+    zh: '灭火',
     box: [-92, 0, 214, 222],
     draw: () =>
       g(
@@ -150,6 +156,8 @@ export const scenes = [
   {
     name: 'repair',
     ko: '기계를 고친다',
+    en: 'Repairing a machine',
+    zh: '修理机器',
     looks: { person: { bottom: 'pants', top: 'tee', shirt: clothes.teal, pants: clothes.navy } },
     box: [-58, 0, 172, 222],
     draw: () =>
@@ -195,6 +203,8 @@ export const scenes = [
   {
     name: 'factory',
     ko: '공장에서 물건을 포장한다',
+    en: 'Packing goods in a factory',
+    zh: '在工厂打包',
     looks: { person: { top: 'scrubs', shirt: clothes.blue, bottom: 'pants', pants: clothes.navy } },
     box: [-52, 8, 176, 208],
     draw: () => {
@@ -240,6 +250,8 @@ export const scenes = [
   {
     name: 'experiment',
     ko: '실험을 한다',
+    en: 'Doing an experiment',
+    zh: '做实验',
     box: [-106, 10, 212, 206],
     draw: () => {
       const a = {
@@ -286,6 +298,8 @@ export const scenes = [
   {
     name: 'judge',
     ko: '판결을 내린다',
+    en: 'Giving a verdict',
+    zh: '法官宣判',
     box: [-90, 16, 180, 200],
     draw: () =>
       line('M-50 60H50V212H-50Z', f(palette.brown[300])) +
@@ -324,6 +338,8 @@ export const scenes = [
   {
     name: 'traffic',
     ko: '교통정리를 한다',
+    en: 'Directing traffic',
+    zh: '指挥交通',
     box: [-100, 0, 202, 222],
     draw: () =>
       P({
@@ -351,6 +367,8 @@ export const scenes = [
   {
     name: 'drive-truck',
     ko: '트럭을 운전한다',
+    en: 'Driving a truck',
+    zh: '开卡车',
     box: [-146, 40, 282, 174],
     draw: () =>
       line('M-110 60H36V180H-110Z', f(palette.white)) +
@@ -387,6 +405,8 @@ export const scenes = [
   {
     name: 'guard',
     ko: '문 앞을 지킨다',
+    en: 'Guarding a door',
+    zh: '站岗守门',
     box: [-98, 0, 198, 222],
     draw: () =>
       line('M-20 40H92V212H-20Z', f(palette.sand[300])) +
@@ -413,6 +433,8 @@ export const scenes = [
   {
     name: 'mine',
     ko: '곡괭이로 캔다',
+    en: 'Digging with a pickaxe',
+    zh: '用镐挖矿',
     looks: { person: { bottom: 'pants', top: 'tee', shirt: palette.orange[400], pants: palette.sky[400] } },
     box: [-66, 0, 188, 218],
     draw: () =>
@@ -451,6 +473,8 @@ export const scenes = [
   {
     name: 'teach-class',
     ko: '수업을 한다',
+    en: 'Teaching a class',
+    zh: '上课',
     box: [-104, 0, 232, 218],
     draw: () =>
       line('M-34 22H116V112H-34Z', f(colors.wood)) +
@@ -493,6 +517,8 @@ export const scenes = [
   {
     name: 'speech',
     ko: '연단에서 연설한다',
+    en: 'Giving a speech',
+    zh: '在讲台上演讲',
     looks: { person: { top: 'suit', shirt: clothes.suit, bottom: 'pants', pants: clothes.suit, specs: true } },
     box: [-84, 0, 184, 242],
     draw: () =>
@@ -533,6 +559,8 @@ export const scenes = [
   {
     name: 'fired',
     ko: '해고당해 짐을 싸서 나간다',
+    en: 'Leaving after being laid off',
+    zh: '被解雇后收拾离开',
     looks: { person: { bottom: 'pants', skin: skins.bronze, hair: 'side', dye: hairColors.darkBrown, specs: false } },
     box: [-98, 0, 242, 224],
     draw: () =>
@@ -584,6 +612,8 @@ export const scenes = [
   {
     name: 'puzzle',
     ko: '함께 퍼즐을 맞춘다',
+    en: 'Solving a puzzle together',
+    zh: '一起拼拼图',
     people: ['one', 'other'],
     box: [-114, 0, 228, 222],
     draw: () =>
@@ -597,6 +627,8 @@ export const scenes = [
   {
     name: 'face-scan',
     ko: '얼굴로 출입 인증을 한다',
+    en: 'Scanning a face to enter',
+    zh: '刷脸进门',
     looks: { person: { top: 'hoodie' } },
     box: [-62, 0, 172, 222],
     draw: () =>
@@ -614,6 +646,8 @@ export const scenes = [
   {
     name: 'disinfect',
     ko: '소독약을 뿌린다',
+    en: 'Spraying disinfectant',
+    zh: '喷洒消毒液',
     box: [-72, 0, 184, 222],
     draw: () =>
       P({
@@ -647,6 +681,8 @@ export const scenes = [
   {
     name: 'fly-plane',
     ko: '비행기를 조종한다',
+    en: 'Flying a plane',
+    zh: '驾驶飞机',
     looks: { person: { skin: skins.tan, dye: hairColors.black } },
     box: [-164, 50, 286, 160],
     draw: () =>
@@ -675,6 +711,8 @@ export const scenes = [
   {
     name: 'coach',
     ko: '호루라기를 불며 지도한다',
+    en: 'Coaching with a whistle',
+    zh: '吹哨指导训练',
     looks: { person: { bottom: 'pants', top: 'tee', shirt: clothes.coral } },
     box: [-78, 0, 162, 222],
     draw: () =>

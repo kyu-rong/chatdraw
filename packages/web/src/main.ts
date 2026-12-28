@@ -1,5 +1,5 @@
 import './style.css'
-import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
+import { buildScene, partsOf, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
@@ -9,6 +9,7 @@ import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
 import { lang, setupLanguage, t, titleOf } from './shared/i18n.ts'
 import { SyncClient } from './shared/sync.ts'
+import { setupAdd } from './ui/add.ts'
 import { setupBundle } from './ui/bundle.ts'
 import { setupClipboard } from './ui/clipboard.ts'
 import { setupCommand } from './ui/command.ts'
@@ -23,6 +24,7 @@ import { setupIcons } from './ui/icons.ts'
 import { setupLabel } from './ui/label.ts'
 import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
+import { setupPeople } from './ui/people.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
 import { setupTools } from './ui/tools.ts'
 
@@ -208,6 +210,9 @@ const reorder = (to: 'front' | 'back' | 'up' | 'down') => {
 }
 
 const openHistory = setupHistory(userId)
+const adding = setupAdd(edit, view, sync)
+const openIcons = setupIcons(edit, sync, () => void openPeople())
+const openPeople = setupPeople(edit, sync, () => openIcons())
 const actions: Record<Action, () => void> = {
   select: () => edit.setTool('select'),
   hand: () => edit.setTool('hand'),
@@ -223,7 +228,11 @@ const actions: Record<Action, () => void> = {
     edit.onChange()
   },
   label: () => edit.selected && edit.onEdit(edit.selected),
-  icon: setupIcons(edit, sync),
+  icon: () => (partsOf(sync.doc.nodes[edit.selected ?? '']?.icon) ? void openPeople() : openIcons()),
+  add: adding.open,
+  newTable: adding.table,
+  newPerson: () => void openPeople(adding.add),
+  newIcon: () => openIcons(adding.add),
   emphasis() {
     const { nodes, edges, groups } = sync.doc
     const ids = [...edit.selection].filter((id) => nodes[id] || edges[id] || groups[id])

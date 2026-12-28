@@ -39,6 +39,8 @@
         <button data-action="arrow" data-tool data-compact data-t-label="arrow" aria-pressed="false"></button>
         <button data-action="text" data-tool data-compact data-t-label="text" aria-pressed="false"></button>
         <button data-action="eraser" data-tool data-compact data-t-label="eraser" aria-pressed="false"></button>
+        <span class="divider"></span>
+        <button id="add-open" popovertarget="add" data-compact data-t-label="add"></button>
       </nav>
       <div id="settings">
         <button id="theme-open" class="card" popovertarget="themes" data-compact data-t-label="theme"></button>
@@ -61,6 +63,12 @@
     </div>
     <div id="themes" class="card" popover role="group" data-t-label="theme"></div>
     <div id="language" class="card choices" popover role="group" data-t-label="language"></div>
+    <div id="add" class="card choices" popover role="group" data-t-label="add">
+      <button data-action="newTable"><span data-t="newTable"></span></button>
+      <button data-action="newPerson"><span data-t="newPerson"></span></button>
+      <button data-action="newIcon"><span data-t="newIcon"></span></button>
+      <button data-action="addFigure"><span data-t="addFigure"></span></button>
+    </div>
     <div id="figures" class="card choices" popover data-t-label="addFigure"></div>
     <div id="context" class="card" popover="manual" role="group" tabindex="-1" data-t-label="edit">
       <button data-action="cut" data-for="node group"><span data-t="cut"></span></button>
@@ -224,7 +232,7 @@
           <button id="chat-login" class="primary" type="button"></button>
           <a id="chat-login-link" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
           <button id="chat-recheck" type="button" data-t="recheck"></button>
-          <input id="chat-key" type="password" autocomplete="off" spellcheck="false" required data-t-label="apiKey" placeholder="API key" />
+          <input id="chat-key" type="password" autocomplete="off" spellcheck="false" required data-t-label="apiKey" data-t-placeholder="apiKey" />
           <p id="chat-key-status" role="status"></p>
           <div>
             <button id="chat-key-save" class="primary" data-t="saveKey"></button>
@@ -272,7 +280,27 @@
       <p id="icon-note" role="status"></p>
       <button id="icon-add" data-t="addIcon"></button>
       <button id="icon-clear" data-t="clearIcon"></button>
+      <button id="icon-people" data-t="pickPerson"></button>
       <input id="icon-file" type="file" accept=".svg,image/svg+xml" hidden />
+    </dialog>
+    <dialog id="people" data-t-label="pickPerson">
+      <div id="people-pick">
+        <input id="people-query" type="search" data-t-label="searchPeople" data-t-placeholder="searchPeople" />
+        <div id="people-topics" role="group" data-t-label="pickPerson"></div>
+        <div id="people-results"></div>
+        <button id="people-icons" data-t="pickIcon"></button>
+      </div>
+      <form id="people-who" method="dialog">
+        <img id="people-now" alt="" />
+        <h1 data-t="whoIsIt"></h1>
+        <p data-t="sameLook"></p>
+        <div id="people-names"></div>
+        <datalist id="people-known"></datalist>
+        <footer>
+          <button id="people-other" type="button" data-t="otherPicture"></button>
+          <button class="primary" data-t="done"></button>
+        </footer>
+      </form>
     </dialog>
     <dialog id="command" data-t-label="command">
       <input

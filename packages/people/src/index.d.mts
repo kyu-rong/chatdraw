@@ -18,10 +18,14 @@ export interface Look {
 export const looks: Look[]
 
 /**
- * What people can do. `ko` is the caption in Korean. `people` names everyone in the picture, the main person first:
+ * What people can do. `en`, `ko` and `zh` are the captions. `people` names everyone in the picture, the main person first:
  * 'teach' has a 'teacher' and a 'student'. Someone alone is the 'person'.
  */
-export function actions(): { name: string; ko: string; people: string[] }[]
+export function actions(): { name: string; en: string; ko: string; zh: string; people: string[] }[]
+
+export type Topic = 'often' | 'talk' | 'office' | 'service' | 'daily' | 'health' | 'play' | 'jobs'
+/** The names of the actions by topic, for choosing by hand. `often` repeats a few from the others. */
+export const topics: Record<Topic, string[]>
 
 /**
  * Draws an action as SVG. `people` gives looks by name, such as { teacher: ann, student: bob }.

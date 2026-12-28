@@ -1,3 +1,4 @@
+export { partsOf } from './model/cast.ts'
 export * from './model/locale.ts'
 export * from './model/model.ts'
 export * from './model/sections.ts'
