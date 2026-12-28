@@ -8,6 +8,20 @@ chatdraw 是运行在你电脑上的一个程序，由浏览器显示界面。�
 
 ![在你的电脑上，浏览器和你的 AI 工具与 chatdraw 通信，chatdraw 保存文件。只有请求和图会发送给 AI 服务商](picture:whole)
 
+## 任何 AI 都能接入
+
+与 AI 通信的部分和绘图的部分是分开的，由 [pi](https://github.com/earendil-works/pi) 把两者连接起来。
+
+![API 密钥、账号登录和已安装的应用经过 pi-ai 和 pi-agent-core 使用绘图工具。支持 MCP 的工具直接使用绘图工具](picture:vendors)
+
+| 部分 | 作用 |
+|---|---|
+| `pi-ai` | 统一各家服务商不同的连接方式 |
+| `pi-agent-core` | 让 AI 使用工具并查看结果，重复这个过程直到完成 |
+| 绘图工具 | 添加并连接方框，不需要知道是哪个 AI 在使用 |
+
+因此，你可以在对话中途更换 AI，然后继续画图。通过 MCP 连接你常用的工具时，不经过 pi，直接使用同样的绘图工具。
+
 ## 从一句话到一张图
 
 AI 返回的不是图片，而是方框和箭头的列表。布局引擎为每一项安排位置，回答还没接收完，画面上就已经开始绘制。
@@ -33,6 +47,26 @@ AI 返回的不是图片，而是方框和箭头的列表。布局引擎为每�
 ![cli 使用 server。server 使用 core 和 icons，icons 使用 people，web 使用 core](picture:code)
 
 更多内容请看 [GitHub 上的架构文档](https://github.com/kyu-rong/chatdraw/blob/main/docs/architecture.zh-CN.md)。
+
+## 使用的开源项目
+
+chatdraw 的诞生离不开这些开源项目。这里列出它们各自的用途。
+
+![web 使用 TanStack Hotkeys 和 Pretendard 等字体，core 使用 Rough.js 和 Zod，server 使用 pi、MCP SDK 和 ws，icons 使用 Lucide 和 SVG Logos](picture:stack)
+
+| 项目 | 用途 | 许可证 |
+|---|---|---|
+| [pi](https://github.com/earendil-works/pi) | 连接各种 AI，并让 AI 使用工具 | MIT |
+| [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | 连接 Claude Code、Codex 等工具 | MIT |
+| [ws](https://github.com/websockets/ws) | 把修改实时发送到所有屏幕 | MIT |
+| [Zod](https://github.com/colinhacks/zod) | 检查 AI 和编辑器发送的命令格式 | MIT |
+| [Rough.js](https://github.com/rough-stuff/rough) | 手绘主题的线条 | MIT |
+| [TanStack Hotkeys](https://github.com/TanStack/hotkeys) | 键盘快捷键 | MIT |
+| [Lucide](https://lucide.dev) | 通用图标 | ISC |
+| [SVG Logos](https://github.com/gilbarbara/logos) | 产品标志 | CC0 |
+| [Pretendard](https://github.com/orioncactus/pretendard), [Gaegu](https://fonts.google.com/specimen/Gaegu), [Gowun Batang](https://fonts.google.com/specimen/Gowun+Batang), [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum), [Jua](https://fonts.google.com/specimen/Jua), [Galmuri](https://github.com/quiple/galmuri), [D2Coding](https://github.com/naver/d2codingfont) | 界面和图中的字体 | OFL |
+
+手动绘图的体验受到 [Excalidraw](https://github.com/excalidraw/excalidraw) 的启发，本网站使用 [VitePress](https://github.com/vuejs/vitepress) 制作。完整的许可证文本包含在 `chatdraw` npm 包中。产品标志的商标权归各公司所有。
 
 ## 这些图
 

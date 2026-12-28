@@ -8,6 +8,12 @@ An AI makes a picture in seconds, but you cannot move a single box in it. Drawin
 
 ![Three circles: fast, easy to change and tidy. An AI image is only fast, a whiteboard only easy to change, diagram code only tidy. chatdraw is where all three meet](picture:meet)
 
+## You can change the AI at any time
+
+The best AI this year may not be the best one next year, so chatdraw is not tied to any company. When a new AI comes out, only a connection is added. Your drawings and the way you work stay the same. The open-source [pi](https://github.com/earendil-works/pi) makes these connections.
+
+![Claude, GPT, Gemini, Grok and the next AI all reach chatdraw through pi](picture:swap)
+
 ## You and the AI use the same commands
 
 Whatever the AI can make or change, you can too, starting from an empty canvas. Nothing is possible only by asking.

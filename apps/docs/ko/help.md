@@ -19,7 +19,7 @@ claude
 codex login
 ```
 
-Windows에서는 아직 AI 패널로 연결되지 않을 수 있습니다. 그럴 때는 API 키를 등록하거나 [쓰던 도구에서 시켜 보세요](./connect#쓰던-도구에서-시키기).
+Windows에서는 아직 AI 패널로 연결되지 않을 수 있습니다. 그럴 때는 API 키를 등록하거나 [쓰던 도구에서 시켜 보세요](./connect#your-own-tool).
 
 ## 계정이 거절됐다고 나와요
 

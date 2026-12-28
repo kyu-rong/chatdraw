@@ -42,3 +42,7 @@
 .picture + .picture {
   margin-top: 12px;
 }
+
+.vp-doc th {
+  white-space: nowrap;
+}

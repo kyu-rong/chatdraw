@@ -51,6 +51,21 @@ const pictures: Record<string, Picture> = {
     ],
   },
 
+  swap: {
+    draw: (say) => [
+      box('claude', 'Claude', { icon: 'logos:claude-icon', ...at(0, 0) }),
+      box('gpt', 'GPT', { icon: 'logos:openai-icon', ...at(0, 1) }),
+      box('gemini', 'Gemini', { icon: 'logos:google-gemini-icon', ...at(0, 2) }),
+      box('grok', 'Grok', { icon: 'logos:grok-icon', ...at(0, 3) }),
+      box('next', say('The next AI', '다음에 나올 AI', '下一个 AI'), { icon: 'lucide:plus', ...at(0, 4) }),
+      box('pi', 'pi', { note: say('One way to connect', '연결 방식을 하나로', '统一连接方式'), icon: 'logos:pi-code', emphasis: true, scale: 'large', ...at(1, 2) }),
+      box('chatdraw', 'chatdraw', { note: say('Never changes', '바뀌지 않음', '保持不变'), icon: 'lucide:message-square', ...at(2, 2) }),
+      ...['claude', 'gpt', 'gemini', 'grok'].map((id) => arrow(id, 'pi')),
+      arrow('next', 'pi', undefined, { dashed: true }),
+      arrow('pi', 'chatdraw'),
+    ],
+  },
+
   door: {
     draw: (say) => [
       box('you', say('You draw', '직접 그리기', '你来画'), { icon: 'people:draw', people: [say('You', '나', '你')], ...at(0, 0) }),
@@ -115,6 +130,31 @@ const pictures: Record<string, Picture> = {
     ],
   },
 
+  vendors: {
+    draw: (say) => [
+      group('pi', say('Open source: pi', '오픈소스 pi', '开源项目 pi')),
+      group('any', say('Swap at any time', '언제든 바꿀 수 있는 부분', '随时可以更换')),
+      box('key', say('API key', 'API 키', 'API 密钥'), { note: say('Five providers', 'AI 회사 5곳', '5 家 AI 服务商'), icon: 'lucide:key-round', group: 'any', ...at(0, 0) }),
+      box('login', say('Account', '계정 로그인', '账号登录'), { note: 'ChatGPT, OpenRouter', icon: 'lucide:log-in', group: 'any', ...at(0, 1) }),
+      box('app', say('Installed app', '설치된 앱', '已安装的应用'), { note: 'Claude Code, Codex', icon: 'lucide:app-window', group: 'any', ...at(0, 2) }),
+      box('tool', say('Any MCP tool', 'MCP 지원 도구', '支持 MCP 的工具'), { note: 'Claude Code, Cursor…', icon: 'lucide:terminal', group: 'any', ...at(0, 3) }),
+      box('piai', 'pi-ai', { note: say('Makes them all alike', '연결 방식을 하나로', '统一连接方式'), icon: 'logos:pi-code', group: 'pi', ...at(1, 1) }),
+      box('loop', 'pi-agent-core', { note: say('Repeats until done', '끝날 때까지 반복', '重复直到完成'), icon: 'logos:pi-code', group: 'pi', ...at(2, 1) }),
+      box('tools', say('Drawing tools', '그리기 도구', '绘图工具'), {
+        note: say('Know no AI by name', '어떤 AI인지 모름', '不知道是哪个 AI'),
+        icon: 'lucide:pencil-ruler',
+        emphasis: true,
+        ...at(2, 3),
+      }),
+      arrow('key', 'piai'),
+      arrow('login', 'piai'),
+      arrow('app', 'piai'),
+      arrow('piai', 'loop'),
+      arrow('loop', 'tools'),
+      arrow('tool', 'tools', 'MCP'),
+    ],
+  },
+
   request: {
     template: 'sequence',
     draw: (say) => [
@@ -176,6 +216,55 @@ const pictures: Record<string, Picture> = {
       arrow('server', 'core'),
       arrow('web', 'core'),
     ],
+  },
+
+  // One column for each package of ours, and under it what it is built on
+  stack: {
+    draw: (say) => {
+      const columns: [id: string, note: string, theirs: [name: string, use: string, icon?: string][]][] = [
+        [
+          'web',
+          say('The editor', '편집기', '编辑器'),
+          [
+            ['TanStack Hotkeys', say('Shortcuts', '단축키', '快捷键')],
+            ['Pretendard', say('And six more fonts', '외 글꼴 6종', '等 7 款字体')],
+          ],
+        ],
+        [
+          'core',
+          say('Commands and layout', '명령, 배치', '命令和布局'),
+          [
+            ['Rough.js', say('Hand-drawn lines', '손그림 선', '手绘线条')],
+            ['Zod', say('Checks commands', '명령 형식 검사', '检查命令格式')],
+          ],
+        ],
+        [
+          'server',
+          say('Sync, AI, files', '동기화, AI, 저장', '同步、AI、文件'),
+          [
+            ['pi', say('Connects every AI', 'AI 연결', '连接各种 AI'), 'logos:pi-code'],
+            ['MCP SDK', say('Connects AI tools', 'AI 도구 연결', '连接 AI 工具'), 'logos:model-context-protocol-icon'],
+            ['ws', say('Live updates', '실시간 반영', '实时更新')],
+          ],
+        ],
+        [
+          'icons',
+          say('Icon library', '아이콘 모음', '图标库'),
+          [
+            ['Lucide', say('Plain icons', '일반 아이콘', '通用图标')],
+            ['SVG Logos', say('Product logos', '제품 로고', '产品标志')],
+          ],
+        ],
+      ]
+      return [
+        ...columns.flatMap(([id, note, theirs], col) => [
+          box(id, id, { note, emphasis: true, ...at(col, 0) }),
+          group(`${id}-uses`, say('Open source', '오픈소스', '开源项目')),
+          ...theirs.map(([name, use, icon], row) => box(name, name, { note: use, ...(icon && { icon }), group: `${id}-uses`, ...at(col, row + 2) })),
+          arrow(id, `${id}-uses`),
+        ]),
+      ]
+    },
   },
 }
 

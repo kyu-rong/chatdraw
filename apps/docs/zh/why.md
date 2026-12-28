@@ -8,6 +8,12 @@ AI 几秒钟就能生成一张图，但你无法移动其中的任何一个方�
 
 ![三个圆：快、容易修改、整齐。AI 生成的图片只是快，白板只是容易修改，用代码写的图只是整齐。三者重叠之处是 chatdraw](picture:meet)
 
+## AI 应该随时可以更换
+
+今年最好的 AI，明年未必还是最好的。所以 chatdraw 不依赖任何一家公司的 AI。新的 AI 出现时，只需增加一个连接，你画好的图和使用方式都不会改变。这些连接由开源项目 [pi](https://github.com/earendil-works/pi) 负责。
+
+![Claude、GPT、Gemini、Grok 以及下一个 AI 都通过 pi 连接到 chatdraw](picture:swap)
+
 ## 人和 AI 使用相同的命令
 
 AI 能创建或修改的内容，你也可以从空白画布开始亲手完成。没有什么是只有让 AI 来才能做到的。
