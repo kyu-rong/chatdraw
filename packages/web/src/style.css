@@ -1321,11 +1321,36 @@ dialog {
   display: none;
 }
 #star {
-  padding: 20px;
+  padding: 24px 20px 16px;
+  text-align: center;
+}
+#star svg {
+  width: 56px;
+  height: 56px;
+  fill: #ffc42e;
+  stroke: #e09f00;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 #star h1 {
-  margin: 0 0 6px;
-  font-size: 15px;
+  margin: 8px 0 6px;
+  font-size: 16px;
+}
+#star .row {
+  justify-content: center;
+}
+#star label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+#star input {
+  margin: 0;
+  accent-color: var(--ink);
 }
 #star p {
   margin: 0 0 16px;
