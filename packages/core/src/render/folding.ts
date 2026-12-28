@@ -160,7 +160,7 @@ function reduce(doc: Doc, like?: Folding): Folding {
     else if (from !== to) {
       const key = between(from, to)
       // A path moved by hand only fits between its original shapes.
-      const { route: _route, labelAt: _labelAt, ...line } = e
+      const { route: _route, sides: _sides, labelAt: _labelAt, ...line } = e
       bundles.set(key, [...(bundles.get(key) ?? []), { ...line, from, to }])
     }
   }

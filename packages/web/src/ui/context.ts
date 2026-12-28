@@ -18,7 +18,8 @@ export function usableNow(edit: Editor, sync: SyncClient) {
     fitPicked: Boolean(edit.bounds),
     pngPicked: nodes.length + groups.length > 0,
     svgPicked: nodes.length + groups.length > 0,
-    autoRoute: edges.some((e) => e.route || e.labelAt),
+    reverse: edges.length > 0,
+    autoRoute: edges.some((e) => e.route || e.sides || e.labelAt),
   }
   return { kinds, can: (action: Action) => rules[action] !== false }
 }

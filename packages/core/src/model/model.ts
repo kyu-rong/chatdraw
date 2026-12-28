@@ -108,9 +108,15 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   step?: number
   /** A path moved by a person. Without it, the engine finds one. */
   route?: EdgeRoute
+  /** The sides that a person attached the ends to. The engine still finds the path between them. */
+  sides?: Sides
   /** The position of a label moved by a person */
   labelAt?: LabelSpot
 }
+
+/** For each end, the side of the shape it is attached to. An end that is missing goes where the engine puts it. */
+export type Sides = Partial<Pick<EdgeRoute, 'from' | 'to'>>
+export const sidesOf = (from: Sides['from'], to: Sides['to']): Sides | null => (from || to ? { ...(from && { from }), ...(to && { to }) } : null)
 
 /** A boundary around other things, such as a region, a VPC or a cluster. Its size is computed from the nodes inside instead of stored. */
 export interface Group {

@@ -32,7 +32,7 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       y: Math.round(n.y + by.y),
       ...home(group),
     })),
-    ...edges.flatMap(({ from, to, label, dashed, emphasis, route, labelAt, ...e }): Command[] => {
+    ...edges.flatMap(({ from, to, label, dashed, emphasis, route, sides, labelAt, ...e }): Command[] => {
       // A message to itself only has meaning in a sequence, and a relation to itself only between tables.
       const { group, columns } = nodes.find((n) => n.id === from) ?? {}
       if (from === to && !columns && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
@@ -41,7 +41,7 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       return [
         { type: 'connect', id, from: idOf(from), to: idOf(to), label, dashed, emphasis },
         ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : []),
-        ...(route || labelAt ? [{ type: 'bend_edge', id, route, labelAt } as Command] : []),
+        ...(route || sides || labelAt ? [{ type: 'bend_edge', id, route, sides, labelAt } as Command] : []),
       ]
     }),
   ]

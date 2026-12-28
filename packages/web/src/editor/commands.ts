@@ -1,4 +1,4 @@
-import { boxOf, insideNode, sectionOf, sizeOf, standIn, type Command, type Look, type Node } from '@chatdraw/core'
+import { boxOf, insideNode, sectionOf, sidesOf, sizeOf, standIn, type Command, type Look, type Node } from '@chatdraw/core'
 import { cloneOf } from './clip.ts'
 import type { Gesture } from './gesture.ts'
 import { FIRST_COLUMNS, PRESET, boxy, hollow, lookOf, middle, newTable, touching, zoneOf } from './shapes.ts'
@@ -26,10 +26,14 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
       ? [
           { type: 'connect', id: g.id, from: g.from, to: g.over },
           { type: 'style', id: g.id, ...look },
+          ...(g.side || g.onto ? [{ type: 'bend_edge', id: g.id, sides: sidesOf(g.side, g.onto) } as Command] : []),
         ]
       : []
   if (g?.kind === 'rewire') {
-    if (g.over) return g.over === g.edge[g.end] ? [] : [{ type: 'update_edge', id: g.edge.id, [g.end]: g.over }]
+    const { id, sides, route } = g.edge
+    const pinned = sidesOf(g.end === 'from' ? g.onto : sides?.from, g.end === 'to' ? g.onto : sides?.to)
+    if (g.over && g.over !== g.edge[g.end]) return [{ type: 'update_edge', id, [g.end]: g.over }, ...(g.onto ? [{ type: 'bend_edge', id, sides: pinned } as Command] : [])]
+    if (g.over) return g.onto === (route ?? sides)?.[g.end] ? [] : [{ type: 'bend_edge', id, route: null, sides: pinned }]
     return final ? [] : [{ type: 'remove', id: g.edge.id }]
   }
   if (g?.kind === 'bend') return g.next ? [{ type: 'bend_edge', id: g.on.edge.id, ...g.next }] : []

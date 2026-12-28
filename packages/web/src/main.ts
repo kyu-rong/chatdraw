@@ -267,7 +267,8 @@ const actions: Record<Action, () => void> = {
     const clip = edit.copy()
     if (clip) edit.paste(clip, true)
   },
-  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'bend_edge', id, route: null, labelAt: null }))),
+  reverse: () => edit.run(...edit.picked.edges.map(({ id, from, to }): Command => ({ type: 'update_edge', id, from: to, to: from }))),
+  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'bend_edge', id, route: null, sides: null, labelAt: null }))),
   copyLook: panel.copyLook,
   pasteLook: panel.pasteLook,
   back: () => reorder('back'),

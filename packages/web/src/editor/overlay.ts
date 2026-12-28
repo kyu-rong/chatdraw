@@ -1,4 +1,4 @@
-import { boxOf, isCard, visible, type Box, type Part } from '@chatdraw/core'
+import { boxOf, isCard, portOf, visible, type Box, type Part } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
@@ -252,8 +252,14 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     const fixed = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
     const from = doc.nodes[fixed]!
     // Over a shape the actual arrow is already drawn, so only the target shape is marked.
-    if (g.over) ringNode(g.over, SELECT, 4, 1.5)
-    else {
+    if (g.over) {
+      ringNode(g.over, SELECT, 4, 1.5)
+      if (targets.sided(g.over))
+        for (const side of ['l', 'r', 't', 'b'] as const) {
+          const [x, y] = portOf(targets.shown.nodes[g.over]!, side, 0)
+          dot({ x, y }, g.onto === side ? 6.5 : 3.5, g.onto === side)
+        }
+    } else {
       const start = targets.portNear(fixed, g.at)
       const [a, b] = g.kind === 'rewire' && g.end === 'from' ? [g.at, start] : [start, g.at]
       const angle = Math.atan2(b.y - a.y, b.x - a.x)
