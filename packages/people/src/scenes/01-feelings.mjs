@@ -1,6 +1,7 @@
-import { person as P, prop as p, bar } from '../figure.mjs'
-import { S } from '../kit.mjs'
-import { line, INK } from '../pen.mjs'
+import { person as P } from '../body/person.mjs'
+import { prop as p } from '../props.mjs'
+import { S } from './kit.mjs'
+import { bar, line, INK } from '../pen.mjs'
 export const make = () => [
   S(
     'think',

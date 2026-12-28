@@ -1,6 +1,7 @@
-import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
-import { w, S, f, st, HANG, HID, step, L, seat, chair, RED, BLUE, GRAY, GREEN, ring, g, bolt, beer } from '../kit.mjs'
-import { line, C, INK } from '../pen.mjs'
+import { person as P } from '../body/person.mjs'
+import { prop as p, WOOD, LIGHT, STEEL } from '../props.mjs'
+import { w, S, f, st, HANG, HID, step, L, seat, chair, RED, BLUE, GRAY, GREEN, ring, g, bolt, beer } from './kit.mjs'
+import { bar, line, C, INK } from '../pen.mjs'
 export const make = () => [
   S(
     'bow',

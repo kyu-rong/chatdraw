@@ -1,6 +1,7 @@
-import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
-import { w, S, f, st, HANG, HID, step, L, R, seat, chair, GRAY, ring, g, bubble } from '../kit.mjs'
-import { line, C, INK } from '../pen.mjs'
+import { person as P } from '../body/person.mjs'
+import { prop as p, WOOD, LIGHT, STEEL } from '../props.mjs'
+import { w, S, f, st, HANG, HID, step, L, R, seat, chair, GRAY, ring, g, bubble } from './kit.mjs'
+import { bar, line, C, INK } from '../pen.mjs'
 const F = { legs: false, hip: [0, 150] },
   REST = [
     [-8, 142, -27, 121, 1],

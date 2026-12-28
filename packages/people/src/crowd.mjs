@@ -1,5 +1,4 @@
-import { skins, dyes as D, DENIM, NAVY } from './figure.mjs'
-import { hues as h } from './wardrobe.mjs'
+import { DENIM, dyes as D, hues as h, NAVY, skins } from './clothes/colors.mjs'
 // The nine looks that take turns in the scenes
 export const crowd = [
   { skin: skins[1], hair: 'fringe', dye: D.black, specs: true, top: 'shirt', shirt: h.sky, pants: h.charcoal },

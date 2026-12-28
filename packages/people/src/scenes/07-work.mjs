@@ -1,6 +1,7 @@
-import { person as P, prop as p, bar, WOOD, LIGHT, STEEL } from '../figure.mjs'
-import { w, S, f, st, HANG, HID, step, L, R, RED, BLUE, GRAY, GREEN, CREAM, ring, g, WATER, GRASS } from '../kit.mjs'
-import { line, C, INK } from '../pen.mjs'
+import { person as P } from '../body/person.mjs'
+import { prop as p, WOOD, LIGHT, STEEL } from '../props.mjs'
+import { w, S, f, st, HANG, HID, step, L, R, RED, BLUE, GRAY, GREEN, CREAM, ring, g, WATER, GRASS } from './kit.mjs'
+import { bar, line, C, INK } from '../pen.mjs'
 const HAT = '#f5c542'
 /** Head gear, drawn in the coordinates of a head whose middle is at x, y */
 const hardhat = (x, y, c = HAT) =>

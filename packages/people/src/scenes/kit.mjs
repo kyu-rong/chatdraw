@@ -1,6 +1,6 @@
 // What several scene files share: poses to start from, and small things
-import { prop as p } from './figure.mjs'
-import { line, C, INK } from './pen.mjs'
+import { prop as p } from '../props.mjs'
+import { line, C, INK } from '../pen.mjs'
 export const w = { fill: '#fff' },
   S = (name, ko, svg, box = [-80, 0, 160, 222]) => ({ name, ko, svg, box }),
   f = (c) => ({ fill: c })

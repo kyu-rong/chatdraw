@@ -1,5 +1,5 @@
 import { crowd } from './crowd.mjs'
-import { setCast } from './figure.mjs'
+import { setCast } from './cast.mjs'
 import * as feelings from './scenes/01-feelings.mjs'
 import * as daily from './scenes/02-daily.mjs'
 import * as places from './scenes/03-places.mjs'
