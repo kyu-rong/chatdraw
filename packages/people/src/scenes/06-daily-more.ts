@@ -112,12 +112,12 @@ export const scenes: Scene[] = [
         { skin } = client.look
       return (
         therapist.body(m) +
-        line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
         bar(-80, 184, -86, 210, 7, colors.wood) +
         bar(80, 184, 86, 210, 7, colors.wood) +
         line('M-94 168Q-96 158 -84 157H-60Q-50 159 -50 168Z', w) +
         line('M86 154H98Q106 156 105 170L102 184Q96 188 93 182L90 168H84Z', { fill: skin }) +
         g(-117, 143, client.head({ face: 'sleep', must: { top: 'tee' } }), -90) +
+        line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
         line('M-52 167Q-60 141 -40 136Q-6 134 30 146V167Z', { fill: skin }) +
         line('M-22 154Q-6 150 14 154', { w: 2, stroke: palette.brown[200] }) +
         line('M22 167V147Q24 141 32 142Q66 146 92 154V167Z', f(palette.sand[100])) +
@@ -325,16 +325,16 @@ export const scenes: Scene[] = [
       person({
         ...step,
         arms: [
-          { hand: [38, 120], elbowNear: [16, 118] },
-          { hand: [42, 120], elbowNear: [20, 118] },
+          { hand: [31, 120], elbowNear: [10, 120] },
+          { hand: [47, 120], elbowNear: [22, 116] },
         ],
         face: 'smile',
       }) +
       bar(38, 118, 58, 176, 5.5, colors.darkPlastic) +
-      bar(28, 119, 50, 119, 5.5, colors.darkPlastic) +
+      bar(23, 119, 56, 119, 5.5, colors.darkPlastic) +
       person.hands([
-        { at: [44, 120], shape: 'grip', angle: 0 },
-        { at: [35, 120], shape: 'grip', angle: 0 },
+        { at: [47, 120], shape: 'grip', angle: 0 },
+        { at: [31, 120], shape: 'grip', angle: 0 },
       ]) +
       line('M50 150H112Q112 184 84 186H74Q52 182 50 150Z', f(palette.blue[400])) +
       line('M112 150Q114 112 78 112V150Z', f(palette.blue[600])) +
@@ -572,8 +572,8 @@ export const scenes: Scene[] = [
         legs: false,
         hip: [0, 150],
         arms: [
-          { hand: [-26, 141], elbow: [-33, 119] },
-          { hand: [17, 133], elbow: [33, 115], shape: 'grip', angle: -62 },
+          { hand: [-26, 141], elbow: [-38, 118] },
+          { hand: [17, 133], elbow: [40, 119], shape: 'grip', angle: -62 },
         ],
         nod: [1, 4],
         up: 6,
@@ -589,8 +589,8 @@ export const scenes: Scene[] = [
         legs: false,
         hip: [0, 150],
         arms: [
-          { hand: [-26, 141], elbow: [-33, 119] },
-          { hand: [17, 133], elbow: [33, 115], shape: 'none' },
+          { hand: [-26, 141], elbow: [-38, 118] },
+          { hand: [17, 133], elbow: [40, 119], shape: 'none' },
         ],
         nod: [1, 4],
       }) +
@@ -689,7 +689,7 @@ export const scenes: Scene[] = [
         ...st,
         at: -26,
         arms: [
-          { hand: [52, 108], elbowNear: [22, 112], shape: 'pinch', angle: -44 },
+          { hand: [52, 108], elbow: [28, 123], shape: 'pinch', angle: -44 },
           { hand: [31, 137], elbow: [25, 112], shoulder: 9 },
         ],
         look: 6,

@@ -172,15 +172,15 @@ export const scenes: Scene[] = [
       person({
         ...step,
         lean: 8,
-        arms: [{ hand: [38, 84], elbowNear: [18, 112] }, 'rest'],
+        arms: [{ hand: [38, 84], elbow: [32, 111] }, 'rest'],
         tilt: 8,
         nod: [4, 4],
         up: 7,
         face: 'worry',
         over:
-          line('M32.500 97.500h10', { w: 5.4 }) +
-          `<circle cx="37.500" cy="97.500" r="5.600" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2.200"/>` +
-          line('M37.500 95.500v2.200h1.600', { w: 1.4 }),
+          line('M31 97.500h10', { w: 5.4 }) +
+          `<circle cx="36" cy="97.500" r="5.600" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2.200"/>` +
+          line('M36 95.500v2.200h1.600', { w: 1.4 }),
       }) +
       p.clock(66, 22) +
       p.motion(-52, 84),

@@ -855,8 +855,8 @@ export const scenes: Scene[] = [
         hip: [0, 170],
         floor: 207,
         arms: [
-          { hand: [-20, 150], elbow: [-34, 144] },
-          { hand: [20, 150], elbow: [34, 144] },
+          { hand: [-25, 151], elbow: [-40, 136] },
+          { hand: [25, 151], elbow: [40, 136] },
         ],
         legs: 'sit',
         face: 'grin',

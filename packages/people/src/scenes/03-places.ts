@@ -442,8 +442,8 @@ export const scenes: Scene[] = [
             {
               at: 0,
               arms: [
-                { hand: [-27, 141], elbow: [-33, 119] },
-                { hand: [17, 134], elbow: [33, 115], shape: 'grip', angle: -62 },
+                { hand: [-27, 141], elbow: [-38, 118] },
+                { hand: [17, 134], elbow: [40, 119], shape: 'grip', angle: -62 },
               ],
               nod: [0, 4],
               up: 7,
@@ -529,7 +529,7 @@ export const scenes: Scene[] = [
         at: -52,
         arms: [{ hand: [31, 100], elbowNear: [8, 118], shape: 'hold', angle: -70 }, 'rest'],
         face: 'worry',
-        held: line('M31 78h15v22l-3 -3l-4 3l-4 -3l-4 3z', w) + line('M35 84h7M35 89h7', { w: 1.8 }),
+        held: line('M28 78h15v22l-3 -3l-4 3l-4 -3l-4 3z', w) + line('M32 84h7M32 89h7', { w: 1.8 }),
       }) +
       bubble(-50, line('M-11 -21H5Q11 -21 11 -26.500T5 -32H-3', { w: 3 }) + line('M-12 -32L-4 -36.500V-27.500Z', { w: 1.6, fill: colors.outline })),
   }),
@@ -844,12 +844,13 @@ export const scenes: Scene[] = [
         ...st,
         at: -27,
         lean: 6,
-        arms: [{ hand: [48, 112], elbowNear: [24, 114], shape: 'hold', angle: 4 }, 'rest'],
+        arms: [{ hand: [48, 112], elbowNear: [24, 114], shape: 'none' }, 'rest'],
         up: 3,
         face: 'calm',
         must: { top: 'cardigan', shirt: clothes.white, second: clothes.sky, bottom: 'pants', pants: clothes.sky },
         held: line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L42 110', { w: 6 }) + line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L42 110', { w: 2.6, stroke: palette.blue[400] }),
-        over: ring(62, 113, 5, colors.metal),
+        over: ring(65.5, 113, 5.5, colors.metal),
+        grips: [{ at: [48, 112], shape: 'pinch', angle: 4 }],
       }),
   }),
   scene({

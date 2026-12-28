@@ -382,8 +382,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-22, 112], elbow: [-42, 119] },
-          { hand: [22, 112], elbow: [42, 119] },
+          { hand: [-22, 112], elbow: [-45, 126] },
+          { hand: [22, 112], elbow: [45, 126] },
         ],
         face: 'grin',
         over:

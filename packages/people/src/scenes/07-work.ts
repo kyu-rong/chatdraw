@@ -611,8 +611,8 @@ export const scenes: Scene[] = [
         held:
           line('M-3 60L-14 52M-3 66L-15 60', { w: 2.2 }) +
           line('M-3 58Q8 54 21 58V67Q16 75 8 75T-3 67Z', f(palette.blue[100])) +
-          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4, cap: 'butt' }) +
-          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, cap: 'butt', stroke: palette.teal[200] }) +
+          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4 }) +
+          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, stroke: palette.teal[200] }) +
           line('M-20 122Q-6 138 14 126T38 110', { w: 8 }) +
           line('M-20 122Q-6 138 14 126T38 110', { w: 3, stroke: palette.yellow[400] }) +
           bar(38, 108, 68, 96, 5, colors.metal) +
@@ -669,7 +669,7 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-54, 82], elbow: [-40, 104], shape: 'point', angle: -168 },
+          { hand: [-55, 86], elbow: [-37, 100], shape: 'point', angle: -168 },
           { hand: [20, 132], elbow: [40, 110] },
         ],
         face: 'calm',

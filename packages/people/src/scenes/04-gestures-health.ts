@@ -612,7 +612,7 @@ export const scenes: Scene[] = [
     zh: '做心肺复苏',
     people: ['rescuer', 'patient'],
     looks: {
-      rescuer: { skin: skins.brown, hair: 'curly', dye: hairColors.black, specs: false, top: 'tee', shirt: clothes.coral, pants: clothes.navy },
+      rescuer: { skin: skins.brown, hair: 'curly', dye: hairColors.black, specs: false, top: 'plain', shirt: clothes.coral, pants: clothes.navy },
       patient: { skin: skins.light, hair: 'side', dye: hairColors.brown, specs: false, beard: false, top: 'sweater', shirt: clothes.lilac, pants: clothes.charcoal },
     },
     box: [-114, 26, 228, 190],
@@ -692,8 +692,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-39, 58], elbow: [-48, 88], shape: 'pinch', angle: -34 },
-          { hand: [39, 58], elbow: [48, 88], shape: 'pinch', angle: 214 },
+          { hand: [-37, 62], elbow: [-47, 90], shape: 'pinch', angle: -52 },
+          { hand: [37, 62], elbow: [47, 90], shape: 'pinch', angle: 232 },
         ],
         face: 'calm',
         held:
