@@ -9,7 +9,7 @@ English | [한국어](README.ko.md) | [简体中文](README.zh-CN.md)
 
 **Diagrams, drawn with the AI you already use.**
 
-Ask for a diagram in your own words, then move, rename or delete anything yourself.
+Ask for a diagram in your own words, then move, rename or delete anything yourself. [See more on the website](https://kyu-rong.github.io/chatdraw/).
 
 ![Design concert ticketing on AWS for a million people arriving at once. Keep them in line, never sell a seat twice, and keep selling when the payment provider or a whole region goes down.](docs/images/readme/en.gif)
 
