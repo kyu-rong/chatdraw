@@ -4,6 +4,9 @@ sidebar: false
 heading: ["쓰던 AI 그대로,", "함께 그리는 다이어그램."]
 lead: "Claude Code, Codex, ChatGPT, Gemini, Grok. 이미 쓰는 AI를 연결해 말로 그리고, 아쉬운 부분은 바로 수정하세요."
 start: { text: "시작하기", link: /ko/start }
+run:
+  title: "터미널에 이 한 줄이면 끝"
+  needs: "회원 가입도 구독도 없습니다. AI는 쓰던 계정을 그대로 연결하세요. Node 24 이상만 있으면 됩니다."
 copy: "복사"
 copied: "복사됨"
 examples:

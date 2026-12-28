@@ -4,6 +4,9 @@ sidebar: false
 heading: ["用你现有的 AI，", "一起画图表。"]
 lead: "连接 Claude Code、Codex、ChatGPT、Gemini 或 Grok，用一句话画图，再亲手修改不满意的地方。"
 start: { text: "开始使用", link: /zh/start }
+run:
+  title: "终端里输入这一行就够了"
+  needs: "无需注册，也无需订阅。直接连接你现有的 AI 账号，只要有 Node 24 或更高版本。"
 copy: "复制"
 copied: "已复制"
 examples:
