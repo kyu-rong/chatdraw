@@ -1324,7 +1324,7 @@ dialog {
   padding: 24px 20px 16px;
   text-align: center;
 }
-#star svg {
+#star > svg {
   width: 56px;
   height: 56px;
   fill: #ffc42e;
@@ -1359,9 +1359,17 @@ dialog {
   text-wrap: pretty;
 }
 #star a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 12px;
   border-radius: 8px;
   text-decoration: none;
+}
+#star a svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 #tools {
   width: min(520px, calc(100vw - 24px));
