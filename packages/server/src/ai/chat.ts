@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { agentTools, chatEdit, chatInstructions, describe, replyOf, setUp, startSchema, withIcon, type AgentContext, type AgentTool } from './agent-tools.ts'
 import { findModel, type Ai } from './ai.ts'
 import { Drawing } from './drawing.ts'
+import { askUser } from './question.ts'
 import { webSearch } from './web-search.ts'
 
 type ToolItem = Extract<ChatItem, { role: 'tool' }>
@@ -58,7 +59,7 @@ export class Chat {
   private sources = new Map<string, Page>()
   private agent?: Agent
   /** The format of the drawing tool depends on whether the diagram is empty, and web search on the model, so they are created for each request. */
-  private tools: (model: Agent['state']['model']) => PiTool[] = () => []
+  private tools: (model: Agent['state']['model'], mayAsk: boolean) => PiTool[] = () => []
   /** The changes being shown right now. Tools run one at a time, so there are never two. */
   private drawing?: Drawing
   private listeners = new Set<(message: ChatMessage) => void>()
@@ -105,7 +106,8 @@ export class Chat {
       if (!model) return this.push({ role: 'error', code: 'key' })
       agent = this.agent ??= this.create(model, room)
       agent.state.model = model
-      agent.state.tools = this.tools(model)
+      // The answer to a question is followed by a drawing, never by another question.
+      agent.state.tools = this.tools(model, this.items.at(-2)?.role !== 'question')
       agent.state.thinkingLevel = clampThinkingLevel(model, effort)
       const target = selected && (room.doc.nodes[selected] || room.doc.edges[selected] || room.doc.groups[selected]) ? `<selected>${selected}</selected>\n` : ''
       await agent.prompt(
@@ -187,9 +189,10 @@ export class Chat {
       for (const page of pages) this.sources.set(page.url, page)
       this.emit(this.items.indexOf(item))
     }
-    this.tools = ({ provider, id }) => [
+    this.tools = ({ provider, id }, mayAsk) => [
       ...agentTools.filter((tool) => tool.name !== 'open_diagram').map((tool) => toPi(tool, this.diagram, session, context)),
       ...webSearch(provider, id, this.ai.commands[provider], onPages),
+      ...(mayAsk ? [askUser((question) => agent === this.agent && this.push({ role: 'question', ...question }))] : []),
     ]
     const agent = new Agent({
       initialState: { systemPrompt: chatInstructions, model },
@@ -203,6 +206,7 @@ export class Chat {
           if (agent === this.agent) this.push({ role: 'assistant', text: reply })
           return { action: 'end' }
         }
+        if (this.items.at(-1)?.role === 'question') return { action: 'end' }
         if (++turns < MAX_TURNS || !toolResults.length) return
         if (agent === this.agent) this.push({ role: 'error', code: 'limit' })
         return { action: 'end' }
@@ -244,7 +248,7 @@ export class Chat {
         if (stopReason !== 'error') return
         this.push({ role: 'error', code: 'provider', text: (event.message.errorMessage ?? '').slice(0, 300) })
       } else if (event.type === 'tool_execution_start') {
-        if (running.has(event.toolCallId)) return
+        if (running.has(event.toolCallId) || event.toolName === 'ask_user') return
         const { queries, question } = (event.args ?? {}) as { queries?: unknown; question?: unknown }
         const detail = Array.isArray(queries) ? queries.join(', ') : question
         const item: ToolItem = { role: 'tool', name: event.toolName, state: 'running', ...(typeof detail === 'string' && { detail }), ...(event.toolName === 'search_web' && { pages: [] }) }

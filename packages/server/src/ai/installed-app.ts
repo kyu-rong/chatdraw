@@ -15,6 +15,7 @@ import {
   type UserMessage,
 } from '@earendil-works/pi-ai'
 import { replyOf } from './agent-tools.ts'
+import { questionOf } from './question.ts'
 
 /**
  * Earlier conversation is sent along as text, so it continues even after switching to another provider's model.
@@ -25,7 +26,7 @@ export function promptOf({ messages }: TranscriptContext) {
   const mark = (content: UserMessage['content']) => (typeof content === 'string' ? [] : content.filter((c) => c.type === 'image')).map((image) => `[picture ${images.push(image)}] `).join('')
   const talk = messages
     .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .map((m) => ({ role: m.role, text: m.role === 'user' ? mark(m.content) + contentText(m.content) : contentText(m.content) || replyOf(m.content) }))
+    .map((m) => ({ role: m.role, text: m.role === 'user' ? mark(m.content) + contentText(m.content) : contentText(m.content) || replyOf(m.content) || questionOf(m.content) }))
     .filter((m) => m.text)
   const last = talk.pop()?.text ?? ''
   return { text: talk.length ? `<conversation>\n${talk.map((m) => `${m.role}: ${m.text}`).join('\n\n')}\n</conversation>\n\n${last}` : last, images }
