@@ -29,6 +29,12 @@ test('finds icons common in development as the first result', () => {
   }
 })
 
+test('finds people by Korean words, whatever the ending', () => {
+  const expected = { 걷기: 'walk-0', 걷다: 'walk-0', 요리하기: 'cook-0', 커피: 'coffee-work-0', 회의: 'meet-0-0-0', 아기: 'baby-0' }
+  for (const [query, id] of Object.entries(expected)) assert.ok(library.search(query).includes(`people:${id}`), `${query}: ${library.search(query).join(' ')}`)
+  assert.match(library.search('사람', 24).join(' '), /^(people:[a-z-]+[-\d]+ ?){24}$/)
+})
+
 test('an SVG put in the folder can be searched right away, and becomes another icon when its contents change', async () => {
   // macOS sometimes returns Korean file names decomposed into individual letters.
   await writeFile(join(dir, '우리회사 Redis.svg'.normalize('NFD')), svg(1))

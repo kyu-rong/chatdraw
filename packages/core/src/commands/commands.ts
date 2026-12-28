@@ -5,6 +5,7 @@ import { messagesWith } from '../geometry/messages.ts'
 import { arrange, besideOf, type Cell, type Request } from '../layout/index.ts'
 import { makeRoom } from '../layout/spacing.ts'
 import { langs } from '../model/locale.ts'
+import { partsOf, putCast } from '../model/cast.ts'
 import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, stacked, type Actor, type Doc, type Edge, type Group, type Node } from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey } from '../model/sections.ts'
 import { templateOf, templates } from '../model/templates.ts'
@@ -43,6 +44,7 @@ const label = z.string().trim().min(1).max(80)
 const note = z.string().trim().min(1).max(80)
 /** The AI may give just a name. The server turns it into an id before running the command, so the diagram only ever holds ids. */
 const icon = z.string().trim().min(1).max(120)
+const people = z.array(z.string().trim().max(40)).max(4)
 const isIconId = (v: string) => /^[a-z0-9-]+:[\p{L}\p{M}\p{N}-]+$/u.test(v)
 const coord = z.number().finite().min(-1e6).max(1e6)
 const size = z.number().finite().min(8).max(20000)
@@ -86,6 +88,15 @@ const groupOf = (doc: Doc, groupId: string): Group => {
 }
 const putGroup = (doc: Doc, group: Group): Doc => ({ ...doc, groups: { ...doc.groups, [group.id]: group } })
 const putNode = (doc: Doc, node: Node): Doc => ({ ...doc, nodes: { ...doc.nodes, [node.id]: node } })
+/** The AI has to name everyone, or a person could look different in the next picture. */
+const putPeople = (doc: Doc, node: Node, { actor }: Context): Doc => {
+  const count = partsOf(node.icon)?.looks.length
+  if (actor.kind === 'agent' && count && (node.people?.length !== count || node.people.some((name) => !name)))
+    throw new CommandError(
+      `"${node.icon!.replace(/(-\d)+$/, '')}" in "${node.id}" shows ${count === 1 ? 'one person' : `${count} people`}. Give ${count} in "people", in the order listed for the action`,
+    )
+  return putCast(doc, node)
+}
 const putEdge = (doc: Doc, edge: Edge): Doc => ({ ...doc, edges: { ...doc.edges, [edge.id]: edge } })
 const requireNew = (doc: Doc, newId: string) => {
   if (Object.hasOwn(doc.nodes, newId) || Object.hasOwn(doc.edges, newId) || Object.hasOwn(doc.groups, newId)) throw new CommandError(`"${newId}" is already used`)
@@ -151,7 +162,8 @@ export const commands = {
       note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
       zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
       group: id.optional().describe('Innermost group or section that contains this box'),
-      icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), or an id from search_icons'),
+      icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"'),
+      people: people.optional().describe('Only with a "people:" icon. The name of each person in the picture, in the order listed for the action, written the same way in every box'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
       fill: agentFill.optional().describe('Pale background that tells kinds of boxes apart'),
       shape: flowShape,
@@ -190,7 +202,7 @@ export const commands = {
         const { [frame]: _gone, ...zones } = doc.zones
         doc = { ...doc, zones }
       }
-      return putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
+      return putPeople(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input), ctx)
     },
   }),
 
@@ -224,6 +236,7 @@ export const commands = {
       note: note.optional(),
       columns: columns.optional(),
       icon: icon.optional(),
+      people: people.optional(),
       emphasis: z.boolean().optional(),
       link: linkSchema.optional(),
       group: id.optional(),
@@ -232,7 +245,7 @@ export const commands = {
       zone: z.string().optional(),
       ...look,
     }),
-    run(doc, input) {
+    run(doc, input, ctx) {
       requireNew(doc, input.id)
       checkLabel(input.label, input.shape)
       if (input.group) groupOf(doc, input.group)
@@ -241,13 +254,14 @@ export const commands = {
       if (drawsSets(doc, sectionOfGroup(doc, input.group)) && input.shape === 'ellipse' && !input.set) input = { ...input, set: 'top', fill: input.fill === 'none' ? undefined : input.fill }
       // Even in a diagram that has been reordered, a new shape goes on top.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
-      return putNode(
+      return putPeople(
         doc,
         patched({ id: input.id, label: input.label, x: input.x, y: input.y, pinned: true } as Node, {
           ...fitting(kindOf(input), input),
           z: input.set ? -1 : z || undefined,
           ...(input.shape === 'text' && { h: undefined }),
         }),
+        ctx,
       )
     },
   }),
@@ -262,6 +276,7 @@ export const commands = {
       zone: z.string().optional(),
       group: id.nullish(),
       icon: icon.nullish(),
+      people: people.nullish(),
       emphasis: z.boolean().optional(),
       fill: agentFill.nullish(),
       shape: flowShape,
@@ -291,9 +306,11 @@ export const commands = {
       if (strange && ctx.actor.kind === 'agent') checkZone(doc, undefined, key)
       if (fields.group !== undefined && (fields.group ?? undefined) !== node.group) ctx.arrange(nodeId)
       if (fields.label !== undefined || fields.note !== undefined || fields.icon !== undefined || fields.columns !== undefined) ctx.rewrite(nodeId)
-      const next = patched(node, fitting(kindOf(node), strange ? { ...fields, zone: null } : fields))
+      const changed = patched(node, fitting(kindOf(node), strange ? { ...fields, zone: null } : fields))
+      const recast = fields.icon !== undefined || fields.people !== undefined ? putPeople(doc, changed, ctx) : doc
+      const next = recast === doc ? changed : recast.nodes[nodeId]!
       // An item in a Venn diagram has to grow from its center to stay centered in its circle.
-      const put = putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
+      const put = putNode(recast, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
       return node.columns && next.columns ? makeRoom(put, node) : put
     },
   }),

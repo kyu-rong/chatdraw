@@ -138,6 +138,22 @@ test('icons used in a diagram stay in it after they disappear from the library',
   assert.equal(await new Rooms(own, new IconLibrary(icons, [])).icon('a', logo), svg)
 })
 
+test('the AI names people, and the app draws each of them the same way everywhere', async () => {
+  await call('open_diagram', { diagram: 'people', template: 'free' })
+  const { error, text } = await call('edit_diagram', {
+    diagram: 'people',
+    request: 'A lesson',
+    changes: [
+      { type: 'add_node', id: 'a', label: 'Lesson', icon: 'people:teach', people: ['Mina', 'Joon'] },
+      { type: 'add_node', id: 'b', label: 'Way home', icon: 'people:walk-phone-9', people: ['Joon'] },
+    ],
+  })
+  assert.ok(!error, text)
+  assert.match(text, /people:teach-1-2/)
+  assert.match(text, /people:walk-phone-2/)
+  assert.match(await (await fetch(`${server.origin}/icons/people/people%3Awalk-phone-2`)).text(), /^<svg/)
+})
+
 test('the AI finds and uses an uploaded SVG, and opening its address runs no script', async () => {
   const add = (svg: string) => fetch(`${server.origin}/api/icons`, { method: 'POST', body: JSON.stringify({ name: 'Zephyrpay.svg', svg }) })
   assert.equal((await add('<html><script>1</script></html>')).status, 400)

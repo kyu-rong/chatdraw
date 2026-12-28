@@ -1,6 +1,6 @@
-import type { Node } from '../model/model.ts'
+import { isPicture, type Node } from '../model/model.ts'
 import { sizing, type Theme } from '../model/themes.ts'
-import { baseOf } from './geometry.ts'
+import { baseOf, CAPTION } from './geometry.ts'
 import { balance, breaksAnywhere, textWidth, wrap } from './text.ts'
 
 export const ICON = 28
@@ -13,11 +13,11 @@ export function fitText(node: Node, w: number, font: Theme['font']) {
   // Round and pointed shapes have less width for text.
   const usable = node.shape === 'ellipse' ? 0.75 : node.shape === 'diamond' ? 0.55 : node.shape === 'pill' ? 0.9 : 1
   // For a diamond, usable already includes the padding.
-  const room = Math.max(24, w * usable - (node.shape === 'diamond' ? 8 : 24) - (node.icon ? ICON + ICON_GAP : 0))
+  const room = Math.max(24, w * usable - (node.shape === 'diamond' ? 8 : 24) - (node.icon && !isPicture(node) ? ICON + ICON_GAP : 0))
   const fit = room / font.advance
   let size = 14 * font.scale
   // In a shape enlarged by a person, use as many lines as the height allows.
-  const rows = (at: number) => (node.h ? Math.floor((node.h * usable - 12) / (at * 1.3)) : 0)
+  const rows = (at: number) => (node.h ? Math.floor(((isPicture(node) ? CAPTION : node.h * usable) - 12) / (at * 1.3)) : 0)
   // If text still overflows after widening, make it smaller.
   const broken = () => node.label.split(/\s+/).some((word) => !breaksAnywhere.test(word) && textWidth(word, size) > fit)
   const tall = () => wrap(node.label, size, fit, 9).length > Math.max(2, rows(size) - (node.note ? 1 : 0))

@@ -27,7 +27,7 @@ export function setupIcons(edit: Editor, sync: SyncClient) {
         const button = document.createElement('button')
         const image = new Image()
         image.src = iconUrl(id)
-        image.alt = button.title = id.split(':')[1]!.replace(id.startsWith('mine:') ? /-[0-9a-f]{8}$/ : '', '')
+        image.alt = button.title = id.split(':')[1]!.replace(id.startsWith('mine:') ? /-[0-9a-f]{8}$/ : id.startsWith('people:') ? /(-\d)+$/ : '', '')
         button.append(image)
         button.onclick = () => setIcon(id)
         return button

@@ -100,7 +100,15 @@ const length = z.number().positive().optional()
 /** Files can be broken by manual edits or Git merges, so they are validated when read. */
 export const docSchema: z.ZodType<Doc, unknown> = z
   .object({
-    meta: z.object({ title: z.string(), template: z.string(), theme: z.string(), lang: z.enum(langs).default('en'), chosen: flag, down: flag }),
+    meta: z.object({
+      title: z.string(),
+      template: z.string(),
+      theme: z.string(),
+      lang: z.enum(langs).default('en'),
+      chosen: flag,
+      down: flag,
+      cast: z.record(z.string(), z.number().int().min(1).max(9)).optional(),
+    }),
     nodes: z.record(
       id,
       z.object({
@@ -122,6 +130,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         set: z.enum(['top', 'bottom']).optional(),
         in: z.array(id).optional(),
         icon: z.string().optional(),
+        people: z.array(z.string()).optional(),
         emphasis: flag,
         pinned: flag,
       }),

@@ -1,11 +1,11 @@
 import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
 import { ICON, ICON_GAP, fitText } from '../geometry/fit.ts'
-import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
+import { CAPTION, TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { lifelines } from '../geometry/messages.ts'
 import { TABLE, columnOf, tableOf } from '../geometry/table.ts'
 import { breaksAnywhere, TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
-import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
+import { isPicture, stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
 import { sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
 import { isDark, mix, paletteOf, scribble, shadeOf, themeOf, type Theme } from '../model/themes.ts'
 import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
@@ -192,14 +192,21 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ...note.map((text) => ({ text, size: small, weight: 400, color: muted, part: 'note' as const })),
   ]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
-  const left = (w - textW - (node.icon ? ICON + ICON_GAP : 0)) / 2
-  let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
+  const picture = isPicture(node)
+  const beside = node.icon && !picture
+  const left = (w - textW - (beside ? ICON + ICON_GAP : 0)) / 2
+  const words = lines.reduce((sum, l) => sum + l.size * 1.3, 0)
+  let y = picture ? h - CAPTION + (CAPTION - words) / 2 : (h - words) / 2
+  const side = Math.max(8, Math.min(w - 16, h - CAPTION - 8))
   return [
     ...body,
-    ...(node.icon ? [iconOn(back, ink, { x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon })] : []),
+    // The outlines of people are black, so a dark box gets a light panel behind them.
+    ...(picture && isDark(back) ? [{ kind: 'path', d: roundRect(8, 8, w - 16, Math.max(8, h - CAPTION - 8), 6), fill: '#ffffff' } as Prim] : []),
+    ...(picture ? [{ kind: 'icon', x: (w - side) / 2, y: 8, size: side, icon: node.icon! } as Prim] : []),
+    ...(beside ? [iconOn(back, ink, { x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon! })] : []),
     ...lines.map((line): Prim => {
       y += line.size * 1.3
-      return { kind: 'text', ...line, x: node.icon ? left + ICON + ICON_GAP : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
+      return { kind: 'text', ...line, x: beside ? left + ICON + ICON_GAP : w / 2, y: y - line.size * 0.65, align: beside ? 'start' : 'middle' }
     }),
   ]
 }
