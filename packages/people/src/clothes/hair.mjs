@@ -1,6 +1,8 @@
-import { C, INK, line, W } from '../pen.mjs'
-import { tone, WHITE } from './colors.mjs'
-const ball = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="${W}"/>`
+import { palette } from '../colors/palette.mjs'
+import { colors } from '../colors/semantic.mjs'
+import { line, W } from '../pen.mjs'
+import { tone } from '../colors/tone.mjs'
+const ball = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="${W}"/>`
 const cap = 'M-21.500 0C-25 -29 25 -29 21.500 0C19 -8 12 -12 2 -11C-8 -10 -17 -10 -21.500 0Z'
 const part = 'M-21.500 3C-27 -31 27 -31 21.500 3C19 -7 10 -12 0 -19C-10 -12 -19 -7 -21.500 3Z'
 const bangs = 'M-21.500 4C-27 -31 27 -31 21.500 4L17.500 -8.500H-17.500Z'
@@ -11,10 +13,12 @@ const long = 'M-24 34C-32 -36 32 -36 24 34Q12 38 0 36T-24 34Z'
  * - `draw` gives [behind the body, over the head]. `c` is the color and `f` fills with it, `s` draws a strand, `shine` is a gleam
  * - `brow` moves the eyebrows down, clear of the hair. `gaze` is how far the face may look down
  * - `wraps` it falls over the neck and the shoulders
+ * - `tall` it would stick out of a hat
  */
 export const hairs = {
   short: { brow: 1.8, draw: ({ f, shine }) => ['', line(cap, f) + shine] },
   messy: {
+    tall: true,
     brow: 2.6,
     draw: ({ f }) => [
       '',
@@ -27,6 +31,7 @@ export const hairs = {
     draw: ({ f, s }) => ['', line('M-21.500 3C-28 -32 28 -32 21.500 3C20 -3 19 -6 17 -9L11 -7L6 -10L0 -7L-6 -10L-12 -7L-17 -9C-19 -6 -20 -2 -21.500 3Z', f) + s('M0 -21q-6 4 -7 9M0 -21q6 4 7 9')],
   },
   pomp: {
+    tall: true,
     brow: 2.2,
     draw: ({ f, s }) => [
       '',
@@ -41,8 +46,8 @@ export const hairs = {
     draw: ({ f, s }) => [line('M-22 -8C-36 2 -23 10 -31 20C-37 30 -26 32 -25 40Q-12 45 0 41T25 40C26 32 37 30 31 20C23 10 36 2 22 -8Z', f), line(part, f) + s('M-3 -20q-10 4 -14 14M3 -20q10 4 14 14')],
   },
   tail: { draw: ({ f, shine }) => [line('M14 -14C34 -20 38 6 28 20C28 6 24 0 14 -4Z', f), line(cap, f) + shine] },
-  bun: { draw: ({ c, f, shine }) => [ball(0, -27, 8, c), line(cap, f) + shine] },
-  buns: { draw: ({ c, f }) => [ball(-16, -22, 8, c) + ball(16, -22, 8, c), line(part, f)] },
+  bun: { tall: true, draw: ({ c, f, shine }) => [ball(0, -27, 8, c), line(cap, f) + shine] },
+  buns: { tall: true, draw: ({ c, f }) => [ball(-16, -22, 8, c) + ball(16, -22, 8, c), line(part, f)] },
   braids: { draw: ({ c, f, s }) => [[-1, 1].map((k) => [34, 24, 14].map((y) => ball(k * 25, y, 6, c)).join('')).join(''), line(part, f) + s('M0 -19v-3')] },
   curly: {
     brow: 3,
@@ -62,27 +67,30 @@ export const hairs = {
       line(cap, f),
     ],
   },
-  afro: { draw: ({ c, s }) => [ball(0, -8, 31, c) + s('M-21 -18q3 -7 9 -10M10 -31q8 3 12 10M-26 -2q-1 -5 1 -9'), line('M-21 -3C-20 -24 20 -24 21 -3C16 -13 -16 -13 -21 -3Z', { fill: c })] },
+  afro: {
+    tall: true,
+    draw: ({ c, s }) => [ball(0, -8, 31, c) + s('M-21 -18q3 -7 9 -10M10 -31q8 3 12 10M-26 -2q-1 -5 1 -9'), line('M-21 -3C-20 -24 20 -24 21 -3C16 -13 -16 -13 -21 -3Z', { fill: c })],
+  },
   bald: { draw: () => ['', ''] },
   cap: {
     brow: 1.8,
     gaze: 4,
-    draw: () => ['', line('M-21.500 -5C-22 -30 22 -30 21.500 -5Z', { fill: C.blue }) + line('M8 -10Q28 -12 37 -6Q37 -3 31 -3H8Z', { fill: '#7fa3dc' }) + line('M0 -23V-7', { w: 2.4 })],
+    draw: () => ['', line('M-21.500 -5C-22 -30 22 -30 21.500 -5Z', { fill: palette.blue100 }) + line('M8 -10Q28 -12 37 -6Q37 -3 31 -3H8Z', { fill: palette.blue400 }) + line('M0 -23V-7', { w: 2.4 })],
   },
   beanie: {
     brow: 1.8,
     draw: ({ f }) => [
       line('M-22 12C-25 -6 25 -6 22 12Z', f),
-      line('M-21 -10C-22 -36 22 -36 21 -10Z', { fill: C.pink }) +
-        line('M-23 -16H23V-8H-23Z', { fill: WHITE }) +
+      line('M-21 -10C-22 -36 22 -36 21 -10Z', { fill: palette.red100 }) +
+        line('M-23 -16H23V-8H-23Z', { fill: palette.white }) +
         [-12, 0, 12].map((x) => line(`M${x} -15v6`, { w: 2.4 })).join('') +
-        ball(0, -33, 5, WHITE),
+        ball(0, -33, 5, palette.white),
     ],
   },
   hijab: {
     wraps: true,
     draw: ({ c, side }) => {
-      const s = c === INK ? C.violet : c,
+      const s = c === colors.outline ? palette.purple100 : c,
         f2 = (d, o) => line(d, { fill: s, ...o }),
         fold = (d) => line(d, { w: 2, stroke: tone(s) })
       // One cloth: it wraps the head, closes under the chin and falls over the neck, the shoulders and the chest
@@ -104,7 +112,7 @@ export const hairs = {
   },
 }
 export const drawHair = (name, c, side) => {
-  const s = (d) => line(d, { w: 2.2, stroke: c === INK ? '#5a5a5a' : INK })
+  const s = (d) => line(d, { w: 2.2, stroke: c === colors.outline ? palette.gray600 : colors.outline })
   return hairs[name].draw({ c, side, s, f: { fill: c }, shine: s('M-12 -18q5 -5 11 -5') })
 }
 /** Follows the jaw and leaves the mouth free. */

@@ -1,19 +1,22 @@
+import { palette } from '../colors/palette.mjs'
+import { clothes, colors, hairColors, skins } from '../colors/semantic.mjs'
 import { person as P } from '../body/person.mjs'
-import { prop as p, WOOD } from '../props.mjs'
+import { prop as p } from '../props.mjs'
 import { w, st, HANG, HID, step, seat, chair } from './kit.mjs'
-import { bar, line, C, INK } from '../pen.mjs'
-const mug = (x, y, c = C.pink) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
+import { bar, line } from '../pen.mjs'
+const mug = (x, y, c = palette.red100) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
 const steam = (x, y) => line(`M${x - 4} ${y}q-3 -4 0 -7M${x + 4} ${y}q-3 -4 0 -7`, { w: 2.2 })
 const sheet = (x, y, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})">${line('M-11 -14H11V14H-11Z', w)}${line('M-6 -7H6M-6 -1H6M-6 5H1', { w: 2 })}</g>`
-const box = (x, y, W, H) => line(`M${x - W / 2} ${y - H / 2}h${W}v${H}h${-W}z`, { fill: C.yellow }) + line(`M${x - 7} ${y - H / 2}v13h14v-13`)
+const box = (x, y, W, H) => line(`M${x - W / 2} ${y - H / 2}h${W}v${H}h${-W}z`, { fill: colors.cardboard }) + line(`M${x - 7} ${y - H / 2}v13h14v-13`)
 const up = (s, y) => `<g transform="translate(0 ${y})">${s}</g>`
 const nope = (x) => p.speaks(x).replace(/<path d="M-10 -28h.*?<\/g>$/, line('M-6 -34L6 -22M6 -34L-6 -22', { w: 4 }) + '</g>')
 export const scenes = [
   {
     name: 'walk-phone',
     ko: '걸으며 휴대폰을 본다',
+    looks: { person: { top: 'jacket' } },
     box: [-70, 0, 140, 222],
-    draw: () => P({ ...step, hands: [[34, 86, 12, 112], HID], tilt: 7, nod: [3, 2], up: 7, must: { top: 'jacket' }, face: 'calm', held: p.mobile(39, 72) }),
+    draw: () => P({ ...step, hands: [[34, 86, 12, 112], HID], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(39, 72) }),
   },
   {
     name: 'coffee-work',
@@ -78,6 +81,7 @@ export const scenes = [
   {
     name: 'run-paper',
     ko: '서류를 들고 뛰어간다',
+    looks: { person: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-90, 0, 180, 222],
     draw: () =>
       P({
@@ -95,7 +99,7 @@ export const scenes = [
         knee: [-1, -1],
         toes: [1, 1],
         look: 6,
-        must: { top: 'tee', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
+
         face: 'worry',
         behind: sheet(68, 87, 12),
       }) +
@@ -107,8 +111,8 @@ export const scenes = [
     ko: '상자를 들고 계단을 오른다',
     box: [-64, 0, 178, 222],
     draw: () =>
-      line('M2 190H36V168H70V146H104V212H2Z', { fill: '#ecc793' }) +
-      line('M-2 187H38V194H-2ZM32 165H72V172H32ZM66 143H108V150H66Z', { fill: '#cf9a62' }) +
+      line('M2 190H36V168H70V146H104V212H2Z', { fill: colors.lightWood }) +
+      line('M-2 187H38V194H-2ZM32 165H72V172H32ZM66 143H108V150H66Z', { fill: colors.wood }) +
       line('M-56 213H108') +
       P({
         ...st,
@@ -130,6 +134,7 @@ export const scenes = [
   {
     name: 'umbrella',
     ko: '우산을 쓰고 기다린다',
+    looks: { person: { hair: 'bob', dye: hairColors.darkBrown } },
     box: [-70, -48, 180, 270],
     draw: () =>
       P({
@@ -138,21 +143,22 @@ export const scenes = [
           [35.5, 93, 40, 117, 1],
         ],
         gesture: [null, { kind: 'grip', angle: 85 }],
-        must: { hair: 'bob', dye: '#5b3a28' },
+
         face: 'calm',
         look: -3,
         up: -3,
         held:
-          bar(37, 112, 24, -34, 6, WOOD) +
+          bar(37, 112, 24, -34, 6, colors.wood) +
           line('M37 112q1 9 -5 9t-5.500 -5', { w: 8 }) +
-          line('M37 112q1 9 -5 9t-5.500 -5', { w: 3, stroke: WOOD }) +
-          line('M-36 8Q-26 -34 24 -36Q70 -32 84 8Q74 -2 64 6Q54 -4 44 5Q34 -5 24 5Q14 -5 4 5Q-6 -4 -16 6Q-26 -2 -36 8Z', { fill: C.blue }) +
+          line('M37 112q1 9 -5 9t-5.500 -5', { w: 3, stroke: colors.wood }) +
+          line('M-36 8Q-26 -34 24 -36Q70 -32 84 8Q74 -2 64 6Q54 -4 44 5Q34 -5 24 5Q14 -5 4 5Q-6 -4 -16 6Q-26 -2 -36 8Z', { fill: palette.blue100 }) +
           line('M24 -36v-6'),
-      }) + line('M-52 30l-5 14M-44 74l-5 14M96 30l-5 14M92 86l-5 14M-56 122l-5 14M98 140l-5 14', { w: 2.2, stroke: '#7fa3dc' }),
+      }) + line('M-52 30l-5 14M-44 74l-5 14M96 30l-5 14M92 86l-5 14M-56 122l-5 14M98 140l-5 14', { w: 2.2, stroke: palette.blue400 }),
   },
   {
     name: 'late',
     ko: '시계를 보며 서두른다',
+    looks: { person: { top: 'plain', shirt: clothes.sky } },
     box: [-80, 0, 168, 222],
     draw: () =>
       P({
@@ -162,9 +168,12 @@ export const scenes = [
         tilt: 8,
         nod: [4, 4],
         up: 7,
-        must: { top: 'plain', shirt: '#cfe0ff' },
+
         face: 'worry',
-        over: line('M30.500 97.500h14', { w: 5.4 }) + `<circle cx="37.500" cy="97.500" r="5.600" fill="#fff" stroke="${INK}" stroke-width="2.200"/>` + line('M37.500 95.500v2.200h1.600', { w: 1.4 }),
+        over:
+          line('M30.500 97.500h14', { w: 5.4 }) +
+          `<circle cx="37.500" cy="97.500" r="5.600" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2.200"/>` +
+          line('M37.500 95.500v2.200h1.600', { w: 1.4 }),
       }) +
       p.clock(66, 22) +
       p.motion(-52, 84),
@@ -205,6 +214,7 @@ export const scenes = [
     name: 'carry-both',
     ko: '함께 옮긴다',
     people: ['one', 'other'],
+    looks: { one: { top: 'jacket', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy }, other: { top: 'turtle', shirt: clothes.olive, pants: clothes.brown } },
     box: [-115, 0, 230, 222],
     draw: () => {
       const a = {
@@ -221,7 +231,7 @@ export const scenes = [
             [-20, 204],
             [14, 206],
           ],
-          must: { top: 'jacket', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
+
           face: 'calm',
         },
         b = {
@@ -233,7 +243,6 @@ export const scenes = [
             [-14, 206],
             [20, 204],
           ],
-          must: { top: 'turtle', shirt: '#8b9560', pants: '#a57c58' },
         }
       return P({ ...a, part: 'body' }) + P({ ...b, part: 'body' }) + box(0, 102, 74, 54) + P({ ...a, part: 'arms' }) + P({ ...b, part: 'arms' })
     },
@@ -304,8 +313,8 @@ export const scenes = [
     ko: '위로한다',
     people: ['friend', 'sad'],
     looks: {
-      friend: { skin: '#b0764b', hair: 'curly', dye: INK, specs: false, top: 'shirt', shirt: '#cfe0ff' },
-      sad: { skin: '#f8cda9', hair: 'side', dye: '#7a4a2a', top: 'stripe', shirt: '#ffffff', second: '#4a6291', specs: false },
+      friend: { skin: skins.brown, hair: 'curly', dye: hairColors.black, specs: false, top: 'shirt', shirt: clothes.sky },
+      sad: { skin: skins.light, hair: 'side', dye: hairColors.brown, top: 'stripe', shirt: clothes.white, second: clothes.navy, specs: false },
     },
     box: [-90, 0, 200, 222],
     draw: () =>
@@ -343,7 +352,7 @@ export const scenes = [
     draw: () =>
       P({
         ...st,
-        who: 'refuser',
+        who: 'asker',
         at: -62,
         lean: 8,
         hands: [
@@ -356,7 +365,7 @@ export const scenes = [
         ],
         face: 'worry',
       }) +
-      P({ ...st, who: 'asker', at: 60, flip: true, lean: -2, hands: [HANG, [29, 90, 16, 114]], open: 1, look: -2, face: 'calm' }) +
+      P({ ...st, who: 'refuser', at: 60, flip: true, lean: -2, hands: [HANG, [29, 90, 16, 114]], open: 1, look: -2, face: 'calm' }) +
       nope(62),
   },
   {
@@ -386,23 +395,23 @@ export const scenes = [
     people: ['customer', 'clerk'],
     box: [-112, 0, 236, 222],
     draw: () =>
-      P({ ...st, who: 'customer', at: 50, flip: true, gesture: [null, { kind: 'hold', angle: -4 }], hands: [HANG, [45, 110, 18, 116]], face: 'smile' }) +
+      P({ ...st, who: 'clerk', at: 50, flip: true, gesture: [null, { kind: 'hold', angle: -4 }], hands: [HANG, [45, 110, 18, 116]], face: 'smile' }) +
       p.counter(-4, 122) +
-      line('M78 125V108H108V125Z', { fill: '#c6cad1' }) +
+      line('M78 125V108H108V125Z', { fill: colors.metal }) +
       line('M83 108V96H103V108Z', w) +
       line('M83 114h4M91 114h4M99 114h4M83 119h4M91 119h4M99 119h4', { w: 2.2 }) +
       P({
         ...st,
-        who: 'clerk',
+        who: 'customer',
         at: -68,
         gesture: [{ kind: 'hold', angle: -4 }],
         hands: [[38, 111, 6, 118], HID],
         face: 'smile',
         held:
           '<g transform="translate(11 0)">' +
-          line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: '#8fb4e8', w: 2.4 }) +
-          line('M33 106H57', { w: 2.4, stroke: '#4a6291' }) +
-          line('M41 109h5v3h-5z', { fill: C.yellow, w: 1 }) +
+          line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: palette.blue300, w: 2.4 }) +
+          line('M33 106H57', { w: 2.4, stroke: palette.blue600 }) +
+          line('M41 109h5v3h-5z', { fill: colors.gold, w: 1 }) +
           '</g>',
       }),
   },
@@ -438,10 +447,10 @@ export const scenes = [
     draw: () =>
       [-120, -42, 44, 126]
         .map((x, i, all) =>
-          i < 3 ? line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 7 }) + line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 3, stroke: '#e2604a' }) : '',
+          i < 3 ? line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 7 }) + line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 3, stroke: palette.red400 }) : '',
         )
         .join('') +
-      [-120, -42, 44, 126].map((x) => bar(x, 130, x, 208, 5, '#c6cad1') + line(`M${x - 9} 211h18`, { w: 5 }) + line(`M${x} 127h.1`, { w: 10 })).join('') +
+      [-120, -42, 44, 126].map((x) => bar(x, 130, x, 208, 5, colors.metal) + line(`M${x - 9} 211h18`, { w: 5 }) + line(`M${x} 127h.1`, { w: 10 })).join('') +
       P({ ...st, who: 'back', at: -76, hands: [[32, 84, 8, 110], HID], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(37, 70) }) +
       P({ ...st, who: 'middle', at: 0, hands: [HANG, HID], up: -3, face: 'doubt' }) +
       P({ ...st, who: 'front', at: 76, hands: [HANG, HID], face: 'calm' }),

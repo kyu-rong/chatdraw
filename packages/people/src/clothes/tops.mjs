@@ -1,12 +1,14 @@
-import { C, INK, line } from '../pen.mjs'
-import { DENIM, tone, WHITE } from './colors.mjs'
+import { palette } from '../colors/palette.mjs'
+import { clothes, colors } from '../colors/semantic.mjs'
+import { line } from '../pen.mjs'
+import { tone } from '../colors/tone.mjs'
 const path =
   (at) =>
   (...p) =>
     'M' + p.map(([u, v]) => at(u, v)).join('L')
 const soft = (d, c, o = {}) => line(d, { w: 1.8, stroke: tone(c), ...o })
-const stitch = (d, c = '#fff') => line(d, { w: 1.5, stroke: c, dash: '2.6 2.8' })
-const dots = (at, list, w = 4, c = INK) => list.map(([u, v]) => line(`M${at(u, v)}l.1 0`, { w, stroke: c })).join('')
+const stitch = (d, c = clothes.white) => line(d, { w: 1.5, stroke: c, dash: '2.6 2.8' })
+const dots = (at, list, w = 4, c = colors.outline) => list.map(([u, v]) => line(`M${at(u, v)}l.1 0`, { w, stroke: c })).join('')
 /** Ribs between two heights, as at a hem */
 const ribs = (at, from, to, v0, v1, c, step = 4) => {
   let d = ''
@@ -57,13 +59,15 @@ export const tops = {
     bands: true,
     rib: true,
     front: (at, c, a, s) =>
-      [23, 35, 47].map((v) => line(path(at)([-21.2 + v * 0.1, v], [21.2 - v * 0.1, v]), { w: 4, stroke: s ?? INK, cap: 'butt' })).join('') + neck(at, c) + ribs(at, -12, 12, 59, 63, c),
+      [23, 35, 47].map((v) => line(path(at)([-21.2 + v * 0.1, v], [21.2 - v * 0.1, v]), { w: 4, stroke: s ?? colors.outline, cap: 'butt' })).join('') + neck(at, c) + ribs(at, -12, 12, 59, 63, c),
     side: (at, c, a, s) =>
-      [14, 26, 38, 50].map((v) => line(path(at)([-15.1 + v * 0.055, v], [15.1 - v * 0.055, v]), { w: 4, stroke: s ?? INK, cap: 'butt' })).join('') + sideNeck(at, c) + ribs(at, -10, 10, 59, 63, c),
+      [14, 26, 38, 50].map((v) => line(path(at)([-15.1 + v * 0.055, v], [15.1 - v * 0.055, v]), { w: 4, stroke: s ?? colors.outline, cap: 'butt' })).join('') +
+      sideNeck(at, c) +
+      ribs(at, -10, 10, 59, 63, c),
   },
   shirt: {
     sleeve: 'long',
-    cuff: WHITE,
+    cuff: clothes.white,
     front: (at, c) =>
       folds(at, c) +
       soft(path(at)([-3.5, 8], [-3.5, 64]), c) +
@@ -80,9 +84,9 @@ export const tops = {
       ) +
       line(path(at)([7, 19], [15, 19], [15, 28], [11, 31], [7, 28]) + 'Z', { w: 2.2 }) +
       soft(path(at)([7, 22], [15, 22]), c) +
-      line(path(at)([0, 6], [-11, -7], [-14, 6], [-6, 10]) + 'Z', { fill: WHITE }) +
-      line(path(at)([0, 6], [11, -7], [14, 6], [6, 10]) + 'Z', { fill: WHITE }) +
-      soft(path(at)([-11, 4], [-6, 7]) + path(at)([11, 4], [6, 7]), WHITE),
+      line(path(at)([0, 6], [-11, -7], [-14, 6], [-6, 10]) + 'Z', { fill: clothes.white }) +
+      line(path(at)([0, 6], [11, -7], [14, 6], [6, 10]) + 'Z', { fill: clothes.white }) +
+      soft(path(at)([-11, 4], [-6, 7]) + path(at)([11, 4], [6, 7]), clothes.white),
     side: (at, c, a, s, covered) =>
       sideFolds(at, c) +
       line(path(at)([covered ? 8.5 : 9.3, covered ? 40 : 7], [7.5, 64]), { w: 2.2 }) +
@@ -100,8 +104,8 @@ export const tops = {
         ],
         3.2,
       ) +
-      line(path(at)([-1, -7], [8, -7], [12, 6], [3, 5]) + 'Z', { fill: WHITE }) +
-      soft(path(at)([4, 2.5], [9, 3.5]), WHITE),
+      line(path(at)([-1, -7], [8, -7], [12, 6], [3, 5]) + 'Z', { fill: clothes.white }) +
+      soft(path(at)([4, 2.5], [9, 3.5]), clothes.white),
   },
   hoodie: {
     sleeve: 'long',
@@ -111,7 +115,7 @@ export const tops = {
       line(`M${at(-8, -7)}Q${at(-5, 5)} ${at(0, 8)}Q${at(5, 5)} ${at(8, -7)}Z`, { fill: tone(c) }) +
       line(`M${at(-8, -7)}Q${at(-5, 5)} ${at(0, 8)}Q${at(5, 5)} ${at(8, -7)}L${at(15, -6)}Q${at(12, 9)} ${at(0, 17)}Q${at(-12, 9)} ${at(-15, -6)}Z`, { fill: c, w: 2.6 }) +
       line(path(at)([0, 8], [0, 17]), { w: 2.2 }) +
-      line(path(at)([-6, 14], [-6, 24]) + path(at)([6, 14], [6, 22]), { w: 2.2, stroke: INK }) +
+      line(path(at)([-6, 14], [-6, 24]) + path(at)([6, 14], [6, 22]), { w: 2.2, stroke: colors.outline }) +
       line(path(at)([-6, 23], [-6, 26]) + path(at)([6, 21], [6, 24]), { w: 4 }) +
       line(path(at)([-9, 37], [9, 37], [14, 54], [-14, 54]) + 'Z') +
       soft(path(at)([-7, 40], [-10.5, 51]) + path(at)([7, 40], [10.5, 51]), c, { dash: '2.6 2.4' }) +
@@ -133,14 +137,14 @@ export const tops = {
   },
   suit: {
     sleeve: 'long',
-    cuff: WHITE,
+    cuff: clothes.white,
     buttons: true,
     front: (at, c, accent) =>
-      line(path(at)([-9, -6], [0, 32], [9, -6]) + 'Z', { fill: WHITE }) +
+      line(path(at)([-9, -6], [0, 32], [9, -6]) + 'Z', { fill: clothes.white }) +
       line(path(at)([-3, 3], [3, 3], [4.5, 20], [0, 28], [-4.5, 20]) + 'Z', { fill: accent, w: 2.4 }) +
       soft(path(at)([-3.5, 14], [2, 10]) + path(at)([-4, 21], [4, 15]), accent) +
       line(path(at)([-3.5, -2], [3.5, -2], [2, 4], [-2, 4]) + 'Z', { fill: accent, w: 2.4 }) +
-      line(path(at)([-9, -7], [-2, -2], [-6, 5]) + path(at)([9, -7], [2, -2], [6, 5]), { w: 2.2, fill: WHITE }) +
+      line(path(at)([-9, -7], [-2, -2], [-6, 5]) + path(at)([9, -7], [2, -2], [6, 5]), { w: 2.2, fill: clothes.white }) +
       line(path(at)([-9, -6], [-16, 7], [-11, 10], [-14, 14], [0, 33]) + path(at)([9, -6], [16, 7], [11, 10], [14, 14], [0, 33], [0, 64])) +
       dots(at, [
         [4, 40],
@@ -150,7 +154,7 @@ export const tops = {
       line(path(at)([-15, 46], [-7, 47]) + path(at)([15, 46], [8, 47]), { w: 2.4 }) +
       line(path(at)([9, 20], [11, 17], [13, 20], [15, 17.5], [15.5, 22], [9, 22.5]) + 'Z', { fill: accent, w: 1.8 }),
     side: (at, c) =>
-      line(`M${at(1, -7)}L${at(8, -7)}Q${at(16, -4)} ${at(16, 10)}L${at(15, 30)}Z`, { fill: WHITE }) +
+      line(`M${at(1, -7)}L${at(8, -7)}Q${at(16, -4)} ${at(16, 10)}L${at(15, 30)}Z`, { fill: clothes.white }) +
       line(path(at)([1, -7], [15, 31])) +
       line(path(at)([1, -7], [1.5, 7], [5.5, 7.5], [4.5, 11.5], [15, 31]), { w: 2 }) +
       dots(at, [
@@ -165,8 +169,8 @@ export const tops = {
     rib: true,
     loose: true,
     front: (at, c, a, s) =>
-      line(path(at)([-8, -6], [-5, 64], [5, 64], [8, -6]) + 'Z', { fill: s ?? WHITE }) +
-      soft(`M${at(-7, -4)}Q${at(0, 6)} ${at(7, -4)}M${at(-2, 36)}Q${at(0, 44)} ${at(-1, 54)}`, s ?? WHITE) +
+      line(path(at)([-8, -6], [-5, 64], [5, 64], [8, -6]) + 'Z', { fill: s ?? clothes.white }) +
+      soft(`M${at(-7, -4)}Q${at(0, 6)} ${at(7, -4)}M${at(-2, 36)}Q${at(0, 44)} ${at(-1, 54)}`, s ?? clothes.white) +
       line(path(at)([-11.5, -5], [-8.5, 64]) + path(at)([11.5, -5], [8.5, 64]), { w: 1.8, stroke: tone(c) }) +
       ribs(at, -9.5, -9.5, 0, 0, c) +
       dots(
@@ -181,7 +185,7 @@ export const tops = {
       soft(path(at)([-16, 43], [-10, 43]) + path(at)([16, 43], [10, 43]), c) +
       soft(path(at)([-14, 59], [-14, 64]) + path(at)([-11, 59], [-11, 64]) + path(at)([11, 59], [11, 64]) + path(at)([14, 59], [14, 64]), c),
     side: (at, c, a, s) =>
-      line(`M${at(3, -7)}L${at(8, -7)}Q${at(16, -4)} ${at(16, 10)}L${at(13, 64)}L${at(8.5, 64)}L${at(10.5, 14)}Z`, { fill: s ?? WHITE }) +
+      line(`M${at(3, -7)}L${at(8, -7)}Q${at(16, -4)} ${at(16, 10)}L${at(13, 64)}L${at(8.5, 64)}L${at(10.5, 14)}Z`, { fill: s ?? clothes.white }) +
       soft(path(at)([0, -6], [7.5, 14], [5.5, 64]), c) +
       dots(
         at,
@@ -204,7 +208,7 @@ export const tops = {
   },
   vest: {
     sleeve: 'long',
-    arm: WHITE,
+    arm: clothes.white,
     front: (at, c) =>
       [16, 31, 46]
         .map(
@@ -216,24 +220,24 @@ export const tops = {
       line(path(at)([-10, -7], [-9, 1], [0, 4], [9, 1], [10, -7]), { fill: c }) +
       soft(path(at)([-6, -5], [-5.5, 1]) + path(at)([6, -5], [5.5, 1]), c) +
       line(path(at)([0, 3], [0, 64]), { w: 5 }) +
-      line(path(at)([0, 5], [0, 63]), { w: 1.6, stroke: WHITE, dash: '1.5 2.6' }) +
-      line(path(at)([0, 9], [0, 14]), { w: 3, stroke: C.yellow }) +
+      line(path(at)([0, 5], [0, 63]), { w: 1.6, stroke: clothes.white, dash: '1.5 2.6' }) +
+      line(path(at)([0, 9], [0, 14]), { w: 3, stroke: palette.yellow100 }) +
       line(path(at)([-15, 38], [-11, 48]) + path(at)([15, 38], [11, 48]), { w: 2.4 }),
     side: (at, c) =>
       [16, 31, 46].map((v) => line(`M${at(-15.5 + v * 0.05, v)}Q${at(-3, v + 4)} ${at(9, v)}`, { w: 2.4 }) + soft(`M${at(-12, v + 6)}Q${at(-6, v + 8)} ${at(-1, v + 7)}`, c)).join('') +
       line(path(at)([-7, -7], [-6, 0], [8, 2], [8, -7]), { fill: c }) +
       line(`M${at(9, 1)}Q${at(12, 8)} ${at(10, 64)}`, { w: 4.5 }) +
-      line(`M${at(9.3, 3)}Q${at(12, 8)} ${at(10, 62)}`, { w: 1.5, stroke: WHITE, dash: '1.5 2.6' }),
+      line(`M${at(9.3, 3)}Q${at(12, 8)} ${at(10, 62)}`, { w: 1.5, stroke: clothes.white, dash: '1.5 2.6' }),
   },
   overalls: {
     sleeve: 'short',
-    pants: DENIM,
+    pants: clothes.denim,
     front: (at, c, a, s) =>
       neck(at, c) +
-      line(path(at)([-11, 18], [11, 18], [12, 40], [17, 64], [-17, 64], [-12, 40]) + 'Z', { fill: s ?? DENIM }) +
+      line(path(at)([-11, 18], [11, 18], [12, 40], [17, 64], [-17, 64], [-12, 40]) + 'Z', { fill: s ?? clothes.denim }) +
       stitch(path(at)([-9, 21], [9, 21]) + path(at)([-9, 21], [-10, 40], [-14, 61]) + path(at)([9, 21], [10, 40], [14, 61])) +
       line(path(at)([-9.5, 19], [-13, -4]) + path(at)([9.5, 19], [13, -4]), { w: 7.5 }) +
-      line(path(at)([-9.5, 18], [-12.8, -3]) + path(at)([9.5, 18], [12.8, -3]), { w: 3.6, stroke: s ?? DENIM }) +
+      line(path(at)([-9.5, 18], [-12.8, -3]) + path(at)([9.5, 18], [12.8, -3]), { w: 3.6, stroke: s ?? clothes.denim }) +
       dots(
         at,
         [
@@ -249,20 +253,20 @@ export const tops = {
           [9.3, 20],
         ],
         3.6,
-        C.yellow,
+        palette.yellow100,
       ) +
       line(path(at)([-6, 27], [6, 27], [6, 36], [0, 39], [-6, 36]) + 'Z', { w: 2.2 }) +
       stitch(path(at)([-4, 29.5], [4, 29.5])) +
       line(path(at)([-14, 47], [14, 47]), { w: 2.2 }) +
-      line(path(at)([-14.5, 64.5], [14.5, 64.5]), { w: 4.5, stroke: s ?? DENIM, cap: 'butt' }),
+      line(path(at)([-14.5, 64.5], [14.5, 64.5]), { w: 4.5, stroke: s ?? clothes.denim, cap: 'butt' }),
     side: (at, c, a, s) =>
       sideNeck(at, c) +
-      line(`M${at(6, 18)}L${at(15, 18)}L${at(13, 64)}L${at(-13, 64)}L${at(-13.5, 46)}Q${at(3, 46)} ${at(6, 18)}Z`, { fill: s ?? DENIM }) +
+      line(`M${at(6, 18)}L${at(15, 18)}L${at(13, 64)}L${at(-13, 64)}L${at(-13.5, 46)}Q${at(3, 46)} ${at(6, 18)}Z`, { fill: s ?? clothes.denim }) +
       stitch(`M${at(-11, 49)}Q${at(5, 48)} ${at(8.5, 21)}`) +
       line(path(at)([9, 19], [-1, -4]), { w: 7 }) +
-      line(path(at)([9, 18], [-0.7, -3]), { w: 3.2, stroke: s ?? DENIM }) +
+      line(path(at)([9, 18], [-0.7, -3]), { w: 3.2, stroke: s ?? clothes.denim }) +
       dots(at, [[9.3, 20]], 7) +
-      dots(at, [[9.3, 20]], 3.6, C.yellow) +
+      dots(at, [[9.3, 20]], 3.6, palette.yellow100) +
       dots(
         at,
         [
@@ -283,7 +287,7 @@ export const tops = {
       line(path(at)([-9, 41], [9, 41], [9, 54], [-9, 54]) + 'Z', { w: 2.2 }) +
       line(path(at)([0, 41], [0, 54]), { w: 1.8, stroke: tone(accent) }) +
       line(path(at)([4, 43], [5, 35]), { w: 3.4 }) +
-      line(path(at)([4.2, 42], [5, 36.5]), { w: 1.4, stroke: C.pink }) +
+      line(path(at)([4.2, 42], [5, 36.5]), { w: 1.4, stroke: palette.red100 }) +
       soft(`M${at(-5, 16)}Q${at(-7, 23)} ${at(-10, 28)}`, accent),
     side: (at, c, a) =>
       line(path(at)([7, 10], [2, -6]), { w: 4 }) +
@@ -303,7 +307,7 @@ export const tops = {
       line(path(at)([5, 22], [14, 22], [14, 32], [5, 32]) + 'Z', { w: 2.2 }) +
       soft(path(at)([5, 25], [14, 25]), c) +
       line(path(at)([8, 27], [8, 18]), { w: 3 }) +
-      line(path(at)([8, 21], [8, 18]), { w: 1.4, stroke: C.pink }) +
+      line(path(at)([8, 21], [8, 18]), { w: 1.4, stroke: palette.red100 }) +
       soft(path(at)([-16, 59], [16, 59]), c, { dash: '3 2.5' }) +
       line(path(at)([-13, 38], [-6, 38], [-6, 49], [-13, 49]), { w: 2.2 }) +
       line(path(at)([13, 38], [6, 38], [6, 49], [13, 49]), { w: 2.2 }),

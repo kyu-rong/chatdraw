@@ -48,6 +48,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 | An AI tool | `server/src/ai/agent-tools.ts` |
 | Something a person can do | `people/src/scenes` |
 | Clothes, hair, a face or a hand for people | `people/src/clothes`, `people/src/body` |
+| A color for people and their things | `people/src/colors`: a meaning in `semantic.mjs`, a plain color in `palette.mjs` |
 
 ## Limits
 

@@ -1,5 +1,7 @@
-import { tone } from '../clothes/colors.mjs'
-import { INK, line, n, pt, W } from '../pen.mjs'
+import { palette } from '../colors/palette.mjs'
+import { colors } from '../colors/semantic.mjs'
+import { tone } from '../colors/tone.mjs'
+import { line, n, pt, W } from '../pen.mjs'
 import { withFeet } from './feet.mjs'
 import { away, band, between, dot, tube } from './limbs.mjs'
 /** A seam beside the line from a to b */
@@ -19,7 +21,7 @@ const hem = (mid, end, t, w) => {
 }
 /** A leg in plaster, with the toes out */
 const cast = (mid, [x, y], toe, skin) =>
-  tube([between(mid, [x, y], 0.05), [x, y], [x + 13 * toe, y + 2]], 18, '#fff') +
+  tube([between(mid, [x, y], 0.05), [x, y], [x + 13 * toe, y + 2]], 18, palette.white) +
   [
     [17, 7.5, 4.5],
     [20, 1.5, 6.5],
@@ -29,7 +31,7 @@ const cast = (mid, [x, y], toe, skin) =>
   [0.25, 0.5, 0.75]
     .map((t) => {
       const p = between(mid, [x, y], t)
-      return line(`M${pt([p[0] - 6, p[1] - 2])}l12 3.500`, { w: 1.8, stroke: '#a9aeb8' })
+      return line(`M${pt([p[0] - 6, p[1] - 2])}l12 3.500`, { w: 1.8, stroke: colors.metalShadow })
     })
     .join('')
 const leg = ({ hipAt, knees, ankles, toes, bottom, shoes, side, plaster, skin, legColor }, i) => {
@@ -39,7 +41,7 @@ const leg = ({ hipAt, knees, ankles, toes, bottom, shoes, side, plaster, skin, l
     creases = () => (shoes ? hem(mid, end, 0.86, 13) : '') + seam(between(hip, mid, 0.25), between(hip, mid, 0.8), side ? 0 : i ? 4 : -4, legColor) + kneeFold(hip, mid, end, legColor)
   return (
     (bottom === 'pants'
-      ? tube([hip, mid, end], 15, legColor) + (legColor === INK ? '' : creases())
+      ? tube([hip, mid, end], 15, legColor) + (legColor === colors.outline ? '' : creases())
       : tube([hip, mid, end], bottom === 'skirt' ? 12 : 13, skin) + (bottom === 'shorts' ? band(hip, between(hip, mid, 0.95), 17, legColor) : '')) +
     (plaster === i ? cast(mid, end, toes[i], skin) : '')
   )
@@ -61,7 +63,7 @@ const over = {
       )
     return (
       line(`M${pt([hx - 15, hy - 2])}L${pt([l[0] - 13, l[1] + 3])}Q${pt([(l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 9])} ${pt([r[0] + 13, r[1] + 3])}L${pt([hx + 15, hy - 2])}Z`, { fill: legColor }) +
-      line(`M${pt([hx - 4, hy + 8])}L${pt([l[0] + 1, l[1]])}M${pt([hx + 5, hy + 8])}L${pt([r[0], r[1]])}`, { w: 2.4, stroke: legColor === INK ? '#5a5a5a' : INK })
+      line(`M${pt([hx - 4, hy + 8])}L${pt([l[0] + 1, l[1]])}M${pt([hx + 5, hy + 8])}L${pt([r[0], r[1]])}`, { w: 2.4, stroke: legColor === colors.outline ? palette.gray600 : colors.outline })
     )
   },
   /** A long skirt, down to the ankles */
@@ -113,7 +115,7 @@ const crossed = ({ hx, hy, legColor }) =>
           ],
           16,
           legColor,
-        ) + `<ellipse cx="${n(hx - k * 23)}" cy="${n(hy + 33)}" rx="9" ry="6.500" fill="#c6cad1" stroke="${INK}" stroke-width="${W}"/>`,
+        ) + `<ellipse cx="${n(hx - k * 23)}" cy="${n(hy + 33)}" rx="9" ry="6.500" fill="${colors.metal}" stroke="${colors.outline}" stroke-width="${W}"/>`,
     )
     .join('')
 /** Sitting on a sofa, seen from the front: short thighs, then the shins */
@@ -127,10 +129,11 @@ const seated = ({ hx, hy, floor, bottom, shoes, skin, legColor }) => {
   const foot = (k) =>
     shoes === 'none'
       ? ''
-      : line(`M${n(hx + k * 17 - 9.5)} ${floor + 7}V${floor}Q${n(hx + k * 17 - 9)} ${floor - 9} ${n(hx + k * 17)} ${floor - 9}T${n(hx + k * 17 + 9.5)} ${floor}V${floor + 7}Z`, { fill: '#4a4f5a' }) +
-        line(`M${n(hx + k * 17 - 7)} ${floor + 3.5}h14`, { w: 1.6, stroke: '#a9aeb8' })
+      : line(`M${n(hx + k * 17 - 9.5)} ${floor + 7}V${floor}Q${n(hx + k * 17 - 9)} ${floor - 9} ${n(hx + k * 17)} ${floor - 9}T${n(hx + k * 17 + 9.5)} ${floor}V${floor + 7}Z`, {
+          fill: palette.gray700,
+        }) + line(`M${n(hx + k * 17 - 7)} ${floor + 3.5}h14`, { w: 1.6, stroke: colors.metalShadow })
   return (
-    both(lower, bare ? 16 : 18, INK) +
+    both(lower, bare ? 16 : 18, colors.outline) +
     both(lower, bare ? 10 : 12, shin) +
     (shoes === 'none'
       ? ks
@@ -145,7 +148,7 @@ const seated = ({ hx, hy, floor, bottom, shoes, skin, legColor }) => {
           })
           .join('')
       : '') +
-    both(upper, 18, INK) +
+    both(upper, 18, colors.outline) +
     both(upper, 12, legColor) +
     (bare ? '' : both(lower, 12, legColor) + ks.map((k) => line(`M${n(hx + k * 15.5 - 8)} ${floor - 6}h16`, { w: 2.6 })).join('')) +
     ks.map(foot).join('') +

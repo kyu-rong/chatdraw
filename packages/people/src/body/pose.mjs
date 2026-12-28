@@ -1,7 +1,9 @@
+import { palette } from '../colors/palette.mjs'
+import { clothes, colors, hairColors, skins } from '../colors/semantic.mjs'
 import { lookOf } from '../cast.mjs'
 import { hairs } from '../clothes/hair.mjs'
 import { tops } from '../clothes/tops.mjs'
-import { C, INK, SKIN } from '../pen.mjs'
+
 import { faces } from './faces.mjs'
 import { HANDS } from './hands.mjs'
 import { joint, reach } from './limbs.mjs'
@@ -42,7 +44,8 @@ const DEFAULTS = {
   shoes: '',
   skates: false,
   plaster: -1,
-  // Head
+  // Head. `hat` is 'cap', or true when the scene draws the hat itself
+  hat: false,
   face: 'calm',
   nod: [0, 0],
   look: 0,
@@ -53,17 +56,17 @@ const DEFAULTS = {
   held: '',
   over: '',
   // Looks. The cast sets these; a scene changes them with `must`
-  skin: SKIN,
+  skin: skins.pale,
   hair: 'short',
-  dye: INK,
+  dye: hairColors.black,
   specs: false,
   beard: false,
   top: 'sweater',
-  shirt: 'blue',
+  shirt: clothes.sky,
   second: undefined,
-  accent: C.yellow,
+  accent: palette.yellow100,
   bottom: 'pants',
-  pants: INK,
+  pants: colors.outline,
   satba: '',
 }
 /**
@@ -105,14 +108,17 @@ const known = (what, name, list) => {
 export function figure(given) {
   const pose = rested(given)
   const p = { ...DEFAULTS }
+  if (['skin', 'dye', 'beard'].some((key) => pose.must?.[key])) throw new Error('A scene cannot change who someone is. Put the skin, the beard and the color of the hair in its `looks`.')
   for (const from of [pose, lookOf(pose.who), pose.must ?? {}]) for (const key in from) if (from[key] !== undefined) p[key] = from[key]
   known('top', p.top, tops)
   known('hair', p.hair, hairs)
+  // A hat goes over the hair of the person. Only what would stick out is pressed flat.
+  if (p.hat && hairs[p.hair].tall) p.hair = 'short'
   if (p.face !== 'none') known('face', p.face, faces)
   for (const hand of p.gesture) if (hand) known('hand', hand.kind ?? hand, HANDS)
   const { hip, lean, nod, hands, feet, bend, knee, side, shirt, second } = p,
     wear = tops[p.top],
-    color = C[shirt] ?? shirt,
+    color = shirt,
     cloth = wear.arm ? (second ?? wear.arm) : color
   const [hx, hy] = hip,
     sx = hx + lean,
@@ -155,7 +161,7 @@ export function figure(given) {
     ...p,
     wear,
     color,
-    accent: C[p.accent] ?? p.accent,
+    accent: p.accent,
     legColor: wear.pants ? (second ?? wear.pants) : p.pants,
     hx,
     hy,

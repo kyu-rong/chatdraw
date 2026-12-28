@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 // @ts-expect-error: inside the package, without types
 import { hairs } from '../src/clothes/hair.mjs'
 // @ts-expect-error: inside the package, without types
@@ -49,6 +52,71 @@ test('changes only the person that is named, in every picture with several peopl
       name,
     )
   }
+})
+
+test('no scene changes who someone is: skin, hair and top always come from the look', () => {
+  const look: Look = { skin: '#010101', hair: 'wavy', dye: '#020202', specs: false, beard: false, top: 'sweater', shirt: '#030303', pants: '#040404' }
+  const others = { skin: '#0a0a0a', beard: true, specs: true, dye: '#0b0b0b', hair: 'hijab', top: 'vest', shirt: '#0c0c0c' }
+  // Only these may cover something: a uniform, sportswear, a mask, goggles or a bath. A hat goes over the hair. Think twice before adding to them.
+  const uniform =
+    'delivery/courier doctor/doctor bus/driver vaccinate/nurse massage/therapist fence/one fence/other wrestle/one wrestle/other swim ballet sauna firefight judge traffic guard disinfect'
+  const masked = 'fence/one fence/other swim'
+  const covered = {
+    skin: '',
+    beard: `${masked} wrestle/one wrestle/other`,
+    specs: `${masked} wrestle/one wrestle/other ski snowboard vr`,
+    dye: masked,
+    hair: masked,
+    top: `${uniform} cook tai-chi basketball surf bath sleep experiment massage/client vaccinate/patient fly-plane`,
+    shirt: `${uniform} tai-chi sleep experiment massage/client fly-plane`,
+  }
+  for (const [key, other] of Object.entries(others)) {
+    const same = actions().flatMap(({ name, people }) =>
+      people.filter((who) => draw(name, { [who]: look }) === draw(name, { [who]: { ...look, [key]: other } })).map((who) => (people.length > 1 ? `${name}/${who}` : name)),
+    )
+    assert.deepEqual(same.toSorted(), covered[key as keyof typeof covered].split(' ').filter(Boolean).toSorted(), key)
+  }
+})
+
+test('gives each role to the right person', () => {
+  // Drawn from back to front: the clerk stands behind the counter, and the one who refuses is on the right
+  const order = (name: string, first: string, second: string) => {
+    const wears = (shirt: string): Look => ({ skin: '#eebd92', hair: 'short', dye: '#5b3a28', top: 'tee', shirt })
+    const svg = draw(name, { [first]: wears('#010101'), [second]: wears('#020202') })
+    assert.ok(svg.indexOf('#010101') < svg.indexOf('#020202'), name)
+  }
+  order('pay', 'clerk', 'customer')
+  order('refuse', 'asker', 'refuser')
+})
+
+test('keeps every color in the palette', () => {
+  const src = fileURLToPath(new URL('../src/', import.meta.url))
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.mjs') && file !== join('colors', 'palette.mjs'))
+  assert.deepEqual(
+    files.filter((file) => /#[0-9a-f]{3,8}['"`\s;]/i.test(readFileSync(join(src, file), 'utf8'))),
+    [],
+    'use a name from colors/semantic.mjs, or colors/palette.mjs for something that is only a color',
+  )
+  // A color that does not exist
+  for (const { name } of actions()) assert.doesNotMatch(draw(name), /undefined/, name)
+})
+
+test('the nine looks stay as they are', () => {
+  // Saved diagrams keep only the number of a look. Changing one, or the order, would change the people in them.
+  assert.deepEqual(
+    looks.map(({ skin, hair, dye, top, shirt }) => [skin, hair, dye, top, shirt].join(' ')),
+    [
+      '#f8cda9 fringe #1c1c1c shirt #cfe0ff',
+      '#b0764b curly #1c1c1c stripe #ffffff',
+      '#ffe6d5 wavy #c8552d cardigan #4f8265',
+      '#c98d5e bun #1c1c1c turtle #edb944',
+      '#e0a878 pomp #7a4a2a hoodie #c6cad1',
+      '#c98d5e hijab #a9c49d sweater #fff1d6',
+      '#99623f braids #1c1c1c overalls #f08f7a',
+      '#ffe6d5 messy #f2c65a vest #8d9663',
+      '#f8cda9 bangs #7a4a2a tee #e0d6ff',
+    ],
+  )
 })
 
 test('draws the same people each time', () => {

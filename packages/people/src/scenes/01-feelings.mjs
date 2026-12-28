@@ -1,6 +1,8 @@
+import { palette } from '../colors/palette.mjs'
+import { clothes, colors, hairColors } from '../colors/semantic.mjs'
 import { person as P } from '../body/person.mjs'
 import { prop as p } from '../props.mjs'
-import { bar, line, INK } from '../pen.mjs'
+import { bar, line } from '../pen.mjs'
 export const scenes = [
   {
     name: 'think',
@@ -150,6 +152,7 @@ export const scenes = [
   {
     name: 'work',
     ko: '일한다',
+    looks: { person: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     box: [-60, 20, 170, 202],
     draw: () =>
       P({
@@ -169,7 +172,7 @@ export const scenes = [
         toes: [1, 1],
         look: 5,
         up: 1,
-        must: { top: 'tee', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
+
         face: 'calm',
         behind: p.chair(-16, 166),
       }) +
@@ -197,6 +200,7 @@ export const scenes = [
   {
     name: 'read',
     ko: '읽는다',
+    looks: { person: { hair: 'bob', dye: hairColors.darkBrown } },
     draw: () =>
       P({
         hands: [
@@ -205,7 +209,7 @@ export const scenes = [
         ],
         nod: [0, -1],
         up: 7,
-        must: { hair: 'bob', dye: '#5b3a28' },
+
         face: 'calm',
         over:
           p.book(0, 107) +
@@ -247,6 +251,7 @@ export const scenes = [
   {
     name: 'run',
     ko: '서두른다',
+    looks: { person: { top: 'sweater' } },
     box: [-90, 0, 170, 222],
     draw: () =>
       P({
@@ -264,7 +269,7 @@ export const scenes = [
         knee: [-1, -1],
         toes: [1, 1],
         look: 6,
-        must: { top: 'sweater' },
+
         face: 'surprise',
       }) + p.motion(-52, 70),
   },
@@ -318,7 +323,7 @@ export const scenes = [
         toes: [1, 1],
         look: 5,
         face: 'smile',
-        held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, '#f08f7a'),
+        held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, palette.red300),
       }),
   },
   {
@@ -336,7 +341,7 @@ export const scenes = [
         look: 5,
         face: 'doubt',
         gesture: [null, { kind: 'grip', angle: -50 }],
-        held: p.glass(39, 66.5) + `<ellipse cx="30" cy="55" rx="4.2" ry="5.6" fill="${INK}"/>`,
+        held: p.glass(39, 66.5) + `<ellipse cx="30" cy="55" rx="4.2" ry="5.6" fill="${colors.outline}"/>`,
       }),
   },
   {
@@ -356,13 +361,14 @@ export const scenes = [
   {
     name: 'love',
     ko: '좋아한다',
+    looks: { person: { top: 'tee', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy } },
     draw: () =>
       P({
         hands: [
           [-22, 112, -33, 118, 1],
           [22, 112, 33, 118, 1],
         ],
-        must: { top: 'tee', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
+
         face: 'grin',
         over:
           '<g transform="translate(0 100) scale(1.55)">' +

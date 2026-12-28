@@ -1,6 +1,7 @@
-import { tone } from '../clothes/colors.mjs'
+import { colors } from '../colors/semantic.mjs'
+import { tone } from '../colors/tone.mjs'
 import { hairs } from '../clothes/hair.mjs'
-import { INK, line, n, pt, W } from '../pen.mjs'
+import { line, n, pt, W } from '../pen.mjs'
 import { handShape } from './hands.mjs'
 import { across, away, band, bare, between, dot, tube } from './limbs.mjs'
 import { backLine, outline } from './torso.mjs'
@@ -92,10 +93,10 @@ const trimmings = ({ wear, second, side, short, cloth }, { mid, end, front }, a,
   }
   return (
     (wear.cuff ? band(between(mid, end, 0.62), between(mid, end, 0.92), 14, wear.cuff) + across(mid, end, 0.62, 2.2) : '') +
-    (wear.bands ? (across(a, mid, 0.62, 4, 5.6, 'butt') + (front && !side ? '' : across(mid, end, 0.5, 4, 5.6, 'butt'))).replaceAll(INK, second ?? INK) : '') +
-    (short ? across(a, mid, long - 0.12, 1.8).replace(INK, tone(cloth)) : crease(a, mid, end, cloth)) +
+    (wear.bands ? (across(a, mid, 0.62, 4, 5.6, 'butt') + (front && !side ? '' : across(mid, end, 0.5, 4, 5.6, 'butt'))).replaceAll(colors.outline, second ?? colors.outline) : '') +
+    (short ? across(a, mid, long - 0.12, 1.8).replace(colors.outline, tone(cloth)) : crease(a, mid, end, cloth)) +
     (wear.rib && seen ? across(mid, end, 0.55, 2.2) + [-3, 0, 3].map((k) => along(0.64, k, 3.5, 1.6, tone(cloth))).join('') : '') +
-    (wear.buttons && seen ? along(0.42, 2.5, 0.1, 3, INK) + along(0.55, 2.5, 0.1, 3, INK) : '')
+    (wear.buttons && seen ? along(0.42, 2.5, 0.1, 3, colors.outline) + along(0.55, 2.5, 0.1, 3, colors.outline) : '')
   )
 }
 /** Joins an arm that is drawn whole to the body in front of it */
@@ -122,7 +123,7 @@ export const arm = (fig, i, given) => {
     forward = side && !sewn && !wear.loose && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.9,
     long = rolled ? 0.42 : forward && short ? 1 : 0.74,
     sleeve = between(a, mid, long)
-  if (pass === 'under') return short ? dot(a, 19) + bare(a, sleeve, 19, INK) : tube([a, mid, end], 14, cloth)
+  if (pass === 'under') return short ? dot(a, 19) + bare(a, sleeve, 19, colors.outline) : tube([a, mid, end], 14, cloth)
   if (pass === 'join') return sewn ? '' : short ? dot(a, 13, cloth) + bare(a, between(a, mid, 0.6), 13, cloth) : dot(a, 11, cloth) + bare(a, between(a, mid, 0.6), 11, cloth)
   const finish = trimmings(fig, fig.bones[i], a, long) + hand(fig, i)
   if (pass === 'all')

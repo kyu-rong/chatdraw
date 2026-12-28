@@ -1,4 +1,5 @@
-import { INK, line, n, pt, W } from '../pen.mjs'
+import { colors } from '../colors/semantic.mjs'
+import { line, n, pt, W } from '../pen.mjs'
 import { dot } from './limbs.mjs'
 /** Hands seen from the side, pointing right, the thumb on top. Every part is [x1, y1, x2, y2, width]; they share one outline. */
 export const HANDS = {
@@ -97,7 +98,7 @@ export const handShape = (kind, at, turn, skin, flip = Math.cos((turn * Math.PI)
   const { parts, lines } = HANDS[kind],
     draw = (k, c) => parts.map(([a, b, x, y, w]) => line(`M${a} ${b}L${x} ${y}`, { w: w + k * W, stroke: c })).join('')
   const T = `<g transform="translate(${pt(at)}) rotate(${n(turn)})${flip ? ' scale(1 -1)' : ''}${kind === 'open' ? ' scale(.88)' : ''}">`
-  return T + draw(1, INK) + '</g>' + wrist + T + draw(-1, skin) + (lines ? line(lines, { w: 1.7 }) : '') + '</g>'
+  return T + draw(1, colors.outline) + '</g>' + wrist + T + draw(-1, skin) + (lines ? line(lines, { w: 1.7 }) : '') + '</g>'
 }
 /** A hand on a thing: a dot, or a shape when the pose names one */
 export const grip = ([x, y, hand], skin) => (hand ? handShape(hand.kind, [x, y], hand.angle, skin) : dot([x, y], 14 + W) + dot([x, y], 14 - W, skin))

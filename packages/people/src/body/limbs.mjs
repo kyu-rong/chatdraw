@@ -1,4 +1,5 @@
-import { INK, line, pt, W } from '../pen.mjs'
+import { colors } from '../colors/semantic.mjs'
+import { line, pt, W } from '../pen.mjs'
 export const joint = ([x1, y1], [x2, y2], a, b, side) => {
   const dx = x2 - x1,
     dy = y2 - y1,
@@ -50,5 +51,5 @@ export const across = (a, b, t, w = 4, half = 6, cap) => {
     ny = ((b[0] - a[0]) / l) * half
   return line(`M${pt([p[0] - nx, p[1] - ny])}L${pt([p[0] + nx, p[1] + ny])}`, { w, cap })
 }
-export const dot = (p, w, c = INK) => line(`M${pt(p)}h.1`, { w, stroke: c })
+export const dot = (p, w, c = colors.outline) => line(`M${pt(p)}h.1`, { w, stroke: c })
 export const bare = (a, b, w, c) => line(`M${pt(a)}L${pt(b)}`, { w, stroke: c, cap: 'butt' })

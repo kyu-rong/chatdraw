@@ -1,7 +1,9 @@
 // What several scene files share: poses to start from, and small things
+import { palette } from '../colors/palette.mjs'
+import { clothes, colors } from '../colors/semantic.mjs'
 import { prop as p } from '../props.mjs'
-import { line, C, INK } from '../pen.mjs'
-export const w = { fill: '#fff' },
+import { line } from '../pen.mjs'
+export const w = { fill: palette.white },
   f = (c) => ({ fill: c })
 export const st = {
     side: true,
@@ -38,44 +40,38 @@ export const seat = {
     up: 1,
   },
   chair = p.chair(-16, 166)
-export const RED = '#f08f7a',
-  BLUE = '#7fa3dc',
-  GRAY = '#5d636f',
-  GREEN = '#4f8265',
-  CREAM = '#fff1d6'
-export const ring = (x, y, r, c = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="3"/>`
+
+export const ring = (x, y, r, c = palette.white) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="3"/>`
 export const g = (x, y, s, a = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`
 export const bubble = (x, s, W = 26) =>
   g(x, 0, line(`M${6 - W} -42H${W - 6}Q${W} -42 ${W} -36V-20Q${W} -14 ${W - 6} -14H6L0 -3L-6 -14H${6 - W}Q${-W} -14 ${-W} -20V-36Q${-W} -42 ${6 - W} -42Z`, w) + s)
 /** Pain: a small red flash pointing at the place that hurts */
-export const bolt = (x, y, a = 0, k = 1) => g(x, y, line('M2 -11L-6 2H0L-3 11L7 -3H1Z', { fill: RED, w: 2.4 }), a, k)
+export const bolt = (x, y, a = 0, k = 1) => g(x, y, line('M2 -11L-6 2H0L-3 11L7 -3H1Z', { fill: colors.danger, w: 2.4 }), a, k)
 export const beer = (x, y, a = 0) =>
   g(
     x,
     y,
     line('M9 -5Q18 -5 17 3T9 9', { w: 3 }) +
-      line('M-9 -12H9V11Q9 14 6 14H-6Q-9 14 -9 11Z', f('#ffd36b')) +
-      line('M-11 -11Q-11 -19 -4 -17Q0 -22 5 -17Q12 -18 11 -11Q7 -7 3 -10Q-2 -6 -5 -10Q-9 -7 -11 -11Z', { fill: '#fff', w: 2.4 }) +
-      line('M-3.500 -1v9M3 -1v9', { w: 1.8, stroke: '#d9a23c' }),
+      line('M-9 -12H9V11Q9 14 6 14H-6Q-9 14 -9 11Z', f(palette.yellow100)) +
+      line('M-11 -11Q-11 -19 -4 -17Q0 -22 5 -17Q12 -18 11 -11Q7 -7 3 -10Q-2 -6 -5 -10Q-9 -7 -11 -11Z', { fill: palette.white, w: 2.4 }) +
+      line('M-3.500 -1v9M3 -1v9', { w: 1.8, stroke: palette.yellow400 }),
     a,
   )
-export const SNOW = '#eaf1fb',
-  WATER = '#a9cdf0',
-  GRASS = '#a9c49d'
+
 export const trousers = { bottom: 'pants' },
-  shorts = { bottom: 'shorts', pants: '#4a6291' },
-  sporty = { top: 'tee', bottom: 'shorts', pants: '#4a6291' }
+  shorts = { bottom: 'shorts', pants: clothes.navy },
+  sporty = { top: 'tee', bottom: 'shorts', pants: clothes.navy }
 export const ground = (x1, x2, y = 213) => line(`M${x1} ${y}H${x2}`, { w: 3 })
-export const wave = (x, y, n = 4) => line(`M${x} ${y}` + 'q7 -8 14 0t14 0'.repeat(n), { w: 3, stroke: '#5a8fc7' })
+export const wave = (x, y, n = 4) => line(`M${x} ${y}` + 'q7 -8 14 0t14 0'.repeat(n), { w: 3, stroke: colors.waterEdge })
 export const note = (x, y, k = 1) =>
-  g(x, y, line('M-3 6V-9L7 -12V3', { w: 2.6 }) + `<ellipse cx="-6" cy="6" rx="4" ry="3.200" fill="${INK}"/><ellipse cx="4" cy="3" rx="4" ry="3.200" fill="${INK}"/>`, 0, k)
+  g(x, y, line('M-3 6V-9L7 -12V3', { w: 2.6 }) + `<ellipse cx="-6" cy="6" rx="4" ry="3.200" fill="${colors.outline}"/><ellipse cx="4" cy="3" rx="4" ry="3.200" fill="${colors.outline}"/>`, 0, k)
 export const ball = (x, y, r, c, s) => ring(x, y, r, c) + g(x, y, s)
 export const PAD = (x, y, a = 0) =>
   g(
     x,
     y,
-    line('M-13 -7H13Q20 -7 21 4Q21 11 15 9L9 4H-9L-15 9Q-21 11 -21 4Q-20 -7 -13 -7Z', f(GRAY)) +
-      line('M-12 -3v6M-15 0h6', { w: 2, stroke: '#fff' }) +
-      line('M10 -1h.1M14 2h.1', { w: 3.4, stroke: C.yellow }),
+    line('M-13 -7H13Q20 -7 21 4Q21 11 15 9L9 4H-9L-15 9Q-21 11 -21 4Q-20 -7 -13 -7Z', f(colors.darkPlastic)) +
+      line('M-12 -3v6M-15 0h6', { w: 2, stroke: palette.white }) +
+      line('M10 -1h.1M14 2h.1', { w: 3.4, stroke: palette.yellow100 }),
     a,
   )

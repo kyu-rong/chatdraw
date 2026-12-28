@@ -1,6 +1,7 @@
-import { tone } from '../clothes/colors.mjs'
+import { colors } from '../colors/semantic.mjs'
+import { tone } from '../colors/tone.mjs'
 import { beard, drawHair, hairs } from '../clothes/hair.mjs'
-import { INK, line, n, pt, W } from '../pen.mjs'
+import { line, n, pt, W } from '../pen.mjs'
 import { eye, faces, glasses } from './faces.mjs'
 import { tube } from './limbs.mjs'
 const place = ({ cx, cy, tilt }) => `translate(${n(cx)} ${n(cy)})${tilt ? ` rotate(${tilt})` : ''}`
@@ -10,7 +11,7 @@ export const backHair = (fig) => {
   return `<g transform="${place(fig)}${armsUp ? ' scale(.96 .74)' : ''}">${drawHair(fig.hair, fig.dye, fig.side)[0]}</g>`
 }
 export const head = (fig) => {
-  const { skin, look, up, face, hair, dye, side, specs } = fig,
+  const { skin, look, up, face, hair, dye, side, specs, hat } = fig,
     { brow = 0.8, gaze = 3.2, wraps } = hairs[hair],
     // Looking down must not push the mouth off the chin
     down = Math.min(up + 1.5, wraps ? 2 : specs ? 1.5 : fig.beard ? 1.8 : gaze),
@@ -21,7 +22,7 @@ export const head = (fig) => {
     mouth: (m) => (specs ? move('2.600', m) : m),
     brow: (b) => move(specs ? -2 : brow, b),
   })
-  return `<g transform="${place(fig)}"><circle r="21" fill="${skin}" stroke="${INK}" stroke-width="${W}"/>${drawHair(hair, dye, side)[1]}<g transform="translate(${look} ${down})">${fig.beard ? beard(dye, look, down) : ''}${specs ? glasses : ''}${features}</g></g>`
+  return `<g transform="${place(fig)}"><circle r="21" fill="${skin}" stroke="${colors.outline}" stroke-width="${W}"/>${drawHair(hair, dye, side)[1]}${hat === 'cap' ? drawHair('cap')[1] : ''}<g transform="translate(${look} ${down})">${fig.beard ? beard(dye, look, down) : ''}${specs ? glasses : ''}${features}</g></g>`
 }
 export const neck = ({ sx, sy, cx, cy, side, wear, color, skin }) =>
   (wear.hood && !side
