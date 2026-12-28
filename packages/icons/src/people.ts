@@ -10,6 +10,7 @@ const all = new Map(actions().map((action) => [action.name, action]))
 export const people: IconSource = {
   rank: -1,
   // A box called "Guard" should not turn into a picture by itself, so the name alone is not enough.
+  // oxlint-disable-next-line chatdraw/every-language -- the name is the English
   list: () => [...all.values()].map(({ name, ko, zh, people }) => ({ id: `people:${name}${'-0'.repeat(people.length)}`, name: `people-${name}`, ko: `사람 ${ko}`, zh: `人物 ${zh}` })),
   svg(id) {
     const [, name = '', numbers = ''] = id.match(/^people:([a-z-]*[a-z])((?:-\d)+)$/) ?? []

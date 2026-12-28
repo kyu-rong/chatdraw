@@ -974,6 +974,7 @@ function translatePage() {
   // Chinese characters are drawn differently by region, so the browser needs the exact one to pick a font.
   document.documentElement.lang = current === 'zh' ? 'zh-CN' : current
   for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(t()[el.dataset['t'] as keyof Messages])
+  for (const el of document.querySelectorAll<HTMLInputElement>('[data-t-placeholder]')) el.placeholder = String(t()[el.dataset['tPlaceholder'] as keyof Messages])
   for (const el of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
     el.ariaLabel = String(t()[el.dataset['tLabel'] as keyof Messages])
     if ('compact' in el.dataset) el.title = `${el.ariaLabel} ${el.dataset['key'] ?? ''}`.trim()

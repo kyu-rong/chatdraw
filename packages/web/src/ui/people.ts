@@ -80,7 +80,6 @@ export function setupPeople(edit: Editor, sync: SyncClient, toIcons: () => void)
   }
   const choose = () => {
     query.value = ''
-    query.placeholder = t().searchPeople
     show(pick)
     pictures()
   }

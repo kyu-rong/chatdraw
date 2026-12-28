@@ -30,9 +30,11 @@ export default defineConfig({
   lint: {
     options: { typeAware: true },
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
-    overrides: directions,
+    jsPlugins: ['./lint.mjs'],
+    overrides: [...directions, { files: ['packages/web/src/**'], rules: { 'chatdraw/translated': 'error' } }],
     rules: {
       'import/no-cycle': 'error',
+      'chatdraw/every-language': 'error',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'typescript/no-floating-promises': ['warn', { allowForKnownSafeCalls: [{ from: 'package', package: 'node:test', name: ['test', 'after'] }] }],
       // Notation used here on purpose, or false alarms.
