@@ -70,7 +70,7 @@ const en = {
   sameLook: 'The same name looks the same everywhere in this diagram. You can leave it empty.',
   otherPicture: 'Another picture',
   done: 'Done',
-  peopleTopics: { often: 'Common', talk: 'Talk and feelings', office: 'Office', service: 'Customers', daily: 'Daily life', health: 'Health', play: 'Play', jobs: 'Jobs' },
+  peopleTopics: { often: 'Common', talk: 'Social', office: 'Office', service: 'Customers', daily: 'Daily', health: 'Health', play: 'Play', jobs: 'Jobs' },
   personName: (place: number, of: number) => (of > 1 ? `Name ${place}` : 'Name'),
   addFigure: 'Add another figure',
   shape: 'Shape',
