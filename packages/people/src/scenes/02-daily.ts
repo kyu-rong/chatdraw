@@ -178,7 +178,7 @@ export const scenes: Scene[] = [
         up: 7,
         face: 'worry',
         over:
-          line('M30.500 97.500h14', { w: 5.4 }) +
+          line('M32.500 97.500h10', { w: 5.4 }) +
           `<circle cx="37.500" cy="97.500" r="5.600" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2.200"/>` +
           line('M37.500 95.500v2.200h1.600', { w: 1.4 }),
       }) +
@@ -276,8 +276,8 @@ export const scenes: Scene[] = [
           ...seat,
           at: 0,
           arms: [
-            { hand: [30, 133], elbowNear: [0, 132] },
-            { hand: [38, 133], elbowNear: [4, 132] },
+            { hand: [27, 135], elbowNear: [0, 132] },
+            { hand: [43, 131], elbowNear: [6, 130] },
           ],
           up: 4,
           face: 'smile',
@@ -402,11 +402,11 @@ export const scenes: Scene[] = [
       line('M83 114h4M91 114h4M99 114h4M83 119h4M91 119h4M99 119h4', { w: 2.2 }) +
       customer({
         ...st,
-        at: -68,
-        arms: [{ hand: [38, 111], elbowNear: [6, 118], shape: 'hold', angle: -4 }, 'rest'],
+        at: -76,
+        arms: [{ hand: [46, 111], elbowNear: [6, 118], shape: 'hold', angle: -4 }, 'rest'],
         face: 'smile',
         held:
-          '<g transform="translate(11 0)">' +
+          '<g transform="translate(19 0)">' +
           line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: palette.blue[300], w: 2.4 }) +
           line('M33 106H57', { w: 2.4, stroke: palette.blue[600] }) +
           line('M41 109h5v3h-5z', { fill: colors.gold, w: 1 }) +
@@ -434,7 +434,7 @@ export const scenes: Scene[] = [
         face: 'calm',
         held: `<g transform="rotate(-14 34 100)">${sheet(34, 100)}</g>` + p.pen(38, 111, 20, 85),
       }) +
-      speaker({ ...st, at: -50, arms: [{ hand: [29, 103], elbowNear: [7, 117] }, 'rest'], face: 'talk' }) +
+      speaker({ ...st, at: -50, arms: [{ hand: [36, 99], elbowNear: [7, 117] }, 'rest'], face: 'talk' }) +
       p.speaks(-47),
   }),
   scene({

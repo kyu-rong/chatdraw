@@ -623,8 +623,8 @@ export const scenes: Scene[] = [
         nod: [0, 7],
         up: 4,
         arms: [
-          { hand: [-2, 169], elbow: [-11, 142], shape: 'flat', angle: 75 },
-          { hand: [4, 166], elbow: [11, 142], shape: 'flat', angle: 105 },
+          { hand: [-5, 168], elbow: [-12, 142], shape: 'flat', angle: 38 },
+          { hand: [6, 164], elbow: [13, 140], shape: 'flat', angle: 142 },
         ],
         face: 'worry',
         must: { bottom: 'pants' },
@@ -691,8 +691,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-39, 58], elbow: [-48, 88], shape: 'pinch', angle: -12 },
-          { hand: [39, 58], elbow: [48, 88], shape: 'pinch', angle: 192 },
+          { hand: [-39, 58], elbow: [-48, 88], shape: 'pinch', angle: -34 },
+          { hand: [39, 58], elbow: [48, 88], shape: 'pinch', angle: 214 },
         ],
         face: 'calm',
         held:

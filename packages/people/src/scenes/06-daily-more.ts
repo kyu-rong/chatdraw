@@ -473,7 +473,7 @@ export const scenes: Scene[] = [
     ko: '엘리베이터를 기다린다',
     en: 'Waiting for an elevator',
     zh: '等电梯',
-    box: [-112, -4, 222, 226],
+    box: [-122, -4, 232, 226],
     draw: ({ person }) =>
       line('M-2 18H104V212H-2Z', f(palette.gray[100])) +
       line('M8 25H94V212H8Z', f(palette.gray[50])) +
@@ -485,7 +485,7 @@ export const scenes: Scene[] = [
       line('M-23 103h17v34h-17z', f(palette.gray[50])) +
       ring(-14.5, 113, 5, palette.orange[300]) +
       ring(-14.5, 127, 5) +
-      person({ ...st, at: -81, arms: [{ hand: [42, 116], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
+      person({ ...st, at: -90, arms: [{ hand: [51, 115], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
   }),
   scene({
     name: 'newspaper',

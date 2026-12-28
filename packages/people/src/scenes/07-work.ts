@@ -75,8 +75,8 @@ export const scenes: Scene[] = [
           [12, 204],
         ],
         arms: [
-          { hand: [42, 128], elbow: [20, 126], shape: 'grip', angle: 66 },
-          { hand: [35, 106], elbow: [30, 122], shoulder: 9, shape: 'grip', angle: 66, onTop: true },
+          { hand: [42, 128], elbow: [14, 122], shape: 'grip', angle: 66 },
+          { hand: [32, 97], elbow: [25, 118], shoulder: 9, shape: 'grip', angle: 66, onTop: true },
         ],
         face: 'smile',
         held: bar(28, 86, 64, 195, 5, colors.wood) + line('M70 188Q58 190 48 201L46 212L58 205Q66 200 72 196Z', f(colors.darkPlastic)),
@@ -111,8 +111,8 @@ export const scenes: Scene[] = [
           [16, 206],
         ],
         arms: [
-          { hand: [38, 116], elbowNear: [14, 122], shape: 'grip', angle: -45 },
-          { hand: [25, 130], elbow: [24, 128], shoulder: 9, shape: 'grip', angle: -45, onTop: true },
+          { hand: [25, 130], elbowNear: [0, 118], shape: 'grip', angle: -45 },
+          { hand: [40, 114], elbow: [18, 120], shoulder: 9, shape: 'grip', angle: -45 },
         ],
         face: 'calm',
         must: { ...uni('shirt', palette.yellow[400], palette.yellow[400]), hat: true },
@@ -239,7 +239,7 @@ export const scenes: Scene[] = [
         hip: [0, 150],
         arms: [
           { hand: [-42, 96], elbow: [-40, 124], shape: 'grip', angle: 84 },
-          { hand: [52, 117], elbow: [46, 140], shape: 'clutch', angle: 0 },
+          { hand: [61, 113], elbow: [40, 128], shape: 'grip', angle: 89 },
         ],
         up: 2,
         look: -3,

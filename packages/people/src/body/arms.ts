@@ -143,7 +143,8 @@ export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
       (whole && !far[i] ? joinWhole(fig, a, mid) : '') +
       finish
     )
-  const from = between(a, mid, sleeveFrom(fig, fig.bones[i], a, forward, front)),
+  // A piece of the sleeve always shows, also when a scarf covers the shoulder
+  const from = between(a, mid, Math.min(sleeveFrom(fig, fig.bones[i], a, forward, front), long - 0.1)),
     raised = sewn && front && end[1] < a[1]
   return (
     (raised ? armhole(from, mid, cloth) : '') +

@@ -213,8 +213,8 @@ export const scenes: Scene[] = [
         hip: [0, 140],
         lean: 6,
         arms: [
-          { hand: [-48, 104], elbow: [-36, 116] },
-          { hand: [52, 96], elbow: [38, 112] },
+          { hand: [-56, 98], elbow: [-34, 109] },
+          { hand: [57, 90], elbow: [37, 107] },
         ],
         feet: [
           [-24, 188],
@@ -413,8 +413,8 @@ export const scenes: Scene[] = [
         hip: [0, 144],
         lean: 6,
         arms: [
-          { hand: [-46, 100], elbow: [-36, 114] },
-          { hand: [50, 92], elbow: [36, 108] },
+          { hand: [-53, 93], elbow: [-34, 108] },
+          { hand: [55, 86], elbow: [36, 103] },
         ],
         feet: [
           [-22, 186],
@@ -448,8 +448,8 @@ export const scenes: Scene[] = [
           [20, 190],
         ],
         arms: [
-          { hand: [30, 122], elbowNear: [10, 124] },
-          { hand: [17, 132], elbowNear: [4, 128] },
+          { hand: [44, 111], elbowNear: [18, 122] },
+          { hand: [29, 123], elbowNear: [4, 128] },
         ],
         face: 'smile',
         must: { bottom: 'pants' },
@@ -463,8 +463,8 @@ export const scenes: Scene[] = [
         line('M-40 160q0 9 7 9t7 -9M-33 169v5', { w: 4 }) +
         person.hands(
           [
-            { at: [31, 121], shape: 'grip', angle: 141 },
-            { at: [17, 132], shape: 'grip', angle: 141 },
+            { at: [44, 111], shape: 'grip', angle: 141 },
+            { at: [29, 123], shape: 'grip', angle: 141 },
           ],
           { at: -8 },
         ) +
@@ -481,8 +481,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-44, 106], elbow: [-36, 126], shape: 'open', angle: -95 },
-          { hand: [44, 98], elbow: [36, 122], shape: 'open', angle: -85 },
+          { hand: [-47, 101], elbow: [-34, 124], shape: 'open', angle: -95 },
+          { hand: [47, 94], elbow: [34, 119], shape: 'open', angle: -85 },
         ],
         up: -4,
         face: 'smile',
@@ -685,8 +685,8 @@ export const scenes: Scene[] = [
           far: [false, true],
           look: 5,
           arms: [
-            { hand: [4, 106], elbow: [-8, 130], shape: 'grip', angle: 90 },
-            { hand: [15, 94], elbow: [6, 120], shoulder: 6, shape: 'grip', angle: 90, onTop: true },
+            { hand: [4, 112], elbow: [-9, 134], shape: 'grip', angle: 90 },
+            { hand: [15, 88], elbow: [7, 114], shoulder: 6, shape: 'grip', angle: 90, onTop: true },
           ],
           face: 'grin',
           behind: line('M15 0L15 160', { w: 5 }) + line('M15 0L15 160', { w: 1.6, stroke: colors.lightWood }) + bar(-22, 162, 20, 162, 7, palette.red[300]),

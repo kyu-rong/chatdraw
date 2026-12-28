@@ -176,8 +176,8 @@ export const scenes: Scene[] = [
         lean: 5,
         side: true,
         arms: [
-          { hand: [30, 133], elbowNear: [0, 132] },
-          { hand: [38, 133], elbowNear: [4, 132] },
+          { hand: [27, 135], elbowNear: [0, 132] },
+          { hand: [43, 131], elbowNear: [6, 130] },
         ],
         far: [false, true],
         feet: [
@@ -382,8 +382,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-22, 112], elbow: [-33, 118] },
-          { hand: [22, 112], elbow: [33, 118] },
+          { hand: [-22, 112], elbow: [-42, 119] },
+          { hand: [22, 112], elbow: [42, 119] },
         ],
         face: 'grin',
         over:

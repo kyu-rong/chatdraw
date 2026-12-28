@@ -303,11 +303,7 @@ export const scenes: Scene[] = [
         held: g(
           45,
           30,
-          line('M-3 4h6v15h-6z', f(colors.gold)) +
-            line('M-10 18h20v6h-20z', f(colors.wood)) +
-            line('M-11 -16q-8 0 -6 7q2 5 8 4M11 -16q8 0 6 7q-2 5 -8 4') +
-            line('M-12 -20H12Q12 3 0 5Q-12 3 -12 -20Z', f(colors.gold)) +
-            star(0, -9, 5.5),
+          line('M-3 4h6v15h-6z', f(colors.gold)) + line('M-11 -16q-8 0 -6 7q2 5 8 4M11 -16q8 0 6 7q-2 5 -8 4') + line('M-12 -20H12Q12 3 0 5Q-12 3 -12 -20Z', f(colors.gold)) + star(0, -9, 5.5),
         ),
       }) +
       line('M-45 91l6 -4M-49 80l3 -7M51 95h-6M51 103l-5 4', { w: 2.4 }),
@@ -378,8 +374,8 @@ export const scenes: Scene[] = [
         nod: [3, 5],
         up: 7,
         arms: [
-          { hand: [25, 113], elbowNear: [2, 122] },
-          { hand: [30, 111], elbowNear: [14, 122] },
+          { hand: [21, 115], elbowNear: [0, 122] },
+          { hand: [38, 109], elbowNear: [16, 122] },
         ],
         face: 'sad',
       }) +
@@ -731,6 +727,8 @@ export const scenes: Scene[] = [
     zh: '遛狗',
     box: [-60, 0, 196, 222],
     draw: ({ person }) =>
+      // Under the hand, so that the hand holds it
+      line('M37 124Q60 170 95 171', { w: 2.6, stroke: palette.red[600] }) +
       person({
         ...step,
         arms: [
@@ -739,7 +737,6 @@ export const scenes: Scene[] = [
         ],
         face: 'smile',
       }) +
-      line('M39 128Q60 170 95 171', { w: 2.6, stroke: palette.red[600] }) +
       p.puppy(42),
   }),
   scene({
@@ -776,8 +773,8 @@ export const scenes: Scene[] = [
         lean: 15,
         far: [false, true],
         arms: [
-          { hand: [37, 122], elbowNear: [14, 114], shape: 'grip', angle: -8 },
-          { hand: [46, 121], elbowNear: [24, 114], shape: 'grip', angle: -8, onTop: true },
+          { hand: [34, 123], elbowNear: [14, 114], shape: 'grip', angle: -8 },
+          { hand: [50, 120], elbowNear: [24, 114], shape: 'grip', angle: -8, onTop: true },
         ],
         feet: [
           [-6, 193],
@@ -903,8 +900,8 @@ export const scenes: Scene[] = [
           hip: [0, 166],
           far: [false, true],
           arms: [
-            { hand: [37, 112], elbowNear: [14, 134] },
-            { hand: [41, 108], elbowNear: [18, 132] },
+            { hand: [35, 121], elbowNear: [12, 134] },
+            { hand: [44, 101], elbowNear: [22, 126] },
           ],
           look: 6,
           face: 'calm',
