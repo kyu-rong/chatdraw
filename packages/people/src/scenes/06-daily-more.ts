@@ -370,8 +370,8 @@ export const scenes: Scene[] = [
         nod: [2, 2],
         up: 5,
         arms: [
-          { hand: [64, 115], elbow: [32, 128], shape: 'clutch', angle: -8 },
-          { hand: [72, 108], elbow: [46, 102], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
+          { hand: [55, 116], elbow: [27, 128], shape: 'clutch', angle: -8 },
+          { hand: [62, 109], elbow: [38, 101], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
         ],
         face: 'smile',
       }) +
@@ -638,10 +638,10 @@ export const scenes: Scene[] = [
       person({
         ...st,
         at: -26,
-        arms: [{ hand: [56, 82], elbowNear: [27, 104], shape: 'pinch', angle: 6 }, 'rest'],
+        arms: [{ hand: [56, 82], elbowNear: [27, 104], shape: 'pinch', angle: 14 }, 'rest'],
         up: 4,
         face: 'smile',
-        over: ring(74, 82, 8.5, colors.gold) + line('M77.500 78v8', { w: 2 }) + line('M60 86.500L69 85', { w: 8 }) + line('M54 86.500L69 85', { w: 3.4, stroke: person.look.skin }),
+        held: ring(74, 85, 8.5, colors.gold) + line('M77.500 81v8', { w: 2 }),
       }) +
       line('M48 65v-8M37 69l-6 -6M59 69l6 -6', { w: 2.8 }),
   }),

@@ -189,7 +189,7 @@ export const scenes: Scene[] = [
           behind: bar(45, 109, -34, 176, 3.8, colors.darkPlastic) + ring(-27, 170, 4, colors.darkPlastic),
           held: bar(41, 118, -22, 186, 3.8, colors.darkPlastic) + ring(-16, 180, 4, colors.darkPlastic),
           over:
-            line('M-16 45H40', { w: 5, stroke: colors.darkPlastic }) +
+            line('M-9 45H33', { w: 5, stroke: colors.darkPlastic }) +
             line('M-5 40H29Q31 40 31 44V49Q31 53 27 53H16L12 49L8 53H-1Q-5 53 -5 49Z', f(palette.orange[200])) +
             line('M0 45h7M17 45h7', { w: 2, stroke: palette.white }) +
             line('M-4 40H28', { w: 1.8, stroke: colors.metal }),
@@ -753,7 +753,7 @@ export const scenes: Scene[] = [
             [-5, 205],
           ],
           knee: [-1, -1],
-          look: 10,
+          look: 6,
           nod: [9, 1],
           face: 'smile',
           held:
@@ -1159,6 +1159,6 @@ export const scenes: Scene[] = [
         true,
       ) +
       ball(6, 88, 14, palette.red[300], line('M-13 -3Q0 6 13 -3M-4 -13Q4 0 -3 13', { w: 2, stroke: palette.white })) +
-      line('M-14 98q-6 4 -8 10M-10 84q-8 2 -12 8', { w: 2.6 }),
+      line('M-10 76q-8 1 -13 7M-15 90q-6 0 -10 4', { w: 2.6 }),
   }),
 ]

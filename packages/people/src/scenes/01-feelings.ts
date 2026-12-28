@@ -28,8 +28,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [23, 107], elbow: [-28, 111], shape: 'none' },
-          { hand: [-13, 115], elbow: [28, 114] },
+          { hand: [25, 101], elbow: [-29, 112], shape: 'wrap', onTop: true },
+          { hand: [-15, 117], elbow: [29, 114] },
         ],
         face: 'doubt',
       }),
@@ -43,7 +43,7 @@ export const scenes: Scene[] = [
       person({
         arms: [
           { hand: [-25, 142], elbowNear: [-28, 114] },
-          { hand: [27, 29], elbowNear: [50, 60] },
+          { hand: [22, 32], elbow: [47, 60] },
         ],
         nod: [3, 1],
         face: 'surprise',
@@ -365,8 +365,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [23, 107], elbow: [-28, 111], shape: 'none' },
-          { hand: [-13, 115], elbow: [28, 114] },
+          { hand: [25, 101], elbow: [-29, 112], shape: 'wrap', onTop: true },
+          { hand: [-15, 117], elbow: [29, 114] },
         ],
         face: 'calm',
         look: 7,
@@ -522,7 +522,7 @@ export const scenes: Scene[] = [
         look: -4,
         face: 'calm',
         arms: [
-          { hand: [-10, 144], elbow: [-27, 125] },
+          { hand: [-12, 139], elbow: [-28, 121], shape: 'grip', angle: -60 },
           { hand: [10, 143], elbow: [27, 125] },
         ],
       }) +
@@ -559,7 +559,7 @@ export const scenes: Scene[] = [
         look: -4,
         face: 'calm',
         arms: [
-          { hand: [-10, 144], elbow: [-27, 125] },
+          { hand: [-12, 139], elbow: [-28, 121], shape: 'grip', angle: -60 },
           { hand: [10, 143], elbow: [27, 125] },
         ],
       }),

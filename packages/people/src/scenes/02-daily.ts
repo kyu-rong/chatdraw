@@ -18,7 +18,7 @@ export const scenes: Scene[] = [
     zh: '边走边看手机',
     looks: { person: { top: 'jacket' } },
     box: [-70, 0, 140, 222],
-    draw: ({ person }) => person({ ...step, arms: [{ hand: [34, 86], elbowNear: [12, 112] }, 'rest'], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(39, 72) }),
+    draw: ({ person }) => person({ ...step, arms: [{ hand: [37, 82], elbowNear: [12, 112], shape: 'grip', angle: 90 }, 'rest'], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(39, 72) }),
   }),
   scene({
     name: 'coffee-work',
@@ -30,12 +30,12 @@ export const scenes: Scene[] = [
       person({
         ...seat,
         arms: [
-          { hand: [13, 88], elbowNear: [6, 118], shape: 'grip', angle: 90 },
+          { hand: [22, 89], elbowNear: [8, 118], shape: 'grip', angle: 90 },
           { hand: [38, 133], elbowNear: [4, 132] },
         ],
         face: 'smile',
         behind: chair,
-        held: '<g transform="translate(28 86) scale(-1 1)">' + mug(0, 0) + '</g>' + steam(28, 69),
+        held: mug(26, 86) + steam(26, 69),
       }) +
       p.desk(16, 142, 76) +
       p.laptop(46, 140),
@@ -156,9 +156,7 @@ export const scenes: Scene[] = [
         look: -3,
         up: -3,
         held:
-          bar(37, 112, 24, -34, 6, colors.wood) +
-          line('M37 112q1 9 -5 9t-5.500 -5', { w: 8 }) +
-          line('M37 112q1 9 -5 9t-5.500 -5', { w: 3, stroke: colors.wood }) +
+          bar(36.5, 106, 24, -34, 6, colors.wood) +
           line('M-36 8Q-26 -34 24 -36Q70 -32 84 8Q74 -2 64 6Q54 -4 44 5Q34 -5 24 5Q14 -5 4 5Q-6 -4 -16 6Q-26 -2 -36 8Z', { fill: palette.blue[100] }) +
           line('M24 -36v-6'),
       }) + line('M-52 30l-5 14M-44 74l-5 14M96 30l-5 14M92 86l-5 14M-56 122l-5 14M98 140l-5 14', { w: 2.2, stroke: palette.blue[400] }),
@@ -339,7 +337,7 @@ export const scenes: Scene[] = [
         at: -34,
         arms: [
           { hand: [-25, 142], elbowNear: [-27, 114] },
-          { hand: [62, 92], elbowNear: [42, 114], shape: 'clutch', angle: 20 },
+          { hand: [65, 85], elbowNear: [42, 114], shape: 'flat', angle: 32 },
         ],
         nod: [3, 1],
         look: 6,
