@@ -230,17 +230,17 @@
         <div id="chat-connect" hidden>
           <p id="chat-way"></p>
           <button id="chat-login" class="primary" type="button"></button>
-          <a id="chat-login-link" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
-          <button id="chat-recheck" type="button" data-t="recheck"></button>
+          <a id="chat-login-link" class="secondary" target="_blank" rel="noopener noreferrer" data-t="loginLink" hidden></a>
+          <button id="chat-recheck" class="secondary" type="button" data-t="recheck"></button>
           <input id="chat-key" type="password" autocomplete="off" spellcheck="false" required data-t-label="apiKey" data-t-placeholder="apiKey" />
           <p id="chat-key-status" role="status"></p>
           <div>
             <button id="chat-key-save" class="primary" data-t="saveKey"></button>
-            <button id="chat-disconnect" type="button" data-t="disconnect" hidden></button>
+            <button id="chat-disconnect" class="secondary" type="button" data-t="disconnect" hidden></button>
           </div>
         </div>
         <p data-t="keyStorage"></p>
-        <button id="chat-keys-close" type="button" data-t="close"></button>
+        <button id="chat-keys-close" class="secondary" type="button" data-t="close"></button>
       </form>
       <form id="chat-form">
         <p id="chat-target" hidden>
@@ -278,9 +278,9 @@
       <input id="icon-query" type="search" data-t-label="searchIcons" placeholder="redis, aws s3, user" />
       <div id="icon-results"></div>
       <p id="icon-note" role="status"></p>
-      <button id="icon-add" data-t="addIcon"></button>
-      <button id="icon-clear" data-t="clearIcon"></button>
-      <button id="icon-people" data-t="pickPerson"></button>
+      <button id="icon-add" class="secondary" data-t="addIcon"></button>
+      <button id="icon-clear" class="secondary" data-t="clearIcon"></button>
+      <button id="icon-people" class="secondary" data-t="pickPerson"></button>
       <input id="icon-file" type="file" accept=".svg,image/svg+xml" hidden />
     </dialog>
     <dialog id="people" data-t-label="pickPerson">
@@ -288,7 +288,7 @@
         <input id="people-query" type="search" data-t-label="searchPeople" data-t-placeholder="searchPeople" />
         <div id="people-topics" role="group" data-t-label="pickPerson"></div>
         <div id="people-results"></div>
-        <button id="people-icons" data-t="pickIcon"></button>
+        <button id="people-icons" class="secondary" data-t="pickIcon"></button>
       </div>
       <form id="people-who" method="dialog">
         <img id="people-now" alt="" />
@@ -297,7 +297,7 @@
         <div id="people-names"></div>
         <datalist id="people-known"></datalist>
         <footer>
-          <button id="people-other" type="button" data-t="otherPicture"></button>
+          <button id="people-other" class="secondary" type="button" data-t="otherPicture"></button>
           <button class="primary" data-t="done"></button>
         </footer>
       </form>
@@ -324,7 +324,7 @@
       <section>
         <form id="history-keep">
           <input id="history-name" autofocus data-t-label="versionName" maxlength="80" required autocomplete="off" />
-          <button data-t="keepVersion"></button>
+          <button class="secondary" data-t="keepVersion"></button>
         </form>
         <div id="history-list"></div>
         <p data-t="historyAbout"></p>
@@ -361,16 +361,23 @@
         <input id="link-url" data-t-label="linkUrl" placeholder="https://" maxlength="2000" spellcheck="false" autocomplete="off" />
         <p id="link-note" role="status"></p>
         <button class="primary" data-t="save"></button>
-        <button id="link-clear" type="button" data-t="clearLink"></button>
+        <button id="link-clear" class="secondary" type="button" data-t="clearLink"></button>
       </form>
     </dialog>
     <dialog id="star" aria-labelledby="star-title">
       <h1 id="star-title" data-t="starTitle"></h1>
       <p data-t="starWhy"></p>
       <div class="row">
-        <a id="star-go" class="primary" href="https://github.com/kyu-rong/chatdraw" target="_blank" rel="noopener noreferrer" data-t="starGo"></a>
-        <button id="star-later" data-t="starLater"></button>
+        <a id="star-go" class="primary" href="https://github.com/kyu-rong/chatdraw" target="_blank" rel="noopener noreferrer"
+          ><svg viewBox="0 0 256 250" aria-hidden="true">
+            <path
+              d="M128.001 0C57.317 0 0 57.307 0 128.001c0 56.554 36.676 104.535 87.535 121.46c6.397 1.185 8.746-2.777 8.746-6.158c0-3.052-.12-13.135-.174-23.83c-35.61 7.742-43.124-15.103-43.124-15.103c-5.823-14.795-14.213-18.73-14.213-18.73c-11.613-7.944.876-7.78.876-7.78c12.853.902 19.621 13.19 19.621 13.19c11.417 19.568 29.945 13.911 37.249 10.64c1.149-8.272 4.466-13.92 8.127-17.116c-28.431-3.236-58.318-14.212-58.318-63.258c0-13.975 5-25.394 13.188-34.358c-1.329-3.224-5.71-16.242 1.24-33.874c0 0 10.749-3.44 35.21 13.121c10.21-2.836 21.16-4.258 32.038-4.307c10.878.049 21.837 1.47 32.066 4.307c24.431-16.56 35.165-13.12 35.165-13.12c6.967 17.63 2.584 30.65 1.255 33.873c8.207 8.964 13.173 20.383 13.173 34.358c0 49.163-29.944 59.988-58.447 63.157c4.591 3.972 8.682 11.762 8.682 23.704c0 17.126-.148 30.91-.148 35.126c0 3.407 2.304 7.398 8.792 6.14C219.37 232.5 256 184.537 256 128.002C256 57.307 198.691 0 128.001 0"
+            /></svg
+          ><span data-t="starGo"></span
+        ></a>
+        <button id="star-later" class="secondary" data-t="starLater"></button>
       </div>
+      <label><input id="star-never" type="checkbox" /><span data-t="starNever"></span></label>
     </dialog>
     <form id="find" class="card" role="search" hidden>
       <input id="find-query" type="search" data-t-label="find" autocomplete="off" />

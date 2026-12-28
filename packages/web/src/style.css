@@ -1266,6 +1266,21 @@ body.dropping #chat-form {
 button.primary:hover:not(:disabled) {
   background: #000;
 }
+/* Every button with words that stands alone is primary or secondary. Without a background it reads as plain text until the pointer is over it. */
+.secondary {
+  background: #f2f2f2;
+}
+button.secondary:hover:not(:disabled),
+a.secondary:hover {
+  background: #e4e4e4;
+}
+a.secondary {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
 
 dialog {
   border: 1px solid var(--line);
@@ -1321,11 +1336,28 @@ dialog {
   display: none;
 }
 #star {
-  padding: 20px;
+  padding: 24px 20px 16px;
+  text-align: center;
 }
 #star h1 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 16px;
+}
+#star .row {
+  justify-content: center;
+}
+#star label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+#star input {
+  margin: 0;
+  accent-color: var(--ink);
 }
 #star p {
   margin: 0 0 16px;
@@ -1334,9 +1366,17 @@ dialog {
   text-wrap: pretty;
 }
 #star a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 12px;
   border-radius: 8px;
   text-decoration: none;
+}
+#star a svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 #tools {
   width: min(520px, calc(100vw - 24px));
@@ -1723,9 +1763,6 @@ dialog::backdrop {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-}
-#history-keep button {
-  background: #f2f2f2;
 }
 #history-list {
   flex: 1;
