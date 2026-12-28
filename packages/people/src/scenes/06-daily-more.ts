@@ -1,12 +1,10 @@
-import type { Scene } from '../scene.ts'
+import { type Scene, scene } from '../scene.ts'
 import type { Pose } from '../body/pose.ts'
 import { clothes, colors, hairColors, palette, skins } from '@chatdraw/colors'
-import { lookOf } from '../cast.ts'
-import { person as P } from '../body/person.ts'
 import { prop as p } from '../props.ts'
-import { w, f, st, HANG, HID, step, L, R, seat, ring, g, trousers } from './kit.ts'
+import { w, f, st, step, seat, ring, g, trousers } from './kit.ts'
 import { bar, line } from '../pen.ts'
-const barber = (x: number) =>
+const pole = (x: number) =>
   bar(x, 30, x, 34, 7, colors.darkPlastic) +
   line(`M${x - 7} 36h14v44h-14z`, w) +
   line(`M${x - 3.8} 45.500l7.600 -5.300M${x - 3.8} 59.500l7.600 -5.300M${x - 3.8} 73.500l7.600 -5.300`, { w: 3.6, stroke: palette.red[300], cap: 'butt' }) +
@@ -16,7 +14,7 @@ const foam = (x: number, y: number, r = 5) => ring(x, y, r)
 const sheet = (x: number, y: number, a = 0, W = 22, H = 28) =>
   g(x, y, line(`M${-W / 2} ${-H / 2}h${W}v${H}h${-W}z`, w) + line(`M${-W / 2 + 4} ${-H / 2 + 7}h${W - 8}M${-W / 2 + 4} ${-H / 2 + 13}h${W - 8}M${-W / 2 + 4} ${-H / 2 + 19}h${W - 14}`, { w: 1.8 }), a)
 export const scenes: Scene[] = [
-  {
+  scene({
     name: 'haircut',
     ko: '머리를 자른다',
     en: 'Getting a haircut',
@@ -24,18 +22,16 @@ export const scenes: Scene[] = [
     people: ['barber', 'customer'],
     looks: { customer: { dye: palette.brown[300], specs: false, bottom: 'pants', hair: 'side' } },
     box: [-90, 0, 204, 222],
-    draw: () =>
-      P({
+    draw: ({ barber, customer }) =>
+      customer({
         ...seat,
-        who: 'customer',
         at: 38,
         hip: [-14, 156],
-        hands: [
-          [4, 140, -14, 130, 3],
-          [4, 140, -6, 128, 3],
+        arms: [
+          { hand: [4, 140], elbow: [-14, 130], shape: 'none' },
+          { hand: [4, 140], elbow: [-6, 128], shape: 'none' },
         ],
         face: 'smile',
-
         behind:
           bar(-14, 170, -14, 204, 8, colors.metal) +
           bar(-34, 208, 8, 208, 7, colors.metal) +
@@ -48,17 +44,15 @@ export const scenes: Scene[] = [
           line('M-17 116Q-6 122 -5 140Q-2 152 12 154', { w: 2.4, stroke: palette.blue[400] }) +
           line('M-26 126Q-29 148 -27 164M16 156Q22 162 24 170', { w: 2, stroke: palette.blue[400] }),
       }) +
-      P({
+      barber({
         ...st,
-        who: 'barber',
         at: -54,
         whole: true,
         lean: 5,
-        hands: [
-          [32, 78, 22, 106, 3],
-          [58, 95, 40, 117, 1, 12],
+        arms: [
+          { hand: [32, 78], elbow: [22, 106], shape: 'none' },
+          { hand: [58, 95], elbow: [40, 117], shoulder: 12, shape: 'flat' },
         ],
-        gesture: [null, 'flat'],
         look: 5,
         up: 2,
         face: 'smile',
@@ -79,7 +73,7 @@ export const scenes: Scene[] = [
             .join(''),
         -42,
       ) +
-      P({ ...st, who: 'barber', at: -54, lean: 5, hands: [HANG, HANG], part: 'grips', grips: [[32, 77.5]] }) +
+      barber.hands([{ at: [32, 77.5] }], { at: -54 }) +
       line('M-22 80L-26 90', { w: 8.8, stroke: skins.light, cap: 'butt' }) +
       g(
         -7,
@@ -92,9 +86,9 @@ export const scenes: Scene[] = [
       ) +
       g(-7, 64, line('M-26 0L-19 5', { w: 5.5, stroke: skins.light }), -42) +
       line('M20 118l4 2M34 128l3 -3M26 142l4 1M14 134l3 3', { w: 2.2, stroke: palette.brown[400] }) +
-      barber(100),
-  },
-  {
+      pole(100),
+  }),
+  scene({
     name: 'massage',
     ko: '마사지를 받는다',
     en: 'Getting a massage',
@@ -102,33 +96,28 @@ export const scenes: Scene[] = [
     people: ['client', 'therapist'],
     looks: { client: { skin: skins.light, hair: 'short', dye: hairColors.darkBrown, specs: false, beard: false } },
     box: [-106, 8, 218, 212],
-    draw: () => {
+    draw: ({ client, therapist }) => {
       const m: Pose = {
-          who: 'therapist',
           at: -6,
           hip: [0, 142],
           nod: [0, 5],
           up: 4,
-          hands: [
-            [-13, 142, -26, 114, 1],
-            [13, 141, 26, 114, 1],
-          ],
-          gesture: [
-            { kind: 'flat', angle: 70 },
-            { kind: 'flat', angle: 110 },
+          arms: [
+            { hand: [-13, 142], elbow: [-26, 114], shape: 'flat', angle: 70 },
+            { hand: [13, 141], elbow: [26, 114], shape: 'flat', angle: 110 },
           ],
           face: 'smile',
           must: { top: 'scrubs', shirt: clothes.white },
         },
-        { skin } = lookOf('client')
+        { skin } = client.look
       return (
-        P({ ...m, part: 'body' }) +
+        therapist.body(m) +
         line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
         bar(-80, 184, -86, 210, 7, colors.wood) +
         bar(80, 184, 86, 210, 7, colors.wood) +
         line('M-94 168Q-96 158 -84 157H-60Q-50 159 -50 168Z', w) +
         line('M86 154H98Q106 156 105 170L102 184Q96 188 93 182L90 168H84Z', { fill: skin }) +
-        g(-117, 143, P({ who: 'client', at: -6, hands: [L, R], face: 'sleep', part: 'head', must: { top: 'tee' } }), -90).replace('translate(-6 0)', 'translate(0 0)') +
+        g(-117, 143, client.head({ face: 'sleep', must: { top: 'tee' } }), -90) +
         line('M-52 167Q-60 141 -40 136Q-6 134 30 146V167Z', { fill: skin }) +
         line('M-22 154Q-6 150 14 154', { w: 2, stroke: palette.brown[200] }) +
         line('M22 167V147Q24 141 32 142Q66 146 92 154V167Z', f(palette.sand[100])) +
@@ -136,35 +125,33 @@ export const scenes: Scene[] = [
         line('M-42 148L-56 163H-88', { w: 15 }) +
         line('M-36 145L-56 163H-88', { w: 9, stroke: skin }) +
         line('M-93 160.500h5M-93 164.500h5', { w: 1.6 }) +
-        P({ ...m, part: 'arms' })
+        therapist.arms(m)
       )
     },
-  },
-  {
+  }),
+  scene({
     name: 'sauna',
     ko: '사우나를 한다',
     en: 'In a sauna',
     zh: '蒸桑拿',
     box: [-88, 20, 202, 210],
-    draw: () =>
+    draw: ({ person }) =>
       line('M-84 60H108M-84 90H108M-84 120H108M-84 150H108', { w: 2.2, stroke: palette.sand[300] }) +
       line('M-84 172H54V182H-84Z', f(colors.lightWood)) +
       line('M-76 182H47V220H-76Z', f(colors.wood)) +
       line('M-76 201H47', { w: 2, stroke: colors.lightWood }) +
-      P({
+      person({
         hip: [0, 172],
         legs: 'sit',
         floor: 215,
-        hands: [
-          [-20, 172, -33, 142, 1],
-          [20, 172, 33, 142, 1],
+        arms: [
+          { hand: [-20, 172], elbow: [-33, 142] },
+          { hand: [20, 172], elbow: [33, 142] },
         ],
         face: 'sleep',
         shoes: 'none',
         must: { hat: true, top: 'tee', shirt: palette.yellow[200], bottom: 'shorts', pants: palette.yellow[200] },
-        over:
-          line('M-22 62Q-24 40 0 38Q24 40 22 62Q0 54 -22 62Z'.replace(/62/g, '66').replace(/40/g, '46').replace(/38/g, '44').replace(/54/g, '58'), w) +
-          line('M-20 60Q0 52 20 60', { w: 2, stroke: palette.red[300] }),
+        over: line('M-22 66Q-24 46 0 44Q24 46 22 66Q0 58 -22 66Z', w) + line('M-20 60Q0 52 20 60', { w: 2, stroke: palette.red[300] }),
       }) +
       drop(-16, 82, 0.6) +
       drop(16, 80, 0.6) +
@@ -181,23 +168,23 @@ export const scenes: Scene[] = [
       line('M58 174H108', { w: 8 }) +
       line('M58 174H108', { w: 2.6, stroke: colors.metal }) +
       line('M-52 60q-7 -8 0 -16t0 -16M52 60q-7 -8 0 -16t0 -16M-64 66q-6 -7 0 -14t0 -12M66 66q-6 -7 0 -14t0 -12', { w: 3, stroke: colors.metalShadow }),
-  },
-  {
+  }),
+  scene({
     name: 'bath',
     ko: '거품 목욕을 한다',
     en: 'Taking a bubble bath',
     zh: '泡泡浴',
     looks: { person: { specs: false, shirt: clothes.white } },
     box: [-98, 54, 204, 162],
-    draw: () =>
-      P({
+    draw: ({ person }) =>
+      person({
         at: -34,
         hip: [0, 188],
         legs: false,
         nod: [0, 2],
-        hands: [
-          [-34, 160, -30, 146, 3],
-          [30, 160, 30, 146, 3],
+        arms: [
+          { hand: [-34, 160], elbow: [-30, 146], shape: 'none' },
+          { hand: [30, 160], elbow: [30, 146], shape: 'none' },
         ],
         face: 'smile',
         must: { top: 'tee' },
@@ -234,23 +221,23 @@ export const scenes: Scene[] = [
       foam(50, 112, 6) +
       foam(62, 98, 4.5) +
       foam(44, 96, 3.5),
-  },
-  {
+  }),
+  scene({
     name: 'diaper',
     ko: '기저귀를 갈아 준다',
     en: 'Changing a diaper',
     zh: '换尿布',
     looks: { person: { specs: false, top: 'plain' } },
     box: [-104, 4, 208, 212],
-    draw: () => {
+    draw: ({ person }) => {
       const a: Pose = {
           hip: [0, 140],
           legs: false,
           nod: [0, 1],
           up: 5,
-          hands: [
-            [-25, 117, -44, 101, 1],
-            [16, 113, 42, 101, 1],
+          arms: [
+            { hand: [-25, 117], elbow: [-44, 101] },
+            { hand: [16, 113], elbow: [42, 101] },
           ],
           face: 'smile',
         },
@@ -272,7 +259,7 @@ export const scenes: Scene[] = [
           line('M-5 -24q5 5 10 0', { w: 2.4 }) +
           line('M-1 -48q1 -7 6 -5q3 3 -1 5', { w: 2.4 })
       return (
-        P({ ...a, part: 'body' }) +
+        person.body(a) +
         line('M-84 112Q-84 104 -76 104H76Q84 104 84 112L90 150Q90 156 84 156H-84Q-90 156 -90 150Z', f(palette.blue[100])) +
         line('M-74 111H74L80 149H-80Z', { w: 1.8, stroke: palette.blue[300] }) +
         line('M-98 156H98V166H-98Z', f(colors.lightWood)) +
@@ -280,81 +267,75 @@ export const scenes: Scene[] = [
         line('M-84 172H-4V206H-84ZM4 172H84V206H4Z', { w: 2, fill: colors.lightWood }) +
         line('M-50 188h12M38 188h12', { w: 3 }) +
         g(-30, 130, baby, -90) +
-        P({
+        person.arms({
           ...a,
-          part: 'arms',
-          gesture: [
-            { kind: 'pinch', angle: 8 },
-            { kind: 'clutch', angle: 150 },
+          arms: [
+            { hand: [-25, 117], elbow: [-44, 101], shape: 'pinch', angle: 8 },
+            { hand: [16, 113], elbow: [42, 101], shape: 'clutch', angle: 150 },
           ],
         }) +
         [116, 125, 134].map((y) => `<rect x="52" y="${y}" width="24" height="9" rx="4" fill="${palette.white}" stroke="${colors.outline}" stroke-width="3"/>`).join('') +
         line('M57 120.500h6M57 129.500h6M57 138.500h6', { w: 2, stroke: palette.blue[300] })
       )
     },
-  },
-  {
+  }),
+  scene({
     name: 'feed-baby',
     ko: '아기에게 우유를 먹인다',
     en: 'Bottle-feeding a baby',
     zh: '给宝宝喂奶',
     box: [-62, 0, 124, 222],
-    draw: () =>
-      (() => {
-        const a: Pose = {
-          hands: [
-            [15, 122, -32, 114, 1],
-            [14, 104, 36, 118, 1],
-          ],
-          nod: [-2, 1],
-          up: 4,
-          look: -3,
-          face: 'smile',
-        }
-        return (
-          P({
-            ...a,
-            over:
-              line('M-25 101Q-25 87 -10 88L6 92Q20 98 20 114Q10 126 -8 121Q-25 116 -25 101Z', f(palette.red[100])) +
-              ring(-14, 97, 12, palette.brown[200]) +
-              line('M-20 93h.1M-11 93h.1', { w: 3.2 }) +
-              line('M-8.500 103H-4', { w: 7 }) +
-              line('M-8.500 103H-3', { w: 3.4, stroke: palette.sand[100] }) +
-              line('M-4 97.500H18V108.500H-4Z', w) +
-              line('M4 97.500v4M9 97.500v4M14 97.500v4', { w: 1.6 }) +
-              line('M-2.500 104H16.500V107H-2.500Z', { fill: palette.sand[100], w: 0, stroke: palette.sand[100] }),
-            grips: [[14, 122, { kind: 'clutch', angle: 0 }]],
-          }) + P({ ...a, far: [true, false], part: 'arms' })
-        )
-      })() + p.heart(46, 56, palette.red[100]),
-  },
-  {
+    draw: ({ person }) => {
+      const a: Pose = {
+        arms: [
+          { hand: [15, 122], elbow: [-32, 114] },
+          { hand: [14, 104], elbow: [36, 118] },
+        ],
+        nod: [-2, 1],
+        up: 4,
+        look: -3,
+        face: 'smile',
+      }
+      return (
+        person({
+          ...a,
+          over:
+            line('M-25 101Q-25 87 -10 88L6 92Q20 98 20 114Q10 126 -8 121Q-25 116 -25 101Z', f(palette.red[100])) +
+            ring(-14, 97, 12, palette.brown[200]) +
+            line('M-20 93h.1M-11 93h.1', { w: 3.2 }) +
+            line('M-8.500 103H-4', { w: 7 }) +
+            line('M-8.500 103H-3', { w: 3.4, stroke: palette.sand[100] }) +
+            line('M-4 97.500H18V108.500H-4Z', w) +
+            line('M4 97.500v4M9 97.500v4M14 97.500v4', { w: 1.6 }) +
+            line('M-2.500 104H16.500V107H-2.500Z', { fill: palette.sand[100], w: 0, stroke: palette.sand[100] }),
+          grips: [{ at: [14, 122], shape: 'clutch', angle: 0 }],
+        }) +
+        person.arms({ ...a, far: [true, false] }) +
+        p.heart(46, 56, palette.red[100])
+      )
+    },
+  }),
+  scene({
     name: 'stroller',
     ko: '유아차를 밀며 걷는다',
     en: 'Pushing a stroller',
     zh: '推婴儿车',
     box: [-50, 0, 170, 222],
-    draw: () =>
-      P({
+    draw: ({ person }) =>
+      person({
         ...step,
-        hands: [
-          [38, 120, 16, 118],
-          [42, 120, 20, 118],
+        arms: [
+          { hand: [38, 120], elbowNear: [16, 118] },
+          { hand: [42, 120], elbowNear: [20, 118] },
         ],
         face: 'smile',
-        behind: '',
       }) +
       bar(38, 118, 58, 176, 5.5, colors.darkPlastic) +
       bar(28, 119, 50, 119, 5.5, colors.darkPlastic) +
-      P({
-        ...step,
-        hands: [HANG, HANG],
-        part: 'grips',
-        grips: [
-          [44, 120, { kind: 'grip', angle: 0 }],
-          [35, 120, { kind: 'grip', angle: 0 }],
-        ],
-      }) +
+      person.hands([
+        { at: [44, 120], shape: 'grip', angle: 0 },
+        { at: [35, 120], shape: 'grip', angle: 0 },
+      ]) +
       line('M50 150H112Q112 184 84 186H74Q52 182 50 150Z', f(palette.blue[400])) +
       line('M112 150Q114 112 78 112V150Z', f(palette.blue[600])) +
       line('M112 150L78 112M94 116L79 149', { w: 2 }) +
@@ -364,17 +345,17 @@ export const scenes: Scene[] = [
       line('M53 156Q58 150 72 151.500Q88 148 96 155Z', f(palette.yellow[100])) +
       bar(66, 184, 100, 200, 5, colors.darkPlastic) +
       bar(94, 184, 62, 200, 5, colors.darkPlastic) +
-      p.wheel(60, 202, 10).replace(/stroke-width="7"/, 'stroke-width="6"') +
-      p.wheel(102, 202, 10).replace(/stroke-width="7"/, 'stroke-width="6"'),
-  },
-  {
+      p.wheel(60, 202, 10, 6) +
+      p.wheel(102, 202, 10, 6),
+  }),
+  scene({
     name: 'wash-hands',
     ko: '손을 씻는다',
     en: 'Washing hands',
     zh: '洗手',
     looks: { person: { top: 'plain', shirt: clothes.teal } },
     box: [-44, 0, 160, 222],
-    draw: () =>
+    draw: ({ person }) =>
       line('M22 130H104Q102 156 78 158H50Q26 156 22 130Z', f(palette.blue[50])) +
       line('M54 158H74L78 212H50Z', f(palette.blue[50])) +
       line('M18 130H108', { w: 9 }) +
@@ -382,21 +363,16 @@ export const scenes: Scene[] = [
       line('M92 128V96Q92 86 80 86H66V94', { w: 9 }) +
       line('M92 127V96Q92 86 80 86H66V93', { w: 3.4, stroke: colors.metal }) +
       line('M84 82h14', { w: 6 }) +
-      P({
+      person({
         ...st,
         at: 8,
         lean: 7,
         nod: [2, 2],
         up: 5,
-        hands: [
-          [64, 115, 32, 128, 1],
-          [72, 108, 46, 102, 1, 10],
+        arms: [
+          { hand: [64, 115], elbow: [32, 128], shape: 'clutch', angle: -8 },
+          { hand: [72, 108], elbow: [46, 102], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
         ],
-        gesture: [
-          { kind: 'clutch', angle: -8 },
-          { kind: 'flat', angle: 14 },
-        ],
-        top1: true,
         face: 'smile',
       }) +
       line('M66 96V101', { w: 6, stroke: palette.blue[300] }) +
@@ -404,15 +380,15 @@ export const scenes: Scene[] = [
       foam(56, 100, 3) +
       line('M98 128v-10h12v10z', f(palette.red[100])) +
       line('M104 117v-6h-5', { w: 2.8 }),
-  },
-  {
+  }),
+  scene({
     name: 'laundry',
     ko: '빨래를 넌다',
     en: 'Hanging up laundry',
     zh: '晾衣服',
     looks: { person: { top: 'turtle' } },
     box: [-94, 0, 214, 218],
-    draw: () =>
+    draw: ({ person }) =>
       bar(-84, 10, -84, 210, 6, colors.wood) +
       bar(110, 10, 110, 210, 6, colors.wood) +
       line('M-84 14Q12 26 110 14', { w: 3 }) +
@@ -426,18 +402,18 @@ export const scenes: Scene[] = [
       line('M85 18H102V62H85Z', f(palette.blue[100])) +
       line('M91.500 23v-9', { w: 6 }) +
       line('M91.500 22v-7', { w: 2.6, stroke: palette.yellow[100] }) +
-      P({ ...st, at: -14, lean: 0, gesture: [{ kind: 'grip', angle: 90 }], hands: [[48, 30, 30, 64, 1], HID], up: -4, nod: [-3, 0], face: 'smile' }) +
+      person({ ...st, at: -14, lean: 0, arms: [{ hand: [48, 30], elbow: [30, 64], shape: 'grip', angle: 90 }, 'rest'], up: -4, nod: [-3, 0], face: 'smile' }) +
       line('M-78 184H-46L-50 211H-74Z', f(colors.lightWood)) +
       line('M-76 192h28M-75 200h26', { w: 2, stroke: colors.wood }) +
       line('M-76 184Q-74 172 -64 176Q-54 170 -48 184Z', f(palette.green[100])),
-  },
-  {
+  }),
+  scene({
     name: 'choose-clothes',
     ko: '옷을 고른다',
     en: 'Choosing clothes',
     zh: '挑衣服',
     box: [-74, 0, 202, 222],
-    draw: () =>
+    draw: ({ person }) =>
       bar(26, 60, 26, 208, 6, colors.metal) +
       bar(108, 60, 108, 208, 6, colors.metal) +
       bar(18, 58, 116, 58, 6, colors.metal) +
@@ -451,16 +427,16 @@ export const scenes: Scene[] = [
       )
         .map(([x, c]) => line(`M${x} 68V62q0 -5 4 -4`, { w: 2.6 }) + line(`M${x - 4} 69Q${x} 74 ${x + 4} 69L${x + 12} 74L${x + 13} 88L${x + 8} 88V126H${x - 8}V88L${x - 13} 88L${x - 12} 74Z`, f(c)))
         .join('') +
-      P({ ...st, at: -22, hands: [[52, 88, 24, 104], 'rest'], up: -1, face: 'calm' }) +
+      person({ ...st, at: -22, arms: [{ hand: [52, 88], elbowNear: [24, 104] }, 'rest'], up: -1, face: 'calm' }) +
       p.q(-52, 40),
-  },
-  {
+  }),
+  scene({
     name: 'escalator',
     ko: '에스컬레이터를 타고 올라간다',
     en: 'Riding an escalator',
     zh: '乘自动扶梯',
     box: [-98, -34, 206, 266],
-    draw: () =>
+    draw: ({ person }) =>
       line('M-88 226V196H-60V184H-36V172H-12V160H12V148H36V136H60V124H100V226Z', f(palette.gray[100])) +
       line('M-60 196H-88M-36 184H-60M-12 172H-36M12 160H-12M36 148H12M60 136H36M100 124H60', { w: 5 }) +
       (
@@ -474,31 +450,31 @@ export const scenes: Scene[] = [
       )
         .map(([x, y]) => line(`M${x + 5} ${y + 2}v9M${x + 10} ${y + 2}v9M${x + 15} ${y + 2}v9M${x + 20} ${y + 2}v9`, { w: 1.8, stroke: colors.printedText }))
         .join('') +
-      P({
+      person({
         ...st,
-        at: 0,
+        at: -2,
         hip: [0, 96],
         feet: [
           [-6, 154],
           [10, 154],
         ],
-        hands: [[36, 86, 14, 76], HID],
+        arms: [{ hand: [36, 86], elbowNear: [14, 76] }, 'rest'],
         face: 'smile',
-      }).replace('translate(0 0)', 'translate(-2 0)') +
+      }) +
       line('M-88 158L76 76Q84 72 92 72H100', { w: 9 }) +
       line('M-88 158L76 76Q84 72 92 72H100', { w: 3.4, stroke: palette.red[300] }) +
-      line('M-88 162V212L60 139H100V80Q88 78 80 82Z', { fill: palette.sky[100], w: 2.4 }).replace(`fill="${palette.sky[100]}"`, `fill="${palette.sky[100]}" fill-opacity=".45"`) +
-      P({ ...st, at: -2, hip: [0, 96], hands: [[36, 86, 14, 76], HID], part: 'grips', grips: [[36, 86, { kind: 'grip', angle: -26 }]] }) +
+      line('M-88 162V212L60 139H100V80Q88 78 80 82Z', { fill: palette.sky[100], cover: 0.45, w: 2.4 }) +
+      person.hands([{ at: [36, 86], shape: 'grip', angle: -26 }], { at: -2 }) +
       line('M-88 211L60 138H100V152H64L-88 226Z', f(colors.metal)) +
       p.arrow(46, 46, 60, 39, 74, 32, 3.6),
-  },
-  {
+  }),
+  scene({
     name: 'elevator',
     ko: '엘리베이터를 기다린다',
     en: 'Waiting for an elevator',
     zh: '等电梯',
     box: [-112, -4, 222, 226],
-    draw: () =>
+    draw: ({ person }) =>
       line('M-2 18H104V212H-2Z', f(palette.gray[100])) +
       line('M8 25H94V212H8Z', f(palette.gray[50])) +
       line('M51 25V212', { w: 3 }) +
@@ -509,33 +485,32 @@ export const scenes: Scene[] = [
       line('M-23 103h17v34h-17z', f(palette.gray[50])) +
       ring(-14.5, 113, 5, palette.orange[300]) +
       ring(-14.5, 127, 5) +
-      P({ ...st, at: -81, hands: [[42, 116, 20, 122], HID], gesture: [{ kind: 'point', angle: -2 }], face: 'calm' }),
-  },
-  {
+      person({ ...st, at: -81, arms: [{ hand: [42, 116], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
+  }),
+  scene({
     name: 'newspaper',
     ko: '신문을 읽는다',
     en: 'Reading a newspaper',
     zh: '看报纸',
     looks: { person: { dye: hairColors.gray } },
     box: [-80, 20, 160, 204],
-    draw: () =>
+    draw: ({ person }) =>
       line('M-56 208V120Q-56 108 -44 108H44Q56 108 56 120V211Z', f(palette.orange[400])) +
       line('M-46 172H46V186H-46Z', f(palette.red[200])) +
       line('M-46 186H46V208H-46Z', f(palette.sand[300])) +
-      P({
+      person({
         hip: [0, 172],
         legs: 'sit',
         floor: 214,
-        hands: [
-          [-40, 122, -50, 146, 1],
-          [40, 122, 50, 146, 1],
+        arms: [
+          { hand: [-40, 122], elbow: [-50, 146] },
+          { hand: [40, 122], elbow: [50, 146] },
         ],
         up: 4,
         face: 'calm',
-
         grips: [
-          [-40, 122, { kind: 'grip', angle: 90 }],
-          [40, 122, { kind: 'grip', angle: -90 }],
+          { at: [-40, 122], shape: 'grip', angle: 90 },
+          { at: [40, 122], shape: 'grip', angle: -90 },
         ],
         over:
           line('M-40 96L0 102L40 96V146L0 152L-40 146Z', w) +
@@ -547,18 +522,18 @@ export const scenes: Scene[] = [
       }) +
       line('M-70 158H-50Q-46 158 -46 164V211H-70ZM70 158H50Q46 158 46 164V211H70Z', f(palette.orange[400])) +
       line('M-64 208v10M64 208v10', { w: 7 }),
-  },
-  {
+  }),
+  scene({
     name: 'trip',
     ko: '걷다가 넘어진다',
     en: 'Tripping over',
     zh: '走路绊倒',
     box: [-108, -6, 206, 226],
-    draw: () =>
+    draw: ({ person }) =>
       g(
         20,
         29,
-        P({
+        person({
           side: true,
           lean: 14,
           hip: [-6, 130],
@@ -571,11 +546,10 @@ export const scenes: Scene[] = [
           toes: [-1, 1],
           look: 5,
           nod: [4, 4],
-          hands: [
-            [60, 98, 36, 104, 1],
-            [58, 70, 34, 80, 1],
+          arms: [
+            { hand: [60, 98], elbow: [36, 104], shape: 'open' },
+            { hand: [58, 70], elbow: [34, 80], shape: 'open' },
           ],
-          open: 2,
           face: 'surprise',
           must: trousers,
         }),
@@ -586,28 +560,25 @@ export const scenes: Scene[] = [
       sheet(72, 60, 24, 18, 22) +
       sheet(48, 26, -18, 18, 22) +
       line('M-70 110q-8 12 -4 26M-58 100l-6 -6', { w: 3 }),
-  },
-  {
+  }),
+  scene({
     name: 'letter',
     ko: '편지를 쓴다',
     en: 'Writing a letter',
     zh: '写信',
     looks: { person: { dye: hairColors.gray } },
     box: [-84, 10, 168, 206],
-    draw: () =>
-      P({
+    draw: ({ person }) =>
+      person.body({
         legs: false,
         hip: [0, 150],
-        hands: [
-          [-26, 141, -33, 119, 1],
-          [17, 133, 33, 115, 1],
+        arms: [
+          { hand: [-26, 141], elbow: [-33, 119] },
+          { hand: [17, 133], elbow: [33, 115], shape: 'grip', angle: -62 },
         ],
-        gesture: [null, { kind: 'grip', angle: -62 }],
         nod: [1, 4],
         up: 6,
         face: 'smile',
-
-        part: 'body',
       }) +
       p.table(78) +
       line('M-26 136H18L22 154H-30Z', w) +
@@ -615,75 +586,72 @@ export const scenes: Scene[] = [
       line('M34 138H62L66 152H36Z', f(palette.sand[100])) +
       line('M34 138L50 146L62 138', { w: 2 }) +
       ring(50, 146, 2.5, palette.red[300]) +
-      P({
+      person.arms({
         legs: false,
         hip: [0, 150],
-        hands: [
-          [-26, 141, -33, 119, 1],
-          [17, 133, 33, 115, 3],
+        arms: [
+          { hand: [-26, 141], elbow: [-33, 119] },
+          { hand: [17, 133], elbow: [33, 115], shape: 'none' },
         ],
         nod: [1, 4],
-        part: 'arms',
       }) +
       line('M8 147L20 124', { w: 5 }) +
       line('M10 143L19 126', { w: 1.8, stroke: palette.sky[200] }) +
-      P({ legs: false, hip: [0, 150], hands: [L, R], part: 'grips', grips: [[17, 133, { kind: 'grip', angle: -62 }]] }) +
+      person.hands([{ at: [17, 133], shape: 'grip', angle: -62 }]) +
       p.heart(46, 64, palette.red[100]),
-  },
-  {
+  }),
+  scene({
     name: 'mail',
     ko: '편지를 부친다',
     en: 'Mailing a letter',
     zh: '寄信',
     box: [-66, 0, 166, 222],
-    draw: () =>
+    draw: ({ person }) =>
       line('M40 88Q40 66 64 66T88 88V190H40Z', f(palette.red[400])) +
       line('M34 190H94V212H34Z', f(palette.red[500])) +
       line('M40 88H88', { w: 2.4 }) +
       line('M47 98H82V110H47Z', f(colors.outline)) +
       line('M52 122H76V146H52Z', w) +
       line('M56 129h16M56 135h16M56 141h9', { w: 1.8 }) +
-      P({
+      person({
         ...st,
         at: -30,
-        gesture: [{ kind: 'hold', angle: 0 }],
-        hands: [[45, 104, 16, 118], HID],
+        arms: [{ hand: [45, 104], elbowNear: [16, 118], shape: 'hold', angle: 0 }, 'rest'],
         face: 'smile',
         held: '<g transform="translate(14 0)">' + line('M36 99H70V109H36Z', w) + line('M36 99L51 105L62 99', { w: 1.8 }) + '</g>',
       }) +
       line('M50 98H82V110H50Z', f(colors.outline)),
-  },
-  {
+  }),
+  scene({
     name: 'donate',
     ko: '모금함에 기부한다',
     en: 'Donating',
     zh: '往募捐箱捐款',
     box: [-62, 0, 150, 222],
-    draw: () =>
+    draw: ({ person }) =>
       p.stand(16, 148, 66) +
       line('M24 104H74V148H24Z', { fill: palette.sky[100] }) +
       line('M20 100H78V108H20Z', f(palette.blue[400])) +
       line('M26 94H72L78 100H20Z', f(palette.blue[100])) +
       line('M40 97.500H60', { w: 3 }) +
       p.heart(49, 126, colors.heart) +
-      P({
+      person({
         ...st,
         at: -26,
-        hands: [[56, 82, 27, 104], HID],
+        arms: [{ hand: [56, 82], elbowNear: [27, 104], shape: 'pinch', angle: 6 }, 'rest'],
         up: 4,
         face: 'smile',
-        gesture: [{ kind: 'pinch', angle: 6 }],
-        over: ring(74, 82, 8.5, colors.gold) + line('M77.500 78v8', { w: 2 }) + line('M60 86.500L69 85', { w: 8 }) + line('M54 86.500L69 85', { w: 3.4, stroke: lookOf().skin }),
+        over: ring(74, 82, 8.5, colors.gold) + line('M77.500 78v8', { w: 2 }) + line('M60 86.500L69 85', { w: 8 }) + line('M54 86.500L69 85', { w: 3.4, stroke: person.look.skin }),
       }) +
       line('M48 65v-8M37 69l-6 -6M59 69l6 -6', { w: 2.8 }),
-  },
-  {
+  }),
+  scene({
     name: 'atm',
     ko: '현금을 찾는다',
     en: 'Withdrawing cash',
     zh: '取现金',
     box: [-56, 0, 164, 222],
-    draw: () =>
+    draw: ({ person }) =>
       line('M28 44H98V212H28Z', f(palette.sky[300])) +
       line('M34 28H92V44H34Z', f(palette.blue[600])) +
       line('M44 36h38', { w: 3.4, stroke: palette.white }) +
@@ -697,15 +665,15 @@ export const scenes: Scene[] = [
       line('M39 129H79V148H39Z', f(palette.teal[200])) +
       ring(63, 139, 4) +
       line('M36 160H90V200H36Z', { w: 2.2, stroke: palette.sky[400] }) +
-      P({ ...st, at: -11, lean: 6, gesture: [{ kind: 'hold', angle: 2 }], hands: [[42, 141, 22, 122], HID], up: 4, face: 'smile' }),
-  },
-  {
+      person({ ...st, at: -11, lean: 6, arms: [{ hand: [42, 141], elbowNear: [22, 122], shape: 'hold', angle: 2 }, 'rest'], up: 4, face: 'smile' }),
+  }),
+  scene({
     name: 'draw',
     ko: '그림을 그린다',
     en: 'Drawing a picture',
     zh: '画画',
     box: [-62, 0, 182, 222],
-    draw: () =>
+    draw: ({ person }) =>
       '<g transform="translate(12 0)">' +
       bar(60, 48, 60, 206, 5, colors.wood) +
       bar(38, 62, 24, 210, 6, colors.wood) +
@@ -718,13 +686,12 @@ export const scenes: Scene[] = [
       line('M31 74Q37 63 44 69T57 67', { w: 4, stroke: palette.red[400] }) +
       line('M22 120H98V126H22Z', f(colors.wood)) +
       '</g>' +
-      P({
+      person({
         ...st,
         at: -26,
-        gesture: [{ kind: 'pinch', angle: -44 }],
-        hands: [
-          [52, 108, 22, 112],
-          [31, 137, 25, 112, 1, 9],
+        arms: [
+          { hand: [52, 108], elbowNear: [22, 112], shape: 'pinch', angle: -44 },
+          { hand: [31, 137], elbow: [25, 112], shoulder: 9 },
         ],
         look: 6,
         whole: true,
@@ -743,14 +710,14 @@ export const scenes: Scene[] = [
           line('M-17 1.500Q-10 1 -7.500 -1.500', { w: 3, stroke: skins.light }) +
           '',
       ),
-  },
-  {
+  }),
+  scene({
     name: 'trash',
     ko: '쓰레기를 분리해 버린다',
     en: 'Sorting the trash',
     zh: '垃圾分类',
     box: [-52, 0, 178, 222],
-    draw: () =>
+    draw: ({ person }) =>
       line('M22 144H60V154H22Z', f(colors.outline)) +
       line('M24 148h34l-4 63h-26z', f(palette.blue[400])) +
       line('M19 144H63V152H19Z', f(palette.blue[400])) +
@@ -761,7 +728,7 @@ export const scenes: Scene[] = [
       g(41, 182, line('M-3 -11H3V-7Q6 -5 6 -1V11H-6V-1Q-6 -5 -3 -7Z', { fill: palette.white, w: 2 })) +
       g(99, 180, line('M-8 -10H4L8 -6V10H-8Z', { fill: palette.white, w: 2 }) + line('M-4 -3H4M-4 2H4', { w: 1.6 })) +
       g(39, 117, line('M-5 -14H5V-9Q8 -6 8 -2V12Q8 15 5 15H-5Q-8 15 -8 12V-2Q-8 -6 -5 -9Z', f(colors.glass)) + line('M-8 2h16', { w: 2 })) +
-      P({ ...st, at: -16, lean: 4, hands: [[47, 120, 22, 114], HID], gesture: [{ kind: 'clutch', angle: 0 }], up: 4, face: 'smile' }) +
+      person({ ...st, at: -16, lean: 4, arms: [{ hand: [47, 120], elbowNear: [22, 114], shape: 'clutch', angle: 0 }, 'rest'], up: 4, face: 'smile' }) +
       line('M55 120v12M50 127l5 6l5 -6', { w: 2.8 }),
-  },
+  }),
 ]

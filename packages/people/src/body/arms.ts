@@ -1,21 +1,21 @@
-import type { Bone, Figure } from './pose.ts'
+import type { Figure } from './pose.ts'
 import { colors, tone } from '@chatdraw/colors'
 import { hairs } from '../clothes/hair.ts'
 import { line, type Point, pt, W } from '../pen.ts'
 import { handShape } from './hands.ts'
-import { across, away, band, bare, between, dot, tube } from './limbs.ts'
+import { across, away, band, bare, between, dot, type Joint, tube } from './limbs.ts'
 import { backLine, outline } from './torso.ts'
-const hand = ({ bones, grips, open, gesture, glove, skin, side, short, sx, hy }: Figure, i: 0 | 1) => {
-  const { mid, end, front } = bones[i],
-    turn = (Math.atan2(end[1] - mid[1], end[0] - mid[0]) * 180) / Math.PI,
-    color = glove || skin,
-    wrist = () => (short && !glove ? bare(between(end, mid, Math.min(0.78, 17 / Math.hypot(mid[0] - end[0], mid[1] - end[1]))), end, 9, skin) : '')
-  if (front === 3 || grips.some((p) => away([p[0], p[1]], end, end) < 9)) return ''
-  if (open === i || open === 2) return handShape('open', end, turn, color, side ? false : end[0] < sx)
-  const shown = gesture[i]
-  if (shown) return typeof shown === 'string' ? handShape(shown, end, turn, color, undefined, wrist()) : handShape(shown.kind, end, shown.angle ?? turn, color, undefined, wrist())
-  if (end[1] > hy - 16 && Math.abs(turn - 90) < 50) return dot(end, 14 + W) + dot(end, 14 - W, color)
-  return handShape('wrap', end, turn, color, undefined, wrist())
+const hand = ({ arms, bones, grips, glove, skin, side, short, sx, hy }: Figure, i: 0 | 1) => {
+  const { shape, angle } = arms[i],
+    { mid, end } = bones[i],
+    along = (Math.atan2(end[1] - mid[1], end[0] - mid[0]) * 180) / Math.PI,
+    color = glove || skin
+  if (shape === 'none' || grips.some(({ at }) => away(at, end, end) < 9)) return ''
+  // The thumb of an open hand that follows its arm is on the inside
+  if (shape === 'open' && angle === undefined) return handShape('open', end, along, color, side ? false : end[0] < sx)
+  if (!shape && end[1] > hy - 16 && Math.abs(along - 90) < 50) return dot(end, 14 + W) + dot(end, 14 - W, color)
+  const wrist = short && !glove ? bare(between(end, mid, Math.min(0.78, 17 / Math.hypot(mid[0] - end[0], mid[1] - end[1]))), end, 9, skin) : ''
+  return handShape(shape ?? 'wrap', end, angle ?? along, color, undefined, wrist)
 }
 /** The fold inside the elbow */
 const crease = (p: Point, q2: Point, r: Point, c: string) => {
@@ -74,14 +74,14 @@ const edge = (a: Point, b: Point, k: number, end: Point) => {
 }
 const blend = (a: Point, b: Point, w: number, cloth: string) => bare(between(a, b, -0.12), between(a, b, 0.1), w - 0.2, cloth)
 /** Where the outline of the sleeve begins: under a scarf or a hood, at the front edge of the body when the arm reaches forward, else at the shoulder */
-const sleeveFrom = ({ hair, side, wear, short, sewn, sx }: Figure, { mid, end, front }: Bone, a: Point, forward: boolean) => {
+const sleeveFrom = ({ hair, side, wear, short, sewn, sx }: Figure, { mid, end }: Joint, a: Point, forward: boolean, front: boolean) => {
   if (hairs[hair].wraps && (!front || !side)) return !side && end[1] < a[1] ? 0.74 : 0.55
   if (forward) return Math.max(0.35, Math.min(0.8, (sx + 17 - a[0]) / (mid[0] - a[0] || 1)))
   if (side) return wear.hood ? 0.34 : short ? 0.02 : 0.16
   return sewn ? 0.3 : 0.34
 }
 /** Cuffs, ribs, buttons and stripes of a sleeve */
-const trimmings = ({ wear, second, side, short, cloth }: Figure, { mid, end, front }: Bone, a: Point, long: number) => {
+const trimmings = ({ wear, second, side, short, cloth }: Figure, { mid, end }: Joint, a: Point, long: number, front: boolean) => {
   const seen = !front || side
   const along = (t: number, k: number, len: number, w: number, c: string) => {
     const p = between(mid, end, t),
@@ -117,19 +117,20 @@ export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
     pass = whole && given !== 'hand' ? (given === 'over' ? 'all' : given === 'all' ? given : 'none') : given
   if (pass === 'none') return ''
   if (pass === 'hand') return hand(fig, i)
-  const { mid, end, front } = fig.bones[i],
+  const { mid, end } = fig.bones[i],
+    front = fig.arms[i].elbow !== undefined,
     a = fig.shoulders[i],
     forward = side && !sewn && !wear.loose && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.9,
     long = rolled ? 0.42 : forward && short ? 1 : 0.74,
     sleeve = between(a, mid, long)
   if (pass === 'under') return short ? dot(a, 19) + bare(a, sleeve, 19, colors.outline) : tube([a, mid, end], 14, cloth)
   if (pass === 'join') return sewn ? '' : short ? dot(a, 13, cloth) + bare(a, between(a, mid, 0.6), 13, cloth) : dot(a, 11, cloth) + bare(a, between(a, mid, 0.6), 11, cloth)
-  const finish = trimmings(fig, fig.bones[i], a, long) + hand(fig, i)
+  const finish = trimmings(fig, fig.bones[i], a, long, front) + hand(fig, i)
   if (pass === 'all')
     return (
       (short ? tube([a, mid, end], 12, skin) + dot(a, 19) + dot(a, 13, cloth) + band(a, sleeve, 16, cloth) : tube([a, mid, end], 14, cloth)) + (whole && !far[i] ? joinWhole(fig, a, mid) : '') + finish
     )
-  const from = between(a, mid, sleeveFrom(fig, fig.bones[i], a, forward)),
+  const from = between(a, mid, sleeveFrom(fig, fig.bones[i], a, forward, front)),
     raised = sewn && front && end[1] < a[1]
   return (
     (raised ? armhole(from, mid, cloth) : '') +

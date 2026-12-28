@@ -26,9 +26,9 @@ export const backLine = (fig: Figure) => {
 }
 export const torso = (fig: Figure) => line(outline(fig), { fill: fig.color })
 /** What the top has on it, such as buttons and pockets */
-export const details = ({ hx, sx, sy, side, wear, color, second, far, bones, hands }: Figure) => {
+export const details = ({ hx, sx, sy, side, wear, color, second, far, arms }: Figure) => {
   const at = (u: number, v: number) => pt([sx + ((hx - sx) * v) / 60 + u, sy + v])
   if (!side) return wear.front(at, color, second)
-  const covered = !far[0] && bones[0].front !== 3 && hands[0][0] > 10 && hands[0][1] < 118
+  const covered = !far[0] && arms[0].shape !== 'none' && arms[0].hand[0] > 10 && arms[0].hand[1] < 118
   return wear.side(at, color, second, covered)
 }

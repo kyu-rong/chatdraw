@@ -107,7 +107,10 @@ export const handShape = (kind: HandName, at: Point, turn: number, skin: string,
   const T = `<g transform="translate(${pt(at)}) rotate(${n(turn)})${flip ? ' scale(1 -1)' : ''}${kind === 'open' ? ' scale(.88)' : ''}">`
   return T + draw(1, colors.outline) + '</g>' + wrist + T + draw(-1, skin) + (lines ? line(lines, { w: 1.7 }) : '') + '</g>'
 }
-/** Where a hand is on a thing, and its shape */
-export type Grip = [x: number, y: number, hand?: { kind: HandName; angle: number }]
-/** A hand on a thing: a dot, or a shape when the pose names one */
-export const grip = ([x, y, hand]: Grip, skin: string) => (hand ? handShape(hand.kind, [x, y], hand.angle, skin) : dot([x, y], 14 + W) + dot([x, y], 14 - W, skin))
+/** A hand without its arm, on a thing that it holds. Without a shape it is a fist. */
+export interface Grip {
+  at: Point
+  shape?: HandName
+  angle?: number
+}
+export const grip = ({ at, shape, angle = 0 }: Grip, skin: string) => (shape ? handShape(shape, at, angle, skin) : dot(at, 14 + W) + dot(at, 14 - W, skin))

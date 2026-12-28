@@ -1,12 +1,12 @@
-import type { Hand, Must, Pose } from '../body/pose.ts'
+import type { Arm, Must, Pose } from '../body/pose.ts'
 // What several scene files share: poses to start from, and small things
 import { clothes, colors, palette } from '@chatdraw/colors'
 import { prop as p } from '../props.ts'
 import { line } from '../pen.ts'
 export const w = { fill: palette.white },
   f = (c: string | undefined) => ({ fill: c })
-/** A pose without hands, for scenes to start from */
-type Stance = Omit<Pose, 'hands'>
+/** A pose without arms, for scenes to start from */
+type Stance = Omit<Pose, 'arms'>
 export const st: Stance = {
     side: true,
     lean: 2,
@@ -19,8 +19,7 @@ export const st: Stance = {
     toes: [1, 1],
     look: 5,
   },
-  HANG: Hand = [-10, 145, -13, 117],
-  HID = 'rest' as const
+  HANG: Arm = { hand: [-10, 145], elbowNear: [-13, 117] }
 export const step: Stance = {
     ...st,
     lean: 3,
@@ -29,8 +28,8 @@ export const step: Stance = {
       [24, 206],
     ],
   },
-  L: Hand = [-22, 142, -24, 114],
-  R: Hand = [22, 142, 24, 114]
+  L: Arm = { hand: [-22, 142], elbowNear: [-24, 114] },
+  R: Arm = { hand: [22, 142], elbowNear: [24, 114] }
 export const seat: Stance = {
     ...st,
     hip: [-14, 158],
@@ -43,8 +42,9 @@ export const seat: Stance = {
   },
   chair = p.chair(-16, 166)
 
-export const ring = (x: number, y: number, r: number, c = palette.white) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="3"/>`
-export const g = (x: number, y: number, s: string, a = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`
+export const ring = (x: number, y: number, r: number, c = palette.white, w = 3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="${w}"/>`
+/** Moves, turns and scales a drawing. `flip` mirrors it. */
+export const g = (x: number, y: number, s: string, a = 0, k = 1, flip = false) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${flip ? `${-k} ${k}` : k})">${s}</g>`
 export const bubble = (x: number, s: string, W = 26) =>
   g(x, 0, line(`M${6 - W} -42H${W - 6}Q${W} -42 ${W} -36V-20Q${W} -14 ${W - 6} -14H6L0 -3L-6 -14H${6 - W}Q${-W} -14 ${-W} -20V-36Q${-W} -42 ${6 - W} -42Z`, w) + s)
 /** Pain: a small red flash pointing at the place that hurts */
