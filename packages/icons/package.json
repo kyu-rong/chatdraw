@@ -5,6 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
+    "@chatdraw/people": "workspace:*",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/lucide": "^1.2.169"
   }

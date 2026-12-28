@@ -79,6 +79,8 @@ export interface Node extends Look {
   /** Ids of the circles this item belongs to. With two or more, it goes where they overlap. */
   in?: string[]
   icon?: string
+  /** Who is in a picture of people, in the order of the picture. The same name has the same look everywhere in the diagram. */
+  people?: string[]
   emphasis?: boolean
   /** A box that stands out by its size, with larger text. A wide one is a bar as long as the row of boxes it is connected to. */
   scale?: Scale
@@ -165,6 +167,8 @@ export interface Meta {
   chosen?: boolean
   /** The flow runs downward. The layout engine picks the direction that appears larger on screen and records it. */
   down?: boolean
+  /** Everyone in the pictures of people, with the number of their look */
+  cast?: Record<string, number>
 }
 
 export interface Doc {
@@ -210,6 +214,10 @@ export const stacked = (doc: Doc): Node[] => {
   const nodes = Object.values(doc.nodes)
   return nodes.some((n) => n.z) ? nodes.sort((a, b) => (a.z ?? 0) - (b.z ?? 0)) : nodes
 }
+
+/** Whether the box is a card with a large picture of people above its name. A box too small for that shows it as an icon next to the name. */
+export const isPicture = (n: Pick<Node, 'icon' | 'shape' | 'columns' | 'set' | 'w' | 'h'>) =>
+  Boolean(n.icon?.startsWith('people:')) && (n.w ?? 160) >= 56 && (n.h ?? 188) >= 108 && (n.shape ?? 'rect') === 'rect' && !n.columns && !n.set
 
 /** Ids of the icons used in the diagram */
 export const iconsOf = (doc: Doc) => new Set([...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((x) => x.icon ?? []))

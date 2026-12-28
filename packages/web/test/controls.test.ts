@@ -13,6 +13,8 @@ const shape = look('stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opac
 const place = { x: ['editor/commands.ts', 'drag'], y: ['editor/commands.ts', 'drag'], w: ['editor/commands.ts', 'drag a corner'], h: ['editor/commands.ts', 'drag a corner'] } as const
 const typed: Control = ['ui/label.ts', '[data-action="label"]']
 const star: Control = ['main.ts', '[data-action="emphasis"]']
+/** A person cannot do this on screen yet. It comes with editing people by clicking them. */
+const people: Control = ['ui/icons.ts', 'no control yet']
 const icon: Control = ['ui/icons.ts', '[data-action="icon"]']
 
 /**
@@ -33,6 +35,7 @@ const controls: { [K in CommandName]: { [F in Fields<K>]-?: Control } } = {
     group: ['editor/commands.ts', 'drop it in the group'],
     in: ['editor/commands.ts', 'drop it in the circles'],
     icon,
+    people,
     emphasis: star,
     scale: ['ui/panel.ts', '#scale'],
     link: ['ui/link.ts', '[data-action="link"]'],
@@ -52,6 +55,7 @@ const controls: { [K in CommandName]: { [F in Fields<K>]-?: Control } } = {
     group: ['main.ts', '[data-action="group"]'],
     in: ['editor/commands.ts', 'drop it in the circles'],
     icon,
+    people,
     emphasis: star,
     scale: ['ui/panel.ts', '#scale'],
     link: ['ui/link.ts', '[data-action="link"]'],
