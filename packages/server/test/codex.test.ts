@@ -20,7 +20,7 @@ test('Codex draws with only the tools of chatdraw, reports failures and leaves n
     return me.state.chat.at(-1)!
   }
   await me.until(() => me.state.doc)
-  assert.deepEqual(await ask('Draw it', 'high'), { role: 'assistant', text: '{"effort":"high","tools":3,"others":{"notion":{"enabled":false}},"nodes":[1,2]}' })
+  assert.deepEqual(await ask('Draw it', 'high'), { role: 'assistant', text: '{"effort":"high","tools":4,"others":{"notion":{"enabled":false}},"nodes":[1,2]}' })
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
   assert.equal(me.state.doc!.meta.title, 'By Codex')
 

@@ -851,6 +851,27 @@ nav kbd {
   padding: 0 0 0 10px;
   border-left: 1px solid var(--line);
 }
+/* Nothing to open yet */
+#chat-log .tool:has(ol:empty) summary::after {
+  display: none;
+}
+#chat-log li a,
+#chat-log .sources a {
+  display: block;
+  overflow: hidden;
+  padding: 3px 6px;
+  color: var(--ink);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#chat-log .sources {
+  color: var(--muted);
+  font-size: 12px;
+}
+#chat-log .sources a {
+  padding: 3px 0;
+}
 #chat-log li button {
   display: block;
   width: 100%;
