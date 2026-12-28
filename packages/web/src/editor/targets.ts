@@ -1,12 +1,16 @@
 import {
   GROUP,
   boxOf,
+  endOf,
   foldingOf,
   insideNode,
   isCard,
+  isEnd,
+  linkable,
   messagesWith,
   portOf,
   sectionOf,
+  sectionOfEnd,
   sectionOfGroup,
   sizeOf,
   TABLE,
@@ -152,11 +156,20 @@ export class Targets {
     }
   }
 
-  /** The shape an arrow end attaches to. It also attaches just outside the border. */
-  dock(p: Point) {
-    const node = this.nodeAt(p) ?? this.nodeAt(p, 12 / this.view.camera.zoom)
+  /** What an arrow can end at: a shape, or a group as one large box */
+  endAt(id: string) {
     // The shapes inside a folded group are not visible, so nothing can be connected to it.
-    return node && isCard(this.shown, node.id) ? undefined : node
+    if (isCard(this.shown, id)) return
+    return this.shown.nodes[id] || (this.shown.groups[id] && linkable(this.shown, id)) ? endOf(this.shown, id) : undefined
+  }
+  /** Where an arrow end attaches. It also attaches just outside the border. A group is caught by its title row and border, so that a new shape can still be dropped inside. */
+  dock(p: Point, other?: string) {
+    const reach = 12 / this.view.camera.zoom
+    const node = this.nodeAt(p) ?? this.nodeAt(p, reach)
+    if (node) return this.endAt(node.id)
+    const group = this.view.scene.shapes.findLast((s) => s.kind === 'group' && within(p, s.bounds, reach) && (p.y < s.bounds.y + GROUP.head || !within(p, s.bounds, -reach)))
+    const inside = (id: string | undefined): boolean => id !== undefined && (id === group!.id || inside(this.shown.groups[id]?.parent))
+    return group && !(other && inside(this.shown.nodes[other] ? this.shown.nodes[other].group : other)) ? this.endAt(group.id) : undefined
   }
   /** Both ends of the arrow when it is the only selection. Dragging one connects it to another shape. */
   get ends(): [End, Point][] {
@@ -204,7 +217,7 @@ export class Targets {
 
   /** The border on the side of the shape closest to the point */
   portNear(id: string, p: Point): Point {
-    const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.shown.nodes[id]!, side, 0))
+    const ports = (['l', 'r', 't', 'b'] as const).map((side) => portOf(this.endAt(id)!, side, 0))
     const [x, y] = ports.reduce((a, b) => (Math.hypot(a[0] - p.x, a[1] - p.y) <= Math.hypot(b[0] - p.x, b[1] - p.y) ? a : b))
     return { x, y }
   }
@@ -212,12 +225,15 @@ export class Targets {
   /** Whether an arrow can be attached to a side of the shape. In a sequence, messages go between the lifelines. */
   sided(id: string) {
     const { doc } = this.sync
-    return Boolean(doc.nodes[id]) && templateIn(doc, sectionOf(doc, doc.nodes[id]!)).flow !== 'sequence'
+    return isEnd(doc, id) && templateIn(doc, sectionOfEnd(doc, id)).flow !== 'sequence'
   }
   /** The side of the shape near the point. In the middle there is none, and the engine chooses. */
   sideAt(id: string, p: Point): Side | undefined {
     if (!this.sided(id)) return
-    const { x, y, w, h } = boxOf(this.shown.nodes[id]!)
+    const end = this.endAt(id)!
+    const { x, y, w, h } = boxOf(end)
+    // The title row of a group is not a side.
+    if (end.frame && within(p, { x, y, w, h }, -6 / this.view.camera.zoom) && p.y < y + GROUP.head) return
     const [dx, dy] = [(p.x - x - w / 2) / (w / 2), (p.y - y - h / 2) / (h / 2)]
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.6) return
     return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : dy < 0 ? 't' : 'b'
@@ -225,7 +241,7 @@ export class Targets {
 
   /** Connection points around a box. Dragging one makes an arrow. */
   handlesOf(id: string): (Point & { side: Side })[] {
-    const { x, y, w, h } = boxOf(this.shown.nodes[id]!)
+    const { x, y, w, h } = boxOf(this.endAt(id)!)
     const out = 14 / this.view.camera.zoom
     return [
       { side: 'l', x: x - out, y: y + h / 2 },
@@ -308,7 +324,7 @@ export class Targets {
   }
   withLinks = (nodes: Node[]) => [...nodes, ...this.linksAmong(nodes)].map((x) => x.id)
   linksAmong(nodes: Node[]): Edge[] {
-    const ids = new Set(nodes.map((n) => n.id))
+    const ids = new Set([...nodes, ...this.sectionsAmong(nodes)].map((x) => x.id))
     return Object.values(this.sync.doc.edges)
       .filter((e) => ids.has(e.from) && ids.has(e.to))
       .sort((a, b) => (a.step ?? 0) - (b.step ?? 0))

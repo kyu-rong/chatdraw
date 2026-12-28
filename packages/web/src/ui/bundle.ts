@@ -1,4 +1,4 @@
-import { bundled, type Command, type Node } from '@chatdraw/core'
+import { bundled, type Command } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import type { Point } from '../editor/gesture.ts'
@@ -7,7 +7,7 @@ import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
 
 /** A list of the arrows merged into one line at a folded card. Choosing one unfolds the card and goes to that arrow. */
-export function setupBundle(edit: Editor, view: View, sync: SyncClient, nameOf: (n: Node) => string) {
+export function setupBundle(edit: Editor, view: View, sync: SyncClient, nameOf: (id: string) => string) {
   const list = $('#bundle')
   const open = (id: string) => {
     list.hidePopover()
@@ -15,7 +15,7 @@ export function setupBundle(edit: Editor, view: View, sync: SyncClient, nameOf: 
     const edge = edges[id]
     if (!edge) return
     const folded = new Set<string>()
-    for (const end of [edge.from, edge.to]) for (let g = nodes[end]!.group; g; g = groups[g]?.parent) if (groups[g]?.folded) folded.add(g)
+    for (const end of [edge.from, edge.to]) for (let g = nodes[end] ? nodes[end].group : groups[end]?.parent; g; g = groups[g]?.parent) if (groups[g]?.folded) folded.add(g)
     edit.run(...[...folded].map((g): Command => ({ type: 'update_group', id: g, folded: false })))
     edit.select(id)
     const shape = view.scene.shapes.find((s) => s.id === id)
@@ -30,8 +30,7 @@ export function setupBundle(edit: Editor, view: View, sync: SyncClient, nameOf: 
       heading,
       ...edges.map((e) => {
         const button = document.createElement('button')
-        const { nodes } = sync.doc
-        button.textContent = `${nameOf(nodes[e.from]!)} → ${nameOf(nodes[e.to]!)}${e.label ? ` · ${e.label}` : ''}`
+        button.textContent = `${nameOf(e.from)} → ${nameOf(e.to)}${e.label ? ` · ${e.label}` : ''}`
         button.onclick = () => open(e.id)
         return button
       }),
