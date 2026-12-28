@@ -11,6 +11,7 @@ import {
   type AssistantMessageEventStream,
   type Model,
   type SimpleStreamOptions,
+  type Tool,
   type ToolCall,
   type ToolResultMessage,
   type TranscriptContext,
@@ -43,6 +44,19 @@ interface Config {
   mcp_servers?: object
   model_provider?: string
   model_providers?: Record<string, { name?: string; requires_openai_auth?: boolean }>
+}
+
+/** Codex cuts the format of a tool above this size down to almost nothing, without saying so (compaction.rs in codex-rs/tools). */
+const MAX_SCHEMA_BYTES = 5000
+/** Descriptions are never cut, so the format of a large tool goes there as well. Otherwise Codex has to guess it and fails first. */
+const toolOf = ({ name, description, parameters }: Tool) => {
+  const format = JSON.stringify(parameters)
+  return {
+    type: 'function',
+    name,
+    description: Buffer.byteLength(format) > MAX_SCHEMA_BYTES ? `${description}\n\nThe arguments follow this JSON Schema exactly:\n${format}` : description,
+    inputSchema: parameters,
+  }
 }
 
 /** Settings of a conversation that leaves no trace and cannot reach files or the user's MCP servers */
@@ -178,7 +192,7 @@ class Run implements AppRun {
       ...withoutServers(config),
       model: this.model.id,
       baseInstructions: system ? getSystemMessageText(system) : '',
-      dynamicTools: getCurrentTools(context.messages).map(({ name, description, parameters }) => ({ type: 'function', name, description, inputSchema: parameters })),
+      dynamicTools: getCurrentTools(context.messages).map(toolOf),
     })
     const { text, images } = promptOf(context)
     await server.request('turn/start', {
