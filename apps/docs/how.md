@@ -6,7 +6,7 @@ aside: false
 
 chatdraw is one program on your computer, and your browser shows it. We have no server that your drawings pass through.
 
-![On your computer, the browser and your AI tool talk to chatdraw, which saves files. Only the request and the drawing go to the AI provider](picture:whole)
+![On your computer, the browser and your AI tool talk to chatdraw, which saves files. Only the conversation and the drawing go to the AI provider](picture:whole)
 
 ## Any AI fits
 

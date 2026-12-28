@@ -23,7 +23,7 @@ npx chatdraw
 
 [Node](https://nodejs.org) 24 이상이 필요합니다. 브라우저가 열리면 오른쪽 위 패널에서 AI를 연결하고 그리고 싶은 것을 말해 주세요. 컴퓨터에 설치된 Claude Code나 Codex, ChatGPT나 OpenRouter 계정, API 키 중 가진 것을 쓰면 됩니다.
 
-그림과 로그인 정보는 내 컴퓨터에만 저장됩니다. 고른 AI에게는 요청한 말과 그림 내용만 전달됩니다.
+그림과 로그인 정보는 내 컴퓨터에만 저장됩니다. 고른 AI에게는 나눈 대화와 그림 내용만 전달됩니다.
 
 ## chatdraw를 만든 이유
 
@@ -63,7 +63,7 @@ pnpm dev      # http://localhost:4747
 pnpm verify   # 전체 검사
 ```
 
-[기여 방법](CONTRIBUTING.md) · [아키텍처](docs/architecture.ko.md) · [다른 도구와 비교](docs/comparison.ko.md)
+[기여 방법](CONTRIBUTING.md) · [아키텍처](docs/architecture.ko.md) · [다른 도구와 비교](https://kyu-rong.github.io/chatdraw/ko/compare)
 
 ## 도움받은 오픈소스
 
