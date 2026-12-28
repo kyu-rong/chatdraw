@@ -330,7 +330,7 @@ export const sides = {
     line(path(at)([13, 40], [4, 40], [4, 51], [12.5, 51]), { w: 2.2 }) +
     soft(path(at)([-12.5, 59], [12.5, 59]), c, { dash: '3 2.5' }),
 }
-/** Colors that go together for the everyday clothes: the cloth, then the second color (stripes, the shirt inside a cardigan, the sleeves under a vest, the denim). */
+/** Cloth colors */
 export const hues = {
   white: '#ffffff',
   cream: '#fff1d6',
@@ -354,42 +354,6 @@ export const hues = {
   olive: '#8d9663',
   khaki: '#d3b88c',
 }
-const h = hues
-export const colorways = {
-  sweater: [[h.sky], [h.cream], [h.oat], [h.gray], [h.navy], [h.forest], [h.mustard], [h.burgundy], [h.peach], [h.lilac]],
-  tee: [[h.butter], [h.white], [h.charcoal], [h.navy], [h.sky], [h.mint], [h.coral], [h.peach], [h.lilac], [h.olive]],
-  stripe: [
-    [h.butter],
-    [h.white, h.navy],
-    [h.white, h.coral],
-    [h.cream, h.forest],
-    [h.navy, h.white],
-    [h.sky, h.white],
-    [h.peach, h.burgundy],
-    [h.gray, h.charcoal],
-    [h.mint, h.forest],
-    [h.lilac, h.purple],
-  ],
-  shirt: [[h.sky], [h.white], [h.peach], [h.mint], [h.butter], [h.lilac], [h.blue], [h.navy], [h.khaki], [h.charcoal]],
-  hoodie: [[h.lilac], [h.gray], [h.charcoal], [h.navy], [h.forest], [h.burgundy], [h.mustard], [h.cream], [h.sky], [h.coral]],
-  cardigan: [[h.mint], [h.oat], [h.navy], [h.gray, h.sky], [h.burgundy, h.cream], [h.mustard], [h.peach, h.white], [h.forest, h.butter], [h.brown, h.cream], [h.lilac, h.charcoal]],
-  turtle: [[h.peach], [h.cream], [h.charcoal], [h.brown], [h.forest], [h.navy], [h.mustard], [h.burgundy], [h.gray], [h.sage]],
-  vest: [
-    [h.peach],
-    [h.navy, h.gray],
-    [h.olive, h.cream],
-    [h.mustard, h.navy],
-    [h.charcoal, h.coral],
-    [h.forest, h.oat],
-    [h.sky, h.white],
-    [h.burgundy, h.gray],
-    [h.khaki, h.white],
-    [h.purple, h.lilac],
-  ],
-  overalls: [[h.peach], [h.white, h.navy], [h.butter], [h.white, h.khaki], [h.coral, h.navy], [h.mint, h.charcoal], [h.cream, h.olive], [h.lilac], [h.sky, h.charcoal], [h.mustard, h.navy]],
-}
-/** Trousers, shorts and skirts */
-export const bottoms = ['#1c1c1c', DENIM, NAVY, h.charcoal, h.gray, h.khaki, h.olive, h.brown, h.cream, h.burgundy]
 const cap = 'M-21.500 0C-25 -29 25 -29 21.500 0C19 -8 12 -12 2 -11C-8 -10 -17 -10 -21.500 0Z'
 const part = 'M-21.500 3C-27 -31 27 -31 21.500 3C19 -7 10 -12 0 -19C-10 -12 -19 -7 -21.500 3Z'
 const bangs = 'M-21.500 4C-27 -31 27 -31 21.500 4L17.500 -8.500H-17.500Z'

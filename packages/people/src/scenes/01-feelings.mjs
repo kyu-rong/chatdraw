@@ -13,8 +13,6 @@ export const make = () => [
       face: 'calm',
       look: 3,
       up: -2,
-      hair: 'bob',
-      shirt: 'blue',
     }) + p.thinks(0),
     [-80, -62, 160, 284],
   ),
@@ -27,8 +25,6 @@ export const make = () => [
         [-13, 115, 28, 114, 1],
       ],
       face: 'doubt',
-      hair: 'bun',
-      shirt: 'pink',
     }),
   ),
   S(
@@ -43,8 +39,6 @@ export const make = () => [
       face: 'surprise',
       up: -2,
       look: -2,
-      hair: 'curly',
-      shirt: 'yellow',
     }) + p.q(-42, 34),
   ),
   S(
@@ -57,8 +51,6 @@ export const make = () => [
         [40, 44, 42, 76],
       ],
       face: 'grin',
-      hair: 'side',
-      shirt: 'green',
     }) + p.bulb(48, -4),
     [-70, -45, 160, 267],
   ),
@@ -71,8 +63,6 @@ export const make = () => [
         [22, 60, 35, 106, 1],
       ],
       face: 'worry',
-      hair: 'long',
-      shirt: 'violet',
     }) + p.sweat(38, 16),
   ),
   S(
@@ -85,8 +75,6 @@ export const make = () => [
         [42, 34, 40, 66],
       ],
       face: 'grin',
-      hair: 'curly',
-      shirt: 'yellow',
       feet: [
         [-20, 186],
         [16, 196],
@@ -103,8 +91,6 @@ export const make = () => [
       ],
       bend: [1, -1],
       face: 'angry',
-      hair: 'short',
-      shirt: 'pink',
     }) +
       p.steam(-40, 30) +
       p.steam(30, 30),
@@ -122,8 +108,6 @@ export const make = () => [
       face: 'sad',
       up: 4,
       look: 2,
-      hair: 'side',
-      shirt: 'blue',
     }),
   ),
   S(
@@ -136,8 +120,6 @@ export const make = () => [
       ],
       open: 2,
       face: 'surprise',
-      hair: 'bob',
-      shirt: 'green',
     }) + p.bang(46, 24),
   ),
   S(
@@ -152,8 +134,6 @@ export const make = () => [
         gesture: [null, { kind: 'point', angle: -28 }],
         face: 'talk',
         look: 4,
-        hair: 'bun',
-        shirt: 'blue',
       }),
     [-50, 0, 178, 222],
   ),
@@ -179,8 +159,6 @@ export const make = () => [
       up: 1,
       must: { top: 'tee', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
       face: 'calm',
-      hair: 'short',
-      shirt: 'green',
       behind: p.chair(-16, 166),
     }) +
       p.desk(16, 142, 76) +
@@ -201,8 +179,6 @@ export const make = () => [
       tilt: 5,
       look: 6,
       face: 'smile',
-      hair: 'long',
-      shirt: 'yellow',
       held: p.mobile(45, 72),
     }),
   ),
@@ -218,8 +194,6 @@ export const make = () => [
       up: 7,
       must: { hair: 'bob', dye: '#5b3a28' },
       face: 'calm',
-      hair: 'tail',
-      shirt: 'violet',
       over:
         p.book(0, 107) +
         P({
@@ -254,8 +228,6 @@ export const make = () => [
       toes: [1, 1],
       look: 5,
       face: 'smile',
-      hair: 'cap',
-      shirt: 'blue',
     }),
   ),
   S(
@@ -278,8 +250,6 @@ export const make = () => [
       look: 6,
       must: { top: 'sweater' },
       face: 'surprise',
-      hair: 'tail',
-      shirt: 'pink',
     }) + p.motion(-52, 70),
     [-90, 0, 170, 222],
   ),
@@ -303,8 +273,6 @@ export const make = () => [
       toes: [1, 1],
       look: 4,
       face: 'calm',
-      hair: 'short',
-      shirt: 'green',
       held: p.box(37, 107),
     }),
     [-60, 0, 150, 222],
@@ -332,8 +300,6 @@ export const make = () => [
       toes: [1, 1],
       look: 5,
       face: 'smile',
-      hair: 'bob',
-      shirt: 'yellow',
       held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, '#f08f7a'),
     }),
     [-55, 0, 187, 222],
@@ -350,8 +316,6 @@ export const make = () => [
       nod: [3, 2],
       look: 5,
       face: 'doubt',
-      hair: 'side',
-      shirt: 'violet',
       gesture: [null, { kind: 'grip', angle: -50 }],
       held: p.glass(39, 66.5) + `<ellipse cx="30" cy="55" rx="4.2" ry="5.6" fill="${INK}"/>`,
     }),
@@ -368,8 +332,6 @@ export const make = () => [
       face: 'calm',
       look: 7,
       up: -5,
-      hair: 'bald',
-      shirt: 'green',
     }) + p.clock(50, 34),
   ),
   S(
@@ -382,8 +344,6 @@ export const make = () => [
       ],
       must: { top: 'tee', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
       face: 'grin',
-      hair: 'long',
-      shirt: 'white',
       over:
         '<g transform="translate(0 100) scale(1.55)">' +
         p.heart(0, 0).replace('stroke-width="3"', 'stroke-width="1.95"') +
@@ -423,8 +383,6 @@ export const make = () => [
       toes: [1, 1],
       look: 5,
       face: 'smile',
-      hair: 'bob',
-      shirt: 'yellow',
     }) +
       P({
         at: -47,
@@ -445,8 +403,6 @@ export const make = () => [
         toes: [1, 1],
         look: 5,
         face: 'smile',
-        hair: 'short',
-        shirt: 'blue',
       }),
     [-104, 0, 208, 222],
   ),
@@ -467,8 +423,6 @@ export const make = () => [
       look: 5,
       hands: [[31, 100, 9, 117], 'rest'],
       face: 'talk',
-      hair: 'curly',
-      shirt: 'green',
     }) +
       P({
         at: 42,
@@ -488,8 +442,6 @@ export const make = () => [
           [34, 108, 22, 107, 1],
         ],
         face: 'smile',
-        hair: 'bun',
-        shirt: 'pink',
       }) +
       p.speaks(-39),
     [-100, -46, 200, 268],
@@ -503,8 +455,6 @@ export const make = () => [
       hip: [0, 152],
       look: 4,
       face: 'talk',
-      hair: 'side',
-      shirt: 'blue',
       hands: [
         [-9, 143, -27, 125, 1],
         [35, 98, 28, 125, 1],
@@ -516,8 +466,6 @@ export const make = () => [
         legs: false,
         hip: [0, 146],
         face: 'smile',
-        hair: 'long',
-        shirt: 'yellow',
         hands: [
           [-7, 140, -27, 119, 1],
           [7, 140, 27, 119, 1],
@@ -530,8 +478,6 @@ export const make = () => [
         hip: [0, 152],
         look: -4,
         face: 'calm',
-        hair: 'short',
-        shirt: 'green',
         hands: [
           [-10, 144, -27, 125, 1],
           [10, 143, 27, 125, 1],
@@ -549,8 +495,6 @@ export const make = () => [
         hip: [0, 152],
         look: 4,
         face: 'talk',
-        hair: 'side',
-        shirt: 'blue',
         hands: [
           [-9, 143, -27, 125, 1],
           [35, 98, 28, 125, 1],
@@ -562,8 +506,6 @@ export const make = () => [
         legs: false,
         hip: [0, 146],
         face: 'smile',
-        hair: 'long',
-        shirt: 'yellow',
         hands: [
           [-7, 140, -27, 119, 1],
           [7, 140, 27, 119, 1],
@@ -576,8 +518,6 @@ export const make = () => [
         hip: [0, 152],
         look: -4,
         face: 'calm',
-        hair: 'short',
-        shirt: 'green',
         hands: [
           [-10, 144, -27, 125, 1],
           [10, 143, 27, 125, 1],
@@ -603,8 +543,6 @@ export const make = () => [
       look: 5,
       hands: [[34, 87, 13, 115], 'rest'],
       face: 'angry',
-      hair: 'short',
-      shirt: 'pink',
     }) +
       P({
         at: 46,
@@ -624,8 +562,6 @@ export const make = () => [
           [34, 89, 13, 115],
         ],
         face: 'angry',
-        hair: 'tail',
-        shirt: 'violet',
       }) +
       line('M4 14l-9 14h12l-9 14', { w: 4 }),
     [-100, 0, 200, 222],

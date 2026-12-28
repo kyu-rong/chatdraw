@@ -33,7 +33,7 @@ export const make = () => [
   S(
     'walk-phone',
     '걸으며 휴대폰을 본다',
-    P({ ...step, hands: [[34, 86, 12, 112], HID], tilt: 7, nod: [3, 2], up: 7, must: { top: 'jacket' }, face: 'calm', hair: 'short', held: p.mobile(39, 72) }),
+    P({ ...step, hands: [[34, 86, 12, 112], HID], tilt: 7, nod: [3, 2], up: 7, must: { top: 'jacket' }, face: 'calm', held: p.mobile(39, 72) }),
     [-70, 0, 140, 222],
   ),
   S(
@@ -46,7 +46,6 @@ export const make = () => [
         [38, 133, 4, 132],
       ],
       face: 'smile',
-      hair: 'bun',
       behind: chair,
       gesture: [{ kind: 'grip', angle: 90 }],
       held: '<g transform="translate(28 86) scale(-1 1)">' + mug(0, 0) + '</g>' + steam(28, 69),
@@ -70,7 +69,6 @@ export const make = () => [
         look: -2,
         up: 2,
         face: 'talk',
-        hair: 'side',
         held: `<g transform="rotate(8 25 60)">${p.phone(25, 60)}</g>`,
       }
       return P({ ...a, part: 'body' }) + p.table(78) + line('M-42 141H4L8 156H-47Z', w) + line('M-35 146h14M-37 151h10', { w: 1.8 }) + p.pen(-19, 152, 2, 122) + P({ ...a, part: 'arms' })
@@ -89,7 +87,6 @@ export const make = () => [
       ],
       nod: [1, 1],
       face: 'doubt',
-      hair: 'curly',
       behind: chair,
     }) +
       p.desk(16, 142, 80) +
@@ -117,7 +114,6 @@ export const make = () => [
       look: 6,
       must: { top: 'tee', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
       face: 'worry',
-      hair: 'tail',
       behind: sheet(68, 87, 12),
     }) +
       p.motion(-52, 70) +
@@ -143,7 +139,6 @@ export const make = () => [
           [18, 183],
         ],
         face: 'calm',
-        hair: 'messy',
         held: box(38, 106, 44, 37),
       }) +
       p.sweat(40, 30),
@@ -162,7 +157,6 @@ export const make = () => [
       face: 'calm',
       look: -3,
       up: -3,
-      hair: 'bob',
       held:
         bar(37, 112, 24, -34, 6, WOOD) +
         line('M37 112q1 9 -5 9t-5.500 -5', { w: 8 }) +
@@ -184,7 +178,6 @@ export const make = () => [
       up: 7,
       must: { top: 'plain', shirt: '#cfe0ff' },
       face: 'worry',
-      hair: 'pomp',
       over: line('M30.500 97.500h14', { w: 5.4 }) + `<circle cx="37.500" cy="97.500" r="5.600" fill="#fff" stroke="${INK}" stroke-width="2.200"/>` + line('M37.500 95.500v2.200h1.600', { w: 1.4 }),
     }) +
       p.clock(66, 22) +
@@ -204,7 +197,6 @@ export const make = () => [
             [39, 115, 10, 118],
           ],
           face: 'smile',
-          hair: 'short',
         },
         b = {
           ...st,
@@ -216,7 +208,6 @@ export const make = () => [
             [39, 115, 10, 118],
           ],
           face: 'grin',
-          hair: 'bob',
         }
       return P({ ...a, part: 'body' }) + P({ ...b, part: 'body' }) + box(0, 99, 50, 34) + P({ ...a, part: 'arms' }) + P({ ...b, part: 'arms' })
     })(),
@@ -241,7 +232,6 @@ export const make = () => [
           ],
           must: { top: 'jacket', shirt: '#f08f7a', bottom: 'pants', pants: '#4a6291' },
           face: 'calm',
-          hair: 'short',
         },
         b = {
           ...a,
@@ -252,7 +242,6 @@ export const make = () => [
             [20, 204],
           ],
           must: { top: 'turtle', shirt: '#8b9560', pants: '#a57c58' },
-          hair: 'tail',
         }
       return P({ ...a, part: 'body' }) + P({ ...b, part: 'body' }) + box(0, 102, 74, 54) + P({ ...a, part: 'arms' }) + P({ ...b, part: 'arms' })
     })(),
@@ -274,7 +263,6 @@ export const make = () => [
         up: 5,
         nod: [-2, 2],
         face: 'talk',
-        hair: 'wavy',
       }
       return (
         P({ ...t, part: 'body' }) +
@@ -287,7 +275,6 @@ export const make = () => [
           ],
           up: 4,
           face: 'smile',
-          hair: 'short',
           behind: chair,
         }) +
         p.desk(16, 142, 112) +
@@ -310,10 +297,9 @@ export const make = () => [
         gesture: [null, { kind: 'point', angle: -28 }],
         face: 'talk',
         look: 4,
-        hair: 'bun',
       }) +
-      P({ ...st, at: 140, flip: true, hands: [HANG, [35, 38, 30, 66]], open: 1, face: 'smile', hair: 'curly' }) +
-      P({ ...st, at: 68, flip: true, hands: [HANG, HID], face: 'calm', hair: 'short' }),
+      P({ ...st, at: 140, flip: true, hands: [HANG, [35, 38, 30, 66]], open: 1, face: 'smile' }) +
+      P({ ...st, at: 68, flip: true, hands: [HANG, HID], face: 'calm' }),
     [-142, 0, 318, 222],
   ),
   S(
@@ -330,7 +316,6 @@ export const make = () => [
       up: 4,
       look: -3,
       face: 'sad',
-      hair: 'long',
     }) +
       P({
         at: -34,
@@ -344,7 +329,6 @@ export const make = () => [
         look: 6,
         up: 2,
         face: 'smile',
-        hair: 'short',
       }),
     [-90, 0, 200, 222],
   ),
@@ -364,9 +348,8 @@ export const make = () => [
         { kind: 'open', angle: -35 },
       ],
       face: 'worry',
-      hair: 'side',
     }) +
-      P({ ...st, at: 60, flip: true, lean: -2, hands: [HANG, [29, 90, 16, 114]], open: 1, look: -2, face: 'calm', hair: 'bob' }) +
+      P({ ...st, at: 60, flip: true, lean: -2, hands: [HANG, [29, 90, 16, 114]], open: 1, look: -2, face: 'calm' }) +
       nope(62),
     [-114, -46, 232, 268],
   ),
@@ -383,16 +366,15 @@ export const make = () => [
       ],
       gesture: [null, { kind: 'flat', angle: -86 }],
       face: 'grin',
-      hair: 'curly',
     }) +
-      P({ ...st, at: -47, hands: [[41, 52, 30, 86, 1], HID], gesture: [{ kind: 'flat', angle: -86 }], face: 'grin', hair: 'messy' }) +
+      P({ ...st, at: -47, hands: [[41, 52, 30, 86, 1], HID], gesture: [{ kind: 'flat', angle: -86 }], face: 'grin' }) +
       line('M0 26v-12M-10 30l-6 -9M10 30l6 -9'),
     [-106, 0, 212, 222],
   ),
   S(
     'pay',
     '카드로 계산한다',
-    P({ ...st, at: 50, flip: true, gesture: [null, { kind: 'hold', angle: -4 }], hands: [HANG, [45, 110, 18, 116]], face: 'smile', hair: 'tail' }) +
+    P({ ...st, at: 50, flip: true, gesture: [null, { kind: 'hold', angle: -4 }], hands: [HANG, [45, 110, 18, 116]], face: 'smile' }) +
       p.counter(-4, 122) +
       line('M78 125V108H108V125Z', { fill: '#c6cad1' }) +
       line('M83 108V96H103V108Z', w) +
@@ -403,7 +385,6 @@ export const make = () => [
         gesture: [{ kind: 'hold', angle: -4 }],
         hands: [[38, 111, 6, 118], HID],
         face: 'smile',
-        hair: 'short',
         held:
           '<g transform="translate(11 0)">' +
           line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: '#8fb4e8', w: 2.4 }) +
@@ -427,11 +408,10 @@ export const make = () => [
       up: 3,
       nod: [1, 1],
       face: 'calm',
-      hair: 'bun',
       held: `<g transform="rotate(-14 34 100)">${sheet(34, 100)}</g>` + p.pen(38, 111, 20, 85),
       gesture: [{ kind: 'grip', angle: 55 }],
     }) +
-      P({ ...st, at: -50, hands: [[29, 103, 7, 117], HID], face: 'talk', hair: 'curly' }) +
+      P({ ...st, at: -50, hands: [[29, 103, 7, 117], HID], face: 'talk' }) +
       p.speaks(-47),
     [-106, -46, 212, 268],
   ),
@@ -444,9 +424,9 @@ export const make = () => [
       )
       .join('') +
       [-120, -42, 44, 126].map((x) => bar(x, 130, x, 208, 5, '#c6cad1') + line(`M${x - 9} 211h18`, { w: 5 }) + line(`M${x} 127h.1`, { w: 10 })).join('') +
-      P({ ...st, at: -76, hands: [[32, 84, 8, 110], HID], tilt: 7, nod: [3, 2], up: 7, face: 'calm', hair: 'short', held: p.mobile(37, 70) }) +
-      P({ ...st, at: 0, hands: [HANG, HID], up: -3, face: 'doubt', hair: 'bob' }) +
-      P({ ...st, at: 76, hands: [HANG, HID], face: 'calm', hair: 'short' }),
+      P({ ...st, at: -76, hands: [[32, 84, 8, 110], HID], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(37, 70) }) +
+      P({ ...st, at: 0, hands: [HANG, HID], up: -3, face: 'doubt' }) +
+      P({ ...st, at: 76, hands: [HANG, HID], face: 'calm' }),
     [-132, 0, 272, 222],
   ),
 ]

@@ -68,7 +68,6 @@ export const ground = (x1, x2, y = 213) => line(`M${x1} ${y}H${x2}`, { w: 3 })
 export const wave = (x, y, n = 4) => line(`M${x} ${y}` + 'q7 -8 14 0t14 0'.repeat(n), { w: 3, stroke: '#5a8fc7' })
 export const note = (x, y, k = 1) =>
   g(x, y, line('M-3 6V-9L7 -12V3', { w: 2.6 }) + `<ellipse cx="-6" cy="6" rx="4" ry="3.200" fill="${INK}"/><ellipse cx="4" cy="3" rx="4" ry="3.200" fill="${INK}"/>`, 0, k)
-export const tree = (x, y, k = 1) => g(x, y, line('M-4 0V-14H4V0Z', f(WOOD)) + line('M0 -62L-22 -30H-13L-26 -12H26L13 -30H22Z', f(GREEN)), 0, k)
 export const ball = (x, y, r, c, s) => ring(x, y, r, c) + g(x, y, s)
 export const PAD = (x, y, a = 0) =>
   g(
