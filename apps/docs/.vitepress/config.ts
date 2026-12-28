@@ -1,4 +1,5 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
+import { withLogos } from './logos.ts'
 import { picture } from './pictures.ts'
 
 const repo = 'https://github.com/kyu-rong/chatdraw'
@@ -33,6 +34,18 @@ export default defineConfig({
   cleanUrls: true,
   markdown: {
     config(md) {
+      // Headings are left alone, because the table of contents repeats them.
+      md.core.ruler.push('logos', ({ tokens }) => {
+        for (const [i, { type, children }] of tokens.entries()) {
+          if (type !== 'inline' || tokens[i - 1]?.type === 'heading_open') continue
+          const seen = new Set<string>()
+          for (const child of children!) {
+            if (child.type !== 'text') continue
+            const html = withLogos(md.utils.escapeHtml(child.content), seen)
+            if (html.includes('<img')) Object.assign(child, { type: 'html_inline', content: html })
+          }
+        }
+      })
       const image = md.renderer.rules.image!
       // ![what it shows](picture:door) is drawn here. It is part of the page and not a file, so it uses the fonts of the page.
       md.renderer.rules.image = (...args) => {
@@ -44,6 +57,9 @@ export default defineConfig({
         return `<span class="picture" role="img" aria-label="${md.utils.escapeHtml(tokens[i]!.content)}" v-html="${md.utils.escapeHtml(JSON.stringify(picture(name, lang ?? 'en')))}"></span>`
       }
     },
+  },
+  transformPageData({ frontmatter }) {
+    if (frontmatter['lead']) frontmatter['lead'] = withLogos(frontmatter['lead'])
   },
   head: [['link', { rel: 'icon', href: '/logo-light.svg' }]],
   themeConfig: {

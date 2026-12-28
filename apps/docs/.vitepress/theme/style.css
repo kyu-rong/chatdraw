@@ -71,3 +71,18 @@
 .vp-doc th {
   white-space: nowrap;
 }
+
+/* The logo and its name stay on one line. */
+.with-logo {
+  white-space: nowrap;
+}
+:is(.vp-doc, .lead) .inline-logo {
+  display: inline-block;
+  height: 1em;
+  max-width: 1.4em;
+  margin: 0 0.28em 0 0;
+  vertical-align: -0.14em;
+}
+.dark .inline-logo.gray {
+  filter: invert(1);
+}
