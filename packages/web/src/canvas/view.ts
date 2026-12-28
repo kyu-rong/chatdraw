@@ -13,6 +13,8 @@ const timed = <T>(name: string, run: () => T): T => {
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const MOTION_MS = 280
+/** About one more box on each side */
+const ROOM = 240
 const ease = (t: number) => 1 - (1 - t) ** 3
 const keyOf = (shape: Shape) => `${shape.kind}:${shape.id}`
 const looksSame = (a: Shape, b: Shape) => a.opacity === b.opacity && (a.prims === b.prims || JSON.stringify(a.prims) === JSON.stringify(b.prims))
@@ -224,19 +226,25 @@ export class View {
     if (to.x !== x || to.y !== y) this.glideTo(to)
   }
 
-  fit(b: Box = this.scene.bounds) {
+  fit(b: Box = this.scene.bounds, closest = 1.25) {
     const [padX, top, bottom] = [40, 88, 72]
     const { w, h } = this.size
     if (b.w && b.h && w && h) {
-      const zoom = Math.min(1.25, Math.max(0.05, Math.min((w - padX * 2) / b.w, (h - top - bottom) / b.h)))
+      const zoom = Math.min(closest, Math.max(0.05, Math.min((w - padX * 2) / b.w, (h - top - bottom) / b.h)))
       this.glideTo({ zoom, x: b.x + b.w / 2 - w / 2 / zoom, y: b.y + b.h / 2 - (h + top - bottom) / 2 / zoom })
     } else this.look({ zoom: 1, x: -w / 2, y: -h / 2 })
     if (b === this.scene.bounds) this.fitted = this.target
   }
 
+  /** Zooms out to show everything with room for more, so that the view rarely moves while the AI draws. */
+  makeRoom() {
+    const { bounds: b } = this.scene
+    this.fit({ x: b.x - ROOM, y: b.y - ROOM, w: b.w + ROOM * 2, h: b.h + ROOM * 2 }, this.target.zoom)
+  }
+
+  /** Whether it is on screen, or will be when the view stops moving */
   contains(b: Box) {
-    const a = this.toScreen(b.x, b.y)
-    const c = this.toScreen(b.x + b.w, b.y + b.h)
-    return a.x >= 0 && a.y >= 80 && c.x <= this.size.w && c.y <= this.size.h - 56
+    const { x, y, zoom } = this.target
+    return b.x >= x && b.y >= y + 80 / zoom && b.x + b.w <= x + this.size.w / zoom && b.y + b.h <= y + (this.size.h - 56) / zoom
   }
 }

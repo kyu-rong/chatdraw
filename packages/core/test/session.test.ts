@@ -141,15 +141,21 @@ test('drawing little by little gives the same result as drawing at once, and kee
     ]
     const live = new Session(start)
     const draft = live.draft(ai, 'r')
-    changes.forEach((_, i) => assert.ok(draft.update(changes.slice(0, i + 1))))
+    for (const change of changes) {
+      const before = live.doc.nodes
+      assert.ok(draft.add(change))
+      // Nothing that is already there moves until everything has arrived.
+      for (const [id, { x, y }] of Object.entries(before)) assert.deepEqual([live.doc.nodes[id]!.x, live.doc.nodes[id]!.y], [x, y], `${template} ${id}`)
+    }
+    assert.ok(draft.finish(changes))
     assert.deepEqual(live.doc, execute(start, changes, ai), template)
 
     const first = sample.nodes[0]?.[0] ?? 'a'
     live.submit(me, [{ type: 'update_node', id: first, x: 5000, y: 5000 }])
-    draft.update(changes)
+    draft.finish(changes)
     assert.equal(live.doc.nodes[first]!.x, 5000)
     live.submit(me, [{ type: 'remove', id: first }])
-    draft.update(changes)
+    draft.finish(changes)
     assert.ok(!live.doc.nodes[first] && Object.values(live.doc.edges).every((e) => e.from !== first && e.to !== first))
     draft.discard()
     assert.deepEqual(live.doc, start)

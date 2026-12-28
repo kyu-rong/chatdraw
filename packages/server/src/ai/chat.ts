@@ -121,13 +121,13 @@ export class Chat {
   }
 
   stop() {
-    if (this.drawing) this.drawing.stopped = true
+    this.drawing?.stop()
     if (this.agent) this.agent.abort()
     else this.busy = false
   }
 
   reset() {
-    if (this.drawing) this.drawing.stopped = true
+    this.drawing?.stop()
     this.agent?.abort()
     this.agent = undefined
     this.items = []
@@ -167,7 +167,7 @@ export class Chat {
       const item = running.get(callId)
       if (!Array.isArray(changes) || !item) return base
       const drawing = item.steps && this.drawing ? this.drawing : begin(item, start)
-      await drawing.finish(changes)
+      await drawing.wait(changes)
       if (drawing.stopped) throw new Error('Stopped by the user')
       return { ...base, draft: drawing }
     }
