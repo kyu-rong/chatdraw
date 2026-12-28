@@ -31,6 +31,8 @@ const theme = (at: string, docs: string, [start, connect, edit, help, why, how]:
 
 export default defineConfig({
   title: 'chatdraw',
+  // The site is at kyu-rong.github.io/chatdraw/. VitePress adds this to every address except the ones in `head`.
+  base: '/chatdraw/',
   cleanUrls: true,
   markdown: {
     config(md) {
@@ -61,7 +63,7 @@ export default defineConfig({
   transformPageData({ frontmatter }) {
     if (frontmatter['lead']) frontmatter['lead'] = withLogos(frontmatter['lead'])
   },
-  head: [['link', { rel: 'icon', href: '/logo-light.svg' }]],
+  head: [['link', { rel: 'icon', href: '/chatdraw/logo-light.svg' }]],
   themeConfig: {
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg' },
     socialLinks: [{ icon: 'github', link: repo }],
