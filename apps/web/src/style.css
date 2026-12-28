@@ -926,13 +926,27 @@ nav kbd {
   padding: 10px 12px;
   font-size: 13px;
 }
-#chat-log .error button {
+#chat-log .error :is(button, a) {
   color: var(--ink);
   margin: 8px 6px 0 0;
   border: 1px solid var(--line);
 }
-#chat-log .error:not(:last-child) button {
+#chat-log .error:not(:last-child) :is(button, a) {
   display: none;
+}
+#chat-log .error a {
+  display: inline-block;
+  background: none;
+}
+#chat-log .error details {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#chat-log .error code {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 #chat-down {
   position: relative;

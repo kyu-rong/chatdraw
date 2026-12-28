@@ -28,3 +28,29 @@ export const problemOf = (message: string): Problem | undefined => {
   if (!status) return undefined
   return byStatus[status] ?? (status >= '500' ? 'busy' : undefined)
 }
+
+/** Words for the address of a page that a provider also has in the user's language */
+const pageLang = { en: 'en', ko: 'ko', zh: 'zh-CN' }
+type Lang = keyof typeof pageLang
+
+/** What each provider itself says about refusing a request */
+const official: Record<string, (lang: Lang, problem?: Problem) => string> = {
+  'claude-code': (lang) => `https://code.claude.com/docs/${pageLang[lang]}/errors`,
+  codex: (_, problem) => (problem === 'usage' ? 'https://learn.chatgpt.com/docs/pricing' : 'https://learn.chatgpt.com/docs/auth'),
+  // Signing in with ChatGPT and an API key are different services.
+  openai: (_, problem) =>
+    problem === 'key' || problem === 'credit'
+      ? 'https://developers.openai.com/api/docs/guides/error-codes'
+      : 'https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites',
+  anthropic: (lang) => `https://platform.claude.com/docs/${pageLang[lang]}/api/errors`,
+  google: () => 'https://ai.google.dev/gemini-api/docs/troubleshooting',
+  xai: () => 'https://docs.x.ai/docs/key-information/debugging',
+  openrouter: () => 'https://openrouter.ai/docs/api/reference/errors-and-debugging',
+}
+/** These happen on this computer, so the provider has nothing to say about them. */
+const ours: (Problem | undefined)[] = ['port', 'expired', 'network']
+
+export const officialPage = (provider: string | undefined, problem: Problem | undefined, lang: Lang) => (ours.includes(problem) ? undefined : official[provider ?? '']?.(lang, problem))
+
+/** How to install and sign in to an app, from its maker */
+export const installPage = (app: string, lang: Lang) => ({ 'claude-code': `https://code.claude.com/docs/${pageLang[lang]}/setup`, codex: 'https://learn.chatgpt.com/docs/codex/cli' })[app]

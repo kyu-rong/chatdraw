@@ -1,12 +1,12 @@
 import { MAX_IMAGES, efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type Page, type ServerMessage } from '@chatdraw/core'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
-import { t } from '../shared/i18n.ts'
+import { lang, t } from '../shared/i18n.ts'
 import { keyOf } from '../ui/shortcuts.ts'
 import { markdown } from './markdown.ts'
 import { mentions, type Named } from './mentions.ts'
 import { shrink } from './pictures.ts'
-import { problemOf } from './problem.ts'
+import { installPage, officialPage, problemOf } from './problem.ts'
 
 const LOGOS: Record<string, string> = {
   'claude-code': 'logos:claude-icon',
@@ -155,6 +155,7 @@ export function setupChat(on: {
       ]
     return item.text
   }
+  const officialLink = (href: string) => make('a', { className: 'secondary', href, target: '_blank', rel: 'noopener noreferrer', textContent: t().officialPage })
   const pageLink = ({ url, title }: Page) => make('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: title, title: url })
   const line = (item: ChatItem) => {
     if (item.role === 'tool' && (item.steps || item.pages)) {
@@ -181,7 +182,6 @@ export function setupChat(on: {
     if (item.role === 'error') {
       const reason = item.text ?? ''
       const problem = problemOf(reason)
-      if (problem) box.title = reason // The original, for finding the cause.
       const connecting = item.code === 'key' || problem === 'key' || problem === 'plan' || problem === 'forbidden'
       const [label, action] = connecting
         ? [t().connectAi, () => editConnections(true)]
@@ -192,6 +192,13 @@ export function setupChat(on: {
       box.append(buttons)
       buttons.append(make('button', { textContent: label, onclick: action }))
       if (problem === 'codex') buttons.append(make('button', { textContent: t().otherAi, onclick: () => modelButton.click() }))
+      const page = item.code === 'provider' && officialPage(item.from, problem, lang())
+      if (page) buttons.append(officialLink(page))
+      if (problem) {
+        const original = make('details', {})
+        original.append(make('summary', { textContent: t().originalError }), make('code', { textContent: reason }))
+        box.append(original)
+      }
     }
     if (item.role === 'assistant') {
       const copy = make('button', { className: 'copy', innerHTML: glyph('copy'), title: t().copyAnswer, ariaLabel: t().copyAnswer })
@@ -297,6 +304,11 @@ export function setupChat(on: {
     const linked = way !== undefined && by === way
     connect.hidden = !way
     $('#chat-way').textContent = way === 'app' ? (linked ? t().wayApp(name) : t().wayAppMissing(name, app)) : linked ? '' : way === 'login' ? t().wayLogin(login) : t().wayKey
+    if (way === 'app' && !linked) {
+      if (navigator.userAgent.includes('Windows')) $('#chat-way').append(' ', t().wayAppWindows(name))
+      const page = installPage(opened!.id, lang())
+      if (page) $('#chat-way').append(' ', make('a', { href: page, target: '_blank', rel: 'noopener noreferrer', textContent: t().officialPage }))
+    }
     $('#chat-login').hidden = way !== 'login' || linked
     $('#chat-login').textContent = t().continueWith(login)
     $('#chat-recheck').hidden = way !== 'app'
@@ -413,7 +425,11 @@ export function setupChat(on: {
       editingKeys = false
       controls()
     } catch (error) {
-      if (mine === latest) say(explain((error as Error).message, t().loginFailed), true)
+      if (mine !== latest) return
+      const { message } = error as Error
+      say(explain(message, t().loginFailed), true)
+      const page = officialPage(path.split('/').at(-1), problemOf(message), lang())
+      if (page) status.append(' ', make('a', { href: page, target: '_blank', rel: 'noopener noreferrer', textContent: t().officialPage }))
     }
   }
   async function request(method: 'GET' | 'PUT' | 'DELETE', path: string, body?: object) {

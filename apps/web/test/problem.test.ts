@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { problemOf, type Problem } from '../src/chat/problem.ts'
+import { installPage, officialPage, problemOf, type Problem } from '../src/chat/problem.ts'
 
 const cases: [string, Problem | undefined][] = [
   // ChatGPT
@@ -47,3 +47,13 @@ const cases: [string, Problem | undefined][] = [
 ]
 
 for (const [message, problem] of cases) test(`${problem ?? 'unknown'}: ${message.slice(0, 60)}`, () => assert.equal(problemOf(message), problem))
+
+test('a refusal links to the page of the provider that refused, and a problem on this computer does not', () => {
+  assert.equal(officialPage('claude-code', 'usage', 'ko'), 'https://code.claude.com/docs/ko/errors')
+  assert.match(officialPage('openai', 'plan', 'ko')!, /help\.openai\.com/)
+  assert.match(officialPage('openai', 'key', 'ko')!, /error-codes/)
+  for (const provider of ['claude-code', 'codex', 'openai', 'anthropic', 'google', 'xai', 'openrouter']) assert.ok(officialPage(provider, undefined, 'en'), provider)
+  assert.equal(officialPage('openai', 'network', 'en'), undefined)
+  assert.equal(officialPage(undefined, 'usage', 'en'), undefined)
+  assert.equal(installPage('claude-code', 'zh'), 'https://code.claude.com/docs/zh-CN/setup')
+})
