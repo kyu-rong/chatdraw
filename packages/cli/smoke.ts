@@ -21,7 +21,7 @@ try {
     app.once('exit', (code) => reject(new Error(`chatdraw exited with code ${code}`)))
     setTimeout(() => reject(new Error('chatdraw did not start')), 20_000).unref()
   })
-  for (const path of ['/', '/api/ai', '/api/icons?q=redis']) assert.equal((await fetch(origin + path)).status, 200, path)
+  for (const path of ['/', '/api/ai', '/api/icons?q=redis', '/icons/people/people%3Awalk-1']) assert.equal((await fetch(origin + path)).status, 200, path)
   console.log(`${file} installs and runs`)
 } finally {
   app.kill()

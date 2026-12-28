@@ -14,6 +14,7 @@ import { setupClipboard } from './ui/clipboard.ts'
 import { setupCommand } from './ui/command.ts'
 import { setupContext } from './ui/context.ts'
 import { savePng, saveSvg } from './ui/export.ts'
+import { setupFigures } from './ui/figures.ts'
 import { setupFind } from './ui/find.ts'
 import { showHelp } from './ui/help.ts'
 import { showHint } from './ui/hint.ts'
@@ -61,8 +62,8 @@ function target() {
   if (!id) return
   const { nodes, edges, groups } = sync.doc
   const edge = edges[id]
-  if (edge) return `${nameOf(nodes[edge.from]!)} → ${nameOf(nodes[edge.to]!)}`
-  return nodes[id] ? nameOf(nodes[id]) : groups[id] && (groups[id].label || t().unnamed)
+  if (edge) return `${endName(edge.from)} → ${endName(edge.to)}`
+  return nodes[id] || groups[id] ? endName(id) : undefined
 }
 /** Suggestions to send with one click in an empty conversation */
 function ideas() {
@@ -151,6 +152,8 @@ for (const { id } of Object.values(templates)) {
 const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'select' || !$('#label').hidden || Object.keys(sync.doc.nodes).length > 0)
 
 const nameOf = (n: Node) => n.label || t().unnamed
+/** The name of a shape or a group */
+const endName = (id: string) => (sync.doc.nodes[id] ?? sync.doc.groups[id])?.label || t().unnamed
 
 /** For an untitled diagram the field is left empty, so that a name can be typed right away. */
 const titled = (doc: Doc) => (titleOf(doc.meta.title) === t().untitled ? '' : doc.meta.title)
@@ -172,7 +175,7 @@ function renderChrome(doc: Doc) {
   $('#summary').textContent =
     `${t().summary(nodes.length, nodes.map(nameOf).join(', '))} ` +
     Object.values(doc.edges)
-      .map((e) => t().linkText(nameOf(doc.nodes[e.from]!), nameOf(doc.nodes[e.to]!), e.label))
+      .map((e) => t().linkText(endName(e.from), endName(e.to), e.label))
       .join(', ')
   for (const b of document.querySelectorAll<HTMLElement>('[data-theme]')) {
     b.querySelector('i')!.textContent = { en: 'Aa', ko: '가A', zh: '文A' }[lang()]
@@ -222,11 +225,11 @@ const actions: Record<Action, () => void> = {
   label: () => edit.selected && edit.onEdit(edit.selected),
   icon: setupIcons(edit, sync),
   emphasis() {
-    const { nodes, edges } = sync.doc
-    const ids = [...edit.selection].filter((id) => nodes[id] || edges[id])
+    const { nodes, edges, groups } = sync.doc
+    const ids = [...edit.selection].filter((id) => nodes[id] || edges[id] || groups[id])
     if (!ids.length) return
-    const emphasis = !ids.every((id) => (nodes[id] ?? edges[id])!.emphasis)
-    edit.run(...ids.map((id): Command => ({ type: nodes[id] ? 'update_node' : 'update_edge', id, emphasis })))
+    const emphasis = !ids.every((id) => (nodes[id] ?? edges[id] ?? groups[id])!.emphasis)
+    edit.run(...ids.map((id): Command => ({ type: nodes[id] ? 'update_node' : edges[id] ? 'update_edge' : 'update_group', id, emphasis })))
   },
   remove() {
     if (edit.selection.size) edit.run(...edit.removal(edit.selection))
@@ -240,10 +243,7 @@ const actions: Record<Action, () => void> = {
     edit.run(
       { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
       // Pins the positions first, so that grouping does not change the layout.
-      ...nodes.flatMap(({ id: node, x, y }): Command[] => [
-        { type: 'move_node', id: node, x, y },
-        { type: 'update_node', id: node, group: id },
-      ]),
+      ...nodes.map(({ id: node, x, y }): Command => ({ type: 'update_node', id: node, x, y, group: id })),
     )
     edit.select(id)
     edit.onEdit(id)
@@ -251,8 +251,17 @@ const actions: Record<Action, () => void> = {
   ungroup() {
     const { nodes, groups } = edit.picked
     const ids = new Set([...groups.map((g) => g.id), ...nodes.flatMap((n) => n.group ?? [])])
-    if (ids.size) edit.run(...[...ids].map((id): Command => ({ type: 'remove', id })))
+    if (ids.size) edit.run(...[...ids].map((id): Command => ({ type: 'remove', id, contents: 'keep' })))
   },
+  tidy() {
+    // With figures selected, only those are tidied.
+    const picked = edit.picked.groups.filter((g) => g.template)
+    if (picked.length) return edit.run(...picked.map(({ id }): Command => ({ type: 'tidy', id })))
+    if (!Object.keys(sync.doc.nodes).length) return
+    edit.run({ type: 'tidy' })
+    view.fit()
+  },
+  addFigure: setupFigures(edit, view),
   fold: () => edit.fold(),
   cut: () => document.execCommand('cut'),
   copy: () => document.execCommand('copy'),
@@ -267,7 +276,8 @@ const actions: Record<Action, () => void> = {
     const clip = edit.copy()
     if (clip) edit.paste(clip, true)
   },
-  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'bend_edge', id, route: null, labelAt: null }))),
+  reverse: () => edit.run(...edit.picked.edges.map(({ id, from, to }): Command => ({ type: 'update_edge', id, from: to, to: from }))),
+  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'update_edge', id, route: null, sides: null, labelAt: null }))),
   copyLook: panel.copyLook,
   pasteLook: panel.pasteLook,
   back: () => reorder('back'),
@@ -277,6 +287,14 @@ const actions: Record<Action, () => void> = {
   link: setupLink(edit),
   find: setupFind(edit, view, sync),
   png: () => savePng(sync.doc),
+  pngPicked() {
+    panel.close()
+    savePng(sync.doc, edit.selection)
+  },
+  svgPicked() {
+    panel.close()
+    void saveSvg(sync.doc, edit.selection)
+  },
   svg: () => void saveSvg(sync.doc),
   clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
   help: showHelp,
@@ -320,7 +338,7 @@ for (const area of document.querySelectorAll('header, #panel, #view-tools, #help
 
 setupContext(edit, sync, label.close)
 edit.onIcon = actions.icon
-edit.onBundle = setupBundle(edit, view, sync, nameOf)
+edit.onBundle = setupBundle(edit, view, sync, endName)
 view.onCamera = () => {
   $('#zoom').textContent = `${Math.round(view.camera.zoom * 100)}%`
   label.place()

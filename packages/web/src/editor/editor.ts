@@ -1,10 +1,28 @@
-import { bend, boxOf, execute, foldingOf, isCard, messagesWith, spotFor, standIn, unfoldedMoves, visible, zoneBoxes, type Change, type Command, type Look, type Node, type Part } from '@chatdraw/core'
+import {
+  bend,
+  boxOf,
+  execute,
+  foldingOf,
+  isCard,
+  isEnd,
+  messagesWith,
+  spotFor,
+  standIn,
+  unfoldedMoves,
+  visible,
+  zoneBoxes,
+  type Change,
+  type Command,
+  type Look,
+  type Node,
+  type Part,
+} from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import { cloneOf, type Clip } from './clip.ts'
 import { commandsFor, removalOf } from './commands.ts'
-import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
+import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { FLASH_MS, paintOverlay } from './overlay.ts'
 import { MIN, around, boxy, middle, spin, within, zoneOf } from './shapes.ts'
 import { align, resized, snap, type Magnet } from './snapping.ts'
@@ -26,7 +44,7 @@ export class Editor {
   /** A thick line that merges several arrows was clicked. */
   onBundle = (_id: string, _at: Point) => {}
   /** Asks for a name on the spot and creates a new shape. */
-  onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; keepEmpty?: boolean }) => {}
+  onDraw = (_center: Point, _shape: Boxy, _options: { from?: string; side?: Side; keepEmpty?: boolean }) => {}
   /** Takes borderless text that starts at that point. */
   onText = (_at: Point) => {}
   private gesture?: Gesture
@@ -38,7 +56,7 @@ export class Editor {
   /** The draggable part of an arrow under the mouse */
   private leg?: Leg
   private bundle?: string
-  private handle?: Point
+  private handle?: Point & { side: Side }
   private grip?: Grip
   private end?: End
   private guides: { x?: number; y?: number } = {}
@@ -234,9 +252,9 @@ export class Editor {
             : g.kind === 'grow'
               ? [g.from.id]
               : []
-    if (used.some((id) => !doc.nodes[id]) || (g?.kind === 'rewire' && !doc.edges[g.edge.id])) this.gesture = undefined
+    if (used.some((id) => !isEnd(doc, id)) || (g?.kind === 'rewire' && !doc.edges[g.edge.id])) this.gesture = undefined
     if (g?.kind === 'erase') for (const id of g.ids) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id]) g.ids.delete(id)
-    if ((g?.kind === 'connect' || g?.kind === 'rewire') && g.over && !doc.nodes[g.over]) g.over = undefined
+    if ((g?.kind === 'connect' || g?.kind === 'rewire') && g.over && !isEnd(doc, g.over)) g.over = undefined
     this.preview()
     if (change?.actor.kind === 'agent') {
       // Highlighting things that were merely pushed would hide what is really new.
@@ -274,11 +292,12 @@ export class Editor {
     this.grip = p && this.targets.gripAt(p)
     const connects = this.tool === 'select' || this.tool === 'arrow'
     // Connection points are outside the box, so the box still counts as hovered on the way to them.
-    const near = p && this.hover && doc.nodes[this.hover] && within(p, boxOf(this.targets.shown.nodes[this.hover]!), 24 * px) ? this.hover : undefined
+    const last = this.hover ? this.targets.endAt(this.hover) : undefined
+    const near = p && last && within(p, boxOf(last), 24 * px) && !(last.frame && within(p, boxOf(last))) ? this.hover : undefined
     const over = p && connects && !this.grip && !this.end ? (this.tool === 'arrow' ? this.targets.dock(p)?.id : this.targets.hit(p)) : undefined
     this.hover = this.end ? undefined : this.grip ? near : over && doc.nodes[over] ? over : connects ? (near ?? over) : undefined
     this.handle =
-      p && !this.grip && this.tool === 'select' && this.hover && doc.nodes[this.hover] ? this.targets.handlesOf(this.hover).find((h) => Math.hypot(h.x - p.x, h.y - p.y) < 10 * px) : undefined
+      p && !this.grip && this.tool === 'select' && this.hover && this.targets.endAt(this.hover) ? this.targets.handlesOf(this.hover).find((h) => Math.hypot(h.x - p.x, h.y - p.y) < 10 * px) : undefined
     this.words = p && this.tool === 'select' && !this.grip && !this.end && !this.toggle && !this.handle ? this.targets.partAt(p) : undefined
     this.leg = p && this.tool === 'select' && !this.end && !this.toggle && over && doc.edges[over] ? this.targets.legAt(over, p) : undefined
     this.bundle = p && this.tool === 'select' && !over && !this.grip && !this.toggle && !this.handle ? this.targets.bundleAt(p) : undefined
@@ -340,6 +359,7 @@ export class Editor {
       groups: this.targets.sectionsAmong(nodes),
       start,
       boxes,
+      areas: this.targets.zones.map(({ id, bounds }) => ({ id: zoneOf(id)!, bounds })),
       whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]),
       keys,
       copy: false,
@@ -358,7 +378,7 @@ export class Editor {
     const { tool } = this
     if (tool === 'arrow') {
       const from = this.targets.dock(p)
-      if (from) this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: from.id, at: p }
+      if (from) this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: from.id, side: this.targets.sideAt(from.id, p), at: p }
       return
     }
     if (tool === 'eraser') {
@@ -385,7 +405,7 @@ export class Editor {
       }
       return
     }
-    if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, at: p })
+    if (this.handle) return void (this.gesture = { kind: 'connect', id: crypto.randomUUID(), from: this.hover!, side: this.targets.sided(this.hover!) ? this.handle.side : undefined, at: p })
     const hit = this.targets.hit(p)
     const marquee = () => void (this.gesture = { kind: 'marquee', start: p, at: p, base: e.shiftKey ? [...this.selection] : [], under: hit ?? this.targets.nodeAt(p)?.id ?? this.targets.areaAt(p) })
     // Even where shapes are dense, holding Cmd (Ctrl) selects an area instead of moving a shape.
@@ -440,8 +460,7 @@ export class Editor {
         // Snaps when it lines up with a parallel part, so that a bend can be straightened again.
         const near = points.slice(1).flatMap((q, i) => (q[axis] === points[i]![axis] ? [q[axis]] : []))
         const line = cmd ? undefined : near.find((v) => Math.abs(v - want) < 7 / this.view.camera.zoom)
-        const { nodes } = this.targets.shown
-        g.next = { route: bend(nodes[edge.from]!, nodes[edge.to]!, points, leg, line ?? Math.round(want)) }
+        g.next = { route: bend(this.targets.endAt(edge.from)!, this.targets.endAt(edge.to)!, points, leg, line ?? Math.round(want)) }
       }
       return this.preview()
     }
@@ -476,13 +495,14 @@ export class Editor {
       return this.select(...g.base, ...this.targets.withLinks(caught), ...areas.map((z) => z.id))
     }
     if (g.kind === 'connect' || g.kind === 'rewire') {
-      const was = g.over
+      const [was, on] = [g.over, g.onto]
       const other = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
-      const over = this.targets.dock(p)?.id
+      const over = this.targets.dock(p, other)?.id
       g.at = p
       g.over = over === other ? undefined : over
-      // The real path is recomputed only when the target shape changes. A detached arrow is hidden at its old place.
-      return g.over !== was || (g.kind === 'rewire' && !g.over && this.view.doc?.edges[g.edge.id]) ? this.preview() : this.view.repaint('overlay')
+      g.onto = g.over ? this.targets.sideAt(g.over, p) : undefined
+      // The real path is recomputed only when the target shape or its side changes. A detached arrow is hidden at its old place.
+      return g.over !== was || g.onto !== on || (g.kind === 'rewire' && !g.over && this.view.doc?.edges[g.edge.id]) ? this.preview() : this.view.repaint('overlay')
     }
     if (g.kind === 'draw') {
       if (g.shape === 'text') return
@@ -525,7 +545,9 @@ export class Editor {
     // A box dropped inside a group joins it, and one dropped outside leaves it. The group it would join is shown in advance.
     if (g.whole) return
     const c = middle(boxOf(g.nodes[0]!))
-    g.into = g.boxes.findLast((b) => within({ x: c.x + g.by!.x, y: c.y + g.by!.y }, b.bounds))?.id
+    const at = { x: c.x + g.by.x, y: c.y + g.by.y }
+    g.into = g.boxes.findLast((b) => within(at, b.bounds))?.id
+    g.zone = g.zones.length ? undefined : g.areas.findLast((a) => within(at, a.bounds))?.id
   }
   private magnet(skip: Node[] = []): Magnet {
     const { shown, doc } = this.targets
@@ -577,10 +599,10 @@ export class Editor {
       else if (g.under) this.select(...g.base, g.under)
     } else if (g.kind === 'connect') {
       if (this.tool === 'arrow' && !this.locked) this.setTool('select')
-      const from = this.targets.shown.nodes[g.from]!
+      const from = this.targets.endAt(g.from)!
       if (g.over) this.select(g.id)
       // Dropping on empty space creates a new box there and connects it.
-      else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, boxy(from), { from: g.from })
+      else if (!within(g.at, boxOf(from), 40)) this.onDraw(g.at, boxy(from), { from: g.from, side: g.side })
     } else if (g.kind === 'grow') this.select(g.ids[0]!.node)
     else if ((g.kind === 'rewire' || g.kind === 'erase') && !commands.length) this.view.show(this.sync.doc)
     this.point(this.pointer)

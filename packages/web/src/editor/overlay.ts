@@ -1,4 +1,4 @@
-import { boxOf, isCard, visible, type Box, type Part } from '@chatdraw/core'
+import { zoneAt, boxOf, isCard, portOf, visible, type Box, type Part } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
@@ -201,7 +201,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   }
 
   const dotted = state.tool === 'select' && !g && !state.typing ? state.hover : undefined
-  if (dotted && isNode(dotted)) for (const h of targets.handlesOf(dotted)) dot(h, state.handle?.x === h.x && state.handle.y === h.y ? 6 : 3.5, state.handle?.x === h.x && state.handle.y === h.y)
+  if (dotted && targets.endAt(dotted)) for (const h of targets.handlesOf(dotted)) dot(h, state.handle?.x === h.x && state.handle.y === h.y ? 6 : 3.5, state.handle?.x === h.x && state.handle.y === h.y)
 
   // The fold button is not part of the diagram, so it is left out of exported images.
   if (!g && !state.typing)
@@ -226,6 +226,8 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   if (g?.kind === 'move' && g.by) {
     const into = g.boxes.find((b) => b.id === g.into)
     if (into && g.nodes.some((n) => n.group !== g.into)) ring(into.bounds, SELECT, 0, 2)
+    const area = g.areas.find((a) => a.id === g.zone)
+    if (area && g.nodes.some((n) => n.zone !== zoneAt(area.id).zone)) ring(area.bounds, SELECT, 0, 2)
   }
   if (state.guides.x !== undefined || state.guides.y !== undefined) {
     const a = view.toWorld(0, 0)
@@ -250,10 +252,17 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   }
   if (g?.kind === 'connect' || g?.kind === 'rewire') {
     const fixed = g.kind === 'connect' ? g.from : g.edge[g.end === 'from' ? 'to' : 'from']
-    const from = doc.nodes[fixed]!
+    const from = targets.endAt(fixed)!
     // Over a shape the actual arrow is already drawn, so only the target shape is marked.
-    if (g.over) ringNode(g.over, SELECT, 4, 1.5)
-    else {
+    if (g.over) {
+      if (isNode(g.over)) ringNode(g.over, SELECT, 4, 1.5)
+      else ring(groupBox(g.over)!, SELECT, 4, 1.5)
+      if (targets.sided(g.over))
+        for (const side of ['l', 'r', 't', 'b'] as const) {
+          const [x, y] = portOf(targets.endAt(g.over)!, side, 0)
+          dot({ x, y }, g.onto === side ? 6.5 : 3.5, g.onto === side)
+        }
+    } else {
       const start = targets.portNear(fixed, g.at)
       const [a, b] = g.kind === 'rewire' && g.end === 'from' ? [g.at, start] : [start, g.at]
       const angle = Math.atan2(b.y - a.y, b.x - a.x)

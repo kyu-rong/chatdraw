@@ -60,7 +60,7 @@ export function columnsOf(ids: string[], all: Link[], step: (link: Link) => numb
   return rank
 }
 
-interface Block {
+export interface Block {
   id: string
   w: number
   h: number

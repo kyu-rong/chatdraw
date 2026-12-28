@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Session, agentCommandSchema, applyPatches, diff, emptyDoc, docSchema, execute, templates, type Actor, type Command } from '../src/index.ts'
+import { Session, applyPatches, diff, emptyDoc, docSchema, execute, templates, type Actor, type Command } from '../src/index.ts'
 import { ai, cloud, me, shop, web } from './helpers.ts'
 
 const other: Actor = { kind: 'human', id: 'other', name: 'Peer' }
@@ -8,7 +8,7 @@ const other: Actor = { kind: 'human', id: 'other', name: 'Peer' }
 test('the AI cannot move a node pinned by a person without an explicit request', () => {
   const s = web()
   s.submit(ai, shop)
-  s.submit(me, [{ type: 'move_node', id: 'api', x: 0, y: 500 }])
+  s.submit(me, [{ type: 'update_node', id: 'api', x: 0, y: 500 }])
   const place = { type: 'place_beside', id: 'api', anchor: 'pg', side: 'right' } as const
   assert.throws(() => s.submit(ai, [place]), /positioned by the user/)
   s.submit(ai, [{ ...place, overridePinned: true }])
@@ -37,15 +37,15 @@ test('undo does not touch the work of others', () => {
   assert.equal(s.doc.nodes['api']!.label, 'Their name')
   const stranger: Actor = { kind: 'human', id: 'x', name: 'x' }
   const s2 = web()
-  s2.submit(me, [{ type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 }])
+  s2.submit(me, [{ type: 'add_node', id: 'a', label: 'A', x: 0, y: 0 }])
   assert.equal(s2.undo(stranger), false)
 })
 
 test('undoing an addition also cleans up arrows that others connected to it', () => {
   const s = web()
-  s.submit(me, [{ type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 }])
+  s.submit(me, [{ type: 'add_node', id: 'a', label: 'A', x: 0, y: 0 }])
   s.submit(other, [
-    { type: 'draw_node', id: 'b', label: 'B', x: 400, y: 0 },
+    { type: 'add_node', id: 'b', label: 'B', x: 400, y: 0 },
     { type: 'connect', from: 'a', to: 'b' },
   ])
   s.undo(me)
@@ -85,9 +85,25 @@ test('a failed batch changes nothing, and unchanged nodes stay the same objects'
   assert.equal(diff(before, s.doc).length, 1)
 })
 
-test('commands that work with coordinates are hidden from the AI', () => {
-  assert.equal(agentCommandSchema.safeParse({ type: 'move_node', id: 'a', x: 1, y: 1 }).success, false)
-  assert.throws(() => execute(emptyDoc(), [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 1 }], ai), /not available/)
+test('people and the AI use the same commands', () => {
+  const change = [
+    { type: 'add_node', id: 'a', label: 'A', x: 10, y: 20, w: 200, h: 90, angle: 30 },
+    { type: 'add_node', id: 'b', label: 'B', x: 400, y: 20 },
+    { type: 'connect', id: 'e', from: 'a', to: 'b' },
+    { type: 'update_node', id: 'a', stroke: '#ff0000', opacity: 50 },
+    { type: 'update_edge', id: 'e', line: 'dotted', sides: { from: 't' } },
+    { type: 'reorder', ids: ['a'], to: 'front' },
+  ] as Command[]
+  assert.deepEqual(execute(emptyDoc(), change, ai), execute(emptyDoc(), change, me))
+})
+
+test('the AI moves what a person placed only when told to', () => {
+  const doc = execute(emptyDoc(), [{ type: 'add_node', id: 'a', label: 'A', x: 1, y: 1 }], me)
+  assert.throws(() => execute(doc, [{ type: 'update_node', id: 'a', x: 5, y: 5 }], ai), /positioned by the user/)
+  const moved = execute(doc, [{ type: 'update_node', id: 'a', x: 5, y: 5, overridePinned: true }], ai)
+  assert.deepEqual([moved.nodes['a']!.x, moved.nodes['a']!.y], [5, 5])
+  assert.equal(execute(doc, [{ type: 'update_node', id: 'a', label: 'B' }], ai).nodes['a']!.x, 1)
+  assert.throws(() => execute(doc, [{ type: 'add_node', id: 'b', label: 'B', x: 1 }], ai), /both x and y/)
 })
 
 test('removing a group leaves its nodes in the outer group, and undo brings it back', () => {
@@ -129,7 +145,7 @@ test('drawing little by little gives the same result as drawing at once, and kee
     assert.deepEqual(live.doc, execute(start, changes, ai), template)
 
     const first = sample.nodes[0]?.[0] ?? 'a'
-    live.submit(me, [{ type: 'move_node', id: first, x: 5000, y: 5000 }])
+    live.submit(me, [{ type: 'update_node', id: first, x: 5000, y: 5000 }])
     draft.update(changes)
     assert.equal(live.doc.nodes[first]!.x, 5000)
     live.submit(me, [{ type: 'remove', id: first }])
@@ -140,13 +156,10 @@ test('drawing little by little gives the same result as drawing at once, and kee
   }
 })
 
-test('the AI can set and clear a palette color behind a box, but no other styling', () => {
+test('a color can be set and cleared', () => {
   const s = new Session(emptyDoc())
   s.submit(ai, [{ type: 'add_node', id: 'pay', label: 'Stripe', fill: 'blue' }])
   assert.equal(s.doc.nodes['pay']!.fill, 'blue')
   s.submit(ai, [{ type: 'update_node', id: 'pay', fill: null }])
   assert.equal(s.doc.nodes['pay']!.fill, undefined)
-  const parses = (command: object) => agentCommandSchema.safeParse(command).success
-  assert.ok(!parses({ type: 'add_node', id: 'a', label: 'A', fill: '#ff00ff' }))
-  assert.ok(!parses({ type: 'style', id: 'pay', stroke: 'red' }))
 })

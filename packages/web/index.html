@@ -52,6 +52,7 @@
       <button data-action="history"><span data-t="history"></span></button>
       <button data-action="command"><span data-t="command"></span></button>
       <hr />
+      <button data-action="tidy"><span data-t="tidy"></span></button>
       <button data-action="png"><span data-t="png"></span></button>
       <button data-action="svg"><span data-t="svg"></span></button>
       <button data-action="find"><span data-t="find"></span></button>
@@ -60,20 +61,24 @@
     </div>
     <div id="themes" class="card" popover role="group" data-t-label="theme"></div>
     <div id="language" class="card choices" popover role="group" data-t-label="language"></div>
+    <div id="figures" class="card choices" popover data-t-label="addFigure"></div>
     <div id="context" class="card" popover="manual" role="group" tabindex="-1" data-t-label="edit">
       <button data-action="cut" data-for="node group"><span data-t="cut"></span></button>
       <button data-action="copy" data-for="node group"><span data-t="copy"></span></button>
       <button data-action="paste"><span data-t="paste"></span></button>
       <hr />
+      <button data-action="tidy" data-for="canvas group"><span data-t="tidy"></span></button>
+      <button data-action="addFigure" data-for="canvas"><span data-t="addFigure"></span></button>
       <button data-action="selectAll" data-for="canvas"><span data-t="selectAll"></span></button>
       <button data-action="fit" data-for="canvas"><span data-t="fit"></span></button>
       <button data-action="png" data-for="canvas"><span data-t="png"></span></button>
       <button data-action="svg" data-for="canvas"><span data-t="svg"></span></button>
       <button data-action="label" data-for="node edge group zone"><span data-t="label"></span></button>
       <button data-action="link" data-for="node"><span data-t="link"></span></button>
+      <button data-action="reverse" data-for="edge"><span data-t="reverse"></span></button>
       <button data-action="autoRoute" data-for="edge"><span data-t="autoRoute"></span></button>
-      <button data-action="copyLook" data-for="node edge zone"><span data-t="copyLook"></span></button>
-      <button data-action="pasteLook" data-for="node edge zone"><span data-t="pasteLook"></span></button>
+      <button data-action="copyLook" data-for="node edge group zone"><span data-t="copyLook"></span></button>
+      <button data-action="pasteLook" data-for="node edge group zone"><span data-t="pasteLook"></span></button>
       <hr data-for="node" />
       <button data-action="down" data-for="node"><span data-t="down"></span></button>
       <button data-action="up" data-for="node"><span data-t="up"></span></button>
@@ -84,6 +89,8 @@
       <button data-action="ungroup" data-for="node group"><span data-t="ungroup"></span></button>
       <button data-action="fold" data-for="node group"><span data-t="fold"></span></button>
       <button data-action="duplicate" data-for="node group"><span data-t="duplicate"></span></button>
+      <button data-action="pngPicked" data-for="node group"><span data-t="pngPicked"></span></button>
+      <button data-action="svgPicked" data-for="node group"><span data-t="svgPicked"></span></button>
       <hr data-for="node edge group zone" />
       <button data-action="remove" data-for="node edge group zone"><span data-t="remove"></span></button>
     </div>
@@ -109,6 +116,23 @@
       <details name="look">
         <summary data-glyph="sliders" data-compact data-t-label="look"></summary>
         <div class="card">
+          <section id="shape" data-for="node" data-picked>
+            <h2 data-t="shape"></h2>
+            <div class="row" role="group" data-t-label="shape">
+              <button data-shape="rect" data-glyph="rect" data-compact data-t-label="rect"></button>
+              <button data-shape="diamond" data-glyph="diamond" data-compact data-t-label="diamond"></button>
+              <button data-shape="ellipse" data-glyph="ellipse" data-compact data-t-label="ellipse"></button>
+              <button data-shape="pill" data-glyph="pill" data-compact data-t-label="pill"></button>
+            </div>
+          </section>
+          <section id="scale" data-for="node" data-picked>
+            <h2 data-t="boxSize"></h2>
+            <div class="row" role="group" data-t-label="boxSize">
+              <button data-scale="normal" data-glyph="boxNormal" data-compact data-t-label="boxNormal"></button>
+              <button data-scale="large" data-glyph="boxLarge" data-compact data-t-label="boxLarge"></button>
+              <button data-scale="wide" data-glyph="boxWide" data-compact data-t-label="boxWide"></button>
+            </div>
+          </section>
           <section>
             <h2 data-t="size"></h2>
             <div class="row" role="group" data-look="size" data-t-label="size"></div>
@@ -161,9 +185,19 @@
         <div class="row" role="group" data-t-label="content">
           <button data-action="label" data-compact data-t-label="label"></button>
           <button data-action="icon" data-compact data-t-label="icon" data-for="node group" data-picked></button>
-          <button data-action="emphasis" data-compact data-t-label="emphasis" data-for="node edge" data-picked></button>
+          <button data-action="reverse" data-compact data-t-label="reverse" data-for="edge" data-picked></button>
+          <button data-action="emphasis" data-compact data-t-label="emphasis" data-for="node edge group" data-picked></button>
           <button data-action="link" data-compact data-t-label="link" data-for="node" data-picked></button>
           <button data-action="duplicate" data-compact data-t-label="duplicate" data-for="node group" data-picked></button>
+          <details name="look">
+            <summary data-glyph="export" data-compact data-t-label="export"></summary>
+            <div class="card exports">
+              <section data-for="node group" data-picked>
+                <button data-action="pngPicked" data-t-label="pngPicked"><span>PNG</span></button>
+                <button data-action="svgPicked" data-t-label="svgPicked"><span>SVG</span></button>
+              </section>
+            </div>
+          </details>
           <button data-action="remove" data-compact data-t-label="remove"></button>
         </div>
       </section>

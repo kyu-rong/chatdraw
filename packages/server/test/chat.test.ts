@@ -44,7 +44,7 @@ test('the built-in AI draws, and only the requester can undo the whole request i
   await assert.rejects(readFile(join(dir, 'other.chatdraw.json')))
 
   peer.send({ type: 'undo' }) // The work of an AI called by someone else cannot be undone.
-  peer.send({ type: 'submit', txId: 'p', commands: [{ type: 'draw_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
+  peer.send({ type: 'submit', txId: 'p', commands: [{ type: 'add_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
   await me.until(() => me.state.doc!.nodes['mine'])
   assert.ok(me.state.doc!.nodes['api'])
   me.send({ type: 'undo' })

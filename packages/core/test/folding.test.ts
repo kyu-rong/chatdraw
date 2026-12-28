@@ -44,15 +44,15 @@ test('a folded group keeps the order as a small card, and unfolding restores eve
   assert.deepEqual(docSchema.parse(s.doc), s.doc)
   // In the shrunken view a move shows by exactly that much, and the arrangement inside the card stays the same.
   const card = view.nodes['back']!
-  const moves = Object.values(foldingOf(s.doc).nodes).flatMap((n): Command[] => (n.group?.startsWith('back') ? [{ type: 'move_node', id: n.id, x: n.x, y: n.y + 400 }] : []))
+  const moves = Object.values(foldingOf(s.doc).nodes).flatMap((n): Command[] => (n.group?.startsWith('back') ? [{ type: 'update_node', id: n.id, x: n.x, y: n.y + 400 }] : []))
   s.submit(me, unfoldedMoves(s.doc, moves))
   const moved = visible(s.doc).nodes['back']!
   assert.deepEqual([moved.x, moved.y], [card.x, card.y + 400])
   assert.equal(s.doc.nodes['back1']!.y - s.doc.nodes['back2']!.y, open.nodes['back1']!.y - open.nodes['back2']!.y)
   s.undo(me)
   // If nothing was moved, the coordinates do not change at all.
-  const still = Object.values(foldingOf(s.doc).nodes).map((n): Command => ({ type: 'move_node', id: n.id, x: n.x, y: n.y }))
-  for (const c of unfoldedMoves(s.doc, still)) if (c.type === 'move_node') assert.deepEqual([c.x, c.y], [open.nodes[c.id]!.x, open.nodes[c.id]!.y])
+  const still = Object.values(foldingOf(s.doc).nodes).map((n): Command => ({ type: 'update_node', id: n.id, x: n.x, y: n.y }))
+  for (const c of unfoldedMoves(s.doc, still)) if (c.type === 'update_node') assert.deepEqual([c.x, c.y], [open.nodes[c.id]!.x, open.nodes[c.id]!.y])
   fold('back', false)
   fold('front', false)
   assert.deepEqual(s.doc, open)

@@ -1,4 +1,4 @@
-import { NODE_H, NODE_W, type Node } from '../model/model.ts'
+import { NODE_H, NODE_W, isPicture, type Node } from '../model/model.ts'
 import { tableOf } from './table.ts'
 import { textOf, textWidth, wrap } from './text.ts'
 
@@ -11,8 +11,15 @@ export interface Box {
 export type Pt = [number, number]
 export type PortSide = 'l' | 'r' | 't' | 'b'
 
+/** The height of a picture of people, and of the space for the name under it */
+const PICTURE = 128
+export const CAPTION = 60
+
 /** The size of a shape whose size is not set. A diamond is larger because it has less room for text. */
-export const baseOf = ({ shape }: Pick<Node, 'shape'>) => (shape === 'diamond' ? { w: 200, h: 104 } : { w: NODE_W, h: shape === 'pill' ? 56 : NODE_H })
+export const baseOf = (n: Pick<Node, 'shape' | 'icon' | 'columns' | 'set' | 'w' | 'h' | 'scale'>) => {
+  const { w, h } = n.shape === 'diamond' ? { w: 200, h: 104 } : { w: NODE_W, h: isPicture(n) ? PICTURE + CAPTION : n.shape === 'pill' ? 56 : NODE_H }
+  return n.scale === 'large' ? { w: w * 1.5, h: h * 1.5 } : { w, h }
+}
 /** The size before rotation. Boxes made by the AI have no size, so the default is used. */
 export const sizeOf = (n: Node) => {
   if (n.shape === 'text') return textSize(n)

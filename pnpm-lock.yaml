@@ -27,6 +27,8 @@ importers:
         specifier: workspace:*
         version: link:../server
 
+  packages/colors: {}
+
   packages/core:
     dependencies:
       roughjs:
@@ -38,12 +40,21 @@ importers:
 
   packages/icons:
     dependencies:
+      '@chatdraw/people':
+        specifier: workspace:*
+        version: link:../people
       '@iconify-json/logos':
         specifier: ^1.2.21
         version: 1.2.21
       '@iconify-json/lucide':
         specifier: ^1.2.169
         version: 1.2.169
+
+  packages/people:
+    dependencies:
+      '@chatdraw/colors':
+        specifier: workspace:*
+        version: link:../colors
 
   packages/server:
     dependencies:
@@ -53,6 +64,9 @@ importers:
       '@chatdraw/icons':
         specifier: workspace:*
         version: link:../icons
+      '@chatdraw/people':
+        specifier: workspace:*
+        version: link:../people
       '@earendil-works/pi-agent-core':
         specifier: ^1.11.0
         version: 1.11.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.4)(zod@4.6.7)

@@ -32,7 +32,8 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 
 ## Rules to keep
 
-- **The AI never sets coordinates.** It gives the structure or rough cells, and the layout engine computes positions.
+- **People and the AI use the same commands.** A new command or field also needs a control on screen, and `web/test/controls.test.ts` checks it.
+- **The layout engine computes positions.** The AI gives the structure or rough cells, and an exact place only when the user asks for one.
 - **What a person moved stays.** The engine and the AI place other things around it.
 - **One request is one undo.** Undo reverts only those changes, not the work of others.
 - **Themes never move anything.** They change only the look.
@@ -46,6 +47,9 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 | A layout method | `core/src/layout` |
 | A language | `core/src/model/locale.ts` |
 | An AI tool | `server/src/ai/agent-tools.ts` |
+| Something a person can do | `people/src/scenes` |
+| Clothes, hair, a face or a hand for people | `people/src/clothes`, `people/src/body` |
+| A color for people and their things | `colors/src`: a meaning in `semantic.mjs`, a plain color in `palette.mjs` |
 
 ## Limits
 

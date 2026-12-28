@@ -1,10 +1,20 @@
 import { iconify } from './iconify.ts'
 import { Folder } from './folder.ts'
+import { people } from './people.ts'
 
 export interface Icon {
   id: string
   /** The name used for search, with words joined by hyphens. */
   name: string
+  /** What it shows in Korean, also used for search */
+  ko?: string
+}
+
+/** "걷기" and "걷다" also find "걷는다". A word that matches as it is comes first. */
+const inKorean = (word: string, ko: string) => {
+  if (ko.includes(word)) return 5
+  const stem = word.replace(/(하기|하다|기|다)$/, '')
+  return stem && stem !== word && ko.split(' ').some((w) => w.startsWith(stem)) ? 3 : 0
 }
 
 /** Words that name the same product with or without them. "ecs" is "aws-ecs" and "apache kafka" is "kafka". */
@@ -34,7 +44,7 @@ export class IconLibrary {
   own: Folder
   private sources: IconSource[]
 
-  constructor(dir: string, sources: IconSource[] = iconify) {
+  constructor(dir: string, sources: IconSource[] = [...iconify, people]) {
     this.own = new Folder(dir)
     this.sources = [this.own, ...sources]
   }
@@ -56,7 +66,7 @@ export class IconLibrary {
     const bare = words.filter((w) => !VENDORS.has(w))
     const all = this.sources.toSorted((a, b) => b.rank - a.rank).flatMap((s) => s.list())
     const named = (name: string) => name && all.find((i) => i.name.replaceAll('-', '') === name)?.id
-    const exact = named(words.join(''))
+    const exact = named(wordsOf(query).join('')) || named(words.join(''))
     if (exact) return exact
     if (bare.length < words.length) return named(bare.join('')) || undefined
     // A name without its company is trusted only if it is a single word. "api gateway" may not mean the AWS product.
@@ -74,12 +84,13 @@ export class IconLibrary {
     const joined = words.join('')
     return this.sources
       .flatMap(({ rank, list }) =>
-        list().map(({ id, name }) => {
+        list().map(({ id, name, ko = '' }) => {
           if (name.replaceAll('-', '') === joined) return { id, score: 100 + rank }
           const parts = name.split('-')
           const hits = words.filter((w) => parts.includes(w)).length
           const partial = words.filter((w) => (w.length > 2 || /[^a-z0-9]/.test(w)) && name.includes(w)).length
-          return { id, score: hits || partial ? hits * 10 + partial * 3 - parts.length * 0.5 + rank : 0 }
+          const korean = words.reduce((sum, w) => sum + inKorean(w, ko), 0)
+          return { id, score: hits || partial || korean ? hits * 10 + partial * 3 + korean - parts.length * 0.5 + rank : 0 }
         }),
       )
       .filter((x) => x.score > 0)

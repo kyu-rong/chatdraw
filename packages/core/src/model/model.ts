@@ -44,6 +44,7 @@ export const lookKeys = {
   shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
   text: ['stroke', 'size', 'opacity'],
   edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'relation', 'opacity'],
+  group: ['fill'],
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** Blocks addresses that would run a script when opened. */
@@ -78,10 +79,17 @@ export interface Node extends Look {
   /** Ids of the circles this item belongs to. With two or more, it goes where they overlap. */
   in?: string[]
   icon?: string
+  /** Who is in a picture of people, in the order of the picture. The same name has the same look everywhere in the diagram. */
+  people?: string[]
   emphasis?: boolean
+  /** A box that stands out by its size, with larger text. A wide one is a bar as long as the row of boxes it is connected to. */
+  scale?: Scale
   /** Marks that a person chose the position. The engine and the AI never move this node. */
   pinned?: boolean
 }
+
+export const scales = ['large', 'wide'] as const
+export type Scale = (typeof scales)[number]
 
 export interface EdgeRoute {
   /** The sides the arrow leaves from and arrives at */
@@ -99,6 +107,7 @@ export interface LabelSpot {
 
 export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   id: string
+  /** The id of a node or a group */
   from: string
   to: string
   label?: string
@@ -108,9 +117,15 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
   step?: number
   /** A path moved by a person. Without it, the engine finds one. */
   route?: EdgeRoute
+  /** The sides that a person attached the ends to. The engine still finds the path between them. */
+  sides?: Sides
   /** The position of a label moved by a person */
   labelAt?: LabelSpot
 }
+
+/** For each end, the side of the shape it is attached to. An end that is missing goes where the engine puts it. */
+export type Sides = Partial<Pick<EdgeRoute, 'from' | 'to'>>
+export const sidesOf = (from: Sides['from'], to: Sides['to']): Sides | null => (from || to ? { ...(from && { from }), ...(to && { to }) } : null)
 
 /** A boundary around other things, such as a region, a VPC or a cluster. Its size is computed from the nodes inside instead of stored. */
 export interface Group {
@@ -124,6 +139,8 @@ export interface Group {
   template?: string
   /** Folded, so it shows as a single card. */
   folded?: boolean
+  emphasis?: boolean
+  fill?: string
   /** The section flows downward. */
   down?: boolean
 }
@@ -150,6 +167,8 @@ export interface Meta {
   chosen?: boolean
   /** The flow runs downward. The layout engine picks the direction that appears larger on screen and records it. */
   down?: boolean
+  /** Everyone in the pictures of people, with the number of their look */
+  cast?: Record<string, number>
 }
 
 export interface Doc {
@@ -195,6 +214,10 @@ export const stacked = (doc: Doc): Node[] => {
   const nodes = Object.values(doc.nodes)
   return nodes.some((n) => n.z) ? nodes.sort((a, b) => (a.z ?? 0) - (b.z ?? 0)) : nodes
 }
+
+/** Whether the box is a card with a large picture of people above its name. A box too small for that shows it as an icon next to the name. */
+export const isPicture = (n: Pick<Node, 'icon' | 'shape' | 'columns' | 'set' | 'w' | 'h'>) =>
+  Boolean(n.icon?.startsWith('people:')) && (n.w ?? 160) >= 56 && (n.h ?? 188) >= 108 && (n.shape ?? 'rect') === 'rect' && !n.columns && !n.set
 
 /** Ids of the icons used in the diagram */
 export const iconsOf = (doc: Doc) => new Set([...Object.values(doc.nodes), ...Object.values(doc.groups)].flatMap((x) => x.icon ?? []))
@@ -273,8 +296,11 @@ const dropDanglingGroups = (doc: Doc): Doc => {
   }
 }
 
+/** Whether an arrow can end at it: a node, or a group as a whole */
+export const isEnd = (doc: Pick<Doc, 'nodes' | 'groups'>, id: string) => Boolean(doc.nodes[id] || doc.groups[id])
+
 export const dropDanglingEdges = (doc: Doc): Doc => {
-  const edges = Object.values(doc.edges).filter((e) => doc.nodes[e.from] && doc.nodes[e.to])
+  const edges = Object.values(doc.edges).filter((e) => isEnd(doc, e.from) && isEnd(doc, e.to))
   return edges.length === Object.keys(doc.edges).length ? doc : { ...doc, edges: Object.fromEntries(edges.map((e) => [e.id, e])) }
 }
 

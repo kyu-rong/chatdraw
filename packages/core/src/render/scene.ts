@@ -1,11 +1,11 @@
 import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
-import { ICON, ICON_GAP, fitText } from '../geometry/fit.ts'
-import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
+import { ICON_GAP, fitText } from '../geometry/fit.ts'
+import { CAPTION, TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { lifelines } from '../geometry/messages.ts'
 import { TABLE, columnOf, tableOf } from '../geometry/table.ts'
 import { breaksAnywhere, TEXT_PAD, textOf, textWidth, wrap } from '../geometry/text.ts'
 import { areaOf } from '../geometry/venn.ts'
-import { stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
+import { isPicture, stacked, type Doc, type Edge, type Group, type Look, type Node } from '../model/model.ts'
 import { sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
 import { isDark, mix, paletteOf, scribble, shadeOf, themeOf, type Theme } from '../model/themes.ts'
 import { LABEL_SIZE, labelsOf, type Label } from '../routing/labels.ts'
@@ -186,20 +186,27 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ]
   }
   if (node.columns) return [...body, ...tablePrims(node, theme, ink, muted, back)]
-  const { room, title, note, size, small } = fitText(node, w, font)
+  const { room, title, note, size, small, icon } = fitText(node, w, font)
   const lines = [
     ...title.map((text) => ({ text, size, weight: font.weight, color: ink, part: 'name' as const })),
     ...note.map((text) => ({ text, size: small, weight: 400, color: muted, part: 'note' as const })),
   ]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
-  const left = (w - textW - (node.icon ? ICON + ICON_GAP : 0)) / 2
-  let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
+  const picture = isPicture(node)
+  const beside = node.icon && !picture
+  const left = (w - textW - (beside ? icon + ICON_GAP : 0)) / 2
+  const words = lines.reduce((sum, l) => sum + l.size * 1.3, 0)
+  let y = picture ? h - CAPTION + (CAPTION - words) / 2 : (h - words) / 2
+  const side = Math.max(8, Math.min(w - 16, h - CAPTION - 8))
   return [
     ...body,
-    ...(node.icon ? [iconOn(back, ink, { x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon })] : []),
+    // The outlines of people are black, so a dark box gets a light panel behind them.
+    ...(picture && isDark(back) ? [{ kind: 'path', d: roundRect(8, 8, w - 16, Math.max(8, h - CAPTION - 8), 6), fill: '#ffffff' } as Prim] : []),
+    ...(picture ? [{ kind: 'icon', x: (w - side) / 2, y: 8, size: side, icon: node.icon! } as Prim] : []),
+    ...(beside ? [iconOn(back, ink, { x: left, y: (h - icon) / 2, size: icon, icon: node.icon! })] : []),
     ...lines.map((line): Prim => {
       y += line.size * 1.3
-      return { kind: 'text', ...line, x: node.icon ? left + ICON + ICON_GAP : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
+      return { kind: 'text', ...line, x: beside ? left + icon + ICON_GAP : w / 2, y: y - line.size * 0.65, align: beside ? 'start' : 'middle' }
     }),
   ]
 }
@@ -321,7 +328,10 @@ function framesOf(doc: Doc, theme: Theme): Frame[] {
     if (fill !== 'none') add(`zone:${id}`, box, fill && (paletteOf(theme).fills[fill] ?? fill), doc.zones[id]?.opacity)
   }
   // A section shows only its title. The backgrounds of zones and groups are already inside.
-  for (const [id, box] of groupBoxes(doc)) if (!isCard(doc, id) && !doc.groups[id]!.template) add(id, box)
+  for (const [id, box] of groupBoxes(doc)) {
+    const { template, fill } = doc.groups[id]!
+    if (!isCard(doc, id) && !template && fill !== 'none') add(id, box, fill && (paletteOf(theme).fills[fill] ?? fill))
+  }
   return frames
 }
 
@@ -410,9 +420,11 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
     const fill = frames.find((f) => f.id === id)?.fill
     // In a Venn diagram, the title of the group is the title of the figure.
     const figure = Boolean(group.template) || templateIn(doc, sectionOfGroup(doc, id)).flow === 'sets'
-    const size = (figure ? 16 : 12.5) * theme.font.scale
+    const size = (figure ? 16 : group.emphasis ? 14.5 : 12.5) * theme.font.scale
     const small = 13 * theme.font.scale
     const left = (group.icon ? 40 : 14) + (group.template ? 10 : 0)
+    const [ink, muted] = wordsOn(theme, group.fill && fill) as [string, string]
+    const outline = roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5)
     const [title] = wrap(group.label, size, (box.w - left - 14) / theme.font.advance, 1)
     return {
       id,
@@ -421,9 +433,12 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       y: box.y,
       bounds: box,
       prims: [
-        ...(fill ? [{ kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill } as Prim] : []),
+        ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
+        // Without a background, a thin border still shows what is inside.
+        ...(group.fill === 'none' && !group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.muted, width: 1 }) : []),
+        ...(group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.accent, width: theme.stroke.width * 1.8 }) : []),
         ...(group.icon ? [iconOn(fill ?? theme.color.paper, theme.color.ink, { x: 14, y: 11, size: 18, icon: group.icon })] : []),
-        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start', part: 'name' },
+        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure || group.emphasis ? ink : muted, align: 'start', part: 'name' },
         ...(group.note
           ? [
               {
@@ -536,6 +551,25 @@ export function buildScene(whole: Doc): Scene {
   }
   const top = shapes.findLastIndex((s) => s.kind === 'node' && doc.nodes[s.id]!.set)
   if (top >= 0) shapes.splice(top + 1, 0, ...areaShapes(doc, theme))
+  return { theme, shapes, bounds: unionOf(shapes) }
+}
+
+/** Only the picked shapes and groups with what is inside, exactly where they are. Arrows stay when both ends do. */
+export function pickedScene(whole: Doc, picked: ReadonlySet<string>): Scene {
+  const doc = visible(whole)
+  const inside = (group: string | undefined) => {
+    for (let g = group; g; g = doc.groups[g]?.parent) if (picked.has(g)) return true
+    return false
+  }
+  const kept = (id: string) => picked.has(id) || inside(doc.nodes[id]?.group ?? doc.groups[id]?.parent)
+  const { theme, shapes: all } = buildScene(whole)
+  const shapes = all.filter(({ id, kind }) => {
+    if (kind === 'edge') return kept(doc.edges[id]!.from) && kept(doc.edges[id]!.to)
+    const of = id.slice(id.indexOf(':') + 1)
+    if (kind === 'zone') return picked.has(id) || inside(zoneAt(of).section)
+    // The id of an area names the shapes it belongs to.
+    return kind === 'area' ? of.split(',').every(kept) : kept(id)
+  })
   return { theme, shapes, bounds: unionOf(shapes) }
 }
 

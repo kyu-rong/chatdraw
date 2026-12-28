@@ -35,7 +35,7 @@ test('does not move a box the user placed to make room for a label, and leaves n
   const s = new Session(emptyDoc({ template: 'free' }))
   s.submit(ai, steps.slice(0, 4))
   const { x, y } = s.doc.nodes['dev']!
-  s.submit(me, [{ type: 'move_node', id: 'dev', x, y }])
+  s.submit(me, [{ type: 'update_node', id: 'dev', x, y }])
   s.submit(ai, [steps[4]!])
   assert.equal(s.doc.nodes['dev']!.x, x)
   assert.ok(!linesOf(s).includes('후'))

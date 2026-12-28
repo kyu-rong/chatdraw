@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CommandError, agentCommandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@chatdraw/core'
+import { CommandError, commandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@chatdraw/core'
 
 /** The interval between changes, so that the eye can follow even when they arrive at once. */
 const STEP_MS = 120
@@ -11,7 +11,8 @@ function stepOf(change: Command, before: Doc, after: Doc): DrawStep {
   const id = 'id' in change && change.id ? change.id : change.type === 'connect' ? `${change.from}-${change.to}` : ''
   const doc = after.nodes[id] || after.edges[id] || after.groups[id] ? after : before
   const edge = doc.edges[id]
-  const text = edge ? `${doc.nodes[edge.from]?.label} → ${doc.nodes[edge.to]?.label}` : (doc.nodes[id] ?? doc.groups[id])?.label
+  const nameOf = (id: string) => (doc.nodes[id] ?? doc.groups[id])?.label
+  const text = edge ? `${nameOf(edge.from)} → ${nameOf(edge.to)}` : nameOf(id)
   return { type: change.type, id, text: text ?? after.meta.title }
 }
 
@@ -61,7 +62,7 @@ export class Drawing {
 
   private async pump() {
     while (this.behind) {
-      const written = agentCommandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
+      const written = commandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
       const change = written && (await this.on.ready(written).catch(() => undefined))
       // On an invalid change, only the preview stops. The tool tells the AI why.
       if (!change) return void (this.broken = true)

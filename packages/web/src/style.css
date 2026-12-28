@@ -425,6 +425,17 @@ nav kbd {
   place-items: center;
   background: #f4f4f4;
 }
+#panel details > .exports {
+  width: max-content;
+  padding: 5px;
+}
+#panel .exports button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 10px;
+}
 #panel .row button:hover:not(:disabled) {
   background: #e8e8e8;
 }
@@ -1177,6 +1188,10 @@ body.dropping #chat-form {
 }
 #language {
   width: 160px;
+}
+#figures {
+  inset: 25dvh 0 auto;
+  margin: 0 auto;
 }
 #language button[aria-pressed='true'] {
   background: none;
