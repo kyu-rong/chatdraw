@@ -337,7 +337,7 @@ export const scenes: Scene[] = [
         at: -34,
         arms: [
           { hand: [-25, 142], elbowNear: [-27, 114] },
-          { hand: [63, 87], elbow: [39, 103], shape: 'flat', angle: 8 },
+          { hand: [59, 89], elbow: [38, 105], shape: 'flat', angle: -14 },
         ],
         nod: [3, 1],
         look: 6,

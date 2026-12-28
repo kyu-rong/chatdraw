@@ -377,7 +377,6 @@ export const scenes: Scene[] = [
       }) +
       line('M66 96V101', { w: 6, stroke: palette.blue[300] }) +
       line('M52 123l-2 4M84 119l2 5M57 101l-5 -3', { w: 2.8, stroke: colors.waterEdge }) +
-      foam(56, 100, 3) +
       line('M98 128v-10h12v10z', f(palette.red[100])) +
       line('M104 117v-6h-5', { w: 2.8 }),
   }),

@@ -458,7 +458,7 @@ export const scenes: Scene[] = [
         person(a) +
         line('M-66 168H80Q78 200 56 204H-42Q-62 200 -66 168Z', f(colors.wood)) +
         line('M-61 180H78', { w: 2.2, stroke: colors.lightWood }) +
-        bar(40, 107, -76, 200, 5, colors.lightWood) +
+        bar(52, 97, -76, 200, 5, colors.lightWood) +
         line('M-66 186L-60 194L-88 214Q-98 218 -96 208Z', f(colors.lightWood)) +
         line('M-40 160q0 9 7 9t7 -9M-33 169v5', { w: 4 }) +
         person.hands(
@@ -689,6 +689,7 @@ export const scenes: Scene[] = [
             { hand: [15, 88], elbow: [7, 114], shoulder: 6, shape: 'grip', angle: 90, onTop: true },
           ],
           face: 'grin',
+          must: { bottom: 'pants' },
           behind: line('M15 0L15 160', { w: 5 }) + line('M15 0L15 160', { w: 1.6, stroke: colors.lightWood }) + bar(-22, 162, 20, 162, 7, palette.red[300]),
           held: line('M4 0L4 160', { w: 5 }) + line('M4 0L4 160', { w: 1.6, stroke: colors.lightWood }),
         }),

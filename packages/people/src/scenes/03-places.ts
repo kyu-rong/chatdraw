@@ -766,7 +766,7 @@ export const scenes: Scene[] = [
       ring(6, 184, 8, colors.metal) +
       line('M6 184L-3 197M6 184L17 178', { w: 4.5 }) +
       bar(31, 138, 30, 128, 5, colors.metal) +
-      bar(28, 126, 56, 122, 6, colors.darkPlastic) +
+      bar(23, 127, 65, 121, 6, colors.darkPlastic) +
       person({
         side: true,
         hip: [-10, 136],

@@ -281,7 +281,7 @@ export const scenes: Scene[] = [
     zh: '咳嗽',
     box: [-54, 0, 148, 222],
     draw: ({ person }) =>
-      person({ ...st, lean: 9, nod: [4, 3], arms: [{ hand: [24, 67], elbowNear: [30, 102] }, 'rest'], look: 4, face: 'wince' }) +
+      person({ ...st, lean: 9, nod: [4, 3], arms: [{ hand: [24, 67], elbow: [36, 102] }, 'rest'], look: 4, face: 'wince' }) +
       line('M50 60l12 -6M52 68h14M50 76l12 6', { w: 3 }) +
       line('M72 52h.1M78 68h.1M72 84h.1', { w: 5 }),
   }),
@@ -356,7 +356,7 @@ export const scenes: Scene[] = [
       person({
         arms: [
           { hand: [-6, 132], elbow: [-37, 114] },
-          { hand: [4, 71], elbow: [47, 94] },
+          { hand: [1, 72], elbow: [32, 108] },
         ],
         nod: [0, 9],
         face: 'worry',
@@ -588,7 +588,7 @@ export const scenes: Scene[] = [
         ...st,
         at: -26,
         lean: 7,
-        arms: [{ hand: [38, 119], elbowNear: [16, 119], shape: 'wrap', angle: 70 }, 'rest'],
+        arms: [{ hand: [38, 119], elbowNear: [16, 119], shape: 'grip', angle: 180 }, 'rest'],
         up: 4,
         face: 'calm',
         must: { top: 'scrubs', shirt: clothes.sky, bottom: 'pants', pants: clothes.sky },
@@ -600,7 +600,7 @@ export const scenes: Scene[] = [
             line('M2 -3.500h26v7h-26z', w) +
             line('M16 -3.500h12v7h-12z', f(palette.teal[200])) +
             line('M12 -3.500v3M16 -3.500v3M20 -3.500v3M24 -3.500v3', { w: 1.5 }) +
-            line('M28 0h11', { w: 1.8 }),
+            line('M28 0h7', { w: 1.8 }),
           1,
         ),
       }),

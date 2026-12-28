@@ -249,11 +249,11 @@ export const scenes: Scene[] = [
       return (
         person.body(a) +
         p.table(100) +
-        line('M55 106h12M58 107V120L47 143Q45 148 51 148H71Q77 148 75 143L64 120V107', w) +
+        line('M55 90h12M58 91V120L47 143Q45 148 51 148H71Q77 148 75 143L64 120V91', w) +
         line('M51 136H71L74 143Q76 147 71 147H51Q46 147 48 143Z', { fill: palette.teal[200], w: 2 }) +
         ring(62, 140, 2.4) +
         ring(57, 130, 2) +
-        line('M61 100q-4 -5 0 -9t0 -8', { w: 2.6, stroke: colors.metalShadow }) +
+        line('M61 84q-4 -5 0 -9t0 -8', { w: 2.6, stroke: colors.metalShadow }) +
         line('M-86 124H-56V130H-86ZM-82 130V148M-60 130V148M-88 148H-54', { w: 3, fill: colors.lightWood }) +
         (
           [

@@ -85,6 +85,8 @@ const sleeveFrom = ({ hair, side, wear, short, sewn, sx, cx, cy }: Figure, { mid
     return 0.9
   }
   if (forward) return Math.max(0.35, Math.min(0.8, (sx + 17 - a[0]) / (mid[0] - a[0] || 1)))
+  // With the elbow in front of the body, the sleeve begins below the shoulder and not at the neck
+  if (side && short && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.7) return 0.3
   if (side) return wear.hood ? 0.34 : short ? 0.02 : 0.16
   return sewn ? 0.3 : 0.34
 }
