@@ -222,7 +222,7 @@ export function setupChat(on: {
     const list = box.querySelector('ol')!
     for (const step of steps.slice(list.children.length)) {
       const button = document.createElement('button')
-      button.append(Object.assign(document.createElement('span'), { textContent: t().step[step.type] ?? step.type }), ` ${step.text}`)
+      button.append(Object.assign(document.createElement('span'), { textContent: t().step[step.type] }), ` ${step.text}`)
       button.dataset['id'] = step.id
       button.onclick = () => on.find(step.id)
       const li = document.createElement('li')
