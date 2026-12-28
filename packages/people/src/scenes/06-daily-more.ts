@@ -464,7 +464,7 @@ export const scenes: Scene[] = [
       line('M-88 158L76 76Q84 72 92 72H100', { w: 9 }) +
       line('M-88 158L76 76Q84 72 92 72H100', { w: 3.4, stroke: palette.red[300] }) +
       line('M-88 162V212L60 139H100V80Q88 78 80 82Z', { fill: palette.sky[100], cover: 0.45, w: 2.4 }) +
-      person.hands([{ at: [36, 86], shape: 'grip', angle: -26 }], { at: -2 }) +
+      person.hands([{ at: [36, 86], shape: 'wrap', angle: 48 }], { at: -2 }) +
       line('M-88 211L60 138H100V152H64L-88 226Z', f(colors.metal)) +
       p.arrow(46, 46, 60, 39, 74, 32, 3.6),
   }),

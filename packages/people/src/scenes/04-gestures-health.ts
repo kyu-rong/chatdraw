@@ -356,9 +356,9 @@ export const scenes: Scene[] = [
       person({
         arms: [
           { hand: [-6, 132], elbow: [-37, 114] },
-          { hand: [6, 68], elbow: [35, 104] },
+          { hand: [4, 71], elbow: [37, 107] },
         ],
-        nod: [0, 5],
+        nod: [0, 9],
         face: 'worry',
       }) +
       line('M43 26q0 -5 5 -5t5 6t-8 7t-10 -9t13 -11t13 14', { w: 3 }) +
@@ -673,7 +673,7 @@ export const scenes: Scene[] = [
         far: [false, false],
         arms: [
           { hand: [25, 134], elbow: [2, 126], shape: 'flat', angle: -12 },
-          { hand: [35, 107], elbow: [16, 112], shoulder: 8, shape: 'flat', angle: 40 },
+          { hand: [28, 109], elbow: [13, 109], shoulder: 8, shape: 'flat', angle: 58 },
         ],
         nod: [2, 3],
         up: 5,

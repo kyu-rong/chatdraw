@@ -3,7 +3,7 @@ import type { Figure } from './pose.ts'
 import { colors, palette, tone } from '@chatdraw/colors'
 import { line, n, pt, W } from '../pen.ts'
 import { withFeet } from './feet.ts'
-import { away, band, between, dot, tube } from './limbs.ts'
+import { away, band, between, dot, toward, tube } from './limbs.ts'
 /** A seam beside the line from a to b */
 const seam = (a: Point, b: Point, k: number, color: string) => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
@@ -59,9 +59,9 @@ const acrossLeg = (a: Point, b: Point, t: number, half: number): Point[] => {
     [x + dx, y - dy],
   ]
 }
-/** The outline around all points, as cloth that is stretched over them */
-const around = (points: Point[]) => {
-  const sorted = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1])
+/** The outline around all points, as cloth that is stretched over them. Only the waist keeps its corners. */
+const around = (waist: [Point, Point], points: Point[]) => {
+  const sorted = [...waist, ...points].toSorted((a, b) => a[0] - b[0] || a[1] - b[1])
   const half = (list: Point[]) => {
     const out: Point[] = []
     for (const p of list) {
@@ -74,7 +74,17 @@ const around = (points: Point[]) => {
     }
     return out.slice(0, -1)
   }
-  return `M${[...half(sorted), ...half(sorted.toReversed())].map(pt).join('L')}Z`
+  const corners = [...half(sorted), ...half(sorted.toReversed())]
+  const at = (i: number) => corners[(i + corners.length) % corners.length]!
+  // The ends of the hem stay sharper than the bends over the knees and between the legs
+  const [left, right] = [Math.min(...corners.map(([x]) => x)), Math.max(...corners.map(([x]) => x))]
+  const round = (p: Point, i: number) => {
+    if (waist.includes(p)) return pt(p)
+    const by = p[0] === left || p[0] === right ? 4 : 18,
+      near = (to: Point) => toward(p, to, Math.min(by, Math.hypot(to[0] - p[0], to[1] - p[1]) / 2))
+    return `${pt(near(at(i - 1)))}Q${pt(p)} ${pt(near(at(i + 1)))}`
+  }
+  return `M${corners.map(round).join('L')}Z`
 }
 /** What hangs from the waist over both legs, by the name of the `bottom` */
 const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
@@ -82,15 +92,22 @@ const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
     side ? '' : line(`M${n(hx - 6)} ${n(hy + 7)}H${n(hx + 6)}`, { w: 11, stroke: legColor }) + line(`M${n(hx - 9)} ${n(hy + 13.5)}Q${n(hx)} ${n(hy + 11)} ${n(hx + 9)} ${n(hy + 13.5)}`, { w: 3 }),
   /** Around both thighs, with a hem before the knees */
   skirt: ({ hx, hy, hipAt, knees, side, legColor }) => {
-    const ends = ([0, 1] as const).flatMap((i) => acrossLeg(hipAt[i], knees[i], 0.88, 13)),
+    const sitting = side && Math.max(knees[0][1], knees[1][1]) - hy < 20,
+      ends = ([0, 1] as const).flatMap((i) => acrossLeg(hipAt[i], knees[i], 0.92, sitting ? 11 : 13)),
       // On a chair the cloth also lies under the thighs
-      seat: Point[] = side && Math.max(knees[0][1], knees[1][1]) - hy < 20 ? [[hx - 13, hy + 11]] : []
+      seat: Point[] = sitting ? [[hx - 13, hy + 10]] : [],
+      pleat = (i: 0 | 1) => `M${pt([hx + (i ? 5 : -4), hy + 8])}L${pt(between(hipAt[i], knees[i], 0.72))}`
     return (
-      line(around([[hx - 15, hy - 2], [hx + 15, hy - 2], ...seat, ...ends]), { fill: legColor }) +
-      line(([0, 1] as const).map((i) => `M${pt([hx + (i ? 5 : -4), hy + 8])}L${pt(between(hipAt[i], knees[i], 0.7))}`).join(''), {
-        w: 2.4,
-        stroke: legColor === colors.outline ? palette.gray[600] : colors.outline,
-      })
+      line(
+        around(
+          [
+            [hx - 15, hy - 2],
+            [hx + 15, hy - 2],
+          ],
+          [...seat, ...ends],
+        ),
+        { fill: legColor },
+      ) + (sitting ? '' : line(pleat(0) + pleat(1), { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline }))
     )
   },
   /** A long skirt, down to the ankles */
@@ -116,11 +133,20 @@ const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
       )
     }
     const wide = knees.flatMap(([x, y]): Point[] => [
-      [x - 10, y],
-      [x + 10, y],
+      [x - (side ? 9 : 5), y],
+      [x + (side ? 9 : 5), y],
     ])
     return (
-      line(around([[hx - top, hy - 2], [hx + top, hy - 2], ...wide, ...hem]), { fill: legColor }) +
+      line(
+        around(
+          [
+            [hx - top, hy - 2],
+            [hx + top, hy - 2],
+          ],
+          [...wide, ...hem],
+        ),
+        { fill: legColor },
+      ) +
       fold(
         ankles.map(([x, y], i) => `M${pt([hx + (i ? 6 : -6), hy + 12])}L${pt([x + (i ? 2 : -2), y - 10])}`).join('') +
           `M${pt([hx, hy + 18])}L${pt([(left + right) / 2, (ankles[0][1] + ankles[1][1]) / 2 - 12])}`,

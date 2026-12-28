@@ -35,7 +35,7 @@ export const scenes: Scene[] = [
         ],
         face: 'smile',
         behind: chair,
-        held: mug(26, 86) + steam(26, 69),
+        held: mug(29, 86) + steam(29, 69),
       }) +
       p.desk(16, 142, 76) +
       p.laptop(46, 140),
@@ -337,7 +337,7 @@ export const scenes: Scene[] = [
         at: -34,
         arms: [
           { hand: [-25, 142], elbowNear: [-27, 114] },
-          { hand: [65, 85], elbowNear: [42, 114], shape: 'flat', angle: 32 },
+          { hand: [63, 87], elbow: [39, 103], shape: 'flat', angle: 8 },
         ],
         nod: [3, 1],
         look: 6,

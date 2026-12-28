@@ -70,7 +70,7 @@ export const scenes: Scene[] = [
               at: -46,
               arms: [
                 { hand: [-12, 143], elbow: [-28, 122] },
-                { hand: [27, 108], elbow: [34, 133], shape: 'point', angle: 28 },
+                { hand: [36, 137], elbow: [33, 116] },
               ],
               look: 6,
               up: 6,
@@ -375,7 +375,7 @@ export const scenes: Scene[] = [
         up: 7,
         arms: [
           { hand: [21, 115], elbowNear: [0, 122] },
-          { hand: [38, 109], elbowNear: [16, 122] },
+          { hand: [21, 114], elbowNear: [2, 122], shape: 'none' },
         ],
         face: 'sad',
       }) +
@@ -472,8 +472,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-41, 96], elbowNear: [-32, 117], shape: 'grip', angle: -91 },
-          { hand: [41, 96], elbowNear: [32, 117], shape: 'grip', angle: 89 },
+          { hand: [-41, 96], elbowNear: [-32, 117], shape: 'grip', angle: -90 },
+          { hand: [41, 96], elbowNear: [32, 117], shape: 'grip', angle: 90 },
         ],
         face: 'doubt',
         look: 3,
@@ -774,7 +774,7 @@ export const scenes: Scene[] = [
         far: [false, true],
         arms: [
           { hand: [34, 123], elbowNear: [14, 114], shape: 'grip', angle: -8 },
-          { hand: [50, 120], elbowNear: [24, 114], shape: 'grip', angle: -8, onTop: true },
+          { hand: [50, 120], elbowNear: [24, 114], shape: 'grip', angle: -8 },
         ],
         feet: [
           [-6, 193],
@@ -848,7 +848,7 @@ export const scenes: Scene[] = [
         up: 3,
         face: 'calm',
         must: { top: 'cardigan', shirt: clothes.white, second: clothes.sky, bottom: 'pants', pants: clothes.sky },
-        held: line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L50 111', { w: 6 }) + line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L50 111', { w: 2.6, stroke: palette.blue[400] }),
+        held: line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L42 110', { w: 6 }) + line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L42 110', { w: 2.6, stroke: palette.blue[400] }),
         over: ring(63, 114, 5, colors.metal),
       }),
   }),

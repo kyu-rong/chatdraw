@@ -527,8 +527,8 @@ export const scenes: Scene[] = [
         ],
       }) +
       p.table(132) +
-      p.paper(54, 147) +
-      line('M46 144h9M44 148h8', { w: 1.6 }) +
+      p.paper(61, 147) +
+      line('M54 144h7M52 148h7', { w: 1.6 }) +
       p.pen(66, 149, 78, 128) +
       p.cup(-42, 146) +
       speaker.arms({

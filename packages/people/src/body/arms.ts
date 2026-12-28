@@ -80,7 +80,7 @@ const sleeveFrom = ({ hair, side, wear, short, sewn, sx, cx, cy }: Figure, { mid
     const least = !front || !side ? (!side && end[1] < a[1] ? 0.74 : 0.55) : 0.16
     for (let t = least; t < 0.9; t += 0.05) {
       const [x, y] = between(a, mid, t)
-      if (Math.hypot((x - cx) / 27, (y - cy - 10) / 37) > 1) return t
+      if (Math.hypot((x - cx) / (side ? 23 : 28), (y - cy - 10) / 33) > 1) return t
     }
     return 0.9
   }
@@ -128,14 +128,14 @@ export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
   const { mid, end } = fig.bones[i],
     front = fig.arms[i].elbow !== undefined,
     a = fig.shoulders[i],
-    forward = side && !sewn && !wear.loose && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.9,
+    /** A bare forearm that is bent back crosses the sleeve in front of it */
+    bentBack = short && (a[0] - mid[0]) * (end[0] - mid[0]) + (a[1] - mid[1]) * (end[1] - mid[1]) > 0,
+    forward = side && !sewn && !wear.loose && !bentBack && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.9,
     long = rolled ? 0.42 : forward && short ? 1 : 0.74,
     sleeve = between(a, mid, long)
   if (pass === 'under') return short ? dot(a, 19) + bare(a, sleeve, 19, colors.outline) : tube([a, mid, end], 14, cloth)
-  if (pass === 'join') return sewn ? '' : short ? dot(a, 13, cloth) + bare(a, between(a, mid, 0.6), 13, cloth) : dot(a, 11, cloth) + bare(a, between(a, mid, 0.6), 11, cloth)
-  /** A bare forearm that is bent back crosses the sleeve in front of it */
-  const bentBack = short && (a[0] - mid[0]) * (end[0] - mid[0]) + (a[1] - mid[1]) * (end[1] - mid[1]) > 0,
-    folded = bentBack ? tube([between(a, mid, Math.min(0.96, long + 0.04)), mid, end], 12, skin, 'butt') : ''
+  if (pass === 'join') return sewn ? '' : short ? dot(a, 13, cloth) + bare(a, between(a, mid, forward ? 0.75 : 0.6), 13, cloth) : dot(a, 11, cloth) + bare(a, between(a, mid, 0.6), 11, cloth)
+  const folded = bentBack ? tube([between(a, mid, Math.min(0.96, long + 0.04)), mid, end], 12, skin, 'butt') : ''
   const finish = (bentBack ? '' : trimmings(fig, fig.bones[i], a, long, front)) + hand(fig, i)
   if (pass === 'all')
     return (

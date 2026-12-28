@@ -481,17 +481,17 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-47, 101], elbow: [-34, 124], shape: 'open', angle: -95 },
-          { hand: [47, 94], elbow: [34, 119], shape: 'open', angle: -85 },
+          { hand: [-51, 92], elbow: [-36, 117], shape: 'open', angle: -95 },
+          { hand: [51, 88], elbow: [36, 115], shape: 'open', angle: -85 },
         ],
         up: -4,
         face: 'smile',
       }) +
-      ring(-46, 80, 9, palette.red[300]) +
+      ring(-53, 66, 9, palette.red[300]) +
       ring(-22, 8, 9, palette.yellow[100]) +
       ring(14, -4, 9, palette.teal[200]) +
       ring(40, 34, 9, palette.blue[400]) +
-      line('M-45 58q0 -18 10 -32M48 54q2 8 0 14M-6 -8q4 -3 8 -3', { w: 2.6 }),
+      line('M-50 48q3 -14 13 -25M48 54q2 8 0 14M-6 -8q4 -3 8 -3', { w: 2.6 }),
   }),
   scene({
     name: 'dance',
@@ -597,7 +597,7 @@ export const scenes: Scene[] = [
           at: -30,
           hip: [-26, 152],
           lean: 33,
-          nod: [-7.5, 2],
+          nod: [-8.5, 2],
           tilt: 5,
           up: 1,
           feet: [
