@@ -30,6 +30,7 @@ jobs:
             args: --format github
           - task: test
           - task: build
+          - task: docs:build
           - task: smoke
             before: pnpm build
     steps:

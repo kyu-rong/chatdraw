@@ -8,6 +8,8 @@
 
 ## 패키지
 
+`apps/`에는 사람이 브라우저로 여는 것이 있습니다. `web`은 편집기이고 `docs`는 웹사이트입니다. `packages/`에는 다른 코드가 가져다 쓰는 것이 있습니다.
+
 ![cli는 server와 icons를, server는 core와 icons를, web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
 
 `core`는 브라우저, 네트워크, 파일, AI를 전혀 알지 못합니다. npm에는 나머지를 하나로 묶은 `cli`만 올립니다.
@@ -45,6 +47,7 @@ chatdraw는 사용자의 컴퓨터에서 실행되므로 그 컴퓨터에 설치
 | 편집 기능 | `core/src/commands/commands.ts` |
 | 템플릿, 테마 | `core/src/model/templates.ts`, `themes.ts` |
 | 배치 방식 | `core/src/layout` |
+| 웹사이트 페이지 | `apps/docs`, 세 언어 모두 |
 | 언어 | `core/src/model/locale.ts` |
 | AI 도구 | `server/src/ai/agent-tools.ts` |
 | 사람이 하는 행동 | `people/src/scenes` |

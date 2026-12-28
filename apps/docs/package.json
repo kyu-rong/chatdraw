@@ -1,0 +1,10 @@
+{
+  "name": "@chatdraw/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "pretendard": "^1.3.9",
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

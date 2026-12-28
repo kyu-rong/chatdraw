@@ -8,6 +8,8 @@ People and AI send the same **commands**. One Session on the server puts them in
 
 ## Packages
 
+`apps/` holds what people open in a browser: `web`, the editor, and `docs`, the website. `packages/` holds what other code uses.
+
 ![cli imports server and icons, server imports core and icons, and web imports core. cli also ships the built web files](images/packages.svg)
 
 `core` knows nothing about the browser, network, files or AI. Only `cli` goes to npm, with the others bundled in.
@@ -45,6 +47,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 | An editing feature | `core/src/commands/commands.ts` |
 | A template or theme | `core/src/model/templates.ts`, `themes.ts` |
 | A layout method | `core/src/layout` |
+| A page of the website | `apps/docs`, in all three languages |
 | A language | `core/src/model/locale.ts` |
 | An AI tool | `server/src/ai/agent-tools.ts` |
 | Something a person can do | `people/src/scenes` |
