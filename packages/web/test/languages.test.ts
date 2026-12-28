@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-/** The same in every language: names of products and file types, the Star button of GitHub, and examples of what to type */
-const NAMES = ['chatdraw', 'Claude Code', 'Codex', 'Star', 'PNG', 'SVG', 'https://', 'redis, aws s3, user']
+/** The same in every language: names of products and file types, and examples of what to type */
+const NAMES = ['chatdraw', 'Claude Code', 'Codex', 'PNG', 'SVG', 'https://', 'redis, aws s3, user']
 
 test('words in index.html come from i18n.ts, in every language', () => {
   // The rule in lint.mjs does the same for code, but it does not read HTML.
