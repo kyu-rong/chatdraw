@@ -1,5 +1,6 @@
 name: Poor drawing
 description: AI drew something wrong or hard to read
+title: '[Bug] '
 labels: [bug]
 body:
   - type: textarea
