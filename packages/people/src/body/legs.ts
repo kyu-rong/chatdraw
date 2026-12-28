@@ -86,6 +86,16 @@ const around = (waist: [Point, Point], points: Point[]) => {
   }
   return `M${corners.map(round).join('L')}Z`
 }
+/** One shallow curve through the ends of a skirt, as low as they reach */
+const skirtHem = (ends: Point[]): Point[] => {
+  const byX = ends.toSorted((a, b) => a[0] - b[0]),
+    [left, right] = [byX[0]!, byX.at(-1)!],
+    sag = Math.max(3, ...ends.map(([x, y]) => y - between(left, right, (x - left[0]) / (right[0] - left[0]))[1]))
+  return [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => {
+    const [x, y] = between(left, right, t)
+    return [x, y + sag * 4 * t * (1 - t)]
+  })
+}
 /** What hangs from the waist over both legs, by the name of the `bottom` */
 const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
   shorts: ({ hx, hy, side, legColor }) =>
@@ -104,7 +114,7 @@ const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
             [hx - 15, hy - 2],
             [hx + 15, hy - 2],
           ],
-          [...seat, ...ends],
+          sitting ? [...seat, ...ends.map(([x, y]): Point => [x, Math.min(y, hy + 15)])] : skirtHem(ends),
         ),
         { fill: legColor },
       ) + (sitting ? '' : line(pleat(0) + pleat(1), { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline }))

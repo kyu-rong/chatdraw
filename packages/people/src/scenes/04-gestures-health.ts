@@ -356,7 +356,7 @@ export const scenes: Scene[] = [
       person({
         arms: [
           { hand: [-6, 132], elbow: [-37, 114] },
-          { hand: [4, 71], elbow: [37, 107] },
+          { hand: [4, 71], elbow: [47, 94] },
         ],
         nod: [0, 9],
         face: 'worry',
@@ -379,6 +379,7 @@ export const scenes: Scene[] = [
         ],
         nod: [0, 2],
         face: 'sleep',
+        must: { bottom: 'pants' },
         grips: [
           { at: [-5, 110], shape: 'grip', angle: 80 },
           { at: [9, 121], shape: 'grip', angle: 100 },

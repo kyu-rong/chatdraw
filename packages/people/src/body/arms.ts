@@ -80,7 +80,7 @@ const sleeveFrom = ({ hair, side, wear, short, sewn, sx, cx, cy }: Figure, { mid
     const least = !front || !side ? (!side && end[1] < a[1] ? 0.74 : 0.55) : 0.16
     for (let t = least; t < 0.9; t += 0.05) {
       const [x, y] = between(a, mid, t)
-      if (Math.hypot((x - cx) / (side ? 23 : 28), (y - cy - 10) / 33) > 1) return t
+      if (Math.hypot((x - cx) / (short ? 23 : 28), (y - cy - 10) / (short ? 33 : 38)) > 1) return t
     }
     return 0.9
   }
@@ -144,7 +144,7 @@ export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
       finish
     )
   // A piece of the sleeve always shows, also when a scarf covers the shoulder
-  const from = between(a, mid, Math.min(sleeveFrom(fig, fig.bones[i], a, forward, front), long - 0.1)),
+  const from = between(a, mid, Math.min(sleeveFrom(fig, fig.bones[i], a, forward, front), long - (short ? 0.4 : 0.1))),
     raised = sewn && front && end[1] < a[1]
   return (
     (raised ? armhole(from, mid, cloth) : '') +
