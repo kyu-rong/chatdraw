@@ -3,7 +3,12 @@ import type { AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { z } from 'zod'
 
 const input = z.object({
-  question: z.string().trim().min(1).max(160).describe("One short, plain question in the user's language. It names what differs, without an apology or an introduction."),
+  question: z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .describe("One short, plain question in the user's language. It names what differs, without an apology or an introduction, and without saying that they can type."),
   options: z
     .array(
       z.object({
@@ -13,7 +18,7 @@ const input = z.object({
     )
     .min(2)
     .max(3)
-    .describe('Clearly different pictures, the likeliest first. Leave out "other" and "you decide", because the app adds a way to do both.'),
+    .describe('Clearly different pictures, the likeliest first. Each one is concrete. Never add one such as "other", "something else" or "you decide", because the app already offers both.'),
 })
 
 /**

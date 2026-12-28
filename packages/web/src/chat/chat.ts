@@ -170,7 +170,7 @@ export function setupChat(on: {
     else if (item.role !== 'assistant') box.textContent = text(item)
     if (item.role === 'question') {
       const answer = (label: string, note?: string) => {
-        const button = make('button', { onclick: () => send(label) })
+        const button = make('button', { onclick: () => (send(label), input.focus()) })
         button.append(make('b', { textContent: label }), ...(note ? [make('small', { textContent: note })] : []))
         return button
       }
