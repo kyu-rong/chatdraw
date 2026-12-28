@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
-import video from '../../../../docs/demo.mp4'
 
 /** All words are at the top of index.md in each language. */
-const { frontmatter: words } = useData()
-// The same files as in the README. See publicDir in config.ts.
-const pictures = ['db-marketplace', 'sequence-login', 'aws-multi-region'].map((name) => withBase(`/${name}.svg`))
+const { frontmatter: words, lang } = useData()
+/** A recording of the AI drawing (.mp4) and what came out (.svg). See publicDir in config.ts. */
+const example = (i: number, type: string) => withBase(`/examples/${['aws', 'normal', 'login', 'db', 'story', 'venn'][i]}-${lang.value.slice(0, 2)}.${type}`)
 const command = 'npx chatdraw'
 
 const copied = ref(false)
@@ -16,16 +15,49 @@ async function copy() {
   setTimeout(() => (copied.value = false), 1500)
 }
 
-/** The seconds before this show pictures by other tools, which look like ours without the story around them. */
-const from = 11
-const player = ref<HTMLVideoElement>()
-function again() {
-  player.value!.currentTime = from
-  void player.value!.play()
+const recordings = ref<HTMLVideoElement[]>([])
+type State = 'waiting' | 'ended' | 'still'
+const inView = new Set<number>()
+const states = reactive<State[]>(words.value.examples.requests.map(() => 'waiting'))
+function draw(i: number) {
+  states[i] = 'waiting'
+  for (const recording of recordings.value) recording.pause()
+  // A browser that refuses to play, such as a phone saving power, shows the finished drawing.
+  recordings.value[i]!.play().catch((error: Error) => {
+    if (error.name === 'NotAllowedError') states[i] = 'still'
+  })
 }
-// Plays by itself, except for people who asked for less motion.
+/** One at a time. On a phone two can be in view, and the second one waits for the first. */
+function next() {
+  if (recordings.value.some((recording) => !recording.paused)) return
+  const i = [...inView].sort().find((at) => states[at] === 'waiting')
+  if (i !== undefined) draw(i)
+}
+function ended(i: number) {
+  states[i] = 'ended'
+  next()
+}
+let watcher: IntersectionObserver | undefined
+onBeforeUnmount(() => watcher?.disconnect())
+// Videos play by themselves, except for people who asked for less motion.
 onMounted(() => {
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) player.value?.play().catch(() => {})
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void states.fill('still')
+  // Each drawing starts when a person scrolls to it, and waits while it is out of sight.
+  watcher = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const i = recordings.value.indexOf(target as HTMLVideoElement)
+        if (isIntersecting) inView.add(i)
+        else {
+          inView.delete(i)
+          recordings.value[i]?.pause()
+        }
+      }
+      next()
+    },
+    { threshold: 0.6 },
+  )
+  for (const recording of recordings.value) watcher.observe(recording)
 })
 </script>
 
@@ -36,7 +68,8 @@ onMounted(() => {
     <h1>
       <span v-for="line in words.heading" :key="line">{{ line }}</span>
     </h1>
-    <p class="lead">{{ words.lead }}</p>
+    <!-- Our own words with logos, from transformPageData in config.ts -->
+    <p class="lead" v-html="words.lead" />
     <div class="start">
       <button class="command" :aria-label="`${words.copy}: ${command}`" @click="copy">
         <code>{{ command }}</code>
@@ -44,8 +77,8 @@ onMounted(() => {
       </button>
       <a class="more" :href="withBase(words.start.link)">{{ words.start.text }}</a>
     </div>
-    <video ref="player" :src="`${video}#t=${from}`" :aria-label="words.video" controls muted playsinline preload="metadata" width="1280" height="720" @ended="again" />
     <h2>{{ words.examples.title }}</h2>
+    <p class="about">{{ words.examples.about }}</p>
     <figure v-for="(request, i) in words.examples.requests" :key="request">
       <figcaption>
         <span class="name">{{ words.examples.me }}</span>
@@ -53,7 +86,11 @@ onMounted(() => {
       </figcaption>
       <div class="answer">
         <span class="name"><img class="light" :src="withBase('/logo-light.svg')" alt="" /><img class="dark" :src="withBase('/logo-dark.svg')" alt="" />chatdraw</span>
-        <a :href="pictures[i]" target="_blank"><img :src="pictures[i]" :alt="request" loading="lazy" /></a>
+        <a :href="example(i, 'svg')" target="_blank" :aria-label="`${words.examples.open}: ${request}`">
+          <img v-if="states[i] === 'still'" :src="example(i, 'svg')" alt="" />
+          <video v-show="states[i] !== 'still'" ref="recordings" :src="example(i, 'mp4')" muted playsinline preload="metadata" width="1600" height="1000" @ended="ended(i)" />
+        </a>
+        <button v-if="states[i] !== 'waiting'" class="more again" @click="draw(i)">{{ words.examples.again }}</button>
       </div>
     </figure>
   </main>
@@ -116,16 +153,23 @@ h1 span {
   background: var(--vp-c-default-2);
 }
 video {
+  display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
 }
 h2 {
-  margin: 112px 0 0;
+  margin: 96px 0 0;
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.about {
+  margin: 14px auto 0;
+  max-width: 560px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+  text-wrap: balance;
 }
 /* A chat: what the person said is on the right, and the drawing answers from the left. */
 figure {
@@ -159,17 +203,34 @@ figcaption {
   background: var(--vp-c-brand-3);
   color: #fff;
 }
-/* The pictures are drawn for white paper. */
+/* The drawings are made for white paper. */
 figure a {
   display: block;
-  padding: 24px;
+  overflow: hidden;
   border: 1px solid var(--vp-c-divider);
   border-radius: 14px;
   background: #fff;
 }
 figure a img {
   margin: 0 auto;
-  max-height: 860px;
+  padding: 24px;
+  max-height: 640px;
+}
+.answer {
+  position: relative;
+}
+.again {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: #f0f0f2;
+  color: #3c3c43;
+}
+.again:hover {
+  background: #e4e4e9;
 }
 .logo {
   margin: 0 auto 28px;
@@ -188,8 +249,9 @@ figure a img {
   .said {
     font-size: 16px;
   }
-  figure a {
-    padding: 10px;
+  .again {
+    position: static;
+    margin: 10px 0 0 auto;
   }
 }
 </style>

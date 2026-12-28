@@ -6,14 +6,19 @@ lead: "Connect Claude Code, Codex, ChatGPT, Gemini or Grok. Draw by asking, then
 start: { text: "Get started", link: /start }
 copy: "Copy"
 copied: "Copied"
-video: "Asking for a diagram, changing its look and exporting it"
 examples:
   me: "You"
-  title: "Say this, get this"
+  title: "Bring the hard ones"
+  about: "Cloud architecture, normalization, sign-in flows, even stories with people. Claude Opus 5.6 drew all of these with high reasoning. Only the time it spent thinking is shortened, and nothing is sped up."
+  again: "Watch again"
+  open: "Open the drawing"
   requests:
-    - "Design the database of an online marketplace: users, sellers, products, variants, carts, orders, payments, shipments and reviews."
+    - "Design concert ticketing on AWS for a million people arriving at once. Keep them in line, never sell a seat twice, and keep selling when the payment provider or a whole region goes down."
+    - "One table holds the order number, customer, address, products, categories and quantities. Show step by step how it splits from first to third normal form."
     - "Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh."
-    - "Design a multi-region online store on AWS that survives a region failure."
+    - "Design the database of an online marketplace: users, sellers, products, variants, carts, orders, payments, shipments and reviews."
+    - "Draw a new developer's first day as a story with people: arriving, greeting the team, a meeting, lunch and going home."
+    - "Compare what product managers, designers and developers do in a Venn diagram, including what they share."
 ---
 
 <Home />
