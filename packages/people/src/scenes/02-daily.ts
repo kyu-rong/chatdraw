@@ -1,15 +1,17 @@
+import type { Scene } from '../scene.ts'
+import type { Pose } from '../body/pose.ts'
 import { clothes, colors, hairColors, palette, skins } from '@chatdraw/colors'
-import { person as P } from '../body/person.mjs'
-import { prop as p } from '../props.mjs'
-import { w, st, HANG, HID, step, seat, chair } from './kit.mjs'
-import { bar, line } from '../pen.mjs'
-const mug = (x, y, c = palette.red[100]) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
-const steam = (x, y) => line(`M${x - 4} ${y}q-3 -4 0 -7M${x + 4} ${y}q-3 -4 0 -7`, { w: 2.2 })
-const sheet = (x, y, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})">${line('M-11 -14H11V14H-11Z', w)}${line('M-6 -7H6M-6 -1H6M-6 5H1', { w: 2 })}</g>`
-const box = (x, y, W, H) => line(`M${x - W / 2} ${y - H / 2}h${W}v${H}h${-W}z`, { fill: colors.cardboard }) + line(`M${x - 7} ${y - H / 2}v13h14v-13`)
-const up = (s, y) => `<g transform="translate(0 ${y})">${s}</g>`
-const nope = (x) => p.speaks(x).replace(/<path d="M-10 -28h.*?<\/g>$/, line('M-6 -34L6 -22M6 -34L-6 -22', { w: 4 }) + '</g>')
-export const scenes = [
+import { person as P } from '../body/person.ts'
+import { prop as p } from '../props.ts'
+import { w, st, HANG, HID, step, seat, chair } from './kit.ts'
+import { bar, line } from '../pen.ts'
+const mug = (x: number, y: number, c = palette.red[100]) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
+const steam = (x: number, y: number) => line(`M${x - 4} ${y}q-3 -4 0 -7M${x + 4} ${y}q-3 -4 0 -7`, { w: 2.2 })
+const sheet = (x: number, y: number, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})">${line('M-11 -14H11V14H-11Z', w)}${line('M-6 -7H6M-6 -1H6M-6 5H1', { w: 2 })}</g>`
+const box = (x: number, y: number, W: number, H: number) => line(`M${x - W / 2} ${y - H / 2}h${W}v${H}h${-W}z`, { fill: colors.cardboard }) + line(`M${x - 7} ${y - H / 2}v13h14v-13`)
+const up = (s: string, y: number) => `<g transform="translate(0 ${y})">${s}</g>`
+const nope = (x: number) => p.speaks(x).replace(/<path d="M-10 -28h.*?<\/g>$/, line('M-6 -34L6 -22M6 -34L-6 -22', { w: 4 }) + '</g>')
+export const scenes: Scene[] = [
   {
     name: 'walk-phone',
     ko: '걸으며 휴대폰을 본다',
@@ -47,7 +49,7 @@ export const scenes = [
     zh: '边打电话边记录',
     box: [-85, 10, 170, 212],
     draw: () => {
-      const a = {
+      const a: Pose = {
         legs: false,
         hip: [0, 150],
         gesture: [{ kind: 'grip', angle: -55 }],
@@ -201,7 +203,7 @@ export const scenes = [
     people: ['giver', 'receiver'],
     box: [-100, 0, 200, 222],
     draw: () => {
-      const a = {
+      const a: Pose = {
           ...st,
           who: 'giver',
           at: -51,
@@ -212,7 +214,7 @@ export const scenes = [
           ],
           face: 'smile',
         },
-        b = {
+        b: Pose = {
           ...st,
           who: 'receiver',
           at: 51,
@@ -236,7 +238,7 @@ export const scenes = [
     looks: { one: { top: 'jacket', shirt: clothes.coral, bottom: 'pants', pants: clothes.navy }, other: { top: 'turtle', shirt: clothes.olive, pants: clothes.brown } },
     box: [-115, 0, 230, 222],
     draw: () => {
-      const a = {
+      const a: Pose = {
           ...st,
           who: 'one',
           at: -62,
@@ -253,7 +255,7 @@ export const scenes = [
 
           face: 'calm',
         },
-        b = {
+        b: Pose = {
           ...a,
           who: 'other',
           at: 62,
@@ -274,7 +276,7 @@ export const scenes = [
     people: ['teacher', 'student'],
     box: [-60, 0, 212, 222],
     draw: () => {
-      const t = {
+      const t: Pose = {
         who: 'teacher',
         at: 74,
         gesture: [null, { kind: 'point', angle: 168 }],
@@ -480,10 +482,15 @@ export const scenes = [
     people: ['front', 'middle', 'back'],
     box: [-132, 0, 272, 222],
     draw: () =>
-      [-120, -42, 44, 126]
-        .map((x, i, all) =>
-          i < 3 ? line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 7 }) + line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 3, stroke: palette.red[400] }) : '',
-        )
+      (
+        [
+          [-120, -42],
+          [-42, 44],
+          [44, 126],
+        ] as const
+      )
+        .map(([from, to]) => `M${from} 134Q${(from + to) / 2} 156 ${to} 134`)
+        .map((rope) => line(rope, { w: 7 }) + line(rope, { w: 3, stroke: palette.red[400] }))
         .join('') +
       [-120, -42, 44, 126].map((x) => bar(x, 130, x, 208, 5, colors.metal) + line(`M${x - 9} 211h18`, { w: 5 }) + line(`M${x} 127h.1`, { w: 10 })).join('') +
       P({ ...st, who: 'back', at: -76, hands: [[32, 84, 8, 110], HID], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(37, 70) }) +

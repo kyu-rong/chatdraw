@@ -1,41 +1,40 @@
+import type { Bone, Figure } from './pose.ts'
 import { colors, tone } from '@chatdraw/colors'
-import { hairs } from '../clothes/hair.mjs'
-import { line, n, pt, W } from '../pen.mjs'
-import { handShape } from './hands.mjs'
-import { across, away, band, bare, between, dot, tube } from './limbs.mjs'
-import { backLine, outline } from './torso.mjs'
-const hand = ({ bones, grips, open, gesture, clasp, far, fingers, glove, skin, side, short, sx, hy }, i) => {
+import { hairs } from '../clothes/hair.ts'
+import { line, type Point, pt, W } from '../pen.ts'
+import { handShape } from './hands.ts'
+import { across, away, band, bare, between, dot, tube } from './limbs.ts'
+import { backLine, outline } from './torso.ts'
+const hand = ({ bones, grips, open, gesture, glove, skin, side, short, sx, hy }: Figure, i: 0 | 1) => {
   const { mid, end, front } = bones[i],
     turn = (Math.atan2(end[1] - mid[1], end[0] - mid[0]) * 180) / Math.PI,
     color = glove || skin,
     wrist = () => (short && !glove ? bare(between(end, mid, Math.min(0.78, 17 / Math.hypot(mid[0] - end[0], mid[1] - end[1]))), end, 9, skin) : '')
-  if (front === 3 || grips.some((p) => away(p, end, end) < 9)) return ''
+  if (front === 3 || grips.some((p) => away([p[0], p[1]], end, end) < 9)) return ''
   if (open === i || open === 2) return handShape('open', end, turn, color, side ? false : end[0] < sx)
-  if (gesture[i]) return handShape(gesture[i].kind ?? gesture[i], end, gesture[i].angle ?? turn + (gesture[i].turn ?? 0), color, undefined, wrist())
-  // A hand that holds another one: a palm with fingers around the other side and the thumb along it
-  if (clasp === i || clasp === 2)
-    return `<g transform="translate(${pt(end)}) rotate(${n(turn)})">${line(short ? 'M-8 -6H3.500Q10 -6 10 0T3.500 6H-8' : 'M-8 -7H3.500Q10.500 -7 10.500 0T3.500 7H-8', { fill: skin })}${line('M5.500 -.700h4M5.500 2.700h3.800', { w: 1.8 })}${far[i] ? '' : line('M-4.500 -1.600Q-1.500 -3.900 2.600 -3.700', { w: 1.9 })}</g>`
-  if ((end[1] > hy - 16 && Math.abs(turn - 90) < 50) || fingers.length) return dot(end, 14 + W) + dot(end, 14 - W, color)
+  const shown = gesture[i]
+  if (shown) return typeof shown === 'string' ? handShape(shown, end, turn, color, undefined, wrist()) : handShape(shown.kind, end, shown.angle ?? turn, color, undefined, wrist())
+  if (end[1] > hy - 16 && Math.abs(turn - 90) < 50) return dot(end, 14 + W) + dot(end, 14 - W, color)
   return handShape('wrap', end, turn, color, undefined, wrist())
 }
 /** The fold inside the elbow */
-const crease = (p, q2, r, c) => {
-  const c0 = [(p[0] + r[0]) / 2 - q2[0], (p[1] + r[1]) / 2 - q2[1]],
+const crease = (p: Point, q2: Point, r: Point, c: string) => {
+  const c0: Point = [(p[0] + r[0]) / 2 - q2[0], (p[1] + r[1]) / 2 - q2[1]],
     l = Math.hypot(...c0)
   if (l < 9) return ''
-  const u = [c0[0] / l, c0[1] / l]
+  const u: Point = [c0[0] / l, c0[1] / l]
   return line(`M${pt([q2[0] + u[0] * Math.min(9, l * 0.7), q2[1] + u[1] * Math.min(9, l * 0.7)])}l${pt([-u[0] * 4 - u[1] * 1.5, -u[1] * 4 + u[0] * 1.5])}`, { w: 1.8, stroke: tone(c) })
 }
 /** A round end where the inner lines of a sharply bent arm meet */
-const elbow = (a, m, e) => {
-  const u = [a[0] - m[0], a[1] - m[1]],
-    v = [e[0] - m[0], e[1] - m[1]],
+const elbow = (a: Point, m: Point, e: Point) => {
+  const u: Point = [a[0] - m[0], a[1] - m[1]],
+    v: Point = [e[0] - m[0], e[1] - m[1]],
     lv = Math.hypot(...v) || 1,
     cos = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * lv || 1)
   if (cos < 0.1) return ''
   const k = v[0] * u[1] > v[1] * u[0] ? 7 : -7,
-    at = (t) => [m[0] + v[0] * t - (v[1] / lv) * k, m[1] + v[1] * t + (v[0] / lv) * k],
-    hit = (d) => {
+    at = (t: number): Point => [m[0] + v[0] * t - (v[1] / lv) * k, m[1] + v[1] * t + (v[0] / lv) * k],
+    hit = (d: number) => {
       for (let t = 1; t > 0; t -= 0.01) if (away(at(t), a, m) < d) return t
       return 0
     }
@@ -46,60 +45,60 @@ const elbow = (a, m, e) => {
   return line(`M${pt(at(t))}L${pt(at(hit(5.5 - 1.5 * cos)))}`)
 }
 /** The fold under an arm that reaches forward */
-const armpit = (a, b, m, short) => {
+const armpit = (a: Point, b: Point, m: Point, short: boolean) => {
   const l = Math.hypot(m[0] - a[0], m[1] - a[1]) || 1,
-    d = [(m[0] - a[0]) / l, (m[1] - a[1]) / l],
+    d: Point = [(m[0] - a[0]) / l, (m[1] - a[1]) / l],
     h = short ? 8 : 7,
     s = between(a, b, 0.45)
   return line(`M${pt([s[0] - d[1] * h, s[1] + d[0] * h])}L${pt([b[0] - d[1] * h, b[1] + d[0] * h])}`)
 }
 /** The edge of a vest around a sleeve. With a raised forearm in front of it, only the part that stays visible. */
-const armhole = (a, b, cloth, end) => {
+const armhole = (a: Point, b: Point, cloth: string, end?: Point | false) => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-    d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+    d: Point = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
     h = 6.6,
-    p = [a[0] - d[1] * h, a[1] + d[0] * h],
-    c = [a[0] - d[0] * 6, a[1] - d[1] * 6],
-    r = [a[0] + d[1] * h, a[1] - d[0] * h]
+    p: Point = [a[0] - d[1] * h, a[1] + d[0] * h],
+    c: Point = [a[0] - d[0] * 6, a[1] - d[1] * 6],
+    r: Point = [a[0] + d[1] * h, a[1] - d[0] * h]
   if (!end) return line(`M${pt(p)}Q${pt(c)} ${pt(r)}`, { fill: cloth })
   const dots = [...Array(21)]
     .map((_, i) => i / 20)
-    .map((t) => [0, 1].map((k) => (1 - t) ** 2 * p[k] + 2 * t * (1 - t) * c[k] + t * t * r[k]))
+    .map((t) => between(between(p, c, t), between(c, r, t), t))
     .filter((o) => away(o, b, end) > 7)
   return dots.length > 1 ? line('M' + dots.map(pt).join('L')) : ''
 }
-const edge = (a, b, k, end) => {
+const edge = (a: Point, b: Point, k: number, end: Point) => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-    p = [a[0] - ((b[1] - a[1]) / l) * k, a[1] + ((b[0] - a[0]) / l) * k]
+    p: Point = [a[0] - ((b[1] - a[1]) / l) * k, a[1] + ((b[0] - a[0]) / l) * k]
   return away(p, b, end) < 7 ? '' : dot(p, W)
 }
-const blend = (a, b, w, cloth) => bare(between(a, b, -0.12), between(a, b, 0.1), w - 0.2, cloth)
+const blend = (a: Point, b: Point, w: number, cloth: string) => bare(between(a, b, -0.12), between(a, b, 0.1), w - 0.2, cloth)
 /** Where the outline of the sleeve begins: under a scarf or a hood, at the front edge of the body when the arm reaches forward, else at the shoulder */
-const sleeveFrom = ({ hair, side, wear, short, sewn, sx }, { mid, end, front }, a, forward) => {
+const sleeveFrom = ({ hair, side, wear, short, sewn, sx }: Figure, { mid, end, front }: Bone, a: Point, forward: boolean) => {
   if (hairs[hair].wraps && (!front || !side)) return !side && end[1] < a[1] ? 0.74 : 0.55
   if (forward) return Math.max(0.35, Math.min(0.8, (sx + 17 - a[0]) / (mid[0] - a[0] || 1)))
   if (side) return wear.hood ? 0.34 : short ? 0.02 : 0.16
   return sewn ? 0.3 : 0.34
 }
 /** Cuffs, ribs, buttons and stripes of a sleeve */
-const trimmings = ({ wear, second, side, short, cloth }, { mid, end, front }, a, long) => {
+const trimmings = ({ wear, second, side, short, cloth }: Figure, { mid, end, front }: Bone, a: Point, long: number) => {
   const seen = !front || side
-  const along = (t, k, len, w, c) => {
+  const along = (t: number, k: number, len: number, w: number, c: string) => {
     const p = between(mid, end, t),
       l = Math.hypot(end[0] - mid[0], end[1] - mid[1]) || 1,
-      d = [(end[0] - mid[0]) / l, (end[1] - mid[1]) / l]
+      d: Point = [(end[0] - mid[0]) / l, (end[1] - mid[1]) / l]
     return line(`M${pt([p[0] - d[1] * k, p[1] + d[0] * k])}l${pt([d[0] * len, d[1] * len])}`, { w, stroke: c })
   }
   return (
     (wear.cuff ? band(between(mid, end, 0.62), between(mid, end, 0.92), 14, wear.cuff) + across(mid, end, 0.62, 2.2) : '') +
-    (wear.bands ? (across(a, mid, 0.62, 4, 5.6, 'butt') + (front && !side ? '' : across(mid, end, 0.5, 4, 5.6, 'butt'))).replaceAll(colors.outline, second ?? colors.outline) : '') +
-    (short ? across(a, mid, long - 0.12, 1.8).replace(colors.outline, tone(cloth)) : crease(a, mid, end, cloth)) +
+    (wear.bands ? across(a, mid, 0.62, 4, 5.6, 'butt', second) + (seen ? across(mid, end, 0.5, 4, 5.6, 'butt', second) : '') : '') +
+    (short ? across(a, mid, long - 0.12, 1.8, 6, undefined, tone(cloth)) : crease(a, mid, end, cloth)) +
     (wear.rib && seen ? across(mid, end, 0.55, 2.2) + [-3, 0, 3].map((k) => along(0.64, k, 3.5, 1.6, tone(cloth))).join('') : '') +
     (wear.buttons && seen ? along(0.42, 2.5, 0.1, 3, colors.outline) + along(0.55, 2.5, 0.1, 3, colors.outline) : '')
   )
 }
 /** Joins an arm that is drawn whole to the body in front of it */
-const joinWhole = (fig, a, mid) => {
+const joinWhole = (fig: Figure, a: Point, mid: Point) => {
   const { at, sx, sy, hx, hy, side, short, cloth } = fig,
     id = `body${[at, sx, sy, hx, hy].map((v) => Math.round(v * 10)).join('_')}`
   return (
@@ -107,14 +106,15 @@ const joinWhole = (fig, a, mid) => {
     (side ? backLine(fig) : '')
   )
 }
+type Pass = 'under' | 'join' | 'over' | 'all' | 'hand' | 'none'
 /**
  * The body and the arms share one outline at the shoulder. 'under' puts the ink of the arm behind the body, 'join' paints
  * the arm over the line of the body, and 'over' draws the arm again from below the shoulder, where the armpit begins.
  * 'all' is an arm behind the body, or a sleeve in another color, which is sewn on with a seam.
  */
-export const arm = (fig, i, given) => {
+export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
   const { whole, far, side, wear, rolled, short, sewn, cloth, skin } = fig,
-    pass = whole && given !== 'hand' ? ({ under: 'none', join: 'none', over: 'all' }[given] ?? given) : given
+    pass = whole && given !== 'hand' ? (given === 'over' ? 'all' : given === 'all' ? given : 'none') : given
   if (pass === 'none') return ''
   if (pass === 'hand') return hand(fig, i)
   const { mid, end, front } = fig.bones[i],

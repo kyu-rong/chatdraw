@@ -1,6 +1,6 @@
 /**
  * Every color there is, by hue and step, such as `palette.brown[200]`. A higher step is darker. This is the only file with hex values.
- * Use `semantic.mjs` first. Take a color from here when it is for one thing in one scene.
+ * Use `semantic.ts` first. Take a color from here when it is for one thing in one scene.
  */
 export const palette = {
   white: '#ffffff',

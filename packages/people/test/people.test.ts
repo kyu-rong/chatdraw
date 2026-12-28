@@ -3,11 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-// @ts-expect-error: inside the package, without types
-import { hairs } from '../src/clothes/hair.mjs'
-// @ts-expect-error: inside the package, without types
-import { tops } from '../src/clothes/tops.mjs'
-import { actions, draw, type Look, looks, topics } from '../src/index.mjs'
+import { type HairName, hairs } from '../src/clothes/hair.ts'
+import { type TopName, tops } from '../src/clothes/tops.ts'
+import { actions, draw, type Look, looks, topics } from '../src/index.ts'
 
 /** The same look for everyone in the picture */
 const all = (people: string[], look: Look) => Object.fromEntries(people.map((who) => [who, look]))
@@ -52,8 +50,8 @@ test('draws every top and every hair style from the front and from the side', ()
     ['angry', 'person'],
     ['argue', 'one'],
   ] as const) {
-    for (const top of Object.keys(tops)) assert.doesNotMatch(draw(name, { [who]: { ...look, top } }), /NaN|undefined/, top)
-    for (const hair of Object.keys(hairs)) assert.doesNotMatch(draw(name, { [who]: { ...look, hair } }), /NaN|undefined/, hair)
+    for (const top of Object.keys(tops) as TopName[]) assert.doesNotMatch(draw(name, { [who]: { ...look, top } }), /NaN|undefined/, top)
+    for (const hair of Object.keys(hairs) as HairName[]) assert.doesNotMatch(draw(name, { [who]: { ...look, hair } }), /NaN|undefined/, hair)
   }
 })
 
@@ -114,11 +112,11 @@ test('gives each role to the right person', () => {
 
 test('takes every color from @chatdraw/colors', () => {
   const src = fileURLToPath(new URL('../src/', import.meta.url))
-  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.mjs'))
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.ts'))
   assert.deepEqual(
     files.filter((file) => /#[0-9a-f]{3,8}['"`\s;]/i.test(readFileSync(join(src, file), 'utf8'))),
     [],
-    'use a name from semantic.mjs in packages/colors, or palette.mjs for something that is only a color',
+    'use a name from semantic.ts in packages/colors, or palette.ts for something that is only a color',
   )
   // A color that does not exist
   for (const { name } of actions()) assert.doesNotMatch(draw(name), /undefined/, name)

@@ -52,7 +52,7 @@ chatdraw는 사용자의 컴퓨터에서 실행되므로 그 컴퓨터에 설치
 | AI 도구 | `server/src/ai/agent-tools.ts` |
 | 사람이 하는 행동 | `people/src/scenes` |
 | 사람의 옷, 머리, 표정, 손 모양 | `people/src/clothes`, `people/src/body` |
-| 사람 그림의 색 | `colors/src`: 의미가 있는 색은 `semantic.mjs`, 색 자체는 `palette.mjs` |
+| 사람 그림의 색 | `colors/src`: 의미가 있는 색은 `semantic.ts`, 색 자체는 `palette.ts` |
 
 ## 한계
 

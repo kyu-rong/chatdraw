@@ -1,6 +1,8 @@
 // The nine looks that take turns in the scenes
 import { clothes, hairColors, skins } from '@chatdraw/colors'
-export const crowd = [
+import type { Look } from './look.ts'
+
+export const crowd: Look[] = [
   { skin: skins.light, hair: 'fringe', dye: hairColors.black, specs: true, top: 'shirt', shirt: clothes.sky, pants: clothes.charcoal },
   { skin: skins.brown, hair: 'curly', dye: hairColors.black, top: 'stripe', shirt: clothes.white, second: clothes.navy, pants: clothes.khaki },
   { skin: skins.pale, hair: 'wavy', dye: hairColors.red, top: 'cardigan', shirt: clothes.forest, second: clothes.cream, pants: clothes.denim },

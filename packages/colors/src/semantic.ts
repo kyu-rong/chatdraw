@@ -1,4 +1,4 @@
-import { palette as p } from './palette.mjs'
+import { palette as p } from './palette.ts'
 /**
  * What is being drawn. Read a name as "the color of ...": the same thing has the same color in every scene.
  * A color that is only a color, such as a red ball, comes from `palette`.

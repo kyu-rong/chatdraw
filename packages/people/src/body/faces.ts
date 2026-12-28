@@ -1,8 +1,13 @@
 import { colors, palette } from '@chatdraw/colors'
-import { line, n } from '../pen.mjs'
-export const eye = (x, y) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="2.2" ry="2.8" fill="${colors.outline}" stroke="none"/>`
+import { line, n } from '../pen.ts'
+export const eye = (x: number, y: number) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="2.2" ry="2.8" fill="${colors.outline}" stroke="none"/>`
+interface Features {
+  eyes: string
+  mouth: (svg: string) => string
+  brow: (svg: string) => string
+}
 /** One entry per face. `e.eyes` are open eyes; `e.mouth` and `e.brow` make room for glasses and hair. */
-export const faces = {
+const FACES = {
   calm: (e) => e.eyes + e.mouth(line('M-4 10h8')),
   smile: (e) => e.eyes + e.mouth(line('M-6 8q6 6 12 0')),
   grin: (e) => line('M-10 -1q3 -4 6 0M4 -1q3 -4 6 0') + e.mouth(line('M-7 6h14q-1 9 -7 9t-7 -9z', { fill: palette.white })),
@@ -16,7 +21,10 @@ export const faces = {
   sleep: (e) => line('M-11 0q3.500 3 7 0M4 0q3.500 3 7 0') + e.mouth(line('M-3 10h6')),
   tired: (e) => e.eyes + e.brow(line('M-12 -4.500l7 -2.500M12 -4.500l-7 -2.500')) + e.mouth(line('M-3.500 11h7')),
   talk: (e) => e.eyes + e.mouth(line('M-5 7h10q-1 7 -5 7t-5 -7z', { fill: colors.outline })),
-}
+} satisfies Record<string, (e: Features) => string>
+
+export type FaceName = keyof typeof FACES
+export const faces: Record<FaceName, (e: Features) => string> = FACES
 export const glasses =
   `<g fill="${palette.white}" fill-opacity=".6" stroke="${colors.outline}" stroke-width="2.4"><circle cx="-8" cy="-1" r="5.800"/><circle cx="8" cy="-1" r="5.800"/></g>` +
   line('M-2 -3q2 -1.500 4 0M-14 -3l-5.300 -1M14 -3l2.500 -.5', { w: 2.4 })

@@ -1,7 +1,8 @@
-import { line, n, pt } from '../pen.mjs'
-const shoulder = ({ sx, sy, half: [top], neckAt }) => `M${n(sx - neckAt)} ${n(sy - 7)}C${n(sx - neckAt - 5)} ${n(sy - 5)} ${n(sx - top)} ${n(sy - 4)} ${n(sx - top)} ${n(sy + 10)}`
+import type { Figure } from './pose.ts'
+import { line, n, pt } from '../pen.ts'
+const shoulder = ({ sx, sy, half: [top], neckAt }: Figure) => `M${n(sx - neckAt)} ${n(sy - 7)}C${n(sx - neckAt - 5)} ${n(sy - 5)} ${n(sx - top)} ${n(sy - 4)} ${n(sx - top)} ${n(sy + 10)}`
 /** The outline of the body, from the neck around the hem and back */
-export const outline = (fig) => {
+export const outline = (fig: Figure) => {
   const {
     hx,
     hy,
@@ -13,7 +14,7 @@ export const outline = (fig) => {
   return `${shoulder(fig)}L${n(hx - hem)} ${n(hy + 5)}H${n(hx + hem)}L${n(sx + top)} ${n(sy + 10)}C${n(sx + top)} ${n(sy - 4)} ${n(sx + neckAt + 5)} ${n(sy - 5)} ${n(sx + neckAt)} ${n(sy - 7)}Z`
 }
 /** The back of the body down to the armpit, for an arm that is drawn over it */
-export const backLine = (fig) => {
+export const backLine = (fig: Figure) => {
   const {
     hx,
     hy,
@@ -23,11 +24,11 @@ export const backLine = (fig) => {
   } = fig
   return line(`${shoulder(fig)}L${n(sx - top + (hx - hem - sx + top) * 0.35)} ${n(sy + 10 + (hy + 5 - sy - 10) * 0.35)}`)
 }
-export const torso = (fig) => line(outline(fig), { fill: fig.color })
+export const torso = (fig: Figure) => line(outline(fig), { fill: fig.color })
 /** What the top has on it, such as buttons and pockets */
-export const details = ({ hx, sx, sy, side, wear, color, accent, second, far, bones, hands }) => {
-  const at = (u, v) => pt([sx + ((hx - sx) * v) / 60 + u, sy + v])
-  if (!side) return wear.front(at, color, accent, second)
+export const details = ({ hx, sx, sy, side, wear, color, second, far, bones, hands }: Figure) => {
+  const at = (u: number, v: number) => pt([sx + ((hx - sx) * v) / 60 + u, sy + v])
+  if (!side) return wear.front(at, color, second)
   const covered = !far[0] && bones[0].front !== 3 && hands[0][0] > 10 && hands[0][1] < 118
-  return wear.side(at, color, accent, second, covered)
+  return wear.side(at, color, second, covered)
 }

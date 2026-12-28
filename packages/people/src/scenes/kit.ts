@@ -1,10 +1,13 @@
+import type { Hand, Must, Pose } from '../body/pose.ts'
 // What several scene files share: poses to start from, and small things
 import { clothes, colors, palette } from '@chatdraw/colors'
-import { prop as p } from '../props.mjs'
-import { line } from '../pen.mjs'
+import { prop as p } from '../props.ts'
+import { line } from '../pen.ts'
 export const w = { fill: palette.white },
-  f = (c) => ({ fill: c })
-export const st = {
+  f = (c: string | undefined) => ({ fill: c })
+/** A pose without hands, for scenes to start from */
+type Stance = Omit<Pose, 'hands'>
+export const st: Stance = {
     side: true,
     lean: 2,
     far: [false, true],
@@ -16,9 +19,9 @@ export const st = {
     toes: [1, 1],
     look: 5,
   },
-  HANG = [-10, 145, -13, 117],
-  HID = 'rest'
-export const step = {
+  HANG: Hand = [-10, 145, -13, 117],
+  HID = 'rest' as const
+export const step: Stance = {
     ...st,
     lean: 3,
     feet: [
@@ -26,9 +29,9 @@ export const step = {
       [24, 206],
     ],
   },
-  L = [-22, 142, -24, 114],
-  R = [22, 142, 24, 114]
-export const seat = {
+  L: Hand = [-22, 142, -24, 114],
+  R: Hand = [22, 142, 24, 114]
+export const seat: Stance = {
     ...st,
     hip: [-14, 158],
     lean: 5,
@@ -40,13 +43,13 @@ export const seat = {
   },
   chair = p.chair(-16, 166)
 
-export const ring = (x, y, r, c = palette.white) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="3"/>`
-export const g = (x, y, s, a = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`
-export const bubble = (x, s, W = 26) =>
+export const ring = (x: number, y: number, r: number, c = palette.white) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="3"/>`
+export const g = (x: number, y: number, s: string, a = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`
+export const bubble = (x: number, s: string, W = 26) =>
   g(x, 0, line(`M${6 - W} -42H${W - 6}Q${W} -42 ${W} -36V-20Q${W} -14 ${W - 6} -14H6L0 -3L-6 -14H${6 - W}Q${-W} -14 ${-W} -20V-36Q${-W} -42 ${6 - W} -42Z`, w) + s)
 /** Pain: a small red flash pointing at the place that hurts */
-export const bolt = (x, y, a = 0, k = 1) => g(x, y, line('M2 -11L-6 2H0L-3 11L7 -3H1Z', { fill: colors.danger, w: 2.4 }), a, k)
-export const beer = (x, y, a = 0) =>
+export const bolt = (x: number, y: number, a = 0, k = 1) => g(x, y, line('M2 -11L-6 2H0L-3 11L7 -3H1Z', { fill: colors.danger, w: 2.4 }), a, k)
+export const beer = (x: number, y: number, a = 0) =>
   g(
     x,
     y,
@@ -57,15 +60,14 @@ export const beer = (x, y, a = 0) =>
     a,
   )
 
-export const trousers = { bottom: 'pants' },
-  shorts = { bottom: 'shorts', pants: clothes.navy },
-  sporty = { top: 'tee', bottom: 'shorts', pants: clothes.navy }
-export const ground = (x1, x2, y = 213) => line(`M${x1} ${y}H${x2}`, { w: 3 })
-export const wave = (x, y, n = 4) => line(`M${x} ${y}` + 'q7 -8 14 0t14 0'.repeat(n), { w: 3, stroke: colors.waterEdge })
-export const note = (x, y, k = 1) =>
+export const trousers: Must = { bottom: 'pants' },
+  sporty: Must = { top: 'tee', bottom: 'shorts', pants: clothes.navy }
+export const ground = (x1: number, x2: number, y = 213) => line(`M${x1} ${y}H${x2}`, { w: 3 })
+export const wave = (x: number, y: number, n = 4) => line(`M${x} ${y}` + 'q7 -8 14 0t14 0'.repeat(n), { w: 3, stroke: colors.waterEdge })
+export const note = (x: number, y: number, k = 1) =>
   g(x, y, line('M-3 6V-9L7 -12V3', { w: 2.6 }) + `<ellipse cx="-6" cy="6" rx="4" ry="3.200" fill="${colors.outline}"/><ellipse cx="4" cy="3" rx="4" ry="3.200" fill="${colors.outline}"/>`, 0, k)
-export const ball = (x, y, r, c, s) => ring(x, y, r, c) + g(x, y, s)
-export const PAD = (x, y, a = 0) =>
+export const ball = (x: number, y: number, r: number, c: string, s: string) => ring(x, y, r, c) + g(x, y, s)
+export const PAD = (x: number, y: number, a = 0) =>
   g(
     x,
     y,
