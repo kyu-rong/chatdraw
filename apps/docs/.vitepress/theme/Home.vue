@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import type { Player } from 'asciinema-player'
 import { useData, withBase } from 'vitepress'
+import 'asciinema-player/dist/bundle/asciinema-player.css'
 
 /** All words are at the top of index.md in each language. */
 const { frontmatter: words, lang } = useData()
@@ -14,6 +16,25 @@ async function copy() {
   copied.value = true
   setTimeout(() => (copied.value = false), 1500)
 }
+
+/** A recording of a real terminal in which the command is typed */
+const terminal = ref<HTMLElement>()
+let player: Player | undefined
+onBeforeUnmount(() => player?.dispose())
+onMounted(async () => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const { create } = await import('asciinema-player')
+  if (!terminal.value) return
+  player = create(withBase('/npx-chatdraw.cast'), terminal.value, {
+    autoPlay: !still,
+    // Someone who asked for less motion sees the whole command.
+    poster: still ? 'npt:9' : undefined,
+    controls: false,
+    fit: 'width',
+    terminalFontFamily: 'var(--vp-font-family-mono)',
+    terminalLineHeight: 1.45,
+  })
+})
 
 const recordings = ref<HTMLVideoElement[]>([])
 type State = 'waiting' | 'ended' | 'still'
@@ -70,13 +91,20 @@ onMounted(() => {
     </h1>
     <!-- Our own words with logos, from transformPageData in config.ts -->
     <p class="lead" v-html="words.lead" />
-    <div class="start">
-      <button class="command" :aria-label="`${words.copy}: ${command}`" @click="copy">
-        <code>{{ command }}</code>
-        <span role="status">{{ copied ? words.copied : words.copy }}</span>
-      </button>
-      <a class="more" :href="withBase(words.start.link)">{{ words.start.text }}</a>
-    </div>
+    <section class="run">
+      <h2>{{ words.run.title }}</h2>
+      <div class="terminal">
+        <div class="bar">
+          <i /><i /><i />
+          <button class="copy" :aria-label="`${words.copy}: ${command}`" @click="copy">
+            <code>{{ command }}</code>
+            <span role="status">{{ copied ? words.copied : words.copy }}</span>
+          </button>
+        </div>
+        <div ref="terminal" class="screen" aria-hidden="true" />
+      </div>
+      <p class="needs">{{ words.run.needs }} <a :href="withBase(words.start.link)">{{ words.start.text }}</a></p>
+    </section>
     <h2>{{ words.examples.title }}</h2>
     <p class="about">{{ words.examples.about }}</p>
     <figure v-for="(request, i) in words.examples.requests" :key="request">
@@ -100,7 +128,7 @@ onMounted(() => {
 .home {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 88px 24px 120px;
+  padding: 56px 24px 120px;
   text-align: center;
 }
 h1 {
@@ -120,14 +148,83 @@ h1 span {
   color: var(--vp-c-text-2);
   text-wrap: balance;
 }
-.start {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin: 32px 0 64px;
+.run {
+  margin: 44px 0 0;
 }
-.command,
+.run h2 {
+  margin: 0 0 20px;
+}
+.terminal {
+  overflow: hidden;
+  max-width: 620px;
+  margin: 0 auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  background: #121314;
+  color: #f4f4f5;
+  text-align: left;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.28);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 14px;
+}
+.bar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #8e8e93;
+  opacity: 0.45;
+}
+.terminal .bar {
+  background: #1f2023;
+}
+.copy {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  background: rgb(255 255 255 / 0.12);
+}
+.copy:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.copy span {
+  opacity: 0.7;
+}
+/* Holds the place of the line until the player is there. */
+.screen {
+  aspect-ratio: 26 / 5;
+}
+.screen :deep(.ap-player) {
+  border-radius: 0;
+}
+/* The play button of the player, which only someone who asked for less motion would see. */
+.screen :deep(.ap-overlay) {
+  display: none;
+}
+.screen :deep(.ap-term) {
+  border-width: 0.8em;
+}
+.needs {
+  margin: 32px auto 0;
+  max-width: 620px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.needs a {
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  white-space: nowrap;
+}
 .more {
   display: flex;
   align-items: center;
@@ -136,15 +233,6 @@ h1 span {
   border-radius: 10px;
   font-size: 15px;
   font-weight: 500;
-}
-.command {
-  gap: 18px;
-  background: var(--vp-c-text-1);
-  color: var(--vp-c-bg);
-}
-.command span {
-  font-size: 13px;
-  opacity: 0.7;
 }
 .more {
   background: var(--vp-c-default-soft);
