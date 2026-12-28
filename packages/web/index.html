@@ -67,7 +67,7 @@
       <button data-action="copy" data-for="node group"><span data-t="copy"></span></button>
       <button data-action="paste"><span data-t="paste"></span></button>
       <hr />
-      <button data-action="tidy" data-for="canvas"><span data-t="tidy"></span></button>
+      <button data-action="tidy" data-for="canvas group"><span data-t="tidy"></span></button>
       <button data-action="addFigure" data-for="canvas"><span data-t="addFigure"></span></button>
       <button data-action="selectAll" data-for="canvas"><span data-t="selectAll"></span></button>
       <button data-action="fit" data-for="canvas"><span data-t="fit"></span></button>
@@ -116,6 +116,15 @@
       <details name="look">
         <summary data-glyph="sliders" data-compact data-t-label="look"></summary>
         <div class="card">
+          <section id="shape" data-for="node" data-picked>
+            <h2 data-t="shape"></h2>
+            <div class="row" role="group" data-t-label="shape">
+              <button data-shape="rect" data-glyph="rect" data-compact data-t-label="rect"></button>
+              <button data-shape="diamond" data-glyph="diamond" data-compact data-t-label="diamond"></button>
+              <button data-shape="ellipse" data-glyph="ellipse" data-compact data-t-label="ellipse"></button>
+              <button data-shape="pill" data-glyph="pill" data-compact data-t-label="pill"></button>
+            </div>
+          </section>
           <section id="scale" data-for="node" data-picked>
             <h2 data-t="boxSize"></h2>
             <div class="row" role="group" data-t-label="boxSize">

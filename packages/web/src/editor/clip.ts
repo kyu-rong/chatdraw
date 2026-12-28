@@ -26,7 +26,7 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       ...n,
       ...zoneIn({ ...n, zone: _zone, group }),
       ...(sets && { in: sets.filter((id) => nodes.some((m) => m.id === id)).map(idOf) }),
-      type: 'draw_node',
+      type: 'add_node',
       id: idOf(n.id),
       x: Math.round(n.x + by.x),
       y: Math.round(n.y + by.y),
@@ -40,8 +40,7 @@ export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map
       const look = lookOf(e)
       return [
         { type: 'connect', id, from: idOf(from), to: idOf(to), label, dashed, emphasis },
-        ...(Object.keys(look).length ? [{ type: 'style', id, ...look } as Command] : []),
-        ...(route || sides || labelAt ? [{ type: 'bend_edge', id, route, sides, labelAt } as Command] : []),
+        ...(Object.keys(look).length || route || sides || labelAt ? [{ type: 'update_edge', id, ...look, route, sides, labelAt } as Command] : []),
       ]
     }),
   ]

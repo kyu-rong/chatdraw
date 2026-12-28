@@ -359,6 +359,7 @@ export class Editor {
       groups: this.targets.sectionsAmong(nodes),
       start,
       boxes,
+      areas: this.targets.zones.map(({ id, bounds }) => ({ id: zoneOf(id)!, bounds })),
       whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]),
       keys,
       copy: false,
@@ -544,7 +545,9 @@ export class Editor {
     // A box dropped inside a group joins it, and one dropped outside leaves it. The group it would join is shown in advance.
     if (g.whole) return
     const c = middle(boxOf(g.nodes[0]!))
-    g.into = g.boxes.findLast((b) => within({ x: c.x + g.by!.x, y: c.y + g.by!.y }, b.bounds))?.id
+    const at = { x: c.x + g.by.x, y: c.y + g.by.y }
+    g.into = g.boxes.findLast((b) => within(at, b.bounds))?.id
+    g.zone = g.zones.length ? undefined : g.areas.findLast((a) => within(at, a.bounds))?.id
   }
   private magnet(skip: Node[] = []): Magnet {
     const { shown, doc } = this.targets

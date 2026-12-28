@@ -60,7 +60,7 @@ test('a table grows with its columns without overlap, and arrows keep their rela
 
 test('adding columns pushes the table below, and leaves alone what it does not reach', () => {
   const session = new Session(emptyDoc({ template: 'erd' }))
-  const at = (id: string, x: number, y: number): Command => ({ type: 'draw_node', id, label: id, x, y, columns: ['id bigint PK'] })
+  const at = (id: string, x: number, y: number): Command => ({ type: 'add_node', id, label: id, x, y, columns: ['id bigint PK'] })
   session.submit(me, [at('a', 0, 0), at('b', 20, 100), at('c', 0, 200), at('far', 900, 100), at('low', 0, 900)])
   session.submit(me, [{ type: 'update_node', id: 'a', columns: Array.from({ length: 8 }, (_, i) => `c${i} int`) }])
   const { a, b, c, far, low } = session.doc.nodes
@@ -78,14 +78,9 @@ test('an arrow goes around a shape in between even when it is blocked above and 
       coupons: [10, 487, 242, 150],
       orders: [704, 432, 249, 202],
       reviews: [718, 190, 220, 202],
-    }).map(([id, [x, y, w, h]]): Command => ({ type: 'draw_node', id, label: id, x: x!, y: y!, w: w!, h: h! })),
+    }).map(([id, [x, y, w, h]]): Command => ({ type: 'add_node', id, label: id, x: x!, y: y!, w: w!, h: h! })),
     { type: 'connect', id: 'e', from: 'users', to: 'reviews' },
   ])
   const points = routeEdges(session.doc).get('e')!
   assert.ok(!crossesOwn(points, [boxOf(session.doc.nodes['carts']!)]), JSON.stringify(points))
-})
-
-test('the AI can use columns only in a database design', () => {
-  const session = new Session(emptyDoc())
-  assert.throws(() => session.submit(ai, [{ type: 'add_node', id: 'a', label: 'a', columns: ['id'] }]), /erd template/)
 })

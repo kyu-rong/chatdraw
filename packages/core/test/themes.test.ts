@@ -17,7 +17,7 @@ const draw = (theme: string) => {
     ...['none', 'red', 'green', 'blue', 'yellow', '#ffffff', '#101010'].map(
       (fill, i) =>
         ({
-          type: 'draw_node',
+          type: 'add_node',
           id: `n${i}`,
           label: 'Order intake server',
           note: 'Order Service',

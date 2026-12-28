@@ -1,4 +1,4 @@
-import { boxOf, isCard, portOf, visible, type Box, type Part } from '@chatdraw/core'
+import { zoneAt, boxOf, isCard, portOf, visible, type Box, type Part } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
@@ -226,6 +226,8 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   if (g?.kind === 'move' && g.by) {
     const into = g.boxes.find((b) => b.id === g.into)
     if (into && g.nodes.some((n) => n.group !== g.into)) ring(into.bounds, SELECT, 0, 2)
+    const area = g.areas.find((a) => a.id === g.zone)
+    if (area && g.nodes.some((n) => n.zone !== zoneAt(area.id).zone)) ring(area.bounds, SELECT, 0, 2)
   }
   if (state.guides.x !== undefined || state.guides.y !== undefined) {
     const a = view.toWorld(0, 0)

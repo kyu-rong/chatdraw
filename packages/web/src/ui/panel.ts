@@ -1,4 +1,4 @@
-import { kindOf as kindOfShape, lookKeys, paletteOf, scalesFor, shadeOf, themeOf, type Command, type Edge, type Group, type Look, type Node, type Scale } from '@chatdraw/core'
+import { kindOf as kindOfShape, lookKeys, paletteOf, scalesFor, shadeOf, themeOf, type Command, type Edge, type Group, type Look, type Node, type Scale, type ShapeName } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import { around, lookOf, zoneOf } from '../editor/shapes.ts'
@@ -63,7 +63,6 @@ const choices: Partial<Record<Key, [Value, string][]>> = {
   ],
 }
 const has = (kind: keyof typeof lookKeys, key: Key) => (lookKeys[kind] as Key[]).includes(key)
-const target = (id: string) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)! } : { type: 'style', id })
 const isColor = (key: Key) => key === 'stroke' || key === 'fill'
 
 /** The styling bar near the selection. With a shape selected it changes that shape, and with a drawing tool, the next shape. */
@@ -82,6 +81,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   const custom = new Map<Key, HTMLInputElement>()
   let sliding = false
 
+  const target = (id: string) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)! } : { type: sync.doc.edges[id] ? 'update_edge' : sync.doc.groups[id] ? 'update_group' : 'update_node', id })
   const kindOf = (item: Parameters<typeof kindOfShape>[0]) => (item.id && sync.doc.groups[item.id] ? 'group' : kindOfShape(item))
   /** Everything selected that has a look. A section shows only its title. */
   const styled = () => {
@@ -129,7 +129,10 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   }
   const scale = $('#scale')
   for (const button of scale.querySelectorAll<HTMLElement>('button'))
-    button.onclick = () => edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'update_node', id, size: button.dataset['scale'] as Scale | 'normal' })))
+    button.onclick = () => edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'update_node', id, scale: button.dataset['scale'] as Scale | 'normal' })))
+  const shapes = $('#shape')
+  for (const button of shapes.querySelectorAll<HTMLElement>('button'))
+    button.onclick = () => edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'update_node', id, shape: button.dataset['shape'] as ShapeName })))
   opacity.oninput = () => {
     $('#opacity-value').textContent = opacity.value
     preview('opacity', Number(opacity.value))
@@ -156,6 +159,9 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       button.hidden = size !== 'normal' && fitting.some((s) => !s.includes(size))
       button.setAttribute('aria-pressed', String(nodes.every((n) => (n.scale ?? 'normal') === size)))
     }
+    // Text, tables and the circles of a Venn diagram keep their shape.
+    if (nodes.some((n) => n.shape === 'text' || n.columns || n.set)) shapes.hidden = true
+    for (const button of shapes.querySelectorAll<HTMLElement>('button')) button.setAttribute('aria-pressed', String(nodes.every((n) => (n.shape ?? 'rect') === button.dataset['shape'])))
     for (const menu of menus) menu.hidden = [...menu.querySelectorAll('section')].every((s) => s.hidden)
     const { doc } = sync
     const theme = themeOf(doc.meta.theme)

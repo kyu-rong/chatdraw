@@ -13,7 +13,7 @@ const team: Command[] = [
   { type: 'add_group', id: 'tools', label: 'Tools' },
   ...['member', 'lead'].map((id) => node(id, 'team')),
   ...['judge', 'run', 'notify'].map((id) => node(id, 'agent')),
-  { type: 'add_node', id: 'context', label: 'Context', group: 'team', size: 'wide' },
+  { type: 'add_node', id: 'context', label: 'Context', group: 'team', scale: 'wide' },
   ...['s1', 's2', 's3', 's4', 's5'].map((id) => node(id, 'team')),
   node('mcp'),
   ...['t1', 't2', 't3', 't4'].map((id) => node(id, 'tools')),
@@ -81,10 +81,10 @@ test('arrows of a group go when the group is removed, and reach its card when it
 
 test('a person can color a group, and change how large a box is', () => {
   const doc = draw(...team)
-  const colored = execute(doc, [{ type: 'style', id: 'agent', fill: '#aabbcc' }], me)
+  const colored = execute(doc, [{ type: 'update_group', id: 'agent', fill: '#aabbcc' }], me)
   assert.equal(colored.groups['agent']!.fill, '#aabbcc')
-  assert.equal(execute(colored, [{ type: 'style', id: 'agent', fill: null }], me).groups['agent']!.fill, undefined)
-  assert.equal(execute(doc, [{ type: 'update_node', id: 'mcp', size: 'large' }], me).nodes['mcp']!.scale, 'large')
+  assert.equal(execute(colored, [{ type: 'update_group', id: 'agent', fill: null }], me).groups['agent']!.fill, undefined)
+  assert.equal(execute(doc, [{ type: 'update_node', id: 'mcp', scale: 'large' }], me).nodes['mcp']!.scale, 'large')
 })
 
 test('tidying lays out again what was moved by hand, and changes nothing but positions', () => {
@@ -92,8 +92,8 @@ test('tidying lays out again what was moved by hand, and changes nothing but pos
   const messy = execute(
     doc,
     [
-      { type: 'move_node', id: 'judge', x: 900, y: 900 },
-      { type: 'bend_edge', id: 'mcp-tools', sides: { from: 'l' } },
+      { type: 'update_node', id: 'judge', x: 900, y: 900 },
+      { type: 'update_edge', id: 'mcp-tools', sides: { from: 'l' } },
     ],
     me,
   )
@@ -109,7 +109,7 @@ test('tidying works in every structure, also a free one', () => {
   for (const template of Object.keys(templates)) {
     const doc = sampleDoc(template)
     const [id] = Object.keys(doc.nodes)
-    const messy = execute(doc, [{ type: 'move_node', id: id!, x: 5000, y: 5000 }], me)
+    const messy = execute(doc, [{ type: 'update_node', id: id!, x: 5000, y: 5000 }], me)
     const tidied = execute(messy, [{ type: 'tidy' }], me)
     assert.ok(buildScene(tidied).bounds.w < 3000, template)
     assert.equal(flaws(tidied), 0, template)
