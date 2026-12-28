@@ -2,7 +2,7 @@ import { type Scene, scene } from '../scene.ts'
 import type { Actor } from '../body/person.ts'
 import type { Grip } from '../body/hands.ts'
 import type { Must, Pose } from '../body/pose.ts'
-import { clothes, colors, hairColors, palette, skins } from '@chatdraw/colors'
+import { clothes, colors, hairColors, palette } from '@chatdraw/colors'
 import { prop as p } from '../props.ts'
 import { w, f, st, step, R, seat, chair, ring, g, trousers, sporty, ground, wave, note, ball, PAD } from './kit.ts'
 import { bar, line, type Point } from '../pen.ts'
@@ -597,7 +597,7 @@ export const scenes: Scene[] = [
           at: -30,
           hip: [-26, 152],
           lean: 33,
-          nod: [-4, 2],
+          nod: [-7.5, 2],
           tilt: 5,
           up: 1,
           feet: [
@@ -999,7 +999,6 @@ export const scenes: Scene[] = [
           up: 3,
           face: 'smile',
         },
-        SK = skins.pale,
         on = (t: number, k: number): Point => [12 + 48 * t + 0.59 * k, 118 - 35 * t + 0.807 * k]
       return (
         person.body(a) +
@@ -1031,7 +1030,7 @@ export const scenes: Scene[] = [
           .map((t) => {
             const [x1, y1] = on(t, 7),
               [x2, y2] = on(t, -3)
-            return bar(x1, y1, x2, y2, 6.6, SK)
+            return bar(x1, y1, x2, y2, 6.6, person.look.skin)
           })
           .join('') +
         person.arms({

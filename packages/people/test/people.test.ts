@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { skins } from '@chatdraw/colors'
 import { type HairName, hairs } from '../src/clothes/hair.ts'
 import { type TopName, tops } from '../src/clothes/tops.ts'
 import { actions, draw, type Look, looks, topics } from '../src/index.ts'
@@ -97,6 +98,20 @@ test('no scene changes who someone is: skin, hair and top always come from the l
     )
     assert.deepEqual(same.toSorted(), covered[key as keyof typeof covered].split(' ').filter(Boolean).toSorted(), key)
   }
+})
+
+test('every hand has the skin of its person, also the fingers that a scene draws by itself', () => {
+  const [look] = looks
+  assert.ok(look)
+  const fixed = actions().filter(({ name, people }) => {
+    const svg = draw(name, all(people, { ...look, skin: '#010203' }))
+    return Object.values(skins).some((skin) => svg.includes(skin))
+  })
+  // Babies, pupils and the faces on a screen are not in `people`
+  assert.deepEqual(
+    fixed.map(({ name }) => name),
+    ['video', 'baby', 'stroller', 'teach-class'],
+  )
 })
 
 test('gives each role to the right person', () => {
