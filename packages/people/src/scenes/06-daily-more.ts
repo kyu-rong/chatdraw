@@ -74,17 +74,17 @@ export const scenes: Scene[] = [
         -42,
       ) +
       barber.hands([{ at: [32, 77.5] }], { at: -54 }) +
-      line('M-22 80L-26 90', { w: 8.8, stroke: skins.light, cap: 'butt' }) +
+      line('M-22 80L-26 90', { w: 8.8, stroke: barber.look.skin, cap: 'butt' }) +
       g(
         -7,
         64,
         line('M-25 5L-16 10', { w: 9.5 }) +
-          line('M-29 2L-16 10', { w: 3.8, stroke: skins.light }) +
+          line('M-29 2L-16 10', { w: 3.8, stroke: barber.look.skin }) +
           line('M-16 -5L-7 -6.500M-16 4.500L-7 6.500', { w: 9 }) +
-          line('M-22 -3.500L-7 -6.500M-22 3L-7 6.500', { w: 4, stroke: skins.light }),
+          line('M-22 -3.500L-7 -6.500M-22 3L-7 6.500', { w: 4, stroke: barber.look.skin }),
         -42,
       ) +
-      g(-7, 64, line('M-26 0L-19 5', { w: 5.5, stroke: skins.light }), -42) +
+      g(-7, 64, line('M-26 0L-19 5', { w: 5.5, stroke: barber.look.skin }), -42) +
       line('M20 118l4 2M34 128l3 -3M26 142l4 1M14 134l3 3', { w: 2.2, stroke: palette.brown[400] }) +
       pole(100),
   }),
@@ -707,7 +707,7 @@ export const scenes: Scene[] = [
           line('M9 0h.1', { w: 5, stroke: palette.yellow[300] }) +
           `<ellipse cx="-6" cy="-3" rx="4.6" ry="3.8" fill="${colors.paper}" stroke="${colors.outline}" stroke-width="2"/>` +
           line('M-13 1.500Q-10 1 -7.500 -1.500', { w: 7 }) +
-          line('M-17 1.500Q-10 1 -7.500 -1.500', { w: 3, stroke: skins.light }) +
+          line('M-17 1.500Q-10 1 -7.500 -1.500', { w: 3, stroke: person.look.skin }) +
           '',
       ),
   }),
