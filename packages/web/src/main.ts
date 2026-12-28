@@ -1,5 +1,5 @@
 import './style.css'
-import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
+import { buildScene, sampleDoc, standIn, templateOf, templates, themeOf, themes, type Command, type Doc, type Node } from '@chatdraw/core'
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
@@ -13,7 +13,7 @@ import { setupBundle } from './ui/bundle.ts'
 import { setupClipboard } from './ui/clipboard.ts'
 import { setupCommand } from './ui/command.ts'
 import { setupContext } from './ui/context.ts'
-import { savePng, saveSvg } from './ui/export.ts'
+import { savePng, saveSvg, svgOf } from './ui/export.ts'
 import { setupFind } from './ui/find.ts'
 import { showHelp } from './ui/help.ts'
 import { showHint } from './ui/hint.ts'
@@ -134,10 +134,9 @@ for (const { id } of Object.values(templates)) {
   const button = document.createElement('button')
   button.dataset['structure'] = id
   // Line widths are fixed to the screen, so that lines do not vanish at a small size.
-  const svg = toSvg(buildScene(sampleDoc(id)), () => undefined).replace(/(<svg[^>]*>)/, '$1<style>path{vector-effect:non-scaling-stroke}text{display:none}</style>')
   const image = new Image()
   image.alt = ''
-  image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+  void svgOf(buildScene(sampleDoc(id)), 'path{vector-effect:non-scaling-stroke}text{display:none}').then((svg) => (image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`))
   button.append(image, document.createElement('strong'), document.createElement('small'))
   button.onclick = () => {
     edit.run({ type: 'set_template', template: id }, { type: 'set_meta', lang: lang() })

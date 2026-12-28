@@ -1,9 +1,9 @@
 import type { Localized } from './locale.ts'
 
-/** A small example for the preview on the picker. [name, zone or group] */
+/** A small example for the preview on the picker. A scene is a picture of people and the name of each person in it. */
 interface Sample {
   groups?: [id: string, parent?: string][]
-  nodes: [id: string, where?: string, shape?: 'pill' | 'diamond'][]
+  nodes: [id: string, where?: string, shape?: 'pill' | 'diamond', scene?: [icon: string, ...people: string[]]][]
   links: [from: string, to: string][]
 }
 
@@ -178,6 +178,23 @@ export const templates: Record<string, Template> = {
         ['c', 'b'],
         ['b', 'a'],
       ],
+    },
+  },
+  storyboard: {
+    id: 'storyboard',
+    title: { en: 'Storyboard', ko: '스토리보드', zh: '故事板' },
+    about: { en: 'People and what they do, scene by scene', ko: '사람들의 일을 장면으로', zh: '用一幕幕画面展示人物在做什么' },
+    example: { en: 'Draw a customer ordering coffee at a cafe', ko: '카페에서 커피를 주문하고 받는 과정을 그려줘', zh: '画出在咖啡馆点咖啡的过程' },
+    useFor:
+      'What people do, one scene after another: a customer journey, a service from order to delivery, onboarding, a day at work. Every box is a scene with a "people:" picture, 3 to 8 scenes. Give each a cell {col,row} in the order things happen, up to 4 in a row, and connect each scene to the next. label says what happens in 1-4 words, and note names who does it. No groups',
+    flow: 'free',
+    zones: [],
+    sample: {
+      nodes: [
+        ['a', undefined, undefined, ['people:pay-0-0', 'buyer', 'seller']],
+        ['b', undefined, undefined, ['people:unbox-0', 'buyer']],
+      ],
+      links: [['a', 'b']],
     },
   },
   erd: {

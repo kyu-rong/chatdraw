@@ -54,9 +54,13 @@ async function fontsOf({ shapes, theme }: Scene) {
   })
   return (await Promise.all(css)).join('')
 }
-export async function saveSvg(doc: Doc, picked?: ReadonlySet<string>) {
-  const { scene, name } = exported(doc, picked)
+/** The scene as an SVG that carries its own pictures, because an SVG file or image cannot load others. */
+export async function svgOf(scene: Scene, styles?: string) {
   const used = [...new Set(scene.shapes.flatMap((s) => s.prims.flatMap((p) => (p.kind === 'icon' ? iconUrl(p.icon, p.ink) : []))))]
   const data = new Map(await Promise.all(used.map(async (url) => [url, `data:image/svg+xml,${encodeURIComponent(await (await fetch(url)).text())}`] as const)))
-  download(new Blob([toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)), await fontsOf(scene))], { type: 'image/svg+xml' }), name, 'svg')
+  return toSvg(scene, (id, ink) => data.get(iconUrl(id, ink)), styles)
+}
+export async function saveSvg(doc: Doc, picked?: ReadonlySet<string>) {
+  const { scene, name } = exported(doc, picked)
+  download(new Blob([await svgOf(scene, await fontsOf(scene))], { type: 'image/svg+xml' }), name, 'svg')
 }

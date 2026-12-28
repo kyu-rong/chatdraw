@@ -676,11 +676,12 @@ export function sampleDoc(template: string): Doc {
     { ...emptyDoc({ template }) },
     [
       ...(sample.groups ?? []).map(([id, parent]): Command => ({ type: enclose, id, label: ' - ', ...(parent && { parent }) })),
-      ...sample.nodes.map(([id, at, shape], i): Command => ({
+      ...sample.nodes.map(([id, at, shape, scene], i): Command => ({
         type: 'add_node',
         id,
         label: '-',
         ...(shape && { shape }),
+        ...(scene && { icon: scene[0], people: scene.slice(1) }),
         ...(template === 'erd' && { columns: ['id', 'name'] }),
         ...where(at),
         ...(flow === 'free' && { cell: { col: i % 2, row: i >> 1 } }),
