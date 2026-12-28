@@ -27,6 +27,8 @@ importers:
         specifier: workspace:*
         version: link:../server
 
+  packages/colors: {}
+
   packages/core:
     dependencies:
       roughjs:
@@ -44,6 +46,12 @@ importers:
       '@iconify-json/lucide':
         specifier: ^1.2.169
         version: 1.2.169
+
+  packages/people:
+    dependencies:
+      '@chatdraw/colors':
+        specifier: workspace:*
+        version: link:../colors
 
   packages/server:
     dependencies:

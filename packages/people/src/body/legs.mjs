@@ -1,0 +1,158 @@
+import { colors, palette, tone } from '@chatdraw/colors'
+import { line, n, pt, W } from '../pen.mjs'
+import { withFeet } from './feet.mjs'
+import { away, band, between, dot, tube } from './limbs.mjs'
+/** A seam beside the line from a to b */
+const seam = (a, b, k, color) => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    x = (-(b[1] - a[1]) / l) * k,
+    y = ((b[0] - a[0]) / l) * k
+  return line(`M${pt([a[0] + x, a[1] + y])}L${pt([b[0] + x, b[1] + y])}`, { w: 1.8, stroke: tone(color), dash: '3 2.6' })
+}
+const kneeFold = (hip, p, end, color) => (away(p, hip, end) > 22 ? '' : line(`M${pt([p[0] - 3, p[1] + 1])}q3 2.500 5.500 0M${pt([p[0] - 2, p[1] + 6])}q2.500 2 4 -1`, { w: 1.8, stroke: tone(color) }))
+const hem = (mid, end, t, w) => {
+  const p = between(mid, end, t),
+    l = Math.hypot(end[0] - mid[0], end[1] - mid[1]),
+    nx = -(end[1] - mid[1]) / l,
+    ny = (end[0] - mid[0]) / l
+  return line(`M${pt([p[0] - (nx * w) / 2, p[1] - (ny * w) / 2])}L${pt([p[0] + (nx * w) / 2, p[1] + (ny * w) / 2])}`, { w: 2.4, cap: 'butt' })
+}
+/** A leg in plaster, with the toes out */
+const cast = (mid, [x, y], toe, skin) =>
+  tube([between(mid, [x, y], 0.05), [x, y], [x + 13 * toe, y + 2]], 18, palette.white) +
+  [
+    [17, 7.5, 4.5],
+    [20, 1.5, 6.5],
+  ]
+    .map(([a, b, w]) => dot([x + a * toe, y + b], w + 2.4) + dot([x + a * toe, y + b], w - 1, skin))
+    .join('') +
+  [0.25, 0.5, 0.75]
+    .map((t) => {
+      const p = between(mid, [x, y], t)
+      return line(`M${pt([p[0] - 6, p[1] - 2])}l12 3.500`, { w: 1.8, stroke: colors.metalShadow })
+    })
+    .join('')
+const leg = ({ hipAt, knees, ankles, toes, bottom, shoes, side, plaster, skin, legColor }, i) => {
+  const hip = hipAt[i],
+    mid = knees[i],
+    end = ankles[i],
+    creases = () => (shoes ? hem(mid, end, 0.86, 13) : '') + seam(between(hip, mid, 0.25), between(hip, mid, 0.8), side ? 0 : i ? 4 : -4, legColor) + kneeFold(hip, mid, end, legColor)
+  return (
+    (bottom === 'pants'
+      ? tube([hip, mid, end], 15, legColor) + (legColor === colors.outline ? '' : creases())
+      : tube([hip, mid, end], bottom === 'skirt' ? 12 : 13, skin) + (bottom === 'shorts' ? band(hip, between(hip, mid, 0.95), 17, legColor) : '')) +
+    (plaster === i ? cast(mid, end, toes[i], skin) : '')
+  )
+}
+/** What hangs from the waist over both legs, by the name of the `bottom` */
+const over = {
+  shorts: ({ hx, hy, side, legColor }) =>
+    side ? '' : line(`M${n(hx - 6)} ${n(hy + 7)}H${n(hx + 6)}`, { w: 11, stroke: legColor }) + line(`M${n(hx - 9)} ${n(hy + 13.5)}Q${n(hx)} ${n(hy + 11)} ${n(hx + 9)} ${n(hy + 13.5)}`, { w: 3 }),
+  skirt: ({ hx, hy, knees, legColor }) => {
+    const [l, r] = knees[0][0] < knees[1][0] ? knees : [knees[1], knees[0]]
+    if (Math.min(l[1], r[1]) - hy < 20)
+      return tube(
+        [
+          [hx, hy + 2],
+          [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 + 1],
+        ],
+        21,
+        legColor,
+      )
+    return (
+      line(`M${pt([hx - 15, hy - 2])}L${pt([l[0] - 13, l[1] + 3])}Q${pt([(l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 9])} ${pt([r[0] + 13, r[1] + 3])}L${pt([hx + 15, hy - 2])}Z`, { fill: legColor }) +
+      line(`M${pt([hx - 4, hy + 8])}L${pt([l[0] + 1, l[1]])}M${pt([hx + 5, hy + 8])}L${pt([r[0], r[1]])}`, { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline })
+    )
+  },
+  /** A long skirt, down to the ankles */
+  maxi: ({ hx, hy, knees, ankles, side, legColor }) => {
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      k = mid(...knees),
+      e = mid(...ankles),
+      fold = (d) => line(d, { w: 1.8, stroke: tone(legColor) })
+    if (k[1] - hy < 20) return tube([[hx, hy + 2], k, [e[0], e[1] - 6]], 23, legColor)
+    const xs = [...ankles.map((p) => p[0]), ...knees.map((p) => p[0]), hx],
+      l = Math.min(...xs) - 11,
+      r2 = Math.max(...xs) + 11,
+      y = Math.max(ankles[0][1], ankles[1][1]) - 3,
+      top = side ? 13 : 15.5
+    return (
+      line(
+        `M${pt([hx - top, hy - 2])}C${pt([hx - top - 2, hy + 8])} ${pt([l, hy + 16])} ${pt([l, hy + 30])}L${pt([l, y])}Q${pt([(l + r2) / 2, y + 7])} ${pt([r2, y])}L${pt([r2, hy + 30])}C${pt([r2, hy + 16])} ${pt([hx + top + 2, hy + 8])} ${pt([hx + top, hy - 2])}Z`,
+        { fill: legColor },
+      ) + fold(`M${pt([hx - 6, hy + 12])}L${pt([l + 8, y - 4])}M${pt([hx + 1, hy + 18])}L${pt([(l + r2) / 2, y - 1])}M${pt([hx + 7, hy + 12])}L${pt([r2 - 8, y - 4])}`)
+    )
+  },
+}
+/** The belt of a ssireum wrestler: around the waist and around the thigh that is in front */
+export const belt = ({ satba: c, hx, hy, sx, hipAt, knees, legColor }) => {
+  const pulled = `M${n(hx + 8)} ${n(hy + 10)}L${n(hx + 42)} ${n(hy + 12)}`,
+    waist = `M${n(hx - 11 + (sx - hx) * 0.17)} ${n(hy - 5.5)}Q${n(hx)} ${n(hy - 1)} ${n(hx + 42)} ${n(hy - 8)}`,
+    p = between(hipAt[1], knees[1], 0.5),
+    l = Math.hypot(knees[1][0] - hipAt[1][0], knees[1][1] - hipAt[1][1]) || 1,
+    x = (-(knees[1][1] - hipAt[1][1]) / l) * 8.5,
+    y = ((knees[1][0] - hipAt[1][0]) / l) * 8.5,
+    thigh = `M${pt([p[0] - x, p[1] - y])}L${pt([p[0] + x, p[1] + y])}`
+  return (
+    line(`M${n(hx - 3)} ${n(hy + 10.6)}H${n(hx + 6)}`, { w: 8, stroke: legColor, cap: 'butt' }) +
+    line(`M${n(hx - 1)} ${n(hy + 12)}L${n(hx + 6)} ${n(hy + 13)}`, { w: 9, stroke: legColor }) +
+    [pulled, `M${pt([hx + 9, hy - 3])}L${pt([p[0] + x * 0.6, p[1] + y * 0.6])}`, waist, thigh].map((d) => line(d, { w: 9.5, cap: 'butt' }) + line(d, { w: 4.5, stroke: c, cap: 'butt' })).join('')
+  )
+}
+/** Sitting on the floor with crossed legs, seen from the front */
+const crossed = ({ hx, hy, legColor }) =>
+  line(`M${n(hx - 22)} ${n(hy)}H${n(hx + 22)}L${n(hx + 12)} ${n(hy + 32)}H${n(hx - 12)}Z`, { fill: legColor, stroke: legColor }) +
+  [1, -1]
+    .map(
+      (k) =>
+        tube(
+          [
+            [hx + k * 8, hy],
+            [hx + k * 46, hy + 22],
+            [hx - k * 14, hy + 32],
+          ],
+          16,
+          legColor,
+        ) + `<ellipse cx="${n(hx - k * 23)}" cy="${n(hy + 33)}" rx="9" ry="6.500" fill="${colors.metal}" stroke="${colors.outline}" stroke-width="${W}"/>`,
+    )
+    .join('')
+/** Sitting on a sofa, seen from the front: short thighs, then the shins */
+const seated = ({ hx, hy, floor, bottom, shoes, skin, legColor }) => {
+  const bare = bottom === 'shorts',
+    shin = bare ? skin : legColor,
+    ks = [-1, 1],
+    lower = (k) => `M${n(hx + k * 16.5)} ${n(hy + 13)}L${n(hx + k * 15.5)} ${floor - 9}`,
+    upper = (k) => `M${n(hx + k * 8)} ${n(hy - 2)}L${n(hx + k * 16.5)} ${n(hy + 13)}`,
+    both = (f, w, c) => ks.map((k) => line(f(k), { w, stroke: c })).join('')
+  const foot = (k) =>
+    shoes === 'none'
+      ? ''
+      : line(`M${n(hx + k * 17 - 9.5)} ${floor + 7}V${floor}Q${n(hx + k * 17 - 9)} ${floor - 9} ${n(hx + k * 17)} ${floor - 9}T${n(hx + k * 17 + 9.5)} ${floor}V${floor + 7}Z`, {
+          fill: palette.gray[700],
+        }) + line(`M${n(hx + k * 17 - 7)} ${floor + 3.5}h14`, { w: 1.6, stroke: colors.metalShadow })
+  return (
+    both(lower, bare ? 16 : 18, colors.outline) +
+    both(lower, bare ? 10 : 12, shin) +
+    (shoes === 'none'
+      ? ks
+          .map((k) => {
+            const x = hx + k * 16
+            return (
+              line(
+                `M${n(x - 6.5)} ${floor - 10}V${floor - 3}Q${n(x - 12)} ${floor} ${n(x - 10)} ${floor + 6}Q${n(x)} ${floor + 9} ${n(x + 10)} ${floor + 6}Q${n(x + 12)} ${floor} ${n(x + 6.5)} ${floor - 3}V${floor - 10}`,
+                { fill: skin },
+              ) + line(`M${n(x - 5)} ${floor + 3.5}v3M${n(x)} ${floor + 4}v3.500M${n(x + 5)} ${floor + 3.5}v3`, { w: 1.4 })
+            )
+          })
+          .join('')
+      : '') +
+    both(upper, 18, colors.outline) +
+    both(upper, 12, legColor) +
+    (bare ? '' : both(lower, 12, legColor) + ks.map((k) => line(`M${n(hx + k * 15.5 - 8)} ${floor - 6}h16`, { w: 2.6 })).join('')) +
+    ks.map(foot).join('') +
+    ks.map((k) => line(`M${n(hx + k * 16.5 - 5)} ${n(hy + 17)}q5 3.500 10 0`, { w: 1.8, stroke: tone(legColor) })).join('')
+  )
+}
+const standing = (fig) => withFeet(fig, [leg(fig, 0), leg(fig, 1)]) + (over[fig.bottom]?.(fig) ?? '')
+/** `legs` of a pose: true, false, 'sit' or 'cross' */
+export const legs = (fig) => (fig.legs === 'cross' ? crossed(fig) : fig.legs === 'sit' ? seated(fig) : fig.legs ? standing(fig) : '')
