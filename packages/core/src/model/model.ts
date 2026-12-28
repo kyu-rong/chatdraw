@@ -79,9 +79,14 @@ export interface Node extends Look {
   in?: string[]
   icon?: string
   emphasis?: boolean
+  /** A box that stands out by its size, with larger text. A wide one is a bar as long as the row of boxes it is connected to. */
+  scale?: Scale
   /** Marks that a person chose the position. The engine and the AI never move this node. */
   pinned?: boolean
 }
+
+export const scales = ['large', 'wide'] as const
+export type Scale = (typeof scales)[number]
 
 export interface EdgeRoute {
   /** The sides the arrow leaves from and arrives at */
@@ -130,6 +135,8 @@ export interface Group {
   template?: string
   /** Folded, so it shows as a single card. */
   folded?: boolean
+  emphasis?: boolean
+  fill?: string
   /** The section flows downward. */
   down?: boolean
 }

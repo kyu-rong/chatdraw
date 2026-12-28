@@ -25,6 +25,23 @@ const portRoom = (n: Node) => {
   return Math.max(0, n.shape === 'ellipse' || n.shape === 'diamond' ? side * 0.5 : side - 24)
 }
 
+/** The side of a bar that faces the row it was stretched for runs along x (0) or y (1). */
+const barAxis = (bar: Node) => {
+  const { w, h } = boxOf(bar)
+  return bar.scale === 'wide' ? (w >= h ? 0 : 1) : undefined
+}
+/** Where an arrow meets a bar: right across from the other box, so that it runs straight. */
+const ontoBar = (bar: Node, other: Node): { side: PortSide; offset: number } | undefined => {
+  const axis = barAxis(bar)
+  if (axis === undefined) return
+  const { w, h } = boxOf(bar)
+  const offset = center(other)[axis] - center(bar)[axis]
+  if (Math.abs(offset) > (axis ? h : w) / 2 - CLEAR) return
+  const { right, left, down, up } = gaps(bar, other)
+  const side = axis ? (left >= GAP ? 'l' : right >= GAP ? 'r' : undefined) : up >= GAP ? 't' : down >= GAP ? 'b' : undefined
+  return side && { side, offset }
+}
+
 /** Sides and port positions already decided */
 interface Fixed {
   from?: PortSide
@@ -419,7 +436,10 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
     const bent = edge.route && bentPath(a, b, edge.route)
     const kept = bent && !crossesOwn(bent, [boxOf(a), boxOf(b)])
     if (kept) manual.add(edge.id)
-    const route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place, edge.sides && { ...edge.sides, offsetA: 0, offsetB: 0 }, Boolean(edge.sides))
+    const [onA, onB] = edge.sides ? [] : [ontoBar(a, b), ontoBar(b, a)]
+    const chosen = edge.sides ?? ((onA || onB) && { ...(onA && { from: onA.side }), ...(onB && { to: onB.side }) })
+    const fixed = chosen && { ...chosen, offsetA: onA?.offset ?? 0, offsetB: onB?.offset ?? 0 }
+    const route = kept ? { ...edge.route!, points: bent } : bestRoute(a, b, place, fixed, Boolean(edge.sides))
     sides.set(edge.id, route)
     for (const [end, self, other] of [
       ['from', a, b],
@@ -437,7 +457,17 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   for (const [key, list] of ports) {
     list.sort((p, q) => p.toward - q.toward)
     const room = Math.min(PORT_STEP, portRoom(doc.nodes[key.slice(0, -2)]!) / Math.max(1, list.length - 1))
-    list.forEach((p, i) => offsets.set(`${p.edge.id}:${p.end}`, (i - (list.length - 1) / 2) * room))
+    const self = doc.nodes[key.slice(0, -2)]!
+    const axis = barAxis(self)
+    if (axis !== undefined && /[tb]$/.test(key) === !axis) {
+      const { w, h } = boxOf(self)
+      const reach = (axis ? h : w) / 2 - CLEAR
+      let last = -Infinity
+      for (const p of list) {
+        last = Math.max(last + PORT_STEP, Math.min(reach, Math.max(-reach, p.toward - center(self)[axis])))
+        offsets.set(`${p.edge.id}:${p.end}`, last)
+      }
+    } else list.forEach((p, i) => offsets.set(`${p.edge.id}:${p.end}`, (i - (list.length - 1) / 2) * room))
   }
 
   const routes = new Map([...messages].map(([id, { points }]) => [id, points]))

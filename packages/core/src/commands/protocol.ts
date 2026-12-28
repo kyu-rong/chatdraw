@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { langs } from '../model/locale.ts'
-import { linkSchema, lookSchema, shapes, type Actor, type Doc } from '../model/model.ts'
+import { linkSchema, lookSchema, scales, shapes, type Actor, type Doc } from '../model/model.ts'
 import { commandSchema, labelAtSchema, routeSchema, sidesSchema, type Command, type CommandName } from './commands.ts'
 import type { Change } from './session.ts'
 
@@ -123,6 +123,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         in: z.array(id).optional(),
         icon: z.string().optional(),
         emphasis: flag,
+        scale: z.enum(scales).optional(),
         pinned: flag,
       }),
     ),
@@ -143,7 +144,21 @@ export const docSchema: z.ZodType<Doc, unknown> = z
       }),
     ),
     groups: z
-      .record(id, z.object({ id, label: z.string(), note: z.string().optional(), icon: z.string().optional(), parent: id.optional(), template: z.string().optional(), down: flag, folded: flag }))
+      .record(
+        id,
+        z.object({
+          id,
+          label: z.string(),
+          note: z.string().optional(),
+          icon: z.string().optional(),
+          parent: id.optional(),
+          template: z.string().optional(),
+          down: flag,
+          folded: flag,
+          emphasis: flag,
+          fill: z.string().optional(),
+        }),
+      )
       .default({}),
     zones: z.record(id, z.object({ id, title: z.string().optional(), x: z.number().optional(), y: z.number().optional(), w: length, h: length, hidden: flag, ...look })).default({}),
   })

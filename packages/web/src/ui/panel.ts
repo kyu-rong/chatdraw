@@ -196,7 +196,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     $('#opacity-value').textContent = alpha === undefined ? '–' : String(alpha)
     for (const action of ['label', 'icon'] as const)
       $<HTMLButtonElement>(`#panel [data-action="${action}"]`).disabled = !edit.selected || (action === 'icon' && (nodes[0]?.shape === 'text' || nodes[0]?.set !== undefined))
-    $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges].every((i) => i.emphasis)))
+    $('#panel [data-action="emphasis"]').setAttribute('aria-pressed', String([...nodes, ...edges, ...groups].every((i) => i.emphasis)))
   }
 
   /** Goes right above the selection, or below if there is no room. With a drawing tool it goes below the toolbar. */

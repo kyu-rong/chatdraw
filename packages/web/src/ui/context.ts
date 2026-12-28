@@ -14,7 +14,7 @@ export function usableNow(edit: Editor, sync: SyncClient) {
     fold: groups.some((g) => edit.foldable(g.id)) || nodes.some((n) => n.group && edit.foldable(n.group)),
     label: Boolean(edit.selected),
     icon: Boolean(edit.selected) && nodes.length + groups.length > 0,
-    emphasis: nodes.length + edges.length > 0,
+    emphasis: nodes.length + edges.length + groups.length > 0,
     fitPicked: Boolean(edit.bounds),
     pngPicked: nodes.length + groups.length > 0,
     svgPicked: nodes.length + groups.length > 0,

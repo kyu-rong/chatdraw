@@ -222,11 +222,11 @@ const actions: Record<Action, () => void> = {
   label: () => edit.selected && edit.onEdit(edit.selected),
   icon: setupIcons(edit, sync),
   emphasis() {
-    const { nodes, edges } = sync.doc
-    const ids = [...edit.selection].filter((id) => nodes[id] || edges[id])
+    const { nodes, edges, groups } = sync.doc
+    const ids = [...edit.selection].filter((id) => nodes[id] || edges[id] || groups[id])
     if (!ids.length) return
-    const emphasis = !ids.every((id) => (nodes[id] ?? edges[id])!.emphasis)
-    edit.run(...ids.map((id): Command => ({ type: nodes[id] ? 'update_node' : 'update_edge', id, emphasis })))
+    const emphasis = !ids.every((id) => (nodes[id] ?? edges[id] ?? groups[id])!.emphasis)
+    edit.run(...ids.map((id): Command => ({ type: nodes[id] ? 'update_node' : edges[id] ? 'update_edge' : 'update_group', id, emphasis })))
   },
   remove() {
     if (edit.selection.size) edit.run(...edit.removal(edit.selection))

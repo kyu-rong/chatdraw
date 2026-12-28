@@ -5,7 +5,24 @@ import { messagesWith } from '../geometry/messages.ts'
 import { arrange, besideOf, type Cell, type Request } from '../layout/index.ts'
 import { makeRoom } from '../layout/spacing.ts'
 import { langs } from '../model/locale.ts'
-import { dropDanglingEdges, emptyDoc, kindOf, linkSchema, lookKeys, lookSchema, shapes, sidesOf, stacked, type Actor, type Doc, type Edge, type Group, type Node } from '../model/model.ts'
+import {
+  dropDanglingEdges,
+  emptyDoc,
+  kindOf,
+  linkSchema,
+  lookKeys,
+  lookSchema,
+  scales,
+  shapes,
+  sidesOf,
+  stacked,
+  type Actor,
+  type Doc,
+  type Edge,
+  type Group,
+  type Node,
+  type Scale,
+} from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt, zoneKey, type SectionKey } from '../model/sections.ts'
 import { templateOf, templates } from '../model/templates.ts'
 import { themes } from '../model/themes.ts'
@@ -19,6 +36,8 @@ interface Context {
   arrange(id: string, cell?: Cell): void
   /** The text changed, so the width of the box has to be decided again. */
   rewrite(id: string): void
+  /** The box becomes larger, or goes back to the usual size. */
+  resize(id: string, scale: Scale | undefined): void
   /** Asks for the section to be laid out again along its flow, even when the AI only changed connections. */
   rewire(section: SectionKey): void
   /** Which side to put a new section on */
@@ -60,6 +79,16 @@ const members = z.array(id).min(1).max(3).optional().describe('Venn template onl
 const look = lookSchema.partial().shape
 /** The AI only uses colors that follow the theme. */
 const agentFill = z.enum(['blue', 'green', 'yellow', 'red'])
+const groupLook = {
+  emphasis: z.boolean().optional().describe('Use when the whole group is the one thing the reader must notice'),
+  fill: agentFill.nullish().describe('Pale background, when the whole group is of one kind. The boxes inside then need no fill'),
+}
+const agentSize = z
+  .enum(['normal', ...scales])
+  .optional()
+  .describe(
+    'How large the box is. large: half as big again, with larger text. wide: a bar as long as the row of boxes connected to it, such as a layer that several boxes feed or stand on. Not in sequence, erd or venn',
+  )
 const nullableLook = Object.fromEntries(Object.entries(look).map(([k, v]) => [k, v.nullable()])) as { [K in keyof typeof look]: z.ZodNullable<(typeof look)[K]> }
 /** Drops styling that does not apply to the target. */
 const fitting = <T extends object>(kind: keyof typeof lookKeys, fields: T): T =>
@@ -95,6 +124,16 @@ const checkZone = (doc: Doc, zone: string | undefined, key: SectionKey) => {
   const { zones, id: name } = templateIn(doc, key)
   if (zones.length === 0 || zones.some((z) => z.id === zone)) return
   throw new CommandError(`Template "${name}" needs a zone, one of: ${zones.map((z) => z.id).join(', ')}`)
+}
+/** Sets how large a box is, once the layout is done. */
+const putSize = (doc: Doc, nodeId: string, size: z.infer<typeof agentSize>, ctx: Context) => {
+  if (!size) return
+  const key = sectionOf(doc, doc.nodes[nodeId]!)
+  const { id: name, flow } = templateIn(doc, key)
+  if (size !== 'normal' && (flow === 'sequence' || flow === 'sets' || doc.nodes[nodeId]!.columns)) throw new CommandError(`"size" does not work in the "${name}" template`)
+  if (size === 'wide' && flow !== 'layers' && flow !== 'free') throw new CommandError(`"wide" does not work in the "${name}" template. Use "large"`)
+  ctx.resize(nodeId, size === 'normal' ? undefined : size)
+  ctx.rewire(key)
 }
 const drawsSets = (doc: Doc, key: SectionKey) => templateIn(doc, key).flow === 'sets'
 const checkSets = (doc: Doc, ids: string[] | undefined, key: SectionKey) => {
@@ -154,6 +193,7 @@ export const commands = {
       group: id.optional().describe('Innermost group or section that contains this box'),
       icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), or an id from search_icons'),
       emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
+      size: agentSize,
       fill: agentFill.optional().describe('Pale background that tells kinds of boxes apart'),
       shape: flowShape,
       columns: agentColumns.optional(),
@@ -163,7 +203,7 @@ export const commands = {
         .optional()
         .describe('Rough grid cell. Free template only.'),
     }),
-    run(doc, { cell, ...input }, ctx) {
+    run(doc, { cell, size, ...input }, ctx) {
       requireNew(doc, input.id)
       if (input.group) groupOf(doc, input.group)
       const key = sectionOfGroup(doc, input.group)
@@ -191,7 +231,9 @@ export const commands = {
         const { [frame]: _gone, ...zones } = doc.zones
         doc = { ...doc, zones }
       }
-      return putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
+      const next = putNode(doc, patched({ id: input.id, label: input.label, x: 0, y: 0 } as Node, input))
+      putSize(next, input.id, size, ctx)
+      return next
     },
   }),
 
@@ -226,6 +268,7 @@ export const commands = {
       columns: columns.optional(),
       icon: icon.optional(),
       emphasis: z.boolean().optional(),
+      scale: z.enum(scales).optional(),
       link: linkSchema.optional(),
       group: id.optional(),
       set: z.enum(['top', 'bottom']).optional(),
@@ -264,12 +307,13 @@ export const commands = {
       group: id.nullish(),
       icon: icon.nullish(),
       emphasis: z.boolean().optional(),
+      size: agentSize,
       fill: agentFill.nullish(),
       shape: flowShape,
       columns: agentColumns.nullish(),
       in: members,
     }),
-    run(doc, { id: nodeId, ...fields }, ctx) {
+    run(doc, { id: nodeId, size, ...fields }, ctx) {
       const node = nodeOf(doc, nodeId)
       checkLabel(fields.label, node.shape)
       if (fields.group) groupOf(doc, fields.group)
@@ -295,6 +339,7 @@ export const commands = {
       const next = patched(node, fitting(kindOf(node), strange ? { ...fields, zone: null } : fields))
       // An item in a Venn diagram has to grow from its center to stay centered in its circle.
       const put = putNode(doc, node.in && next.label !== node.label ? { ...next, x: node.x + (sizeOf(node).w - sizeOf(next).w) / 2 } : next)
+      putSize(put, nodeId, size, ctx)
       return node.columns && next.columns ? makeRoom(put, node) : put
     },
   }),
@@ -507,7 +552,14 @@ export const commands = {
     description:
       'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group". Inside a section, set "parent" to the section.',
     audience: 'everyone',
-    input: z.object({ id, label, note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'), icon: icon.optional(), parent: id.optional() }),
+    input: z.object({
+      id,
+      label,
+      note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'),
+      icon: icon.optional(),
+      parent: id.optional(),
+      ...groupLook,
+    }),
     run(doc, input) {
       requireNew(doc, input.id)
       const parent = input.parent ? groupOf(doc, input.parent) : undefined
@@ -522,9 +574,9 @@ export const commands = {
 
   update_group: define({
     description:
-      'Rename a group or section, change its icon, or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
+      'Rename a group or section, change its icon or how it stands out, or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
     audience: 'everyone',
-    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish(), folded: z.boolean().optional() }),
+    input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish(), folded: z.boolean().optional(), ...groupLook }),
     run(doc, { id: groupId, ...fields }, ctx) {
       const key = sectionOfGroup(doc, groupId)
       if (fields.folded && key !== groupId && templateIn(doc, key).flow === 'sequence') throw new CommandError('A group inside a sequence cannot fold. Fold the whole section instead.')
@@ -626,6 +678,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
   const rewritten: string[] = []
+  const resized: Request['resized'] = new Map()
   const rewired: Request['rewired'] = new Set()
   const sides: Request['sides'] = {}
   const before = doc
@@ -638,6 +691,9 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
     rewrite(nodeId) {
       rewritten.push(nodeId)
       ctx.rewire(sectionOf(doc, doc.nodes[nodeId]!))
+    },
+    resize(nodeId, scale) {
+      resized.set(nodeId, scale)
     },
     rewire(section) {
       if (actor.kind === 'agent') rewired.add(section)
@@ -657,7 +713,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor): Doc {
       throw error
     }
   })
-  const placed = arrange(doc, before, { ids: pending, cells, rewritten, rewired, sides })
+  const placed = arrange(doc, before, { ids: pending, cells, rewritten, resized, rewired, sides })
   return actor.kind === 'agent' ? loosened(placed, before) : placed
 }
 

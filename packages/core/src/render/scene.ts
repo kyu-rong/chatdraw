@@ -1,5 +1,5 @@
 import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
-import { ICON, ICON_GAP, fitText } from '../geometry/fit.ts'
+import { ICON_GAP, fitText } from '../geometry/fit.ts'
 import { TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { lifelines } from '../geometry/messages.ts'
 import { TABLE, columnOf, tableOf } from '../geometry/table.ts'
@@ -186,20 +186,20 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ]
   }
   if (node.columns) return [...body, ...tablePrims(node, theme, ink, muted, back)]
-  const { room, title, note, size, small } = fitText(node, w, font)
+  const { room, title, note, size, small, icon } = fitText(node, w, font)
   const lines = [
     ...title.map((text) => ({ text, size, weight: font.weight, color: ink, part: 'name' as const })),
     ...note.map((text) => ({ text, size: small, weight: 400, color: muted, part: 'note' as const })),
   ]
   const textW = Math.min(room, Math.max(...lines.map((l) => textWidth(l.text, l.size))) * font.advance)
-  const left = (w - textW - (node.icon ? ICON + ICON_GAP : 0)) / 2
+  const left = (w - textW - (node.icon ? icon + ICON_GAP : 0)) / 2
   let y = (h - lines.reduce((sum, l) => sum + l.size * 1.3, 0)) / 2
   return [
     ...body,
-    ...(node.icon ? [iconOn(back, ink, { x: left, y: (h - ICON) / 2, size: ICON, icon: node.icon })] : []),
+    ...(node.icon ? [iconOn(back, ink, { x: left, y: (h - icon) / 2, size: icon, icon: node.icon })] : []),
     ...lines.map((line): Prim => {
       y += line.size * 1.3
-      return { kind: 'text', ...line, x: node.icon ? left + ICON + ICON_GAP : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
+      return { kind: 'text', ...line, x: node.icon ? left + icon + ICON_GAP : w / 2, y: y - line.size * 0.65, align: node.icon ? 'start' : 'middle' }
     }),
   ]
 }
@@ -321,7 +321,10 @@ function framesOf(doc: Doc, theme: Theme): Frame[] {
     if (fill !== 'none') add(`zone:${id}`, box, fill && (paletteOf(theme).fills[fill] ?? fill), doc.zones[id]?.opacity)
   }
   // A section shows only its title. The backgrounds of zones and groups are already inside.
-  for (const [id, box] of groupBoxes(doc)) if (!isCard(doc, id) && !doc.groups[id]!.template) add(id, box)
+  for (const [id, box] of groupBoxes(doc)) {
+    const { template, fill } = doc.groups[id]!
+    if (!isCard(doc, id) && !template) add(id, box, fill && (paletteOf(theme).fills[fill] ?? fill))
+  }
   return frames
 }
 
@@ -410,9 +413,11 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
     const fill = frames.find((f) => f.id === id)?.fill
     // In a Venn diagram, the title of the group is the title of the figure.
     const figure = Boolean(group.template) || templateIn(doc, sectionOfGroup(doc, id)).flow === 'sets'
-    const size = (figure ? 16 : 12.5) * theme.font.scale
+    const size = (figure ? 16 : group.emphasis ? 14.5 : 12.5) * theme.font.scale
     const small = 13 * theme.font.scale
     const left = (group.icon ? 40 : 14) + (group.template ? 10 : 0)
+    const [ink, muted] = wordsOn(theme, group.fill && fill) as [string, string]
+    const outline = roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5)
     const [title] = wrap(group.label, size, (box.w - left - 14) / theme.font.advance, 1)
     return {
       id,
@@ -421,9 +426,10 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       y: box.y,
       bounds: box,
       prims: [
-        ...(fill ? [{ kind: 'path', d: roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5), fill } as Prim] : []),
+        ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
+        ...(group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.accent, width: theme.stroke.width * 1.8 }) : []),
         ...(group.icon ? [iconOn(fill ?? theme.color.paper, theme.color.ink, { x: 14, y: 11, size: 18, icon: group.icon })] : []),
-        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure ? theme.color.ink : theme.color.muted, align: 'start', part: 'name' },
+        { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure || group.emphasis ? ink : muted, align: 'start', part: 'name' },
         ...(group.note
           ? [
               {
