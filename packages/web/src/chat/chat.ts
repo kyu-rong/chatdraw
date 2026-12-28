@@ -74,6 +74,8 @@ export function setupChat(on: {
   find(...ids: string[]): void
   /** Boxes and groups that text can refer to */
   names(): Map<string, Named>
+  /** The AI finished a request that changed the diagram. */
+  drawn(): void
 }) {
   const log = $('#chat-log')
   const input = $<HTMLTextAreaElement>('#chat-input')
@@ -543,6 +545,7 @@ export function setupChat(on: {
       controls()
       // Only a request shows whether Codex's key works.
       if (ended && model()?.provider === 'codex') void request('GET', '/api/ai').then(() => log.lastElementChild && row(items.at(-1)!, items.length - 1))
+      if (ended && items.slice(items.findLastIndex((i) => i.role === 'user')).some((i) => i.role === 'tool' && i.name === 'edit_diagram' && i.state === 'done')) on.drawn()
       if (follow) log.scrollTop = log.scrollHeight
       showDown()
     },

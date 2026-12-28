@@ -26,6 +26,7 @@ import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
 import { setupPeople } from './ui/people.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
+import { setupStar } from './ui/star.ts'
 import { setupTools } from './ui/tools.ts'
 
 /** Each tab counts as a different participant. It is kept within the tab, so that the user can still undo their work after a reload. */
@@ -91,6 +92,7 @@ const chat = setupChat({
   leave: () => overlay.focus(),
   find: goTo,
   names,
+  drawn: setupStar(),
 })
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
