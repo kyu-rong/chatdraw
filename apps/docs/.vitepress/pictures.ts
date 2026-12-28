@@ -160,7 +160,7 @@ const pictures: Record<string, Picture> = {
       arrow('browser', 'chatdraw'),
       arrow('tool', 'chatdraw', 'MCP'),
       arrow('chatdraw', 'files', say('Saves', '저장', '保存')),
-      arrow('chatdraw', 'provider', say('Request and drawing', '요청과 그림', '请求和图')),
+      arrow('chatdraw', 'provider', say('Chat and drawing', '대화와 그림', '对话和图')),
     ],
   },
 
