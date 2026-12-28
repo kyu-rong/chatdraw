@@ -51,7 +51,7 @@ export const scenes: Scene[] = [
       line('M70 112h10', { w: 4, stroke: palette.red[300] }) +
       line('M88 112h10', { w: 4, stroke: palette.blue[600] }) +
       speaker({ ...st, at: 8, arms: [{ hand: [41, 78], elbowNear: [20, 104], shape: 'grip', angle: -45 }, 'rest'], face: 'talk', held: p.pen(33, 86, 56, 62, palette.blue[600]) }) +
-      listener({ ...st, at: -52, arms: [{ hand: [21, 75], elbowNear: [24, 106] }, 'rest'], face: 'doubt' }),
+      listener({ ...st, at: -52, arms: [{ hand: [14, 71], elbow: [24, 100] }, HANG], face: 'doubt' }),
   }),
   scene({
     name: 'pair',
@@ -70,7 +70,7 @@ export const scenes: Scene[] = [
               at: -46,
               arms: [
                 { hand: [-12, 143], elbow: [-28, 122] },
-                { hand: [25, 131], elbow: [30, 117] },
+                { hand: [36, 137], elbow: [33, 116] },
               ],
               look: 6,
               up: 6,
@@ -303,11 +303,7 @@ export const scenes: Scene[] = [
         held: g(
           45,
           30,
-          line('M-3 4h6v15h-6z', f(colors.gold)) +
-            line('M-10 18h20v6h-20z', f(colors.wood)) +
-            line('M-11 -16q-8 0 -6 7q2 5 8 4M11 -16q8 0 6 7q-2 5 -8 4') +
-            line('M-12 -20H12Q12 3 0 5Q-12 3 -12 -20Z', f(colors.gold)) +
-            star(0, -9, 5.5),
+          line('M-3 4h6v15h-6z', f(colors.gold)) + line('M-11 -16q-8 0 -6 7q2 5 8 4M11 -16q8 0 6 7q-2 5 -8 4') + line('M-12 -20H12Q12 3 0 5Q-12 3 -12 -20Z', f(colors.gold)) + star(0, -9, 5.5),
         ),
       }) +
       line('M-45 91l6 -4M-49 80l3 -7M51 95h-6M51 103l-5 4', { w: 2.4 }),
@@ -378,8 +374,8 @@ export const scenes: Scene[] = [
         nod: [3, 5],
         up: 7,
         arms: [
-          { hand: [25, 113], elbowNear: [2, 122] },
-          { hand: [30, 111], elbowNear: [14, 122] },
+          { hand: [21, 115], elbowNear: [0, 122] },
+          { hand: [21, 114], elbowNear: [2, 122], shape: 'none' },
         ],
         face: 'sad',
       }) +
@@ -446,8 +442,8 @@ export const scenes: Scene[] = [
             {
               at: 0,
               arms: [
-                { hand: [-27, 141], elbow: [-33, 119] },
-                { hand: [17, 134], elbow: [33, 115], shape: 'grip', angle: -62 },
+                { hand: [-27, 141], elbow: [-38, 118] },
+                { hand: [17, 134], elbow: [40, 119], shape: 'grip', angle: -62 },
               ],
               nod: [0, 4],
               up: 7,
@@ -465,7 +461,7 @@ export const scenes: Scene[] = [
             .map(([x, y]) => line(`M${x} ${y - 2}h5v4.500h-5z`, { w: 1.6 }) + line(`M${x + 9} ${y}h${y > 145 ? 6 : 14}`, { w: 1.8 }))
             .join('') +
           line('M-15 140.500l1.800 1.800l4 -5', { w: 2, stroke: palette.green[500] }) +
-          p.pen(5, 150, 24, 116),
+          p.pen(5, 150, 20, 123),
       ),
   }),
   scene({
@@ -476,8 +472,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-41, 96], elbowNear: [-32, 117], shape: 'grip', angle: 90 },
-          { hand: [41, 96], elbowNear: [32, 117], shape: 'grip', angle: -90 },
+          { hand: [-41, 96], elbowNear: [-32, 117], shape: 'grip', angle: -90 },
+          { hand: [41, 96], elbowNear: [32, 117], shape: 'grip', angle: 90 },
         ],
         face: 'doubt',
         look: 3,
@@ -533,7 +529,7 @@ export const scenes: Scene[] = [
         at: -52,
         arms: [{ hand: [31, 100], elbowNear: [8, 118], shape: 'hold', angle: -70 }, 'rest'],
         face: 'worry',
-        held: line('M31 78h15v22l-3 -3l-4 3l-4 -3l-4 3z', w) + line('M35 84h7M35 89h7', { w: 1.8 }),
+        held: line('M28 78h15v22l-3 -3l-4 3l-4 -3l-4 3z', w) + line('M32 84h7M32 89h7', { w: 1.8 }),
       }) +
       bubble(-50, line('M-11 -21H5Q11 -21 11 -26.500T5 -32H-3', { w: 3 }) + line('M-12 -32L-4 -36.500V-27.500Z', { w: 1.6, fill: colors.outline })),
   }),
@@ -731,6 +727,8 @@ export const scenes: Scene[] = [
     zh: '遛狗',
     box: [-60, 0, 196, 222],
     draw: ({ person }) =>
+      // Under the hand, so that the hand holds it
+      line('M37 124Q60 170 95 171', { w: 2.6, stroke: palette.red[600] }) +
       person({
         ...step,
         arms: [
@@ -739,7 +737,6 @@ export const scenes: Scene[] = [
         ],
         face: 'smile',
       }) +
-      line('M39 128Q60 170 95 171', { w: 2.6, stroke: palette.red[600] }) +
       p.puppy(42),
   }),
   scene({
@@ -769,15 +766,15 @@ export const scenes: Scene[] = [
       ring(6, 184, 8, colors.metal) +
       line('M6 184L-3 197M6 184L17 178', { w: 4.5 }) +
       bar(31, 138, 30, 128, 5, colors.metal) +
-      bar(28, 126, 56, 122, 6, colors.darkPlastic) +
+      bar(23, 127, 65, 121, 6, colors.darkPlastic) +
       person({
         side: true,
         hip: [-10, 136],
         lean: 15,
         far: [false, true],
         arms: [
-          { hand: [37, 122], elbowNear: [14, 114], shape: 'grip', angle: -8 },
-          { hand: [46, 121], elbowNear: [24, 114], shape: 'grip', angle: -8, onTop: true },
+          { hand: [34, 123], elbowNear: [14, 114], shape: 'grip', angle: -8 },
+          { hand: [50, 120], elbowNear: [24, 114], shape: 'grip', angle: -8 },
         ],
         feet: [
           [-6, 193],
@@ -847,14 +844,13 @@ export const scenes: Scene[] = [
         ...st,
         at: -27,
         lean: 6,
-        arms: [{ hand: [50, 112], elbowNear: [24, 114], shape: 'pinch', angle: 10 }, 'rest'],
+        arms: [{ hand: [48, 112], elbowNear: [24, 114], shape: 'none' }, 'rest'],
         up: 3,
         face: 'calm',
         must: { top: 'cardigan', shirt: clothes.white, second: clothes.sky, bottom: 'pants', pants: clothes.sky },
-        over:
-          line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L50 111', { w: 6 }) +
-          line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L50 111', { w: 2.6, stroke: palette.blue[400] }) +
-          ring(60, 113, 5, colors.metal),
+        held: line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L42 110', { w: 6 }) + line('M-5 78Q-4 91 7 93Q17 91 15 79M7 93Q9 106 26 108L42 110', { w: 2.6, stroke: palette.blue[400] }),
+        over: ring(65.5, 113, 5.5, colors.metal),
+        grips: [{ at: [48, 112], shape: 'pinch', angle: 4 }],
       }),
   }),
   scene({
@@ -905,8 +901,8 @@ export const scenes: Scene[] = [
           hip: [0, 166],
           far: [false, true],
           arms: [
-            { hand: [37, 112], elbowNear: [14, 134] },
-            { hand: [41, 108], elbowNear: [18, 132] },
+            { hand: [40, 112], elbowNear: [14, 130], shape: 'grip', angle: 80 },
+            { hand: [44, 122], elbowNear: [22, 130], shape: 'none' },
           ],
           look: 6,
           face: 'calm',
@@ -993,7 +989,6 @@ export const scenes: Scene[] = [
       const a: Pose = {
           ...st,
           at: -21,
-          whole: true,
           lean: 4,
           nod: [-8, 1],
           arms: [
@@ -1083,7 +1078,7 @@ export const scenes: Scene[] = [
         lean: 5,
         arms: [
           { hand: [45, 91], elbow: [22, 113], shape: 'grip', angle: 14 },
-          { hand: [30, 136], elbow: [33, 112], shoulder: 11 },
+          { hand: [36, 133], elbow: [17, 124], shoulder: 11, shape: 'flat', angle: 14 },
         ],
         up: 3,
         face: 'smile',

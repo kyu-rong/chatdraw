@@ -18,7 +18,7 @@ export const scenes: Scene[] = [
     zh: '边走边看手机',
     looks: { person: { top: 'jacket' } },
     box: [-70, 0, 140, 222],
-    draw: ({ person }) => person({ ...step, arms: [{ hand: [34, 86], elbowNear: [12, 112] }, 'rest'], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(39, 72) }),
+    draw: ({ person }) => person({ ...step, arms: [{ hand: [37, 82], elbowNear: [12, 112], shape: 'grip', angle: 90 }, 'rest'], tilt: 7, nod: [3, 2], up: 7, face: 'calm', held: p.mobile(39, 72) }),
   }),
   scene({
     name: 'coffee-work',
@@ -30,12 +30,12 @@ export const scenes: Scene[] = [
       person({
         ...seat,
         arms: [
-          { hand: [13, 88], elbowNear: [6, 118], shape: 'grip', angle: 90 },
+          { hand: [22, 89], elbowNear: [8, 118], shape: 'grip', angle: 90 },
           { hand: [38, 133], elbowNear: [4, 132] },
         ],
         face: 'smile',
         behind: chair,
-        held: '<g transform="translate(28 86) scale(-1 1)">' + mug(0, 0) + '</g>' + steam(28, 69),
+        held: mug(29, 86) + steam(29, 69),
       }) +
       p.desk(16, 142, 76) +
       p.laptop(46, 140),
@@ -156,9 +156,7 @@ export const scenes: Scene[] = [
         look: -3,
         up: -3,
         held:
-          bar(37, 112, 24, -34, 6, colors.wood) +
-          line('M37 112q1 9 -5 9t-5.500 -5', { w: 8 }) +
-          line('M37 112q1 9 -5 9t-5.500 -5', { w: 3, stroke: colors.wood }) +
+          bar(36.5, 106, 24, -34, 6, colors.wood) +
           line('M-36 8Q-26 -34 24 -36Q70 -32 84 8Q74 -2 64 6Q54 -4 44 5Q34 -5 24 5Q14 -5 4 5Q-6 -4 -16 6Q-26 -2 -36 8Z', { fill: palette.blue[100] }) +
           line('M24 -36v-6'),
       }) + line('M-52 30l-5 14M-44 74l-5 14M96 30l-5 14M92 86l-5 14M-56 122l-5 14M98 140l-5 14', { w: 2.2, stroke: palette.blue[400] }),
@@ -174,15 +172,15 @@ export const scenes: Scene[] = [
       person({
         ...step,
         lean: 8,
-        arms: [{ hand: [38, 84], elbowNear: [18, 112] }, 'rest'],
+        arms: [{ hand: [38, 84], elbow: [32, 111] }, 'rest'],
         tilt: 8,
         nod: [4, 4],
         up: 7,
         face: 'worry',
         over:
-          line('M30.500 97.500h14', { w: 5.4 }) +
-          `<circle cx="37.500" cy="97.500" r="5.600" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2.200"/>` +
-          line('M37.500 95.500v2.200h1.600', { w: 1.4 }),
+          line('M31 97.500h10', { w: 5.4 }) +
+          `<circle cx="36" cy="97.500" r="5.600" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2.200"/>` +
+          line('M36 95.500v2.200h1.600', { w: 1.4 }),
       }) +
       p.clock(66, 22) +
       p.motion(-52, 84),
@@ -278,8 +276,8 @@ export const scenes: Scene[] = [
           ...seat,
           at: 0,
           arms: [
-            { hand: [30, 133], elbowNear: [0, 132] },
-            { hand: [38, 133], elbowNear: [4, 132] },
+            { hand: [27, 135], elbowNear: [0, 132] },
+            { hand: [43, 131], elbowNear: [6, 130] },
           ],
           up: 4,
           face: 'smile',
@@ -339,7 +337,7 @@ export const scenes: Scene[] = [
         at: -34,
         arms: [
           { hand: [-25, 142], elbowNear: [-27, 114] },
-          { hand: [62, 92], elbowNear: [42, 114], shape: 'clutch', angle: 20 },
+          { hand: [59, 89], elbow: [38, 105], shape: 'flat', angle: -14 },
         ],
         nod: [3, 1],
         look: 6,
@@ -395,7 +393,7 @@ export const scenes: Scene[] = [
     en: 'Paying by card',
     zh: '刷卡付款',
     people: ['customer', 'clerk'],
-    box: [-112, 0, 236, 222],
+    box: [-120, 0, 244, 222],
     draw: ({ customer, clerk }) =>
       clerk({ ...st, at: 50, flip: true, arms: [HANG, { hand: [45, 110], elbowNear: [18, 116], shape: 'hold', angle: -4 }], face: 'smile' }) +
       p.counter(-4, 122) +
@@ -404,11 +402,11 @@ export const scenes: Scene[] = [
       line('M83 114h4M91 114h4M99 114h4M83 119h4M91 119h4M99 119h4', { w: 2.2 }) +
       customer({
         ...st,
-        at: -68,
-        arms: [{ hand: [38, 111], elbowNear: [6, 118], shape: 'hold', angle: -4 }, 'rest'],
+        at: -84,
+        arms: [{ hand: [54, 111], elbowNear: [6, 118], shape: 'hold', angle: -4 }, 'rest'],
         face: 'smile',
         held:
-          '<g transform="translate(11 0)">' +
+          '<g transform="translate(27 0)">' +
           line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: palette.blue[300], w: 2.4 }) +
           line('M33 106H57', { w: 2.4, stroke: palette.blue[600] }) +
           line('M41 109h5v3h-5z', { fill: colors.gold, w: 1 }) +
@@ -436,7 +434,7 @@ export const scenes: Scene[] = [
         face: 'calm',
         held: `<g transform="rotate(-14 34 100)">${sheet(34, 100)}</g>` + p.pen(38, 111, 20, 85),
       }) +
-      speaker({ ...st, at: -50, arms: [{ hand: [29, 103], elbowNear: [7, 117] }, 'rest'], face: 'talk' }) +
+      speaker({ ...st, at: -50, arms: [{ hand: [36, 99], elbowNear: [7, 117] }, 'rest'], face: 'talk' }) +
       p.speaks(-47),
   }),
   scene({

@@ -48,7 +48,7 @@ export const scenes: Scene[] = [
     en: 'Facepalming',
     zh: '扶额',
     box: [-66, 0, 132, 222],
-    draw: ({ person }) => person({ arms: [L, { hand: [14, 36], elbow: [40, 62], shape: 'flat', angle: 195 }], nod: [1, 4], face: 'sad' }),
+    draw: ({ person }) => person({ arms: [L, { hand: [10, 45], elbow: [40, 78], shape: 'flat' }], nod: [1, 4], face: 'sad' }),
   }),
   scene({
     name: 'shrug',
@@ -89,12 +89,12 @@ export const scenes: Scene[] = [
     en: 'Making an OK sign overhead',
     zh: '双臂举过头顶比圈',
     looks: { person: { top: 'turtle' } },
-    box: [-72, -14, 164, 236],
+    box: [-72, -26, 164, 248],
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-13, 0], elbow: [-45, 28], shape: 'flat', angle: 20 },
-          { hand: [13, 0], elbow: [45, 28], shape: 'flat', angle: 160 },
+          { hand: [-12, -6], elbow: [-46, 18], shape: 'flat' },
+          { hand: [12, -6], elbow: [46, 18], shape: 'flat' },
         ],
         face: 'grin',
       }) + g(70, 8, ring(0, 0, 14, colors.success) + line('M-6 0l4.500 5l8 -9', { w: 3.8, stroke: palette.white })),
@@ -182,7 +182,7 @@ export const scenes: Scene[] = [
     looks: { person: { top: 'turtle' } },
     box: [-50, 0, 138, 222],
     draw: ({ person }) =>
-      person({ ...st, arms: [{ hand: [33, 72], elbowNear: [15, 98], shape: 'flat', angle: -10 }, 'rest'], face: 'kiss', look: 6 }) +
+      person({ ...st, arms: [{ hand: [33, 72], elbowNear: [15, 98], shape: 'flat', angle: -42 }, 'rest'], face: 'kiss', look: 6 }) +
       g(54, 62, p.heart(0, 0, colors.heart), 12, 0.6) +
       g(70, 40, p.heart(0, 0), -10, 0.9),
   }),
@@ -281,7 +281,7 @@ export const scenes: Scene[] = [
     zh: '咳嗽',
     box: [-54, 0, 148, 222],
     draw: ({ person }) =>
-      person({ ...st, lean: 9, nod: [4, 3], arms: [{ hand: [24, 67], elbowNear: [30, 102] }, 'rest'], look: 4, face: 'wince' }) +
+      person({ ...st, lean: 9, nod: [4, 3], arms: [{ hand: [24, 67], elbow: [36, 102] }, 'rest'], look: 4, face: 'wince' }) +
       line('M50 60l12 -6M52 68h14M50 76l12 6', { w: 3 }) +
       line('M72 52h.1M78 68h.1M72 84h.1', { w: 5 }),
   }),
@@ -356,9 +356,9 @@ export const scenes: Scene[] = [
       person({
         arms: [
           { hand: [-6, 132], elbow: [-37, 114] },
-          { hand: [3, 67], elbow: [42, 97] },
+          { hand: [1, 72], elbow: [32, 108] },
         ],
-        nod: [0, 5],
+        nod: [0, 9],
         face: 'worry',
       }) +
       line('M43 26q0 -5 5 -5t5 6t-8 7t-10 -9t13 -11t13 14', { w: 3 }) +
@@ -379,6 +379,7 @@ export const scenes: Scene[] = [
         ],
         nod: [0, 2],
         face: 'sleep',
+        must: { bottom: 'pants' },
         grips: [
           { at: [-5, 110], shape: 'grip', angle: 80 },
           { at: [9, 121], shape: 'grip', angle: 100 },
@@ -407,8 +408,8 @@ export const scenes: Scene[] = [
       [-1, 1].map((k) => bar(k * 48, 116, k * 54, 206, 5.5, colors.metal) + line(`M${k * 50} 209h${k * 5}`, { w: 8 })).join('') +
       person({
         arms: [
-          { hand: [-37, 146], elbow: [-35, 116], shape: 'grip', angle: 0 },
-          { hand: [37, 146], elbow: [35, 116], shape: 'grip', angle: 0 },
+          { hand: [-37, 146], elbow: [-35, 116], shape: 'wrap', angle: 90 },
+          { hand: [37, 146], elbow: [35, 116], shape: 'wrap', angle: 90 },
         ],
         feet: [
           [-10, 206],
@@ -585,9 +586,9 @@ export const scenes: Scene[] = [
       }) +
       nurse({
         ...st,
-        at: -31,
+        at: -26,
         lean: 7,
-        arms: [{ hand: [38, 119], elbowNear: [16, 119], shape: 'grip', angle: 0 }, 'rest'],
+        arms: [{ hand: [38, 119], elbowNear: [16, 119], shape: 'clutch', angle: 0 }, 'rest'],
         up: 4,
         face: 'calm',
         must: { top: 'scrubs', shirt: clothes.sky, bottom: 'pants', pants: clothes.sky },
@@ -611,7 +612,7 @@ export const scenes: Scene[] = [
     zh: '做心肺复苏',
     people: ['rescuer', 'patient'],
     looks: {
-      rescuer: { skin: skins.brown, hair: 'curly', dye: hairColors.black, specs: false, top: 'tee', shirt: clothes.coral, pants: clothes.navy },
+      rescuer: { skin: skins.brown, hair: 'curly', dye: hairColors.black, specs: false, top: 'plain', shirt: clothes.coral, pants: clothes.navy },
       patient: { skin: skins.light, hair: 'side', dye: hairColors.brown, specs: false, beard: false, top: 'sweater', shirt: clothes.lilac, pants: clothes.charcoal },
     },
     box: [-114, 26, 228, 190],
@@ -623,8 +624,8 @@ export const scenes: Scene[] = [
         nod: [0, 7],
         up: 4,
         arms: [
-          { hand: [-2, 169], elbow: [-11, 142], shape: 'flat', angle: 75 },
-          { hand: [4, 166], elbow: [11, 142], shape: 'flat', angle: 105 },
+          { hand: [-5, 168], elbow: [-12, 142], shape: 'flat', angle: 38 },
+          { hand: [6, 164], elbow: [13, 140], shape: 'flat', angle: 142 },
         ],
         face: 'worry',
         must: { bottom: 'pants' },
@@ -664,18 +665,17 @@ export const scenes: Scene[] = [
     ko: '임신한 배를 쓰다듬는다',
     en: 'Being pregnant',
     zh: '抚摸孕肚',
-    looks: { person: { hair: 'bob', dye: hairColors.darkBrown, top: 'jacket', shirt: clothes.coral, pants: clothes.navy } },
+    looks: { person: { hair: 'bob', dye: hairColors.darkBrown, beard: false, top: 'jacket', shirt: clothes.coral, pants: clothes.navy } },
     box: [-50, 0, 130, 222],
     draw: ({ person }) =>
       person({
         ...st,
         lean: 1,
-        whole: true,
+        far: [false, false],
         arms: [
           { hand: [25, 134], elbow: [2, 126], shape: 'flat', angle: -12 },
-          { hand: [35, 110], elbow: [29, 92], shoulder: 8 },
+          { hand: [28, 109], elbow: [13, 109], shoulder: 8, shape: 'flat', angle: 58 },
         ],
-        grips: [{ at: [34, 108], shape: 'flat', angle: 72 }],
         nod: [2, 3],
         up: 5,
         face: 'smile',
@@ -692,8 +692,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-39, 58], elbow: [-48, 88], shape: 'pinch', angle: -12 },
-          { hand: [39, 58], elbow: [48, 88], shape: 'pinch', angle: 192 },
+          { hand: [-37, 62], elbow: [-47, 90], shape: 'pinch', angle: -52 },
+          { hand: [37, 62], elbow: [47, 90], shape: 'pinch', angle: 232 },
         ],
         face: 'calm',
         held:

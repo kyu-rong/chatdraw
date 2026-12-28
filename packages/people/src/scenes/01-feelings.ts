@@ -28,8 +28,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [23, 107], elbow: [-28, 111], shape: 'none' },
-          { hand: [-13, 115], elbow: [28, 114] },
+          { hand: [25, 101], elbow: [-29, 112], shape: 'wrap', onTop: true },
+          { hand: [-15, 117], elbow: [29, 114] },
         ],
         face: 'doubt',
       }),
@@ -43,7 +43,7 @@ export const scenes: Scene[] = [
       person({
         arms: [
           { hand: [-25, 142], elbowNear: [-28, 114] },
-          { hand: [27, 29], elbowNear: [50, 60] },
+          { hand: [22, 32], elbow: [47, 60] },
         ],
         nod: [3, 1],
         face: 'surprise',
@@ -176,8 +176,8 @@ export const scenes: Scene[] = [
         lean: 5,
         side: true,
         arms: [
-          { hand: [30, 133], elbowNear: [0, 132] },
-          { hand: [38, 133], elbowNear: [4, 132] },
+          { hand: [27, 135], elbowNear: [0, 132] },
+          { hand: [43, 131], elbowNear: [6, 130] },
         ],
         far: [false, true],
         feet: [
@@ -365,8 +365,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [23, 107], elbow: [-28, 111], shape: 'none' },
-          { hand: [-13, 115], elbow: [28, 114] },
+          { hand: [25, 101], elbow: [-29, 112], shape: 'wrap', onTop: true },
+          { hand: [-15, 117], elbow: [29, 114] },
         ],
         face: 'calm',
         look: 7,
@@ -382,8 +382,8 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-22, 112], elbow: [-33, 118] },
-          { hand: [22, 112], elbow: [33, 118] },
+          { hand: [-22, 112], elbow: [-46, 119] },
+          { hand: [22, 112], elbow: [46, 119] },
         ],
         face: 'grin',
         over:
@@ -522,13 +522,13 @@ export const scenes: Scene[] = [
         look: -4,
         face: 'calm',
         arms: [
-          { hand: [-10, 144], elbow: [-27, 125] },
+          { hand: [-12, 139], elbow: [-28, 121], shape: 'grip', angle: -60 },
           { hand: [10, 143], elbow: [27, 125] },
         ],
       }) +
       p.table(132) +
-      p.paper(54, 147) +
-      line('M46 144h9M44 148h8', { w: 1.6 }) +
+      p.paper(61, 147) +
+      line('M54 144h7M52 148h7', { w: 1.6 }) +
       p.pen(66, 149, 78, 128) +
       p.cup(-42, 146) +
       speaker.arms({
@@ -559,7 +559,7 @@ export const scenes: Scene[] = [
         look: -4,
         face: 'calm',
         arms: [
-          { hand: [-10, 144], elbow: [-27, 125] },
+          { hand: [-12, 139], elbow: [-28, 121], shape: 'grip', angle: -60 },
           { hand: [10, 143], elbow: [27, 125] },
         ],
       }),

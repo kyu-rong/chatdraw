@@ -65,6 +65,8 @@ export interface Pose {
   tilt?: number
   /** Things: behind the person, in the hands, over everything */
   behind?: string
+  /** On the clothes, under the head: a collar, a clasp */
+  worn?: string
   held?: string
   over?: string
   must?: Must
@@ -99,6 +101,7 @@ const DEFAULTS = {
   up: 0,
   tilt: 0,
   behind: '',
+  worn: '',
   held: '',
   over: '',
   specs: false,

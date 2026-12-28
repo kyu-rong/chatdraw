@@ -75,8 +75,8 @@ export const scenes: Scene[] = [
           [12, 204],
         ],
         arms: [
-          { hand: [42, 128], elbow: [20, 126], shape: 'grip', angle: 66 },
-          { hand: [35, 106], elbow: [30, 122], shoulder: 9, shape: 'grip', angle: 66, onTop: true },
+          { hand: [42, 128], elbow: [14, 122], shape: 'grip', angle: 66 },
+          { hand: [32, 97], elbow: [25, 118], shoulder: 9, shape: 'grip', angle: 66, onTop: true },
         ],
         face: 'smile',
         held: bar(28, 86, 64, 195, 5, colors.wood) + line('M70 188Q58 190 48 201L46 212L58 205Q66 200 72 196Z', f(colors.darkPlastic)),
@@ -111,8 +111,8 @@ export const scenes: Scene[] = [
           [16, 206],
         ],
         arms: [
-          { hand: [38, 116], elbowNear: [14, 122], shape: 'grip', angle: -45 },
-          { hand: [25, 130], elbow: [24, 128], shoulder: 9, shape: 'grip', angle: -45, onTop: true },
+          { hand: [25, 130], elbowNear: [0, 118], shape: 'grip', angle: -45 },
+          { hand: [40, 114], elbow: [18, 120], shoulder: 9, shape: 'grip', angle: -45 },
         ],
         face: 'calm',
         must: { ...uni('shirt', palette.yellow[400], palette.yellow[400]), hat: true },
@@ -239,7 +239,7 @@ export const scenes: Scene[] = [
         hip: [0, 150],
         arms: [
           { hand: [-42, 96], elbow: [-40, 124], shape: 'grip', angle: 84 },
-          { hand: [52, 117], elbow: [46, 140], shape: 'clutch', angle: 0 },
+          { hand: [61, 113], elbow: [40, 128], shape: 'grip', angle: 89 },
         ],
         up: 2,
         look: -3,
@@ -249,11 +249,11 @@ export const scenes: Scene[] = [
       return (
         person.body(a) +
         p.table(100) +
-        line('M55 106h12M58 107V120L47 143Q45 148 51 148H71Q77 148 75 143L64 120V107', w) +
+        line('M55 90h12M58 91V120L47 143Q45 148 51 148H71Q77 148 75 143L64 120V91', w) +
         line('M51 136H71L74 143Q76 147 71 147H51Q46 147 48 143Z', { fill: palette.teal[200], w: 2 }) +
         ring(62, 140, 2.4) +
         ring(57, 130, 2) +
-        line('M61 100q-4 -5 0 -9t0 -8', { w: 2.6, stroke: colors.metalShadow }) +
+        line('M61 84q-4 -5 0 -9t0 -8', { w: 2.6, stroke: colors.metalShadow }) +
         line('M-86 124H-56V130H-86ZM-82 130V148M-60 130V148M-88 148H-54', { w: 3, fill: colors.lightWood }) +
         (
           [
@@ -291,7 +291,7 @@ export const scenes: Scene[] = [
         ],
         face: 'calm',
         must: { top: 'turtle', shirt: palette.gray[800] },
-        held: line('M-7 88L0 94L7 88L5 108H-5Z', w),
+        worn: line('M-7 88L0 94L7 88L5 108H-5Z', w),
       }) +
       line('M-84 144H84V156H-84Z', f(colors.wood)) +
       line('M-78 156H78V212H-78Z', f(palette.brown[300])) +
@@ -611,10 +611,10 @@ export const scenes: Scene[] = [
         held:
           line('M-3 60L-14 52M-3 66L-15 60', { w: 2.2 }) +
           line('M-3 58Q8 54 21 58V67Q16 75 8 75T-3 67Z', f(palette.blue[100])) +
-          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4, cap: 'butt' }) +
-          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, cap: 'butt', stroke: palette.teal[200] }) +
-          line('M-20 122Q-6 138 14 126T38 110', { w: 8 }) +
-          line('M-20 122Q-6 138 14 126T38 110', { w: 3, stroke: palette.yellow[400] }) +
+          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 8.4 }) +
+          line('M-13 84Q2 82 5 96Q7 114 -12 126', { w: 3.8, stroke: palette.teal[200] }) +
+          line('M-32 118Q-10 140 14 126T38 110', { w: 8 }) +
+          line('M-32 118Q-10 140 14 126T38 110', { w: 3, stroke: palette.yellow[400] }) +
           bar(38, 108, 68, 96, 5, colors.metal) +
           line('M64 93L74 86L79 99L68 101Z', f(colors.darkPlastic)),
       }) +
@@ -627,7 +627,7 @@ export const scenes: Scene[] = [
       )
         .map(([x, y]) => line(`M${x - 8} ${y}H${x + 8}M${x} ${y - 8}V${y + 8}M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12`, { w: 2.2 }) + ring(x, y, 5, palette.green[200]))
         .join('') +
-      line('M76 78h.1M82 90h.1M84 102h.1M78 114h.1M94 98h.1M90 110h.1', { w: 5, stroke: palette.blue[300] }),
+      line('M76 78h.1M82 90h.1M84 102h.1M78 114h.1M94 96h.1M86 120h.1', { w: 5, stroke: palette.blue[300] }),
   }),
   scene({
     name: 'fly-plane',
@@ -669,14 +669,14 @@ export const scenes: Scene[] = [
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-54, 82], elbow: [-40, 104], shape: 'point', angle: -168 },
+          { hand: [-55, 86], elbow: [-37, 100], shape: 'point', angle: -168 },
           { hand: [20, 132], elbow: [40, 110] },
         ],
         face: 'calm',
         must: { hat: true },
         held: cap(0, 48, palette.blue[600]) + line('M-8 81Q0 90 7 69', { w: 2 }) + line('M-5 57.500H12V62A5 5 0 1 1 3.500 62H-5Z', { fill: colors.gold, w: 2.4 }),
       }) +
-      line('M24 56l11 -4M25 64h12', { w: 3 }) +
+      line('M33 55l11 -4M34 63h12', { w: 3 }) +
       line('M50 210L58 182H64L72 210Z', f(palette.orange[300])) +
       line('M55 198H67', { w: 4, stroke: palette.white }) +
       line('M46 211H76', { w: 5 }) +

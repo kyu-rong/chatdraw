@@ -11,11 +11,11 @@ const hand = ({ arms, bones, grips, glove, skin, side, short, sx, hy }: Figure, 
     along = (Math.atan2(end[1] - mid[1], end[0] - mid[0]) * 180) / Math.PI,
     color = glove || skin
   if (shape === 'none' || grips.some(({ at }) => away(at, end, end) < 9)) return ''
-  // The thumb of an open hand that follows its arm is on the inside
-  if (shape === 'open' && angle === undefined) return handShape('open', end, along, color, side ? false : end[0] < sx)
   if (!shape && end[1] > hy - 16 && Math.abs(along - 90) < 50) return dot(end, 14 + W) + dot(end, 14 - W, color)
   const wrist = short && !glove ? bare(between(end, mid, Math.min(0.78, 17 / Math.hypot(mid[0] - end[0], mid[1] - end[1]))), end, 9, skin) : ''
-  return handShape(shape ?? 'wrap', end, angle ?? along, color, undefined, wrist)
+  // The thumb of an open hand that follows its arm is on the inside
+  const flip = shape === 'open' && angle === undefined ? !side && end[0] < sx : undefined
+  return handShape(shape ?? 'wrap', end, angle ?? along, color, flip, wrist)
 }
 /** The fold inside the elbow */
 const crease = (p: Point, q2: Point, r: Point, c: string) => {
@@ -74,9 +74,19 @@ const edge = (a: Point, b: Point, k: number, end: Point) => {
 }
 const blend = (a: Point, b: Point, w: number, cloth: string) => bare(between(a, b, -0.12), between(a, b, 0.1), w - 0.2, cloth)
 /** Where the outline of the sleeve begins: under a scarf or a hood, at the front edge of the body when the arm reaches forward, else at the shoulder */
-const sleeveFrom = ({ hair, side, wear, short, sewn, sx }: Figure, { mid, end }: Joint, a: Point, forward: boolean, front: boolean) => {
-  if (hairs[hair].wraps && (!front || !side)) return !side && end[1] < a[1] ? 0.74 : 0.55
+const sleeveFrom = ({ hair, side, wear, short, sewn, sx, cx, cy }: Figure, { mid, end }: Joint, a: Point, forward: boolean, front: boolean) => {
+  if (hairs[hair].wraps) {
+    // The scarf lies over the shoulder, so the arm begins where it comes out below or beside it
+    const least = !front || !side ? (!side && end[1] < a[1] ? 0.74 : 0.55) : 0.16
+    for (let t = least; t < 0.9; t += 0.05) {
+      const [x, y] = between(a, mid, t)
+      if (Math.hypot((x - cx) / (short ? 23 : 28), (y - cy - 10) / (short ? 33 : 38)) > 1) return t
+    }
+    return 0.9
+  }
   if (forward) return Math.max(0.35, Math.min(0.8, (sx + 17 - a[0]) / (mid[0] - a[0] || 1)))
+  // With the elbow in front of the body, the sleeve begins below the shoulder and not at the neck
+  if (side && short && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.7) return 0.3
   if (side) return wear.hood ? 0.34 : short ? 0.02 : 0.16
   return sewn ? 0.3 : 0.34
 }
@@ -114,23 +124,29 @@ type Pass = 'under' | 'join' | 'over' | 'all' | 'hand' | 'none'
  */
 export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
   const { whole, far, side, wear, rolled, short, sewn, cloth, skin } = fig,
-    pass = whole && given !== 'hand' ? (given === 'over' ? 'all' : given === 'all' ? given : 'none') : given
+    pass = whole && !hairs[fig.hair].wraps && given !== 'hand' ? (given === 'over' ? 'all' : given === 'all' ? given : 'none') : given
   if (pass === 'none') return ''
   if (pass === 'hand') return hand(fig, i)
   const { mid, end } = fig.bones[i],
     front = fig.arms[i].elbow !== undefined,
     a = fig.shoulders[i],
-    forward = side && !sewn && !wear.loose && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.9,
+    /** A bare forearm that is bent back crosses the sleeve in front of it */
+    bentBack = short && (a[0] - mid[0]) * (end[0] - mid[0]) + (a[1] - mid[1]) * (end[1] - mid[1]) > 0,
+    forward = side && !sewn && !wear.loose && !bentBack && Math.abs(mid[0] - a[0]) > Math.abs(mid[1] - a[1]) * 0.9,
     long = rolled ? 0.42 : forward && short ? 1 : 0.74,
     sleeve = between(a, mid, long)
   if (pass === 'under') return short ? dot(a, 19) + bare(a, sleeve, 19, colors.outline) : tube([a, mid, end], 14, cloth)
-  if (pass === 'join') return sewn ? '' : short ? dot(a, 13, cloth) + bare(a, between(a, mid, 0.6), 13, cloth) : dot(a, 11, cloth) + bare(a, between(a, mid, 0.6), 11, cloth)
-  const finish = trimmings(fig, fig.bones[i], a, long, front) + hand(fig, i)
+  if (pass === 'join') return sewn ? '' : short ? dot(a, 13, cloth) + bare(a, between(a, mid, forward ? 0.75 : 0.6), 13, cloth) : dot(a, 11, cloth) + bare(a, between(a, mid, 0.6), 11, cloth)
+  const folded = bentBack ? tube([between(a, mid, Math.min(0.96, long + 0.04)), mid, end], 12, skin, 'butt') : ''
+  const finish = (bentBack ? '' : trimmings(fig, fig.bones[i], a, long, front)) + hand(fig, i)
   if (pass === 'all')
     return (
-      (short ? tube([a, mid, end], 12, skin) + dot(a, 19) + dot(a, 13, cloth) + band(a, sleeve, 16, cloth) : tube([a, mid, end], 14, cloth)) + (whole && !far[i] ? joinWhole(fig, a, mid) : '') + finish
+      (short ? tube([a, mid, end], 12, skin) + dot(a, 19) + dot(a, 13, cloth) + band(a, sleeve, 16, cloth) + folded : tube([a, mid, end], 14, cloth)) +
+      (whole && !far[i] ? joinWhole(fig, a, mid) : '') +
+      finish
     )
-  const from = between(a, mid, sleeveFrom(fig, fig.bones[i], a, forward, front)),
+  // A piece of the sleeve always shows, also when a scarf covers the shoulder
+  const from = between(a, mid, Math.min(sleeveFrom(fig, fig.bones[i], a, forward, front), long - (short ? 0.4 : 0.1))),
     raised = sewn && front && end[1] < a[1]
   return (
     (raised ? armhole(from, mid, cloth) : '') +
@@ -138,7 +154,8 @@ export const arm = (fig: Figure, i: 0 | 1, given: Pass) => {
       ? tube([between(a, mid, forward ? 0.93 : 0.6), mid, end], 12, skin, 'butt') +
         band(from, sleeve, 16, cloth) +
         blend(from, mid, 13, cloth) +
-        [1, -1].map((k) => edge(from, mid, 8 * k, end)).join('')
+        [1, -1].map((k) => edge(from, mid, 8 * k, end)).join('') +
+        folded
       : tube([from, mid, end], 14, cloth, 'butt') + blend(from, mid, 11, cloth) + [1, -1].map((k) => edge(from, mid, 7 * k, end)).join('')) +
     (sewn ? armhole(from, mid, cloth, raised && end) : '') +
     (short ? '' : elbow(from, mid, end)) +

@@ -112,17 +112,17 @@ export const scenes: Scene[] = [
         { skin } = client.look
       return (
         therapist.body(m) +
-        line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
         bar(-80, 184, -86, 210, 7, colors.wood) +
         bar(80, 184, 86, 210, 7, colors.wood) +
         line('M-94 168Q-96 158 -84 157H-60Q-50 159 -50 168Z', w) +
         line('M86 154H98Q106 156 105 170L102 184Q96 188 93 182L90 168H84Z', { fill: skin }) +
-        g(-117, 143, client.head({ face: 'sleep', must: { top: 'tee' } }), -90) +
         line('M-52 167Q-60 141 -40 136Q-6 134 30 146V167Z', { fill: skin }) +
         line('M-22 154Q-6 150 14 154', { w: 2, stroke: palette.brown[200] }) +
         line('M22 167V147Q24 141 32 142Q66 146 92 154V167Z', f(palette.sand[100])) +
         line('M34 150Q60 152 84 160', { w: 2, stroke: palette.brown[100] }) +
-        line('M-42 148L-56 163H-88', { w: 15 }) +
+        g(-117, 143, client.head({ face: 'sleep', must: { top: 'tee' } }), -90) +
+        line('M-96 168H96Q100 168 100 174T96 180H-96Q-100 180 -100 174T-96 168Z', f(palette.teal[200])) +
+        line('M-46 152L-56 163H-88', { w: 15 }) +
         line('M-36 145L-56 163H-88', { w: 9, stroke: skin }) +
         line('M-93 160.500h5M-93 164.500h5', { w: 1.6 }) +
         therapist.arms(m)
@@ -325,16 +325,16 @@ export const scenes: Scene[] = [
       person({
         ...step,
         arms: [
-          { hand: [38, 120], elbowNear: [16, 118] },
-          { hand: [42, 120], elbowNear: [20, 118] },
+          { hand: [31, 120], elbowNear: [10, 120] },
+          { hand: [47, 120], elbowNear: [22, 116] },
         ],
         face: 'smile',
       }) +
       bar(38, 118, 58, 176, 5.5, colors.darkPlastic) +
-      bar(28, 119, 50, 119, 5.5, colors.darkPlastic) +
+      bar(19, 119, 61, 119, 5.5, colors.darkPlastic) +
       person.hands([
-        { at: [44, 120], shape: 'grip', angle: 0 },
-        { at: [35, 120], shape: 'grip', angle: 0 },
+        { at: [47, 120], shape: 'grip', angle: 0 },
+        { at: [31, 120], shape: 'grip', angle: 0 },
       ]) +
       line('M50 150H112Q112 184 84 186H74Q52 182 50 150Z', f(palette.blue[400])) +
       line('M112 150Q114 112 78 112V150Z', f(palette.blue[600])) +
@@ -370,14 +370,13 @@ export const scenes: Scene[] = [
         nod: [2, 2],
         up: 5,
         arms: [
-          { hand: [64, 115], elbow: [32, 128], shape: 'clutch', angle: -8 },
-          { hand: [72, 108], elbow: [46, 102], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
+          { hand: [48, 117], elbow: [22, 128], shape: 'clutch', angle: -8 },
+          { hand: [54, 109], elbow: [33, 100], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
         ],
         face: 'smile',
       }) +
       line('M66 96V101', { w: 6, stroke: palette.blue[300] }) +
-      line('M52 123l-2 4M84 119l2 5M57 101l-5 -3', { w: 2.8, stroke: colors.waterEdge }) +
-      foam(56, 100, 3) +
+      line('M58 125l-2 4M80 118l3 5M75 101l4 -4', { w: 2.8, stroke: colors.waterEdge }) +
       line('M98 128v-10h12v10z', f(palette.red[100])) +
       line('M104 117v-6h-5', { w: 2.8 }),
   }),
@@ -464,7 +463,7 @@ export const scenes: Scene[] = [
       line('M-88 158L76 76Q84 72 92 72H100', { w: 9 }) +
       line('M-88 158L76 76Q84 72 92 72H100', { w: 3.4, stroke: palette.red[300] }) +
       line('M-88 162V212L60 139H100V80Q88 78 80 82Z', { fill: palette.sky[100], cover: 0.45, w: 2.4 }) +
-      person.hands([{ at: [36, 86], shape: 'grip', angle: -26 }], { at: -2 }) +
+      person.hands([{ at: [36, 86], shape: 'wrap', angle: 48 }], { at: -2 }) +
       line('M-88 211L60 138H100V152H64L-88 226Z', f(colors.metal)) +
       p.arrow(46, 46, 60, 39, 74, 32, 3.6),
   }),
@@ -473,7 +472,7 @@ export const scenes: Scene[] = [
     ko: '엘리베이터를 기다린다',
     en: 'Waiting for an elevator',
     zh: '等电梯',
-    box: [-112, -4, 222, 226],
+    box: [-130, -4, 240, 226],
     draw: ({ person }) =>
       line('M-2 18H104V212H-2Z', f(palette.gray[100])) +
       line('M8 25H94V212H8Z', f(palette.gray[50])) +
@@ -485,7 +484,7 @@ export const scenes: Scene[] = [
       line('M-23 103h17v34h-17z', f(palette.gray[50])) +
       ring(-14.5, 113, 5, palette.orange[300]) +
       ring(-14.5, 127, 5) +
-      person({ ...st, at: -81, arms: [{ hand: [42, 116], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
+      person({ ...st, at: -98, arms: [{ hand: [59, 114], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
   }),
   scene({
     name: 'newspaper',
@@ -573,8 +572,8 @@ export const scenes: Scene[] = [
         legs: false,
         hip: [0, 150],
         arms: [
-          { hand: [-26, 141], elbow: [-33, 119] },
-          { hand: [17, 133], elbow: [33, 115], shape: 'grip', angle: -62 },
+          { hand: [-26, 141], elbow: [-38, 118] },
+          { hand: [17, 133], elbow: [40, 119], shape: 'grip', angle: -62 },
         ],
         nod: [1, 4],
         up: 6,
@@ -590,8 +589,8 @@ export const scenes: Scene[] = [
         legs: false,
         hip: [0, 150],
         arms: [
-          { hand: [-26, 141], elbow: [-33, 119] },
-          { hand: [17, 133], elbow: [33, 115], shape: 'none' },
+          { hand: [-26, 141], elbow: [-38, 118] },
+          { hand: [17, 133], elbow: [40, 119], shape: 'none' },
         ],
         nod: [1, 4],
       }) +
@@ -638,10 +637,10 @@ export const scenes: Scene[] = [
       person({
         ...st,
         at: -26,
-        arms: [{ hand: [56, 82], elbowNear: [27, 104], shape: 'pinch', angle: 6 }, 'rest'],
+        arms: [{ hand: [56, 82], elbowNear: [27, 104], shape: 'pinch', angle: 14 }, 'rest'],
         up: 4,
         face: 'smile',
-        over: ring(74, 82, 8.5, colors.gold) + line('M77.500 78v8', { w: 2 }) + line('M60 86.500L69 85', { w: 8 }) + line('M54 86.500L69 85', { w: 3.4, stroke: person.look.skin }),
+        held: ring(74, 85, 8.5, colors.gold) + line('M77.500 81v8', { w: 2 }),
       }) +
       line('M48 65v-8M37 69l-6 -6M59 69l6 -6', { w: 2.8 }),
   }),
@@ -690,13 +689,12 @@ export const scenes: Scene[] = [
         ...st,
         at: -26,
         arms: [
-          { hand: [52, 108], elbowNear: [22, 112], shape: 'pinch', angle: -44 },
+          { hand: [52, 108], elbow: [28, 123], shape: 'pinch', angle: -44 },
           { hand: [31, 137], elbow: [25, 112], shoulder: 9 },
         ],
         look: 6,
-        whole: true,
         face: 'smile',
-        held: bar(52, 108, 82, 79, 5, colors.wood) + bar(81, 80, 86, 75, 6.5, colors.metal) + line('M83.500 72.500Q90 68 95 66Q93 72 88.500 77.500Z', { fill: palette.red[400], w: 2.2 }),
+        held: bar(43, 117, 82, 79, 5, colors.wood) + bar(81, 80, 86, 75, 6.5, colors.metal) + line('M83.500 72.500Q90 68 95 66Q93 72 88.500 77.500Z', { fill: palette.red[400], w: 2.2 }),
       }) +
       g(
         20,

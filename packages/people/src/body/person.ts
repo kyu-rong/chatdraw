@@ -19,6 +19,7 @@ const body = (fig: Figure) =>
   torso(fig) +
   both((i) => (fig.far[i] ? '' : arm(fig, i, 'join'))) +
   details(fig) +
+  fig.worn +
   (fig.satba ? belt(fig) : '') +
   head(fig) +
   fig.held

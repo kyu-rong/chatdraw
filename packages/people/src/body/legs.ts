@@ -3,7 +3,7 @@ import type { Figure } from './pose.ts'
 import { colors, palette, tone } from '@chatdraw/colors'
 import { line, n, pt, W } from '../pen.ts'
 import { withFeet } from './feet.ts'
-import { away, band, between, dot, tube } from './limbs.ts'
+import { away, band, between, dot, toward, tube } from './limbs.ts'
 /** A seam beside the line from a to b */
 const seam = (a: Point, b: Point, k: number, color: string) => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
@@ -49,43 +49,119 @@ const leg = ({ hipAt, knees, ankles, toes, bottom, shoes, side, plaster, skin, l
     (plaster === i ? cast(mid, end, toes[i], skin) : '')
   )
 }
+/** Two points beside a leg, at `t` of the way from a to b */
+const acrossLeg = (a: Point, b: Point, t: number, half: number): Point[] => {
+  const [x, y] = between(a, b, t),
+    l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    [dx, dy] = [((b[1] - a[1]) / l) * half, ((b[0] - a[0]) / l) * half]
+  return [
+    [x - dx, y + dy],
+    [x + dx, y - dy],
+  ]
+}
+/** The outline around all points, as cloth that is stretched over them. Only the waist keeps its corners. */
+const around = (waist: [Point, Point], points: Point[]) => {
+  const sorted = [...waist, ...points].toSorted((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (list: Point[]) => {
+    const out: Point[] = []
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out.at(-2)!, out.at(-1)!]
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break
+        out.pop()
+      }
+      out.push(p)
+    }
+    return out.slice(0, -1)
+  }
+  const corners = [...half(sorted), ...half(sorted.toReversed())]
+  const at = (i: number) => corners[(i + corners.length) % corners.length]!
+  // The ends of the hem stay sharper than the bends over the knees and between the legs
+  const [left, right] = [Math.min(...corners.map(([x]) => x)), Math.max(...corners.map(([x]) => x))]
+  const round = (p: Point, i: number) => {
+    if (waist.includes(p)) return pt(p)
+    const by = p[0] === left || p[0] === right ? 4 : 18,
+      near = (to: Point) => toward(p, to, Math.min(by, Math.hypot(to[0] - p[0], to[1] - p[1]) / 2))
+    return `${pt(near(at(i - 1)))}Q${pt(p)} ${pt(near(at(i + 1)))}`
+  }
+  return `M${corners.map(round).join('L')}Z`
+}
+/** One shallow curve through the ends of a skirt, as low as they reach */
+const skirtHem = (ends: Point[]): Point[] => {
+  const byX = ends.toSorted((a, b) => a[0] - b[0]),
+    [left, right] = [byX[0]!, byX.at(-1)!],
+    sag = Math.max(3, ...ends.map(([x, y]) => y - between(left, right, (x - left[0]) / (right[0] - left[0]))[1]))
+  return [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => {
+    const [x, y] = between(left, right, t)
+    return [x, y + sag * 4 * t * (1 - t)]
+  })
+}
 /** What hangs from the waist over both legs, by the name of the `bottom` */
 const over: Partial<Record<Figure['bottom'], (fig: Figure) => string>> = {
   shorts: ({ hx, hy, side, legColor }) =>
     side ? '' : line(`M${n(hx - 6)} ${n(hy + 7)}H${n(hx + 6)}`, { w: 11, stroke: legColor }) + line(`M${n(hx - 9)} ${n(hy + 13.5)}Q${n(hx)} ${n(hy + 11)} ${n(hx + 9)} ${n(hy + 13.5)}`, { w: 3 }),
-  skirt: ({ hx, hy, knees, legColor }) => {
-    const [l, r] = knees[0][0] < knees[1][0] ? knees : [knees[1], knees[0]]
-    if (Math.min(l[1], r[1]) - hy < 20)
-      return tube(
-        [
-          [hx, hy + 2],
-          [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 + 1],
-        ],
-        21,
-        legColor,
-      )
+  /** Around both thighs, with a hem before the knees */
+  skirt: ({ hx, hy, hipAt, knees, side, legColor }) => {
+    const top = side ? 13 : 15,
+      sitting = side && Math.max(knees[0][1], knees[1][1]) - hy < 20,
+      ends = ([0, 1] as const).flatMap((i) => acrossLeg(hipAt[i], knees[i], 0.92, sitting ? 11 : 13)),
+      // On a chair the cloth also lies under the thighs
+      seat: Point[] = sitting ? [[hx - 13, hy + 10]] : [],
+      pleat = (i: 0 | 1) => `M${pt([hx + (i ? 5 : -4), hy + 8])}L${pt(between(hipAt[i], knees[i], 0.72))}`
     return (
-      line(`M${pt([hx - 15, hy - 2])}L${pt([l[0] - 13, l[1] + 3])}Q${pt([(l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 9])} ${pt([r[0] + 13, r[1] + 3])}L${pt([hx + 15, hy - 2])}Z`, { fill: legColor }) +
-      line(`M${pt([hx - 4, hy + 8])}L${pt([l[0] + 1, l[1]])}M${pt([hx + 5, hy + 8])}L${pt([r[0], r[1]])}`, { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline })
+      line(
+        around(
+          [
+            [hx - top, hy - 2],
+            [hx + top, hy - 2],
+          ],
+          sitting ? [...seat, ...ends.map(([x, y]): Point => [x, Math.min(y, Math.max(hy + 15, knees[0][1] + 6, knees[1][1] + 6))])] : skirtHem(ends),
+        ),
+        { fill: legColor },
+      ) + (sitting ? '' : line(pleat(0) + pleat(1), { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline }))
     )
   },
   /** A long skirt, down to the ankles */
   maxi: ({ hx, hy, knees, ankles, side, legColor }) => {
-    const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-      k = mid(...knees),
-      e = mid(...ankles),
-      fold = (d: string) => line(d, { w: 1.8, stroke: tone(legColor) })
-    if (k[1] - hy < 20) return tube([[hx, hy + 2], k, [e[0], e[1] - 6]], 23, legColor)
-    const xs = [...ankles.map((p) => p[0]), ...knees.map((p) => p[0]), hx],
-      l = Math.min(...xs) - 11,
-      r2 = Math.max(...xs) + 11,
-      y = Math.max(ankles[0][1], ankles[1][1]) - 3,
-      top = side ? 13 : 15.5
+    const top = side ? 13 : 15.5,
+      fold = (d: string) => line(d, { w: 1.8, stroke: tone(legColor) }),
+      hem = ankles.flatMap(([x, y]): Point[] => [
+        [x - 11, y - 4],
+        [x + 11, y - 4],
+      ]),
+      [left, right] = [Math.min(...hem.map(([x]) => x)), Math.max(...hem.map(([x]) => x))],
+      lap = Math.max(knees[0][1], knees[1][1]) - hy < 20
+    if (lap && side) {
+      // On a chair it lies on the thighs and falls from the knees
+      const knee = Math.max(knees[0][0], knees[1][0]),
+        [kneeTop, low] = [Math.min(knees[0][1], knees[1][1]) - 11, Math.max(ankles[0][1], ankles[1][1]) - 4],
+        front = Math.max(knee + 10, right)
+      return (
+        line(
+          `M${pt([hx - top, hy - 9])}L${pt([knee, kneeTop])}Q${pt([knee + 12, kneeTop])} ${pt([knee + 12, kneeTop + 13])}L${pt([front, low])}H${n(left)}L${pt([knee - 14, hy + 13])}H${n(hx - top)}Z`,
+          { fill: legColor },
+        ) + fold(`M${pt([knee + 2, kneeTop + 12])}L${pt([front - 7, low - 5])}M${pt([knee - 6, kneeTop + 16])}L${pt([left + 8, low - 5])}`)
+      )
+    }
+    const wide = knees.flatMap(([x, y]): Point[] => [
+      [x - (side ? 9 : 5), y],
+      [x + (side ? 9 : 5), y],
+    ])
     return (
       line(
-        `M${pt([hx - top, hy - 2])}C${pt([hx - top - 2, hy + 8])} ${pt([l, hy + 16])} ${pt([l, hy + 30])}L${pt([l, y])}Q${pt([(l + r2) / 2, y + 7])} ${pt([r2, y])}L${pt([r2, hy + 30])}C${pt([r2, hy + 16])} ${pt([hx + top + 2, hy + 8])} ${pt([hx + top, hy - 2])}Z`,
+        around(
+          [
+            [hx - top, hy - 2],
+            [hx + top, hy - 2],
+          ],
+          [...wide, ...hem],
+        ),
         { fill: legColor },
-      ) + fold(`M${pt([hx - 6, hy + 12])}L${pt([l + 8, y - 4])}M${pt([hx + 1, hy + 18])}L${pt([(l + r2) / 2, y - 1])}M${pt([hx + 7, hy + 12])}L${pt([r2 - 8, y - 4])}`)
+      ) +
+      fold(
+        ankles.map(([x, y], i) => `M${pt([hx + (i ? 6 : -6), hy + 12])}L${pt([x + (i ? 2 : -2), y - 10])}`).join('') +
+          `M${pt([hx, hy + 18])}L${pt([(left + right) / 2, (ankles[0][1] + ankles[1][1]) / 2 - 12])}`,
+      )
     )
   },
 }
