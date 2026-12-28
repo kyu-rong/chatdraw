@@ -291,7 +291,7 @@ export const scenes: Scene[] = [
         ],
         face: 'calm',
         must: { top: 'turtle', shirt: palette.gray[800] },
-        held: line('M-7 88L0 94L7 88L5 108H-5Z', w),
+        worn: line('M-7 88L0 94L7 88L5 108H-5Z', w),
       }) +
       line('M-84 144H84V156H-84Z', f(colors.wood)) +
       line('M-78 156H78V212H-78Z', f(palette.brown[300])) +

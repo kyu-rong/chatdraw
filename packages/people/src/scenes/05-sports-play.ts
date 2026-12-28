@@ -91,7 +91,7 @@ export const scenes: Scene[] = [
         look: 4,
         face: 'calm',
         must: { top: 'jacket', shirt: palette.gray[50], bottom: 'pants', pants: palette.gray[50] },
-        held: line('M7 90V150', { w: 1.8, stroke: colors.metalShadow }) + [98, 112, 126, 140].map((y) => line(`M2 ${y}h10`, { w: 3 })).join(''),
+        worn: line('M7 90V150', { w: 1.8, stroke: colors.metalShadow }) + [98, 112, 126, 140].map((y) => line(`M2 ${y}h10`, { w: 3 })).join(''),
       }) + line('M-58 128q-8 14 4 24M74 78q8 12 4 24', { w: 2.8, stroke: palette.blue[300] }),
   }),
   scene({
