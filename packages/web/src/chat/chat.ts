@@ -168,6 +168,16 @@ export function setupChat(on: {
     if (item.role === 'tool') box.dataset['state'] = item.state
     if (item.role === 'user') box.append(...(item.images ?? []).map((src) => make('img', { className: 'picture', src, alt: t().picture })), ...write(item.text))
     else if (item.role !== 'assistant') box.textContent = text(item)
+    if (item.role === 'question') {
+      const answer = (label: string, note?: string) => {
+        const button = make('button', { onclick: () => (send(label), input.focus()) })
+        button.append(make('b', { textContent: label }), ...(note ? [make('small', { textContent: note })] : []))
+        return button
+      }
+      const answers = make('div', { role: 'group', ariaLabel: item.text })
+      answers.append(...item.options.map(({ label, note }) => answer(label, note)), answer(t().youDecide))
+      box.append(answers)
+    }
     if (item.role === 'error') {
       const reason = item.text ?? ''
       const problem = problemOf(reason)
@@ -260,7 +270,7 @@ export function setupChat(on: {
     $('#chat-target').hidden = !target
     if (target) $('#chat-target span').textContent = t().about(target)
     const { drawn, ideas } = on.ideas()
-    input.placeholder = t().chatPlaceholder
+    input.placeholder = items.at(-1)?.role === 'question' ? t().answerPlaceholder : t().chatPlaceholder
     const start = $('#chat-start')
     start.hidden = items.length > 0 || !keys.hidden
     const key = ideas.join('\n')

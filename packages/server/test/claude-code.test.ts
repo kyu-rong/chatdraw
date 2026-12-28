@@ -16,14 +16,14 @@ test('Claude Code draws like any other provider, and chatdraw runs the tools', {
     return me.state.chat.at(-1)!
   }
   await me.until(() => me.state.doc)
-  assert.deepEqual(await ask('Draw it'), { role: 'assistant', text: '{"effort":"low","tools":4,"remembers":false,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('Draw it'), { role: 'assistant', text: '{"effort":"low","tools":5,"remembers":false,"nodes":[1,2]}' })
   assert.deepEqual(Object.keys(me.state.doc!.nodes), ['api', 'db'])
   // Waits for a frame that arrives in pieces after the changes, and then uses it.
   assert.deepEqual([me.state.doc!.meta.template, me.state.doc!.meta.title], ['cloud', 'Late title'])
   me.send({ type: 'undo' })
   await me.until(() => !Object.keys(me.state.doc!.nodes).length)
 
-  assert.deepEqual(await ask('Draw it again', 'max'), { role: 'assistant', text: '{"effort":"max","tools":4,"remembers":true,"nodes":[1,2]}' })
+  assert.deepEqual(await ask('Draw it again', 'max'), { role: 'assistant', text: '{"effort":"max","tools":5,"remembers":true,"nodes":[1,2]}' })
 
   // Earlier pictures are sent again, with a mark in the text where each one belongs.
   for (const [i, data] of ['QUJD', 'REVG'].entries()) {
