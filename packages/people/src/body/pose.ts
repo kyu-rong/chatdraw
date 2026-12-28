@@ -1,5 +1,4 @@
 import { colors } from '@chatdraw/colors'
-import { lookOf } from '../cast.ts'
 import { hairs } from '../clothes/hair.ts'
 import { type Top, tops } from '../clothes/tops.ts'
 import type { Look } from '../look.ts'
@@ -9,11 +8,22 @@ import type { Grip, HandName } from './hands.ts'
 import { joint, type Joint, reach } from './limbs.ts'
 
 type Pair<T> = [T, T]
-/** Where a hand is, then where the elbow points, then 1 when the arm is in front of the body or 3 when the scene draws the hand, then how far the shoulder moves */
-export type Hand = [x: number, y: number, elbowX?: number, elbowY?: number, front?: 1 | 3, shoulder?: number]
-/** A hand that is not just closed: its shape, and its direction when it does not follow the arm */
-export type Gesture = HandName | { kind: HandName; angle?: number } | null
-
+/** An arm is given by its hand. The elbow is worked out, or set where a picture needs it. */
+export interface Arm {
+  hand: Point
+  /** Exactly where the elbow is. The arm is in front of the body and may look shorter than it is. */
+  elbow?: Point
+  /** Which way the elbow points */
+  elbowNear?: Point
+  /** 'none' when the scene draws the hand itself */
+  shape?: HandName | 'none'
+  /** Direction of the hand in degrees. Without it, the hand follows the arm. */
+  angle?: number
+  /** Moves the shoulder forward, for the second arm in a side view */
+  shoulder?: number
+  /** Draws the hand once more, over the other arm */
+  onTop?: boolean
+}
 /** Clothes that a scene needs. Not who someone is: the skin, the beard and the color of the hair belong in its `looks`. */
 export type Must = Partial<Pick<Look, 'hair' | 'top' | 'shirt' | 'second' | 'bottom' | 'pants'>> & {
   /** 'cap', or true when the scene draws the hat itself */
@@ -24,28 +34,19 @@ export type Must = Partial<Pick<Look, 'hair' | 'top' | 'shirt' | 'second' | 'bot
 
 /** Everything that a scene can say about a person */
 export interface Pose {
-  /** Who it is: a name from the `people` of the scene */
-  who?: string
   /** Where they stand */
   at?: number
   flip?: boolean
   side?: boolean
   hip?: Point
   lean?: number
-  /** To put a thing between the parts */
-  part?: 'all' | 'body' | 'arms' | 'grips' | 'head'
-  /** In a side view, 'rest' is an arm that hangs beside the body */
-  hands: Pair<Hand | 'rest'>
+  /** Two points are enough when only the hands matter. In a side view, 'rest' is an arm that hangs beside the body. */
+  arms: Pair<Point | Arm | 'rest'>
   far?: Pair<boolean>
-  gesture?: [Gesture, Gesture?]
-  /** An open hand: the first, the second or 2 for both */
-  open?: 0 | 1 | 2
   grips?: Grip[]
   glove?: string
   rolled?: boolean
   whole?: boolean
-  /** Draws the second hand once more, over the first */
-  top1?: boolean
   legs?: boolean | 'sit' | 'cross'
   feet?: Pair<Point>
   knee?: Pair<1 | -1>
@@ -77,14 +78,11 @@ const DEFAULTS = {
   side: false,
   hip: [0, 142] as Point,
   lean: 0,
-  part: 'all' as NonNullable<Pose['part']>,
   far: [false, false] as Pair<boolean>,
-  gesture: [] as Gesture[],
   grips: [] as Grip[],
   glove: '',
   rolled: false,
   whole: false,
-  top1: false,
   legs: true as NonNullable<Pose['legs']>,
   feet: [
     [-12, 206],
@@ -110,41 +108,40 @@ const DEFAULTS = {
   satba: '',
 }
 
-type Rested = Pose & { hands: Pair<Hand> }
 /**
- * Side view with one busy hand: hands:[busy, 'rest']. The busy arm becomes the far one and the near arm hangs beside the
- * body, so both hands show and no arm hangs below the other.
+ * Finds the place of an arm at rest. The busy arm becomes the far one and the near arm hangs beside the body, so both hands
+ * show and no arm hangs below the other.
  */
-const rested = (pose: Pose): Rested => {
-  const [first, second] = pose.hands
-  if (first !== 'rest' && second !== 'rest') return { ...pose, hands: [first, second] }
+const rested = (pose: Pose): Pose & { arms: Pair<Arm> } => {
+  const asArm = (arm: Point | Arm | 'rest') => (Array.isArray(arm) ? { hand: arm } : arm),
+    [first, second] = [asArm(pose.arms[0]), asArm(pose.arms[1])]
+  if (first !== 'rest' && second !== 'rest') return { ...pose, arms: [first, second] }
   const [x, y] = pose.hip ?? [0, 142],
     front = x + (pose.lean ?? 0),
-    back: Hand = [x - 9, y + 3, x - 13, y - 25],
-    idle: Hand = [x + 25, y - 7, front + 25, y - 31, 1, 11],
-    busy = first === 'rest' ? second : first,
-    gesture = first === 'rest' ? pose.gesture?.[1] : pose.gesture?.[0]
-  if (busy === 'rest') return { ...pose, hands: [back, idle] }
-  const [hx, hy, ex = 0, ey = 0] = busy
-  if (hx < x + 12) return { ...pose, hands: [busy, idle], gesture: [gesture ?? null] }
+    back: Arm = { hand: [x - 9, y + 3], elbowNear: [x - 13, y - 25] },
+    idle: Arm = { hand: [x + 25, y - 7], elbow: [front + 25, y - 31], shoulder: 11 },
+    busy = first === 'rest' ? second : first
+  if (busy === 'rest') return { ...pose, arms: [back, idle] }
+  const [hx, hy] = busy.hand,
+    [ex, ey] = busy.elbow ?? busy.elbowNear ?? [0, 0]
+  if (hx < x + 12) return { ...pose, arms: [busy, idle] }
   // The elbow of the busy arm stays in front of the body, far enough from the hand for a whole forearm
   const low = hy > y - 24,
     mx = Math.max(ex, front + 22),
     rise = Math.sqrt(Math.max(0, 27 ** 2 - (hx - mx) ** 2)),
-    my = low ? Math.max(y - 46, hy - rise) : Math.min(y - 18, Math.max(ey, hy + rise)),
-    open = pose.open === 0 ? 1 : pose.open
-  return { ...pose, hands: [back, [hx, hy, mx, my, 1, 11]], gesture: [null, gesture ?? (open === undefined ? 'wrap' : null)], far: [false, true], open, top1: true }
+    my = low ? Math.max(y - 46, hy - rise) : Math.min(y - 18, Math.max(ey, hy + rise))
+  return { ...pose, arms: [back, { ...busy, elbow: [mx, my], shape: busy.shape ?? 'wrap', shoulder: 11, onTop: true }], far: [false, true] }
 }
 /** Leaves out what is not set, so that it does not hide a value from below */
 const set = <T extends object>(given: T) => Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)) as T
 
 /** Works out where every joint is and which clothes are worn. The other files only draw the result. */
-export function figure(given: Pose) {
+export function figure(given: Pose, look: Look) {
   const pose = rested(given)
-  const p = { ...DEFAULTS, ...set(pose), ...set(lookOf(pose.who)), ...set(pose.must ?? {}) }
+  const p = { ...DEFAULTS, ...set(pose), ...set(look), ...set(pose.must ?? {}) }
   // A hat goes over the hair of the person. Only what would stick out is pressed flat.
   if (p.hat && hairs[p.hair].tall) p.hair = 'short'
-  const { hip, lean, nod, hands, feet, knee, side, shirt, second } = p,
+  const { hip, lean, nod, arms, feet, knee, side, shirt, second } = p,
     wear: Top = tops[p.top],
     cloth = wear.arm ? (second ?? wear.arm) : shirt
   const [hx, hy] = hip,
@@ -160,22 +157,21 @@ export function figure(given: Pose) {
     ],
     shoulders: Pair<Point> = side
       ? [
-          [sx - 5 + (hands[0][5] ?? 0), sy + 6],
-          [sx + 3 + (hands[1][5] ?? 0), sy + 6],
+          [sx - 5 + (arms[0].shoulder ?? 0), sy + 6],
+          [sx + 3 + (arms[1].shoulder ?? 0), sy + 6],
         ]
       : [
-          [sx - 16 + (hands[0][5] ?? 0), sy + 4],
-          [sx + 16 + (hands[1][5] ?? 0), sy + 4],
+          [sx - 16 + (arms[0].shoulder ?? 0), sy + 4],
+          [sx + 16 + (arms[1].shoulder ?? 0), sy + 4],
         ]
   const shin = (i: 0 | 1) => {
     const far = Math.hypot(feet[i][0] - hipAt[i][0], feet[i][1] - hipAt[i][1]),
       half = far > 57 ? far / 2 + (side ? 0.22 : 0.12) : 33
     return joint(hipAt[i], feet[i], half, half, knee[i])
   }
-  const bone = (i: 0 | 1): Bone => {
-    const [gx, gy, ex, ey, front] = hands[i],
-      elbow: Point | undefined = ex === undefined || ey === undefined ? undefined : [ex, ey]
-    return { ...(front && elbow ? { mid: elbow, end: [gx, gy] } : reach(shoulders[i], [gx, gy], elbow, i ? -1 : 1)), front }
+  const bone = (i: 0 | 1): Joint => {
+    const { hand, elbow, elbowNear } = arms[i]
+    return elbow ? { mid: elbow, end: hand } : reach(shoulders[i], hand, elbowNear, i ? -1 : 1)
   }
   const shins = [shin(0), shin(1)] as const
   return {
@@ -203,5 +199,4 @@ export function figure(given: Pose) {
     neckAt: side ? 7 : 9,
   }
 }
-export type Bone = Joint & { front?: 1 | 3 | undefined }
 export type Figure = ReturnType<typeof figure>

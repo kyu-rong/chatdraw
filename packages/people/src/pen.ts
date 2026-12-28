@@ -12,10 +12,12 @@ export interface Ink {
   dash?: string
   /** Leaves a hole where two shapes of the path overlap */
   rule?: boolean
+  /** How much the fill covers what is behind, from 0 to 1 */
+  cover?: number
 }
 
 export const line = (d: string, o: Ink = {}) =>
-  `<path d="${d}" fill="${o.fill ?? 'none'}" stroke="${o.stroke ?? colors.outline}" stroke-width="${o.w ?? W}"${o.cap ? ` stroke-linecap="${o.cap}"` : ''}${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.rule ? ' fill-rule="evenodd"' : ''}/>`
+  `<path d="${d}" fill="${o.fill ?? 'none'}"${o.cover ? ` fill-opacity="${o.cover}"` : ''} stroke="${o.stroke ?? colors.outline}" stroke-width="${o.w ?? W}"${o.cap ? ` stroke-linecap="${o.cap}"` : ''}${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.rule ? ' fill-rule="evenodd"' : ''}/>`
 /** Numbers and points for a path, with one decimal */
 export const n = (v: number) => Math.round(v * 10) / 10
 export const pt = (p: Point) => p.map(n).join(' ')

@@ -66,8 +66,8 @@ export const prop = {
     `<circle cx="${x}" cy="${y}" r="18" fill="${palette.red[300]}" stroke="${colors.outline}" stroke-width="${W}"/><circle cx="${x}" cy="${y}" r="13" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2"/>` +
     line(`M${x} ${y - 10}v1.500M${x} ${y + 8.5}v1.500M${x - 10} ${y}h1.500M${x + 8.5} ${y}h1.500`, { w: 1.8 }) +
     line(`M${x} ${y - 6.5}v6.500l5 3`, { w: 2.4 }),
-  heart: (x: number, y: number, c = palette.red[100]) =>
-    line(`M${x} ${y + 11}C${x - 24} ${y - 4} ${x - 11} ${y - 18} ${x} ${y - 7}C${x + 11} ${y - 18} ${x + 24} ${y - 4} ${x} ${y + 11}Z`, { fill: c }),
+  heart: (x: number, y: number, c = palette.red[100], width = W) =>
+    line(`M${x} ${y + 11}C${x - 24} ${y - 4} ${x - 11} ${y - 18} ${x} ${y - 7}C${x + 11} ${y - 18} ${x + 24} ${y - 4} ${x} ${y + 11}Z`, { fill: c, w: width }),
   cart: (x: number, y: number) =>
     line(`M${x - 9} ${y - 70}q2 -12 11 -11t9 11M${x + 13} ${y - 68}l5 -17q8 -2 9 3l-4 14`, { fill: palette.green[100] }) +
     line(`M${x - 2} ${y - 68}l3 -19q5 -4 9 0l3 19`, { fill: colors.lightWood }) +
@@ -128,8 +128,8 @@ export const prop = {
   suitcase: (x: number) =>
     `<g transform="translate(${x} 205) rotate(22)">${line('M-7 -58V-86M7 -58V-86', { w: 6 })}${line('M-7 -58V-85M7 -58V-85', { w: 2, stroke: colors.metal })}${line('M-9 -87H9', { w: 8 })}${line('M-13 -5v5M13 -5v5', { w: 5 })}<circle cx="-13" cy="2" r="4.500" fill="${colors.darkPlastic}" stroke="${colors.outline}" stroke-width="2.600"/><circle cx="13" cy="2" r="4.500" fill="${colors.darkPlastic}" stroke="${colors.outline}" stroke-width="2.600"/>${line('M-13 -60H13Q20 -60 20 -53V-13Q20 -6 13 -6H-13Q-20 -6 -20 -13V-53Q-20 -60 -13 -60Z', { fill: palette.blue[400] })}${line('M-11 -53V-13M-3.700 -53V-13M3.700 -53V-13M11 -53V-13', { w: 2, stroke: palette.indigo[400] })}${line('M-19 -48V-53Q-19 -59 -13 -59H-9L-19 -48ZM19 -48V-53Q19 -59 13 -59H9ZM-19 -18V-13Q-19 -7 -13 -7H-9ZM19 -18V-13Q19 -7 13 -7H9Z', { fill: palette.blue[600], w: 1.6 })}${line('M-6 -60v-4h12v4', { w: 2.6 })}${line('M-7 -37h14v9h-14z', { fill: palette.yellow[100], w: 2 })}</g>`,
   /** A bicycle wheel */
-  wheel: (x: number, y: number, r: number) =>
-    `<circle cx="${x}" cy="${y}" r="${r}" fill="${palette.white}" stroke="${colors.outline}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${colors.darkPlastic}" stroke-width="2.200"/>` +
+  wheel: (x: number, y: number, r: number, tire = 7) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${palette.white}" stroke="${colors.outline}" stroke-width="${tire}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${colors.darkPlastic}" stroke-width="2.200"/>` +
     [0, 30, 60, 90, 120, 150]
       .map((a) => {
         const c = Math.cos((a * Math.PI) / 180) * (r - 4),
