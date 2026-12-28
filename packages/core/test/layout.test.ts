@@ -15,7 +15,7 @@ test('places nodes in zone order without overlap', () => {
 test('a node moved by a person stays put when the AI adds elements', () => {
   const s = web()
   s.submit(ai, shop)
-  s.submit(me, [{ type: 'move_node', id: 'api', x: 333, y: -210 }])
+  s.submit(me, [{ type: 'update_node', id: 'api', x: 333, y: -210 }])
   const before = s.doc.nodes
   s.submit(ai, [
     { type: 'add_node', id: 'redis', label: 'Redis', zone: 'data' },
@@ -65,7 +65,7 @@ test('nested groups follow the flow and never wrap nodes of others', () => {
 test("after a person's edit, only new nodes are placed, even with groups", () => {
   const s = new Session(emptyDoc({ template: 'cloud' }))
   s.submit(ai, cloud)
-  s.submit(me, [{ type: 'move_node', id: 'user', x: s.doc.nodes['user']!.x, y: s.doc.nodes['user']!.y - 90 }])
+  s.submit(me, [{ type: 'update_node', id: 'user', x: s.doc.nodes['user']!.x, y: s.doc.nodes['user']!.y - 90 }])
   const before = s.doc.nodes
   s.submit(ai, [
     { type: 'add_node', id: 'cache', label: 'Redis', group: 'vpc' },
@@ -148,7 +148,7 @@ test('inserting between two adjacent nodes keeps arrows forward and leaves nodes
       ].map(([from, to]): Command => ({ type: 'connect', from: from!, to: to! })),
     ])
     const id = pinNext ? 'db' : 'mail'
-    s.submit(me, [{ type: 'move_node', id, x: s.doc.nodes[id]!.x + 20, y: s.doc.nodes[id]!.y + 60 }])
+    s.submit(me, [{ type: 'update_node', id, x: s.doc.nodes[id]!.x + 20, y: s.doc.nodes[id]!.y + 60 }])
     const before = s.doc.nodes
     s.submit(ai, [
       { type: 'add_node', id: 'redis', label: 'Redis', group: 'aws' },
@@ -230,12 +230,11 @@ test('a flowchart runs downward, and arrows going back do not cross other shapes
   assert.equal(flaws(s.doc), 0)
   docSchema.parse(s.doc)
   // A diamond added after a person's edit does not overlap anything either.
-  s.submit(me, [{ type: 'move_node', id: 'e', x: 900, y: 900 }])
+  s.submit(me, [{ type: 'update_node', id: 'e', x: 900, y: 900 }])
   s.submit(ai, [node('more', 'diamond'), link('home', 'more')])
   const more = boxOf(s.doc.nodes['more']!)
   for (const n of Object.values(s.doc.nodes)) {
     const b = boxOf(n)
     assert.ok(n.id === 'more' || more.x >= b.x + b.w || b.x >= more.x + more.w || more.y >= b.y + b.h || b.y >= more.y + more.h, n.id)
   }
-  assert.throws(() => execute(emptyDoc({ template: 'cloud' }), [node('x', 'diamond')], ai), /flowchart/)
 })

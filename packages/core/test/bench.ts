@@ -16,7 +16,7 @@ for (const count of [20, 100, 500, 1000]) {
   buildScene(doc)
   const times: number[] = []
   for (let i = 0; i < 9; i++) {
-    doc = execute(doc, [{ type: 'move_node', id: 'n5', x: 1440 + i * 7, y: 20 + i * 5 }], { kind: 'human', id: 'b', name: '' })
+    doc = execute(doc, [{ type: 'update_node', id: 'n5', x: 1440 + i * 7, y: 20 + i * 5 }], { kind: 'human', id: 'b', name: '' })
     const t = performance.now()
     buildScene(doc)
     times.push(performance.now() - t)

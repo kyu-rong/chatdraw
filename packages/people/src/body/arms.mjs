@@ -1,5 +1,4 @@
-import { colors } from '../colors/semantic.mjs'
-import { tone } from '../colors/tone.mjs'
+import { colors, tone } from '@chatdraw/colors'
 import { hairs } from '../clothes/hair.mjs'
 import { line, n, pt, W } from '../pen.mjs'
 import { handShape } from './hands.mjs'

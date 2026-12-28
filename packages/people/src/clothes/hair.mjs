@@ -1,7 +1,5 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
+import { colors, palette, tone } from '@chatdraw/colors'
 import { line, W } from '../pen.mjs'
-import { tone } from '../colors/tone.mjs'
 const ball = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${colors.outline}" stroke-width="${W}"/>`
 const cap = 'M-21.500 0C-25 -29 25 -29 21.500 0C19 -8 12 -12 2 -11C-8 -10 -17 -10 -21.500 0Z'
 const part = 'M-21.500 3C-27 -31 27 -31 21.500 3C19 -7 10 -12 0 -19C-10 -12 -19 -7 -21.500 3Z'
@@ -75,13 +73,16 @@ export const hairs = {
   cap: {
     brow: 1.8,
     gaze: 4,
-    draw: () => ['', line('M-21.500 -5C-22 -30 22 -30 21.500 -5Z', { fill: palette.blue100 }) + line('M8 -10Q28 -12 37 -6Q37 -3 31 -3H8Z', { fill: palette.blue400 }) + line('M0 -23V-7', { w: 2.4 })],
+    draw: () => [
+      '',
+      line('M-21.500 -5C-22 -30 22 -30 21.500 -5Z', { fill: palette.blue[100] }) + line('M8 -10Q28 -12 37 -6Q37 -3 31 -3H8Z', { fill: palette.blue[400] }) + line('M0 -23V-7', { w: 2.4 }),
+    ],
   },
   beanie: {
     brow: 1.8,
     draw: ({ f }) => [
       line('M-22 12C-25 -6 25 -6 22 12Z', f),
-      line('M-21 -10C-22 -36 22 -36 21 -10Z', { fill: palette.red100 }) +
+      line('M-21 -10C-22 -36 22 -36 21 -10Z', { fill: palette.red[100] }) +
         line('M-23 -16H23V-8H-23Z', { fill: palette.white }) +
         [-12, 0, 12].map((x) => line(`M${x} -15v6`, { w: 2.4 })).join('') +
         ball(0, -33, 5, palette.white),
@@ -90,7 +91,7 @@ export const hairs = {
   hijab: {
     wraps: true,
     draw: ({ c, side }) => {
-      const s = c === colors.outline ? palette.purple100 : c,
+      const s = c === colors.outline ? palette.purple[100] : c,
         f2 = (d, o) => line(d, { fill: s, ...o }),
         fold = (d) => line(d, { w: 2, stroke: tone(s) })
       // One cloth: it wraps the head, closes under the chin and falls over the neck, the shoulders and the chest
@@ -112,7 +113,7 @@ export const hairs = {
   },
 }
 export const drawHair = (name, c, side) => {
-  const s = (d) => line(d, { w: 2.2, stroke: c === colors.outline ? palette.gray600 : colors.outline })
+  const s = (d) => line(d, { w: 2.2, stroke: c === colors.outline ? palette.gray[600] : colors.outline })
   return hairs[name].draw({ c, side, s, f: { fill: c }, shine: s('M-12 -18q5 -5 11 -5') })
 }
 /** Follows the jaw and leaves the mouth free. */

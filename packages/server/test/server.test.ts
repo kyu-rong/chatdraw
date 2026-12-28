@@ -28,7 +28,7 @@ test('the AI draws, a person moves, the AI adds, and the person undoes it in one
   })
   await me.until(() => me.state.doc!.nodes['pg'])
 
-  me.send({ type: 'submit', txId: 't1', commands: [{ type: 'move_node', id: 'api', x: -40, y: 260 }] })
+  me.send({ type: 'submit', txId: 't1', commands: [{ type: 'update_node', id: 'api', x: -40, y: 260 }] })
   await me.until(() => me.state.doc!.nodes['api']!.pinned)
   const moved = me.state.doc!
 
@@ -81,7 +81,7 @@ test('diagrams are kept as files, and a broken file is not overwritten', async (
   const rooms = new Rooms(own, library)
   await assert.rejects(rooms.open('broken'), /not a valid diagram/)
   const session = await rooms.open('ok')
-  session.submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 2 }])
+  session.submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'add_node', id: 'a', label: 'A', x: 1, y: 2 }])
   await rooms.flush()
   assert.deepEqual((await new Rooms(own, library).open('ok')).doc, session.doc)
   assert.equal(await readFile(join(own, 'broken.chatdraw.json'), 'utf8'), '{ <<<<<<< HEAD')
@@ -92,7 +92,7 @@ test('diagrams saved under the old name open and stay in the same file', async (
   const { Rooms } = await import('../src/index.ts')
   const library = new IconLibrary(join(own, 'icons'))
   const first = new Rooms(own, library)
-  ;(await first.open('old')).submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'a', label: 'A', x: 1, y: 2 }])
+  ;(await first.open('old')).submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'add_node', id: 'a', label: 'A', x: 1, y: 2 }])
   await first.flush()
   await rename(join(own, 'old.chatdraw.json'), join(own, 'old.anydraw.json'))
   const rooms = new Rooms(own, library)
@@ -100,7 +100,7 @@ test('diagrams saved under the old name open and stay in the same file', async (
     (await rooms.list()).map((d) => d.id),
     ['old'],
   )
-  ;(await rooms.open('old')).submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'draw_node', id: 'b', label: 'B', x: 9, y: 9 }])
+  ;(await rooms.open('old')).submit({ kind: 'human', id: 'me', name: '' }, [{ type: 'add_node', id: 'b', label: 'B', x: 9, y: 9 }])
   await rooms.flush()
   assert.deepEqual(Object.keys(JSON.parse(await readFile(join(own, 'old.anydraw.json'), 'utf8')).nodes), ['a', 'b'])
   await assert.rejects(readFile(join(own, 'old.chatdraw.json')))
@@ -128,7 +128,7 @@ test('icons used in a diagram stay in it after they disappear from the library',
   const session = await rooms.open('a')
   const me = { kind: 'human', id: 'me', name: '' } as const
   session.submit(me, [
-    { type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 },
+    { type: 'add_node', id: 'a', label: 'A', x: 0, y: 0 },
     { type: 'update_node', id: 'a', icon: logo },
   ])
   await rm(icons, { recursive: true })
@@ -195,7 +195,7 @@ test('keeps a version when work resumes and before the AI edits, and restoring i
   const post = (path: string, body: object) => fetch(at(path), { method: 'POST', body: JSON.stringify(body) })
   const me = browser('past', 'user-past')
   await me.until(() => me.state.doc)
-  me.send({ type: 'submit', txId: 'p1', commands: [{ type: 'draw_node', id: 'mine', label: 'My box', x: 0, y: 0 }] })
+  me.send({ type: 'submit', txId: 'p1', commands: [{ type: 'add_node', id: 'mine', label: 'My box', x: 0, y: 0 }] })
   await me.until(() => me.state.doc!.nodes['mine'])
   assert.deepEqual(await versions(), [], 'an empty diagram is not kept')
   const mine = me.state.doc!

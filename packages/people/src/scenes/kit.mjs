@@ -1,6 +1,5 @@
 // What several scene files share: poses to start from, and small things
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors } from '../colors/semantic.mjs'
+import { clothes, colors, palette } from '@chatdraw/colors'
 import { prop as p } from '../props.mjs'
 import { line } from '../pen.mjs'
 export const w = { fill: palette.white },
@@ -52,9 +51,9 @@ export const beer = (x, y, a = 0) =>
     x,
     y,
     line('M9 -5Q18 -5 17 3T9 9', { w: 3 }) +
-      line('M-9 -12H9V11Q9 14 6 14H-6Q-9 14 -9 11Z', f(palette.yellow100)) +
+      line('M-9 -12H9V11Q9 14 6 14H-6Q-9 14 -9 11Z', f(palette.yellow[100])) +
       line('M-11 -11Q-11 -19 -4 -17Q0 -22 5 -17Q12 -18 11 -11Q7 -7 3 -10Q-2 -6 -5 -10Q-9 -7 -11 -11Z', { fill: palette.white, w: 2.4 }) +
-      line('M-3.500 -1v9M3 -1v9', { w: 1.8, stroke: palette.yellow400 }),
+      line('M-3.500 -1v9M3 -1v9', { w: 1.8, stroke: palette.yellow[400] }),
     a,
   )
 
@@ -72,6 +71,6 @@ export const PAD = (x, y, a = 0) =>
     y,
     line('M-13 -7H13Q20 -7 21 4Q21 11 15 9L9 4H-9L-15 9Q-21 11 -21 4Q-20 -7 -13 -7Z', f(colors.darkPlastic)) +
       line('M-12 -3v6M-15 0h6', { w: 2, stroke: palette.white }) +
-      line('M10 -1h.1M14 2h.1', { w: 3.4, stroke: palette.yellow100 }),
+      line('M10 -1h.1M14 2h.1', { w: 3.4, stroke: palette.yellow[100] }),
     a,
   )

@@ -1,5 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
+import { colors, palette } from '@chatdraw/colors'
 import { line, n } from '../pen.mjs'
 export const eye = (x, y) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="2.2" ry="2.8" fill="${colors.outline}" stroke="none"/>`
 /** One entry per face. `e.eyes` are open eyes; `e.mouth` and `e.brow` make room for glasses and hair. */
@@ -12,7 +11,7 @@ export const faces = {
   angry: (e) => e.eyes + e.brow(line('M-12 -10l7 4M12 -10l-7 4')) + e.mouth(line('M-5 12q5 -5 10 0')),
   surprise: (e) => e.eyes + e.brow(line('M-11 -9q3 -3 6 -1M11 -9q-3 -3 -6 -1')) + e.mouth(`<ellipse cy="10" rx="3.500" ry="4.500" fill="${colors.outline}" stroke="none"/>`),
   doubt: (e) => e.eyes + e.brow(line('M-11 -7.400h7M4 -10q4 -3 7 1')) + e.mouth(line('M-5 11l9 -3')),
-  kiss: (e) => line('M-10 -1q3 3 6 0') + eye(7, -1) + e.mouth(`<ellipse cx="3" cy="10" rx="2.600" ry="3" fill="${palette.red400}" stroke="${colors.outline}" stroke-width="2"/>`),
+  kiss: (e) => line('M-10 -1q3 3 6 0') + eye(7, -1) + e.mouth(`<ellipse cx="3" cy="10" rx="2.600" ry="3" fill="${palette.red[400]}" stroke="${colors.outline}" stroke-width="2"/>`),
   wince: (e) => line('M-11 -4l6 3l-6 3M11 -4l-6 3l6 3') + e.mouth(`<ellipse cy="10" rx="4.500" ry="4" fill="${colors.outline}" stroke="none"/>`),
   sleep: (e) => line('M-11 0q3.500 3 7 0M4 0q3.500 3 7 0') + e.mouth(line('M-3 10h6')),
   tired: (e) => e.eyes + e.brow(line('M-12 -4.500l7 -2.500M12 -4.500l-7 -2.500')) + e.mouth(line('M-3.500 11h7')),

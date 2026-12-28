@@ -1,4 +1,4 @@
-import { execute, foldingOf, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
+import { execute, foldingOf, isEnd, sectionOfGroup, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
 import { measure, type Words } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
@@ -177,21 +177,24 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     if ((hint === 'typing' || hint === 'table') && e.key === 'Enter' && e.shiftKey) edit.onEdit(id, sync.doc.nodes[id]?.columns ? 'columns' : 'note')
   }
 
-  edit.onDraw = (at, shape, { from, keepEmpty }) => {
+  edit.onDraw = (at, shape, { from, side, keepEmpty }) => {
     const id = crypto.randomUUID()
     const source = from ? sync.doc.nodes[from] : undefined
     const table = shape === 'rect' && (source ? source.columns && { columns: FIRST_COLUMNS } : newTable(sync.doc))
-    const draw = (label: string): Command => ({ type: 'draw_node', id, label, shape, ...(source ? lookOf(source) : edit.look), ...table, ...presetOf(shape, at) })
+    const draw = (label: string): Command => ({ type: 'add_node', id, label, shape, ...(source ? lookOf(source) : edit.look), ...table, ...presetOf(shape, at) })
     const commit = (text: string) => {
       if (!text && !keepEmpty) return
-      edit.run(draw(text), ...(from && sync.doc.nodes[from] ? [{ type: 'connect', id: crypto.randomUUID(), from, to: id } as Command] : []))
+      const edge = crypto.randomUUID()
+      const link: Command[] = from && isEnd(sync.doc, from) ? [{ type: 'connect', id: edge, from, to: id }] : []
+      if (link.length && side) link.push({ type: 'update_edge', id: edge, sides: { from: side } })
+      edit.run(draw(text), ...link)
       edit.select(id)
     }
     // Shows which shape will be created, even while its name is typed.
     open({ id, part: 'name', hint: table ? 'table' : 'typing', base: () => (edit.show(draw('')), view.doc!), commit }, '')
   }
 
-  const write = (id: string, at: { x: number; y: number }, label: string): Command => ({ type: 'draw_node', id, label, shape: 'text', ...edit.look, x: Math.round(at.x), y: Math.round(at.y) })
+  const write = (id: string, at: { x: number; y: number }, label: string): Command => ({ type: 'add_node', id, label, shape: 'text', ...edit.look, x: Math.round(at.x), y: Math.round(at.y) })
   const drawText = (at: { x: number; y: number }, label: string, id: string = crypto.randomUUID()) => {
     edit.run(write(id, at, label))
     edit.select(id)
@@ -208,7 +211,9 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     const node = group ? undefined : visible(sync.doc).nodes[id]
     const noted = Boolean(node && node.shape !== 'text' && !node.set)
     // In a table, the columns come after the name instead of the note.
-    const part = node?.columns && wanted === 'columns' ? 'columns' : wanted === 'note' && (noted || group?.note) ? 'note' : 'name'
+    // The figures of a Venn diagram have a sentence under the title.
+    const figure = group && !group.template && templateIn(sync.doc, sectionOfGroup(sync.doc, id)).flow === 'sets'
+    const part = node?.columns && wanted === 'columns' ? 'columns' : wanted === 'note' && (noted || figure) ? 'note' : 'name'
     /** Something that cannot be empty is restored if left empty. */
     const start = (now: string, command: (text: string) => Command | false, hint: Session['hint'] = 'naming') =>
       open(
@@ -237,8 +242,8 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
       const own = templateIn(sync.doc, at.section).zones.find((z) => z.id === at.zone)
       if (own) start(sync.doc.zones[zone]?.title ?? own.title[sync.doc.meta.lang], (title) => title !== '' && { type: 'set_zone', id: zone, title })
     } else if (group) {
-      if (part === 'note') start(group.note!, (note) => ({ type: 'update_group', id, note: note || null }))
-      else start(group.label, (label) => label !== '' && { type: 'update_group', id, label })
+      if (part === 'note') start(group.note ?? '', (note) => ({ type: 'update_group', id, note: note || null }))
+      else start(group.label, (label) => label !== '' && { type: 'update_group', id, label }, figure ? 'typing' : 'naming')
     } else if (edge) start(edge.label ?? '', (label) => ({ type: 'update_edge', id, label: label || null }))
     else if (!node) return
     else if (part === 'columns')

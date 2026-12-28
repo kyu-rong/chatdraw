@@ -1,6 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { colors } from '../colors/semantic.mjs'
-import { tone } from '../colors/tone.mjs'
+import { colors, palette, tone } from '@chatdraw/colors'
 import { line, n, pt, W } from '../pen.mjs'
 import { withFeet } from './feet.mjs'
 import { away, band, between, dot, tube } from './limbs.mjs'
@@ -63,7 +61,7 @@ const over = {
       )
     return (
       line(`M${pt([hx - 15, hy - 2])}L${pt([l[0] - 13, l[1] + 3])}Q${pt([(l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 9])} ${pt([r[0] + 13, r[1] + 3])}L${pt([hx + 15, hy - 2])}Z`, { fill: legColor }) +
-      line(`M${pt([hx - 4, hy + 8])}L${pt([l[0] + 1, l[1]])}M${pt([hx + 5, hy + 8])}L${pt([r[0], r[1]])}`, { w: 2.4, stroke: legColor === colors.outline ? palette.gray600 : colors.outline })
+      line(`M${pt([hx - 4, hy + 8])}L${pt([l[0] + 1, l[1]])}M${pt([hx + 5, hy + 8])}L${pt([r[0], r[1]])}`, { w: 2.4, stroke: legColor === colors.outline ? palette.gray[600] : colors.outline })
     )
   },
   /** A long skirt, down to the ankles */
@@ -130,7 +128,7 @@ const seated = ({ hx, hy, floor, bottom, shoes, skin, legColor }) => {
     shoes === 'none'
       ? ''
       : line(`M${n(hx + k * 17 - 9.5)} ${floor + 7}V${floor}Q${n(hx + k * 17 - 9)} ${floor - 9} ${n(hx + k * 17)} ${floor - 9}T${n(hx + k * 17 + 9.5)} ${floor}V${floor + 7}Z`, {
-          fill: palette.gray700,
+          fill: palette.gray[700],
         }) + line(`M${n(hx + k * 17 - 7)} ${floor + 3.5}h14`, { w: 1.6, stroke: colors.metalShadow })
   return (
     both(lower, bare ? 16 : 18, colors.outline) +

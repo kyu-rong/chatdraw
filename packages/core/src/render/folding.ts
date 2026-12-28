@@ -2,7 +2,7 @@ import type { Command } from '../commands/commands.ts'
 import { GROUP, groupBoxes, headOf, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, type Box } from '../geometry/geometry.ts'
 import { sequenceBoxes } from '../geometry/messages.ts'
-import type { Doc, Edge, Group, Node, ZoneFrame } from '../model/model.ts'
+import { isEnd, type Doc, type Edge, type Group, type Node, type ZoneFrame } from '../model/model.ts'
 import { sectionsOf, slice, zoneAt } from '../model/sections.ts'
 
 /**
@@ -141,7 +141,7 @@ function reduce(doc: Doc, like?: Folding): Folding {
     const slot = place(box)
     const { w = Math.min(slot.w, CARD.w), h = Math.min(slot.h, CARD.h) } = like?.doc.nodes[g.id] ?? {}
     // A card does not grow even when something unfolded beside it keeps the space from shrinking fully. It stays at the top left so the fold button does not move.
-    nodes[g.id] = { id: g.id, label: g.label, group: g.id, x: slot.x, y: slot.y, w, h }
+    nodes[g.id] = { id: g.id, label: g.label, group: g.id, x: slot.x, y: slot.y, w, h, ...(g.emphasis && { emphasis: true }), ...(g.fill && { fill: g.fill }) }
   }
   for (const n of Object.values(doc.nodes)) {
     const card = standIn(doc, n.id)
@@ -154,13 +154,13 @@ function reduce(doc: Doc, like?: Folding): Folding {
   const edges: Record<string, Edge> = {}
   const bundles = new Map<string, Edge[]>()
   for (const e of Object.values(doc.edges)) {
-    if (!doc.nodes[e.from] || !doc.nodes[e.to]) continue
+    if (!isEnd(doc, e.from) || !isEnd(doc, e.to)) continue
     const [from, to] = [standIn(doc, e.from), standIn(doc, e.to)]
     if (from === e.from && to === e.to) edges[e.id] = e
     else if (from !== to) {
       const key = between(from, to)
       // A path moved by hand only fits between its original shapes.
-      const { route: _route, labelAt: _labelAt, ...line } = e
+      const { route: _route, sides: _sides, labelAt: _labelAt, ...line } = e
       bundles.set(key, [...(bundles.get(key) ?? []), { ...line, from, to }])
     }
   }
@@ -194,17 +194,17 @@ export function unfoldedMoves(doc: Doc, commands: Command[]): Command[] {
   const boxes = groupBoxes(doc)
   const back = (p: { x: number; y: number }) => ({ x: Math.round(x.back(p.x)), y: Math.round(y.back(p.y)) })
   // When several are pasted at once their spacing must be kept, so only the top left corner is converted.
-  const drawn = commands.filter((c) => c.type === 'draw_node')
+  const drawn = commands.flatMap((c) => (c.type === 'add_node' && c.x !== undefined && c.y !== undefined ? [{ x: c.x, y: c.y }] : []))
   const corner = { x: Math.min(...drawn.map((c) => c.x)), y: Math.min(...drawn.map((c) => c.y)) }
   const home = back(corner)
   return commands.map((c): Command => {
-    if (c.type === 'draw_node') return { ...c, x: c.x + home.x - corner.x, y: c.y + home.y - corner.y }
+    if (c.type === 'add_node' && c.x !== undefined && c.y !== undefined) return { ...c, x: c.x + home.x - corner.x, y: c.y + home.y - corner.y }
     if (c.type === 'set_zone' && c.box) {
       const [a, b] = [back(c.box), back({ x: c.box.x + c.box.w, y: c.box.y + c.box.h })]
       return { ...c, box: { ...a, w: b.x - a.x, h: b.y - a.y } }
     }
-    const now = (c.type === 'move_node' || c.type === 'resize_node') && nodes[c.id]
-    if (!now) return c
+    const now = c.type === 'update_node' ? nodes[c.id] : undefined
+    if (!now || c.type !== 'update_node' || c.x === undefined || c.y === undefined) return c
     const card = standIn(doc, c.id)
     // A rotated shape moves by its visible border, and a folded one by its card.
     const [from, real] = [boxOf(view.nodes[card]!), card === c.id ? boxOf(doc.nodes[card]!) : boxes.get(card)!]

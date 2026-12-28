@@ -40,7 +40,7 @@ test('without names, the main person is still the same in every picture', () => 
   const s = new Session(emptyDoc({ template: 'free' }))
   s.submit(
     me,
-    ['people:walk-0', 'people:talk-0-0', 'people:work-0'].map((icon, i) => ({ type: 'draw_node', id: `n${i}`, label: '', icon, x: i * 300, y: 0 })),
+    ['people:walk-0', 'people:talk-0-0', 'people:work-0'].map((icon, i) => ({ type: 'add_node', id: `n${i}`, label: '', icon, x: i * 300, y: 0 })),
   )
   assert.deepEqual(icons(s), ['people:walk-1', 'people:talk-1-2', 'people:work-1'])
 })
@@ -78,7 +78,7 @@ test('a box too small for the picture shows a small icon next to the name, not a
     [160, 108],
     [56, 200],
   ] as const) {
-    s.submit(me, [{ type: 'resize_node', id: 'a', x: 0, y: 0, w, h }])
+    s.submit(me, [{ type: 'update_node', id: 'a', x: 0, y: 0, w, h }])
     assert.ok(side() >= 28, `${w}x${h}: ${side()}`)
   }
 })

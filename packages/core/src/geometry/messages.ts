@@ -105,7 +105,8 @@ export function sequenceBoxes(part: Doc): Box[] {
 
 /** The messages of the sequence the arrow belongs to, or undefined if it is not in a sequence. */
 export function messagesWith(doc: Doc, { from, to }: Pick<Edge, 'from' | 'to'>): Message[] | undefined {
-  const [a, b] = [doc.nodes[from]!, doc.nodes[to]!]
+  const [a, b] = [doc.nodes[from], doc.nodes[to]]
+  if (!a || !b) return undefined
   const key = sectionOf(doc, a)
   if (key !== sectionOf(doc, b) || !isSequence(doc, key) || a.shape === 'text' || b.shape === 'text') return undefined
   return messagesOf(slice(doc, key))

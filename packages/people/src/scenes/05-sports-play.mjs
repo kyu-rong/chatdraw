@@ -1,5 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors, hairColors, skins } from '../colors/semantic.mjs'
+import { clothes, colors, hairColors, palette, skins } from '@chatdraw/colors'
 import { lookOf } from '../cast.mjs'
 import { person as P } from '../body/person.mjs'
 import { prop as p } from '../props.mjs'
@@ -26,7 +25,7 @@ export const scenes = [
         look: 4,
         face: 'smile',
         must: { top: 'jacket', shirt: clothes.navy, bottom: 'pants', pants: clothes.navy, hair: 'bald', specs: false, beard: false },
-        held: g(1, 48, line('M-22 -4Q-23 -27 0 -28Q23 -27 22 -4Q0 -13 -22 -4Z', f(palette.red300)) + line('M-15 -17Q-7 -22 2 -22', { w: 2.2, stroke: palette.white }), -70),
+        held: g(1, 48, line('M-22 -4Q-23 -27 0 -28Q23 -27 22 -4Q0 -13 -22 -4Z', f(palette.red[300])) + line('M-15 -17Q-7 -22 2 -22', { w: 2.2, stroke: palette.white }), -70),
       })}</g>` +
       line('M-104 134Q-92 124 -80 134T-56 134T-32 134T-8 134T16 134T40 134T64 134T88 134T112 134V204H-104Z', { fill: colors.water, stroke: 'none' }) +
       line('M-104 134Q-92 124 -80 134T-56 134T-32 134T-8 134T16 134T40 134T64 134T88 134T112 134', { w: 3, stroke: colors.waterEdge }) +
@@ -39,7 +38,7 @@ export const scenes = [
         [27, 130, 6],
         [33, 135, 5],
       ]
-        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${palette.sky100}" stroke="${colors.waterEdge}" stroke-width="2.6"/>`)
+        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${palette.sky[100]}" stroke="${colors.waterEdge}" stroke-width="2.6"/>`)
         .join('') +
       wave(-88, 154, 3) +
       wave(24, 160, 2) +
@@ -51,7 +50,7 @@ export const scenes = [
     ko: '명상한다',
     box: [-70, 12, 140, 204],
     draw: () =>
-      line('M-58 204Q-58 198 -50 198H50Q58 198 58 204T50 211H-50Q-58 211 -58 204Z', f(palette.purple100)) +
+      line('M-58 204Q-58 198 -50 198H50Q58 198 58 204T50 211H-50Q-58 211 -58 204Z', f(palette.purple[100])) +
       P({
         hip: [0, 170],
         hands: [
@@ -82,9 +81,9 @@ export const scenes = [
         ],
         look: 4,
         face: 'calm',
-        must: { top: 'jacket', shirt: palette.gray50, bottom: 'pants', pants: palette.gray50 },
+        must: { top: 'jacket', shirt: palette.gray[50], bottom: 'pants', pants: palette.gray[50] },
         held: line('M7 90V150', { w: 1.8, stroke: colors.metalShadow }) + [98, 112, 126, 140].map((y) => line(`M2 ${y}h10`, { w: 3 })).join(''),
-      }) + line('M-58 128q-8 14 4 24M74 78q8 12 4 24', { w: 2.8, stroke: palette.blue300 }),
+      }) + line('M-58 128q-8 14 4 24M74 78q8 12 4 24', { w: 2.8, stroke: palette.blue[300] }),
   },
   {
     name: 'ballet',
@@ -105,10 +104,10 @@ export const scenes = [
         shoes: 'none',
         face: 'smile',
         must: { top: 'turtle', shirt: clothes.peach, bottom: 'pants', pants: clothes.peach },
-        held: line('M-11 186Q-2 190 7 186L5 201L1 214Q-2 217 -5 214L-9 201Z', f(palette.red300)) + line('M10 160Q14 168 8 175L-6 181Q-15 183 -12 176L0 163Z', f(palette.red300)),
+        held: line('M-11 186Q-2 190 7 186L5 201L1 214Q-2 217 -5 214L-9 201Z', f(palette.red[300])) + line('M10 160Q14 168 8 175L-6 181Q-15 183 -12 176L0 163Z', f(palette.red[300])),
         over:
-          line('M-17 124Q-44 122 -52 134Q-42 143 -34 138Q-26 147 -14 140Q-4 149 6 141Q18 148 28 139Q40 143 52 134Q44 122 17 124Q0 130 -17 124Z', f(palette.red100)) +
-          line('M-12 129L-24 138M0 130V142M12 129L24 137', { w: 1.8, stroke: palette.red300 }),
+          line('M-17 124Q-44 122 -52 134Q-42 143 -34 138Q-26 147 -14 140Q-4 149 6 141Q18 148 28 139Q40 143 52 134Q44 122 17 124Q0 130 -17 124Z', f(palette.red[100])) +
+          line('M-12 129L-24 138M0 130V142M12 129L24 137', { w: 1.8, stroke: palette.red[300] }),
       }),
   },
   {
@@ -116,7 +115,7 @@ export const scenes = [
     ko: '배낭을 메고 산을 오른다',
     box: [-84, 0, 196, 216],
     draw: () =>
-      line('M-40 212L22 70L46 108L62 88L112 212Z', { fill: palette.green100, w: 2.6 }) +
+      line('M-40 212L22 70L46 108L62 88L112 212Z', { fill: palette.green[100], w: 2.6 }) +
       line('M22 70L9 100L20 94L27 104L35 90Z', { fill: palette.white, w: 2.4 }) +
       line('M-84 212L-10 206L40 190L112 178V212Z', f(colors.grass)) +
       P({
@@ -140,13 +139,13 @@ export const scenes = [
         behind:
           '<g transform="translate(9 0)">' +
           bar(41, 92, 58, 186, 5, colors.wood) +
-          bar(-38, 76, -20, 76, 8, palette.indigo400) +
-          line('M-18 80H-34Q-42 80 -42 90V124Q-42 132 -34 132H-14Z', f(palette.blue400)) +
+          bar(-38, 76, -20, 76, 8, palette.indigo[400]) +
+          line('M-18 80H-34Q-42 80 -42 90V124Q-42 132 -34 132H-14Z', f(palette.blue[400])) +
           line('M-42 108H-30V126H-42', { w: 2.4 }) +
           '</g>',
         held:
           line('M8 90Q17 98 14 110Q10 125 -11 126', { w: 7, cap: 'butt' }) +
-          line('M8 90Q17 98 14 110Q10 125 -11 126', { cap: 'butt', w: 3, stroke: palette.blue400 }) +
+          line('M8 90Q17 98 14 110Q10 125 -11 126', { cap: 'butt', w: 3, stroke: palette.blue[400] }) +
           bar(33, 106, 46, 192, 5, colors.wood),
       }),
   },
@@ -157,7 +156,7 @@ export const scenes = [
     draw: () =>
       line('M-96 178L104 214H-96Z', { fill: colors.snow, w: 3 }) +
       line('M-36 182L62 200Q72 201 75 193', { w: 9 }) +
-      line('M-36 182L62 200Q72 201 75 193', { w: 3.4, stroke: palette.red400 }) +
+      line('M-36 182L62 200Q72 201 75 193', { w: 3.4, stroke: palette.red[400] }) +
       g(
         -2,
         -13,
@@ -184,7 +183,7 @@ export const scenes = [
           held: bar(41, 118, -22, 186, 3.8, colors.darkPlastic) + ring(-16, 180, 4, colors.darkPlastic),
           over:
             line('M-16 45H40', { w: 5, stroke: colors.darkPlastic }) +
-            line('M-5 40H29Q31 40 31 44V49Q31 53 27 53H16L12 49L8 53H-1Q-5 53 -5 49Z', f(palette.orange200)) +
+            line('M-5 40H29Q31 40 31 44V49Q31 53 27 53H16L12 49L8 53H-1Q-5 53 -5 49Z', f(palette.orange[200])) +
             line('M0 45h7M17 45h7', { w: 2, stroke: palette.white }) +
             line('M-4 40H28', { w: 1.8, stroke: colors.metal }),
         }),
@@ -192,7 +191,7 @@ export const scenes = [
       g(-7, 180, line('M-9 -12H6V-1L13 1Q16 3 15 8H-9Z', f(colors.darkPlastic)) + line('M-8 -5H5', { w: 2, stroke: palette.white }), 10) +
       g(10, 178, line('M-9 -12H6V-1L13 1Q16 3 15 8H-9Z', f(colors.darkPlastic)) + line('M-8 -5H5', { w: 2, stroke: palette.white }), 10) +
       line('M-46 188L54 206Q64 207 67 199', { w: 9 }) +
-      line('M-46 188L54 206Q64 207 67 199', { w: 3.4, stroke: palette.red300 }) +
+      line('M-46 188L54 206Q64 207 67 199', { w: 3.4, stroke: palette.red[300] }) +
       line('M-70 160h-14M-62 146h-18M-60 200l-14 -8M-54 204l-10 2', { w: 3 }),
   },
   {
@@ -218,10 +217,10 @@ export const scenes = [
         shoes: 'none',
         face: 'smile',
         must: { ...trousers, specs: false },
-        over: line('M-9 39H22Q24 39 24 42V47Q24 50 21 50H11L7 47L3 50H-6Q-9 50 -9 47Z', f(palette.orange200)),
+        over: line('M-9 39H22Q24 39 24 42V47Q24 50 21 50H11L7 47L3 50H-6Q-9 50 -9 47Z', f(palette.orange[200])),
       }) +
       line('M-60 180Q-54 189 -44 190L48 206Q60 208 66 202', { w: 11 }) +
-      line('M-60 180Q-54 189 -44 190L48 206Q60 208 66 202', { w: 5, stroke: palette.teal200 }) +
+      line('M-60 180Q-54 189 -44 190L48 206Q60 208 66 202', { w: 5, stroke: palette.teal[200] }) +
       [
         [-24, 181],
         [26, 190],
@@ -233,7 +232,7 @@ export const scenes = [
             line('M-9 -13H7V-1L13 1Q16 3 15 8H-9Z', f(colors.darkPlastic)) +
               line('M-9 -6H7', { w: 2, stroke: palette.white }) +
               line('M-10 2H12', { w: 5 }) +
-              line('M-10 2H12', { w: 2, stroke: palette.red300 }),
+              line('M-10 2H12', { w: 2, stroke: palette.red[300] }),
             9,
           ),
         )
@@ -257,7 +256,7 @@ export const scenes = [
       }) +
       line('M-54 50L-55 37.500M-47 50L-46.500 36M-41 52L-38 41', { w: 8 }) +
       line('M-54 50L-55 37.500M-47 50L-46.500 36M-41 52L-38 41', { w: 3.4, stroke: lookOf().skin }) +
-      ball(-48, 47, 9.5, palette.white, line('M-6 -7q5 7 0 14M6 -7q-5 7 0 14', { w: 1.8, stroke: palette.red400 })) +
+      ball(-48, 47, 9.5, palette.white, line('M-6 -7q5 7 0 14M6 -7q-5 7 0 14', { w: 1.8, stroke: palette.red[400] })) +
       '' +
       p.arrow(-55, 26, -24, -16, 46, 12),
   },
@@ -278,7 +277,7 @@ export const scenes = [
         gesture: [{ kind: 'open', angle: 62 }],
         must: sporty,
       }) +
-      ball(44, 170, 16, palette.yellow400, line('M-15 0H15M0 -15V15M-11 -11Q-3 0 -11 11M11 -11Q3 0 11 11', { w: 2 })) +
+      ball(44, 170, 16, palette.yellow[400], line('M-15 0H15M0 -15V15M-11 -11Q-3 0 -11 11M11 -11Q3 0 11 11', { w: 2 })) +
       line('M67 150v-9M73 160v-9', { w: 3 }) +
       ground(-46, 76, 215),
   },
@@ -290,7 +289,7 @@ export const scenes = [
     draw: () =>
       line('M-70 212Q-10 203 104 208V216H-70Z', { fill: colors.grass, w: 2.6 }) +
       line('M88 207V150', { w: 3 }) +
-      line('M88 150L70 157L88 164Z', { fill: palette.red300, w: 2.4 }) +
+      line('M88 150L70 157L88 164Z', { fill: palette.red[300], w: 2.4 }) +
       P({
         hip: [0, 142],
         nod: [2, 3],
@@ -316,20 +315,20 @@ export const scenes = [
     looks: { person: { top: 'turtle', shirt: clothes.teal } },
     box: [-70, -6, 164, 222],
     draw: () =>
-      line('M22 -6H92V214H8L20 160L6 120L24 76L12 34Z', { fill: palette.sand400, w: 3 }) +
-      line('M40 20l14 10M66 70l12 -8M44 118l16 6M64 170l14 -10M34 190l10 6', { w: 2.4, stroke: palette.brown300 }) +
+      line('M22 -6H92V214H8L20 160L6 120L24 76L12 34Z', { fill: palette.sand[400], w: 3 }) +
+      line('M40 20l14 10M66 70l12 -8M44 118l16 6M64 170l14 -10M34 190l10 6', { w: 2.4, stroke: palette.brown[300] }) +
       [
-        [4, 206, palette.teal200],
-        [12, 184, palette.yellow100],
-        [46, 58, palette.blue400],
-        [58, 140, palette.red300],
-        [40, 152, palette.yellow100],
+        [4, 206, palette.teal[200]],
+        [12, 184, palette.yellow[100]],
+        [46, 58, palette.blue[400]],
+        [58, 140, palette.red[300]],
+        [40, 152, palette.yellow[100]],
       ]
         .map(([x, y, c]) => line(`M${x} ${y}q4 -8 12 -5t8 9q-8 6 -16 3z`, f(c)))
         .join('') +
       [
-        [20, 47, palette.red300],
-        [16, 87, palette.yellow100],
+        [20, 47, palette.red[300]],
+        [16, 87, palette.yellow[100]],
       ]
         .map(([x, y, c]) => g(x, y, line('M0 0q4 -8 12 -5t8 9q-8 6 -16 3z', { fill: c, w: 1.6 }), 0, 1.9))
         .join('') +
@@ -354,9 +353,9 @@ export const scenes = [
         up: -4,
         face: 'calm',
         must: { bottom: 'pants' },
-        over: line('M-14 130H11M-10 150Q0 156 12 148', { w: 7 }) + line('M-14 130H11M-10 150Q0 156 12 148', { w: 2.6, stroke: palette.red300 }) + ring(6, 134, 4, palette.yellow100),
+        over: line('M-14 130H11M-10 150Q0 156 12 148', { w: 7 }) + line('M-14 130H11M-10 150Q0 156 12 148', { w: 2.6, stroke: palette.red[300] }) + ring(6, 134, 4, palette.yellow[100]),
       }) +
-      line('M-14 136Q-50 172 -44 212', { w: 3, stroke: palette.red600 }),
+      line('M-14 136Q-50 172 -44 212', { w: 3, stroke: palette.red[600] }),
   },
   {
     name: 'cartwheel',
@@ -388,7 +387,7 @@ export const scenes = [
     box: [-96, 0, 212, 216],
     draw: () =>
       line('M-96 188Q-84 66 -6 36Q-34 70 -14 122Q12 178 116 192V214H-96Z', f(colors.water)) +
-      line('M-32 62Q-12 28 8 31Q20 36 12 50Q6 42 -1 46Q0 57 -9 60Q-15 54 -21 62Q-25 72 -31 72Z', { fill: palette.blue50, w: 2.8 }) +
+      line('M-32 62Q-12 28 8 31Q20 36 12 50Q6 42 -1 46Q0 57 -9 60Q-15 54 -21 62Q-25 72 -31 72Z', { fill: palette.blue[50], w: 2.8 }) +
       line('M-78 190Q-64 110 -34 78M-52 194Q-46 150 -32 122M-22 180Q-28 168 -28 156', { w: 2.4, stroke: palette.white }) +
       P({
         at: 46,
@@ -408,7 +407,7 @@ export const scenes = [
         shoes: 'bare',
         must: sporty,
       }) +
-      g(46, 199, line('M-54 -6Q-20 -8 44 -2Q58 0 60 -6Q58 8 40 8Q-30 8 -54 -6Z', f(palette.yellow100)) + line('M-34 0Q0 2 44 3', { w: 2.2, stroke: palette.red300 })) +
+      g(46, 199, line('M-54 -6Q-20 -8 44 -2Q58 0 60 -6Q58 8 40 8Q-30 8 -54 -6Z', f(palette.yellow[100])) + line('M-34 0Q0 2 44 3', { w: 2.2, stroke: palette.red[300] })) +
       wave(-90, 206, 3) +
       line('M-24 192l-12 -6M-22 200h-14M94 188l8 -8', { w: 3, stroke: palette.white }),
   },
@@ -470,10 +469,10 @@ export const scenes = [
         up: -4,
         face: 'smile',
       }) +
-      ring(-46, 80, 9, palette.red300) +
-      ring(-22, 8, 9, palette.yellow100) +
-      ring(14, -4, 9, palette.teal200) +
-      ring(40, 34, 9, palette.blue400) +
+      ring(-46, 80, 9, palette.red[300]) +
+      ring(-22, 8, 9, palette.yellow[100]) +
+      ring(14, -4, 9, palette.teal[200]) +
+      ring(40, 34, 9, palette.blue[400]) +
       line('M-45 58q0 -18 10 -32M48 54q2 8 0 14M-6 -8q4 -3 8 -3', { w: 2.6 }),
   },
   {
@@ -513,7 +512,7 @@ export const scenes = [
             1.5,
             56,
             line('M-13 14Q1 24 15 14L14 30Q1 37 -12 30Z', { fill: palette.white, w: 2.6 }) +
-              line('M-16 -7Q-15 -19 0 -19T17 -7V5Q14 18 2 19Q-13 17 -16 5Z', f(palette.gray500)) +
+              line('M-16 -7Q-15 -19 0 -19T17 -7V5Q14 18 2 19Q-13 17 -16 5Z', f(palette.gray[500])) +
               line('M-9 -14V11M-2 -17V15M5 -17V16M11 -14V12M-14 -8H15M-14 0H15M-13 8H13', { w: 1.3 }),
           ),
           a = {
@@ -530,8 +529,8 @@ export const scenes = [
               [-30, 90, -33, 113, 1, -7],
             ],
             face: 'none',
-            glove: palette.gray50,
-            must: { top: 'jacket', shirt: clothes.white, bottom: 'pants', pants: palette.gray50, hair: 'bald', specs: false, beard: false },
+            glove: palette.gray[50],
+            must: { top: 'jacket', shirt: clothes.white, bottom: 'pants', pants: palette.gray[50], hair: 'bald', specs: false, beard: false },
           }
         return (
           P({ ...a, who: 'one', at: -64, held: mask }) +
@@ -570,7 +569,7 @@ export const scenes = [
     box: [-108, 14, 216, 206],
     draw: () =>
       (() => {
-        const wear = { top: 'jacket', bottom: 'shorts', pants: palette.sky100, specs: false, beard: false },
+        const wear = { top: 'jacket', bottom: 'shorts', pants: palette.sky[100], specs: false, beard: false },
           G = (k) => ({ kind: 'grip', angle: k }),
           // Points of the hands in the picture: each one grips the belt and the thigh strap of the other
           a = {
@@ -596,12 +595,12 @@ export const scenes = [
             gesture: [G(0), G(10)],
             must: { ...wear, shirt: clothes.peach },
           },
-          b = { ...a, who: 'other', at: 30, flip: true, must: { ...wear, shirt: palette.blue100 } }
+          b = { ...a, who: 'other', at: 30, flip: true, must: { ...wear, shirt: palette.blue[100] } }
         const low = (x) => P({ ...x, part: 'grips', grips: [[42, 163, G(10)]] })
         return (
-          line('M-104 207Q0 196 104 207Q96 217 0 218Q-96 217 -104 207Z', { fill: palette.sand200, w: 2.6 }) +
-          P({ ...a, satba: palette.red300, part: 'body' }) +
-          P({ ...b, satba: palette.blue400, part: 'body' }) +
+          line('M-104 207Q0 196 104 207Q96 217 0 218Q-96 217 -104 207Z', { fill: palette.sand[200], w: 2.6 }) +
+          P({ ...a, satba: palette.red[300], part: 'body' }) +
+          P({ ...b, satba: palette.blue[400], part: 'body' }) +
           low(b) +
           low(a) +
           P({ ...b, part: 'arms' }) +
@@ -673,7 +672,7 @@ export const scenes = [
           top1: true,
           face: 'grin',
 
-          behind: line('M15 0L15 160', { w: 5 }) + line('M15 0L15 160', { w: 1.6, stroke: colors.lightWood }) + bar(-22, 162, 20, 162, 7, palette.red300),
+          behind: line('M15 0L15 160', { w: 5 }) + line('M15 0L15 160', { w: 1.6, stroke: colors.lightWood }) + bar(-22, 162, 20, 162, 7, palette.red[300]),
           held: line('M4 0L4 160', { w: 5 }) + line('M4 0L4 160', { w: 1.6, stroke: colors.lightWood }),
         }),
         -12,
@@ -707,7 +706,7 @@ export const scenes = [
       g(6, -26, p.puppy(18, true), 0).replace('rotate(0)', 'rotate(-14 60 180)') +
       line('M-60 214h150', { w: 3 }) +
       line('M28 56Q46 26 70 34', { w: 2.4, dash: '1 6' }) +
-      ring(78, 38, 7, palette.red300),
+      ring(78, 38, 7, palette.red[300]),
   },
   {
     name: 'lie-phone',
@@ -715,8 +714,8 @@ export const scenes = [
     looks: { person: { bottom: 'pants', hair: 'side' } },
     box: [-110, 98, 222, 126],
     draw: () =>
-      line('M-104 150Q-104 140 -94 140T-84 150V206H-104Z', f(palette.teal300)) +
-      line('M-88 192Q-96 172 -80 170Q-60 166 -40 170Q-30 180 -36 192Z', f(palette.yellow100)) +
+      line('M-104 150Q-104 140 -94 140T-84 150V206H-104Z', f(palette.teal[300])) +
+      line('M-88 192Q-96 172 -80 170Q-60 166 -40 170Q-30 180 -36 192Z', f(palette.yellow[100])) +
       g(
         -112,
         172,
@@ -743,16 +742,16 @@ export const scenes = [
 
           held:
             '<g transform="translate(0 9)">' +
-            line('M50 38H52.500Q54.500 38 54.500 41V78Q54.500 81 52.500 81H50Q48 81 48 78V41Q48 38 50 38Z', f(palette.gray500)) +
+            line('M50 38H52.500Q54.500 38 54.500 41V78Q54.500 81 52.500 81H50Q48 81 48 78V41Q48 38 50 38Z', f(palette.gray[500])) +
             line('M48.500 44v28', { w: 3, stroke: colors.litScreen }) +
             '</g>',
         }),
         -90,
       ) +
-      line('M28 187V166Q28 157 38 157H88Q102 157 102 170V187Z', f(palette.yellow100)) +
-      line('M28 170H102', { w: 2, stroke: palette.yellow400 }) +
+      line('M28 187V166Q28 157 38 157H88Q102 157 102 170V187Z', f(palette.yellow[100])) +
+      line('M28 170H102', { w: 2, stroke: palette.yellow[400] }) +
       line('M-88 184H106V194H-88Z', w) +
-      line('M-88 192H106V210H-88Z', f(palette.teal200)) +
+      line('M-88 192H106V210H-88Z', f(palette.teal[200])) +
       line('M-94 210v7M96 210v7', { w: 7 }),
   },
   {
@@ -766,8 +765,8 @@ export const scenes = [
         face: 'smile',
         over:
           line('M-19 40Q-17 24 2 24T23 40', { w: 8 }) +
-          line('M-19 40Q-17 24 2 24T23 40', { w: 3.4, stroke: palette.red300 }) +
-          line('M-24 40h7v18h-7q-3 0 -3 -3v-12q0 -3 3 -3zM21 40h7q3 0 3 3v12q0 3 -3 3h-7z', f(palette.red300)),
+          line('M-19 40Q-17 24 2 24T23 40', { w: 3.4, stroke: palette.red[300] }) +
+          line('M-24 40h7v18h-7q-3 0 -3 -3v-12q0 -3 3 -3zM21 40h7q3 0 3 3v12q0 3 -3 3h-7z', f(palette.red[300])),
         grips: [[-27, 53, { kind: 'clutch', angle: -25 }]],
       }) +
       note(44, 34) +
@@ -787,10 +786,10 @@ export const scenes = [
         held: g(
           10,
           4,
-          line('M20 74H42L32 116L30 116Z', f(palette.yellow400)) +
-            line('M24 80L34 95M37 80L28 95', { w: 1.7, stroke: palette.brown300 }) +
-            line('M20 75Q14 62 23 57Q23 45 33 46Q43 47 40 58Q49 66 41 75Q31 80 20 75Z', f(palette.red100)) +
-            ring(33, 42, 4, palette.red300),
+          line('M20 74H42L32 116L30 116Z', f(palette.yellow[400])) +
+            line('M24 80L34 95M37 80L28 95', { w: 1.7, stroke: palette.brown[300] }) +
+            line('M20 75Q14 62 23 57Q23 45 33 46Q43 47 40 58Q49 66 41 75Q31 80 20 75Z', f(palette.red[100])) +
+            ring(33, 42, 4, palette.red[300]),
         ),
       }),
   },
@@ -825,8 +824,8 @@ export const scenes = [
     ko: '소파에 앉아 게임을 한다',
     box: [-84, 20, 168, 198],
     draw: () =>
-      line('M-60 212V124Q-60 112 -48 112H48Q60 112 60 124V212Z', f(palette.teal300)) +
-      line('M-46 176H46V206H-46Z', f(palette.teal200)) +
+      line('M-60 212V124Q-60 112 -48 112H48Q60 112 60 124V212Z', f(palette.teal[300])) +
+      line('M-46 176H46V206H-46Z', f(palette.teal[200])) +
       P({
         hip: [0, 170],
         floor: 207,
@@ -844,7 +843,7 @@ export const scenes = [
           [26, 152, { kind: 'clutch', angle: 180 }],
         ],
       }) +
-      line('M-74 160H-52Q-48 160 -48 166V208H-74ZM74 160H52Q48 160 48 166V208H74Z', f(palette.teal300)) +
+      line('M-74 160H-52Q-48 160 -48 166V208H-74ZM74 160H52Q48 160 48 166V208H74Z', f(palette.teal[300])) +
       line('M-68 210v4M68 210v4', { w: 7 }),
   },
   {
@@ -863,12 +862,12 @@ export const scenes = [
         must: { specs: false },
         over:
           line('M-19 35H19Q22 35 22 38V48Q22 51 19 51H6L0 47L-6 51H-19Q-22 51 -22 48V38Q-22 35 -19 35Z', f(colors.darkPlastic)) +
-          line('M-15 40H15', { w: 2.2, stroke: palette.blue400 }) +
+          line('M-15 40H15', { w: 2.2, stroke: palette.blue[400] }) +
           line('M-22 43L-19 40M22 43L19 40', { w: 6 }),
       }) +
-      g(-58, 62, line('M-7 -7h14v14h-14z', f(palette.yellow100)), 14) +
-      ring(60, 46, 7, palette.green100) +
-      line('M-52 36l5 -9l5 9z', f(palette.red300)) +
+      g(-58, 62, line('M-7 -7h14v14h-14z', f(palette.yellow[100])), 14) +
+      ring(60, 46, 7, palette.green[100]) +
+      line('M-52 36l5 -9l5 9z', f(palette.red[300])) +
       line('M50 116l5 5M44 122l3 6', { w: 2.6 }),
   },
   {
@@ -905,21 +904,21 @@ export const scenes = [
           face: 'calm',
           behind: chair,
         },
-        D = palette.sky400,
+        D = palette.sky[400],
         pawn = (x, y, c) => g(x, y, line('M-6 0Q-2 -5 -2.500 -11H2.500Q2 -5 6 0Z', { fill: c, w: 2.2 }) + ring(0, -14, 4.2, c).replace('stroke-width="3"', 'stroke-width="2.2"')),
         king = (x, y, c) => g(x, y, line('M-7 0Q-3 -8 -5 -18H5Q3 -8 7 0Z', { fill: c, w: 2.2 }) + line('M0 -18V-27M-3.500 -23.500H3.500', { w: 2.6 }))
       return (
         P(b) +
         P(a) +
         p.stand(-40, 152, 80) +
-        line('M-30 140H30L37 151H-37Z', f(palette.sand100)) +
+        line('M-30 140H30L37 151H-37Z', f(palette.sand[100])) +
         [0, 1, 2]
           .map((r) =>
             [...Array(8)]
               .map((_, c) => {
                 if ((r + c) % 2) return ''
                 const p = (u, v) => `${(-30 - 7 * v + (60 + 14 * v) * u).toFixed(1)} ${(140 + 11 * v).toFixed(1)}`
-                return line(`M${p(c / 8, r / 3)}L${p((c + 1) / 8, r / 3)}L${p((c + 1) / 8, (r + 1) / 3)}L${p(c / 8, (r + 1) / 3)}Z`, { fill: palette.gray400, stroke: 'none' })
+                return line(`M${p(c / 8, r / 3)}L${p((c + 1) / 8, r / 3)}L${p((c + 1) / 8, (r + 1) / 3)}L${p(c / 8, (r + 1) / 3)}Z`, { fill: palette.gray[400], stroke: 'none' })
               })
               .join(''),
           )
@@ -974,18 +973,18 @@ export const scenes = [
         return (
           P({ ...a, part: 'body' }) +
           line('M17 79Q2 100 -22 126', { w: 8.5, cap: 'butt' }) +
-          line('M17 79Q2 100 -22 126', { w: 3.4, cap: 'butt', stroke: palette.brown300 }) +
+          line('M17 79Q2 100 -22 126', { w: 3.4, cap: 'butt', stroke: palette.brown[300] }) +
           P({ ...a, far: [true, false], part: 'arms', grips: [[49, 103]] }) +
           g(
             -5,
             130,
-            line('M-27 0C-27 -21 -8 -21 -1 -13C4 -18 19 -17 20 0C19 17 4 18 -1 13C-8 21 -27 21 -27 0Z', f(palette.yellow400)) + ring(6, 0, 6.5, palette.brown600) + line('M-15 -6V6', { w: 4 }),
+            line('M-27 0C-27 -21 -8 -21 -1 -13C4 -18 19 -17 20 0C19 17 4 18 -1 13C-8 21 -27 21 -27 0Z', f(palette.yellow[400])) + ring(6, 0, 6.5, palette.brown[600]) + line('M-15 -6V6', { w: 4 }),
             -36,
             1.18,
           ) +
           bar(12, 118, 60, 83, 8.5, colors.wood) +
-          [0.12, 0.25, 0.38, 0.5].map((t) => line(`M${on(t, -2.4).join()}L${on(t, 2.4).join()}`, { w: 1.4, stroke: palette.brown600 })).join('') +
-          line('M57 76L68 67L76 78L64 88Z', f(palette.brown300)) +
+          [0.12, 0.25, 0.38, 0.5].map((t) => line(`M${on(t, -2.4).join()}L${on(t, 2.4).join()}`, { w: 1.4, stroke: palette.brown[600] })).join('') +
+          line('M57 76L68 67L76 78L64 88Z', f(palette.brown[300])) +
           [
             [60, 70],
             [66, 65],
@@ -994,7 +993,7 @@ export const scenes = [
           ]
             .map(([x, y]) => ring(x, y, 3, palette.white))
             .join('') +
-          line('M-17 137.500L65 78M-15 140.500L67 81', { w: 1.3, stroke: palette.sand100 }) +
+          line('M-17 137.500L65 78M-15 140.500L67 81', { w: 1.3, stroke: palette.sand[100] }) +
           [0.58, 0.71, 0.84]
             .map((t) => {
               const [x1, y1] = on(t, 7),
@@ -1024,7 +1023,7 @@ export const scenes = [
             nod: [0, 2],
             face: 'grin',
           },
-          M = palette.red300,
+          M = palette.red[300],
           lug = (x, y, h) => line(`M${x} ${y}v${h}`, { w: 3.4 }) + line(`M${x} ${y}v${h}`, { w: 1.2, stroke: colors.metal }),
           drum = (x, y, W, H) =>
             line(`M${x - W / 2} ${y}V${y + H}Q${x} ${y + H + W * 0.2} ${x + W / 2} ${y + H}V${y}Z`, f(M)) +
@@ -1035,8 +1034,8 @@ export const scenes = [
             g(
               x,
               y,
-              `<ellipse rx="${r}" ry="5" fill="${colors.gold}" stroke="${colors.outline}" stroke-width="3"/><ellipse rx="${r * 0.6}" ry="2.600" fill="none" stroke="${palette.yellow400}" stroke-width="1.4"/>` +
-                line('M-5 -3Q0 -9 5 -3Z', { fill: palette.yellow300, w: 2.4 }) +
+              `<ellipse rx="${r}" ry="5" fill="${colors.gold}" stroke="${colors.outline}" stroke-width="3"/><ellipse rx="${r * 0.6}" ry="2.600" fill="none" stroke="${palette.yellow[400]}" stroke-width="1.4"/>` +
+                line('M-5 -3Q0 -9 5 -3Z', { fill: palette.yellow[300], w: 2.4 }) +
                 line('M0 -7v-4', { w: 3 }),
               t,
             ),
@@ -1046,7 +1045,7 @@ export const scenes = [
           P(a) +
           stand(-92, 132) +
           stand(100, 84) +
-          g(-92, 131, `<ellipse rx="20" ry="4" fill="${palette.yellow300}" stroke="${colors.outline}" stroke-width="3"/>`) +
+          g(-92, 131, `<ellipse rx="20" ry="4" fill="${palette.yellow[300]}" stroke="${colors.outline}" stroke-width="3"/>`) +
           cymbal(-92, 123, 20, 0) +
           cymbal(98, 78, 24, -14) +
           bar(-58, 172, -68, 211, 4.4, colors.metal) +
@@ -1120,7 +1119,7 @@ export const scenes = [
         0,
         0.72,
       ).replace('scale(0.72)', 'scale(-.72 .72)') +
-      ball(6, 88, 14, palette.red300, line('M-13 -3Q0 6 13 -3M-4 -13Q4 0 -3 13', { w: 2, stroke: palette.white })) +
+      ball(6, 88, 14, palette.red[300], line('M-13 -3Q0 6 13 -3M-4 -13Q4 0 -3 13', { w: 2, stroke: palette.white })) +
       line('M-14 98q-6 4 -8 10M-10 84q-8 2 -12 8', { w: 2.6 }),
   },
 ]

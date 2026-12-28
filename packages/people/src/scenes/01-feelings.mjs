@@ -1,5 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors, hairColors } from '../colors/semantic.mjs'
+import { clothes, colors, hairColors, palette } from '@chatdraw/colors'
 import { person as P } from '../body/person.mjs'
 import { prop as p } from '../props.mjs'
 import { bar, line } from '../pen.mjs'
@@ -323,7 +322,7 @@ export const scenes = [
         toes: [1, 1],
         look: 5,
         face: 'smile',
-        held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, palette.red300),
+        held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, palette.red[300]),
       }),
   },
   {

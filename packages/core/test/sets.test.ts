@@ -36,7 +36,7 @@ test('an item in a Venn diagram goes only where the circles it belongs to overla
 
   // A circle moved by a person stays, and only the new item is placed.
   const { x, y } = s.doc.nodes['a']!
-  s.submit(me, [{ type: 'move_node', id: 'a', x: x - 10, y }])
+  s.submit(me, [{ type: 'update_node', id: 'a', x: x - 10, y }])
   const before = s.doc.nodes
   s.submit(ai, [
     { type: 'remove', id: 'a2' },
@@ -106,7 +106,7 @@ test('draws several Venn diagrams side by side and shades only the emphasized pa
   assert.ok(Math.abs(only + both - Math.PI * (pair[0]!.w! / 2) ** 2) < 200, `${only} ${both}`)
 
   // Even after a person moves something, a new figure goes in whole, where it overlaps nothing.
-  s.submit(me, [{ type: 'move_node', id: 'INNERc', x: s.doc.nodes['INNERc']!.x - 5, y: s.doc.nodes['INNERc']!.y }])
+  s.submit(me, [{ type: 'update_node', id: 'INNERc', x: s.doc.nodes['INNERc']!.x - 5, y: s.doc.nodes['INNERc']!.y }])
   const before = s.doc.nodes
   s.submit(ai, figure('FULL'))
   assert.equal(apart(s.doc), 4)
@@ -114,6 +114,6 @@ test('draws several Venn diagrams side by side and shades only the emphasized pa
 
   s.submit(ai, [{ type: 'remove', id: 'LEFT' }])
   assert.ok(!Object.keys(s.doc.nodes).some((id) => id.startsWith('LEFT')))
-  s.submit(me, [{ type: 'remove', id: 'RIGHT' }])
+  s.submit(me, [{ type: 'remove', id: 'RIGHT', contents: 'keep' }])
   assert.ok(s.doc.nodes['RIGHTc']!.pinned && !s.doc.nodes['RIGHTc']!.group)
 })

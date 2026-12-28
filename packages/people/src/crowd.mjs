@@ -1,5 +1,5 @@
 // The nine looks that take turns in the scenes
-import { clothes, hairColors, skins } from './colors/semantic.mjs'
+import { clothes, hairColors, skins } from '@chatdraw/colors'
 export const crowd = [
   { skin: skins.light, hair: 'fringe', dye: hairColors.black, specs: true, top: 'shirt', shirt: clothes.sky, pants: clothes.charcoal },
   { skin: skins.brown, hair: 'curly', dye: hairColors.black, top: 'stripe', shirt: clothes.white, second: clothes.navy, pants: clothes.khaki },

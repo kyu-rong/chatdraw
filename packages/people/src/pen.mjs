@@ -1,5 +1,5 @@
 // The pen that everything is drawn with
-import { colors } from './colors/semantic.mjs'
+import { colors } from '@chatdraw/colors'
 export const W = 3
 
 export const line = (d, o = {}) =>

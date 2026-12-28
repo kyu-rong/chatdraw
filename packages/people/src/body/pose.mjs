@@ -1,5 +1,4 @@
-import { palette } from '../colors/palette.mjs'
-import { clothes, colors, hairColors, skins } from '../colors/semantic.mjs'
+import { clothes, colors, hairColors, palette, skins } from '@chatdraw/colors'
 import { lookOf } from '../cast.mjs'
 import { hairs } from '../clothes/hair.mjs'
 import { tops } from '../clothes/tops.mjs'
@@ -64,7 +63,7 @@ const DEFAULTS = {
   top: 'sweater',
   shirt: clothes.sky,
   second: undefined,
-  accent: palette.yellow100,
+  accent: palette.yellow[100],
   bottom: 'pants',
   pants: colors.outline,
   satba: '',

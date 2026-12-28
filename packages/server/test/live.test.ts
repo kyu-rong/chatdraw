@@ -19,7 +19,7 @@ test('draws one by one as the AI writes, and removes only the unfinished part on
   me.send({ type: 'chat', text: 'Draw it', model })
   await me.until(() => nodes(me).length === 1)
   assert.equal(calls, 0) // It is already visible before the first call ends.
-  me.send({ type: 'submit', txId: 'h', commands: [{ type: 'draw_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
+  me.send({ type: 'submit', txId: 'h', commands: [{ type: 'add_node', id: 'mine', label: 'M', x: 900, y: 900 }] })
   await me.until(() => !me.state.busy && me.state.chat.at(-1)?.role === 'assistant')
 
   assert.deepEqual(

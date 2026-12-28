@@ -50,7 +50,7 @@ const pay = () => {
   ] as const) {
     const points = routeEdges(s.doc).get(id)!
     const [x, y] = pointAt(points, 0.5)
-    s.submit(me, [{ type: 'bend_edge', id, labelAt: { t: 0.5, dx: Math.round(zones.get(zone)!.x - x), dy: Math.round(points[0]![1] - y) - 12 } }])
+    s.submit(me, [{ type: 'update_edge', id, labelAt: { t: 0.5, dx: Math.round(zones.get(zone)!.x - x), dy: Math.round(points[0]![1] - y) - 12 } }])
   }
   return s
 }

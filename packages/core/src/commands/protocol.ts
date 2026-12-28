@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { langs } from '../model/locale.ts'
-import { linkSchema, lookSchema, shapes, type Actor, type Doc } from '../model/model.ts'
-import { commandSchema, labelAtSchema, routeSchema, type Command, type CommandName } from './commands.ts'
+import { isEnd, linkSchema, lookSchema, scales, shapes, type Actor, type Doc } from '../model/model.ts'
+import { commandSchema, labelAtSchema, routeSchema, sidesSchema, type Command, type CommandName } from './commands.ts'
 import type { Change } from './session.ts'
 
 /** How much the AI thinks before answering. The available levels differ by model. */
@@ -132,6 +132,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         icon: z.string().optional(),
         people: z.array(z.string()).optional(),
         emphasis: flag,
+        scale: z.enum(scales).optional(),
         pinned: flag,
       }),
     ),
@@ -146,16 +147,31 @@ export const docSchema: z.ZodType<Doc, unknown> = z
         emphasis: flag,
         step: z.number().optional(),
         route: routeSchema.optional(),
+        sides: sidesSchema.optional(),
         labelAt: labelAtSchema.optional(),
         ...look,
       }),
     ),
     groups: z
-      .record(id, z.object({ id, label: z.string(), note: z.string().optional(), icon: z.string().optional(), parent: id.optional(), template: z.string().optional(), down: flag, folded: flag }))
+      .record(
+        id,
+        z.object({
+          id,
+          label: z.string(),
+          note: z.string().optional(),
+          icon: z.string().optional(),
+          parent: id.optional(),
+          template: z.string().optional(),
+          down: flag,
+          folded: flag,
+          emphasis: flag,
+          fill: z.string().optional(),
+        }),
+      )
       .default({}),
     zones: z.record(id, z.object({ id, title: z.string().optional(), x: z.number().optional(), y: z.number().optional(), w: length, h: length, hidden: flag, ...look })).default({}),
   })
-  .refine((d) => Object.values(d.edges).every((e) => d.nodes[e.from] && d.nodes[e.to]), 'edge points to a missing node')
+  .refine((d) => Object.values(d.edges).every((e) => isEnd(d, e.from) && isEnd(d, e.to)), 'edge points to something missing')
   .refine((d) => Object.values(d.nodes).every((n) => !n.group || d.groups[n.group]), 'box points to a missing group')
   .refine((d) => {
     for (let { parent } of Object.values(d.groups)) for (let depth = 0; parent; parent = d.groups[parent]!.parent) if (!d.groups[parent] || ++depth > 50) return false

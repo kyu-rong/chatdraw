@@ -52,7 +52,7 @@ test('different structures on one canvas neither mix nor overlap', () => {
   assert.throws(() => execute(s.doc, [{ type: 'add_node', id: 'z', label: 'z', group: 'arch' }], ai), /zone/)
 
   // A section touched by a person stays put even when another one grows.
-  s.submit(me, [{ type: 'move_node', id: 'q', x: s.doc.nodes['q']!.x + 10, y: s.doc.nodes['q']!.y }])
+  s.submit(me, [{ type: 'update_node', id: 'q', x: s.doc.nodes['q']!.x + 10, y: s.doc.nodes['q']!.y }])
   const held = ['q', 'l', 'i'].map((id) => s.doc.nodes[id])
   s.submit(ai, [
     { type: 'add_node', id: 'api', label: 'API', zone: 'service', group: 'arch' },
@@ -66,7 +66,7 @@ test('different structures on one canvas neither mix nor overlap', () => {
   assert.ok(s.doc.nodes['user'])
   // A person only ungroups. What moves out to where there are no zones stays in place.
   const at = s.doc.nodes['web']!
-  s.submit(me, [{ type: 'remove', id: 'arch' }])
+  s.submit(me, [{ type: 'remove', id: 'arch', contents: 'keep' }])
   assert.deepEqual([s.doc.nodes['web']!.x, s.doc.nodes['web']!.y, s.doc.nodes['web']!.zone], [at.x, at.y, undefined])
 })
 
@@ -90,7 +90,7 @@ test('copying a section keeps its positions and message order', () => {
   const s = new Session(emptyDoc({ template: 'web-service' }))
   s.submit(me, [
     { type: 'add_section', id: 'copy', label: 'Copy', template: 'sequence' },
-    { type: 'draw_node', id: 'a', label: 'A', x: 0, y: 500, group: 'copy' },
+    { type: 'add_node', id: 'a', label: 'A', x: 0, y: 500, group: 'copy' },
     { type: 'connect', id: 'self', from: 'a', to: 'a', label: 'Save' },
   ])
   assert.equal(s.doc.edges['self']!.step, 0)
@@ -101,14 +101,14 @@ test('a picture of one section holds only that section, with arrows that go arou
   const s = new Session(emptyDoc({ template: 'free' }))
   s.submit(me, [
     { type: 'add_section', id: 'one', label: 'One', template: 'free' },
-    { type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0, group: 'one' },
-    { type: 'draw_node', id: 'b', label: 'B', x: 0, y: 300, group: 'one' },
-    { type: 'draw_node', id: 'out', label: 'Out', x: 900, y: 0 },
+    { type: 'add_node', id: 'a', label: 'A', x: 0, y: 0, group: 'one' },
+    { type: 'add_node', id: 'b', label: 'B', x: 0, y: 300, group: 'one' },
+    { type: 'add_node', id: 'out', label: 'Out', x: 900, y: 0 },
     { type: 'connect', id: 'in', from: 'a', to: 'b' },
     { type: 'connect', id: 'leaving', from: 'a', to: 'out' },
   ])
   const box = groupBoxes(s.doc).get('one')!
-  s.submit(me, [{ type: 'bend_edge', id: 'in', route: { from: 'l', to: 'l', via: [box.x - 100] } }])
+  s.submit(me, [{ type: 'update_edge', id: 'in', route: { from: 'l', to: 'l', via: [box.x - 100] } }])
   const all = buildScene(s.doc)
   const scene = pickedScene(s.doc, new Set(['one']))
   assert.deepEqual(scene.shapes.map((x) => x.id).sort(), ['a', 'b', 'in', 'one'])
