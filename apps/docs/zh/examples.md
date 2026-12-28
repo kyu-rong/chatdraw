@@ -5,7 +5,7 @@
 | 图表 | 用时 | 方框 | 箭头 |
 |---|---|---|---|
 | Kubernetes 平台 | 22.0 秒 | 29 | 35 |
-| 网约车应用 | 21.2 秒 | 16 | 21 |
+| Uber | 21.2 秒 | 16 | 21 |
 | 视频流媒体 | 17.2 秒 | 22 | 25 |
 | 银行卡欺诈检测 | 15.4 秒 | 12 | 15 |
 
@@ -15,15 +15,11 @@
 
 <video src="/examples/kubernetes.mp4" poster="/examples/kubernetes.jpg" aria-label="22 秒画出 Kubernetes 平台的录像" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
-录像为实际速度，只额外加上了秒表，并让完成的画面多停留了一会儿。
-
-## 网约车应用
+## Uber
 
 > Design the backend of a ride-hailing app like Uber: live driver locations, matching, surge pricing, trips, payments and fraud checks, all built on Kafka.
 
-<video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="21 秒画出网约车后端的录像" controls muted playsinline preload="none" width="1920" height="1080"></video>
-
-第一个方框出现之前的等待以 5 倍速播放，秒表显示的是实际时间。
+<video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="21 秒画出Uber 示例的录像" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
 ## 视频流媒体
 
@@ -31,15 +27,11 @@
 
 [![带有备用区域的 AWS 视频流媒体架构](/examples/netflix.svg)](/examples/netflix.svg){target="_blank"}
 
-某个区域发生故障时由备用区域接管，观看记录用于推荐。
-
 ## 银行卡欺诈检测
 
 > Design real-time card fraud detection for a bank as a streaming pipeline: Kafka, Flink, a feature store, ML scoring in under 100 ms, case review, and retraining from analyst feedback. Show every box, fold nothing.
 
 [![从支付到重新训练的银行卡欺诈检测架构](/examples/fraud.svg)](/examples/fraud.svg){target="_blank"}
-
-分析师的判断会再次用于训练模型。
 
 ## 自己试一试
 

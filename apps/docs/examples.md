@@ -5,7 +5,7 @@ Each drawing on this page came from one request on an empty canvas. Claude Opus 
 | Drawing | Time | Boxes | Arrows |
 |---|---|---|---|
 | Kubernetes platform | 22.0 s | 29 | 35 |
-| Ride-hailing app | 21.2 s | 16 | 21 |
+| Uber | 21.2 s | 16 | 21 |
 | Video streaming | 17.2 s | 22 | 25 |
 | Card fraud detection | 15.4 s | 12 | 15 |
 
@@ -15,15 +15,11 @@ Each drawing on this page came from one request on an empty canvas. Claude Opus 
 
 <video src="/examples/kubernetes.mp4" poster="/examples/kubernetes.jpg" aria-label="Recording of a Kubernetes platform being drawn in 22 seconds" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
-This recording runs in real time. Only the stopwatch was added, and the finished drawing is held a little longer.
-
-## Ride-hailing app
+## Uber
 
 > Design the backend of a ride-hailing app like Uber: live driver locations, matching, surge pricing, trips, payments and fraud checks, all built on Kafka.
 
-<video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="Recording of a ride-hailing backend being drawn in 21 seconds" controls muted playsinline preload="none" width="1920" height="1080"></video>
-
-The wait before the first box is played 5 times faster. The stopwatch shows the real time.
+<video src="/examples/uber.mp4" poster="/examples/uber.jpg" aria-label="Recording of the Uber example being drawn in 21 seconds" controls muted playsinline preload="none" width="1920" height="1080"></video>
 
 ## Video streaming
 
@@ -31,15 +27,11 @@ The wait before the first box is played 5 times faster. The stopwatch shows the 
 
 [![Video streaming on AWS with a failover region](/examples/netflix.svg)](/examples/netflix.svg){target="_blank"}
 
-A failover region stands by, and what people watch feeds the recommendations.
-
 ## Card fraud detection
 
 > Design real-time card fraud detection for a bank as a streaming pipeline: Kafka, Flink, a feature store, ML scoring in under 100 ms, case review, and retraining from analyst feedback. Show every box, fold nothing.
 
 [![Card fraud detection from payment to retraining](/examples/fraud.svg)](/examples/fraud.svg){target="_blank"}
-
-What the analysts decide goes back into training the model.
 
 ## Try them yourself
 
