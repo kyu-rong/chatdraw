@@ -41,6 +41,9 @@ export type Gesture =
       by?: Point
       boxes: { id: string; bounds: Box }[]
       into?: string
+      /** The zones as they were at the start, and the one under the pointer */
+      areas: { id: string; bounds: Box }[]
+      zone?: string
       whole: boolean
       keys: boolean
       copy: boolean

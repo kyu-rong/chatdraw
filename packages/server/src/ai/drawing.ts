@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CommandError, agentCommandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@chatdraw/core'
+import { CommandError, commandSchema, type Command, type Doc, type DrawStep, type Draft, type Session } from '@chatdraw/core'
 
 /** The interval between changes, so that the eye can follow even when they arrive at once. */
 const STEP_MS = 120
@@ -62,7 +62,7 @@ export class Drawing {
 
   private async pump() {
     while (this.behind) {
-      const written = agentCommandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
+      const written = commandSchema.safeParse(this.arrived[this.shown.length]).data as Command | undefined
       const change = written && (await this.on.ready(written).catch(() => undefined))
       // On an invalid change, only the preview stops. The tool tells the AI why.
       if (!change) return void (this.broken = true)

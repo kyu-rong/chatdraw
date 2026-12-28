@@ -9,7 +9,7 @@ export function setupLink(edit: Editor) {
   const linkUrl = $<HTMLInputElement>('#link-url')
   const linkNote = $('#link-note')
   const setLink = (link: string | null) => {
-    edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'style', id, link })))
+    edit.run(...edit.picked.nodes.map(({ id }): Command => ({ type: 'update_node', id, link })))
     linkDialog.close()
   }
   linkDialog.querySelector('form')!.onsubmit = (e) => {

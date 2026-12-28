@@ -19,9 +19,9 @@ test('arrows do not pass through unrelated nodes', () => {
   const doc = execute(
     emptyDoc(),
     [
-      { type: 'draw_node', id: 'a', label: 'A', x: 0, y: 0 },
-      { type: 'draw_node', id: 'mid', label: 'M', x: 300, y: 0 },
-      { type: 'draw_node', id: 'b', label: 'B', x: 600, y: 0 },
+      { type: 'add_node', id: 'a', label: 'A', x: 0, y: 0 },
+      { type: 'add_node', id: 'mid', label: 'M', x: 300, y: 0 },
+      { type: 'add_node', id: 'b', label: 'B', x: 600, y: 0 },
       { type: 'connect', from: 'a', to: 'b' },
     ],
     me,
@@ -56,7 +56,7 @@ test('arrow labels cover neither nodes nor their own arrow', () => {
 })
 
 test('an arrow that skips a node in the same row goes around it', () => {
-  const at = (id: string, y: number): Command => ({ type: 'draw_node', id, label: id, x: 0, y })
+  const at = (id: string, y: number): Command => ({ type: 'add_node', id, label: id, x: 0, y })
   const doc = execute(emptyDoc(), [at('a', 0), at('b', 200), at('c', 400), { type: 'connect', from: 'a', to: 'c' }], me)
   const points = routeEdges(doc).get('a-c')!
   assert.ok(points.some(([x]) => x < 0 || x > NODE_W))
@@ -82,7 +82,7 @@ test('the spatial index finds the same things as a full scan, each of them once'
 })
 
 test('arrows that go around stay clear of nested group borders and other arrows, and do not cross their own shapes', () => {
-  const box = (id: string, y: number): Command => ({ type: 'draw_node', id, label: id, x: 0, y })
+  const box = (id: string, y: number): Command => ({ type: 'add_node', id, label: id, x: 0, y })
   const lines = ['one', 'two', 'three']
   const drawn = execute(
     emptyDoc(),

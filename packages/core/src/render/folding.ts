@@ -194,17 +194,17 @@ export function unfoldedMoves(doc: Doc, commands: Command[]): Command[] {
   const boxes = groupBoxes(doc)
   const back = (p: { x: number; y: number }) => ({ x: Math.round(x.back(p.x)), y: Math.round(y.back(p.y)) })
   // When several are pasted at once their spacing must be kept, so only the top left corner is converted.
-  const drawn = commands.filter((c) => c.type === 'draw_node')
+  const drawn = commands.flatMap((c) => (c.type === 'add_node' && c.x !== undefined && c.y !== undefined ? [{ x: c.x, y: c.y }] : []))
   const corner = { x: Math.min(...drawn.map((c) => c.x)), y: Math.min(...drawn.map((c) => c.y)) }
   const home = back(corner)
   return commands.map((c): Command => {
-    if (c.type === 'draw_node') return { ...c, x: c.x + home.x - corner.x, y: c.y + home.y - corner.y }
+    if (c.type === 'add_node' && c.x !== undefined && c.y !== undefined) return { ...c, x: c.x + home.x - corner.x, y: c.y + home.y - corner.y }
     if (c.type === 'set_zone' && c.box) {
       const [a, b] = [back(c.box), back({ x: c.box.x + c.box.w, y: c.box.y + c.box.h })]
       return { ...c, box: { ...a, w: b.x - a.x, h: b.y - a.y } }
     }
-    const now = (c.type === 'move_node' || c.type === 'resize_node') && nodes[c.id]
-    if (!now) return c
+    const now = c.type === 'update_node' ? nodes[c.id] : undefined
+    if (!now || c.type !== 'update_node' || c.x === undefined || c.y === undefined) return c
     const card = standIn(doc, c.id)
     // A rotated shape moves by its visible border, and a folded one by its card.
     const [from, real] = [boxOf(view.nodes[card]!), card === c.id ? boxOf(doc.nodes[card]!) : boxes.get(card)!]

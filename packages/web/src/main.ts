@@ -243,10 +243,7 @@ const actions: Record<Action, () => void> = {
     edit.run(
       { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
       // Pins the positions first, so that grouping does not change the layout.
-      ...nodes.flatMap(({ id: node, x, y }): Command[] => [
-        { type: 'move_node', id: node, x, y },
-        { type: 'update_node', id: node, group: id },
-      ]),
+      ...nodes.map(({ id: node, x, y }): Command => ({ type: 'update_node', id: node, x, y, group: id })),
     )
     edit.select(id)
     edit.onEdit(id)
@@ -254,9 +251,12 @@ const actions: Record<Action, () => void> = {
   ungroup() {
     const { nodes, groups } = edit.picked
     const ids = new Set([...groups.map((g) => g.id), ...nodes.flatMap((n) => n.group ?? [])])
-    if (ids.size) edit.run(...[...ids].map((id): Command => ({ type: 'remove', id })))
+    if (ids.size) edit.run(...[...ids].map((id): Command => ({ type: 'remove', id, contents: 'keep' })))
   },
   tidy() {
+    // With figures selected, only those are tidied.
+    const picked = edit.picked.groups.filter((g) => g.template)
+    if (picked.length) return edit.run(...picked.map(({ id }): Command => ({ type: 'tidy', id })))
     if (!Object.keys(sync.doc.nodes).length) return
     edit.run({ type: 'tidy' })
     view.fit()
@@ -277,7 +277,7 @@ const actions: Record<Action, () => void> = {
     if (clip) edit.paste(clip, true)
   },
   reverse: () => edit.run(...edit.picked.edges.map(({ id, from, to }): Command => ({ type: 'update_edge', id, from: to, to: from }))),
-  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'bend_edge', id, route: null, sides: null, labelAt: null }))),
+  autoRoute: () => edit.run(...edit.picked.edges.map(({ id }): Command => ({ type: 'update_edge', id, route: null, sides: null, labelAt: null }))),
   copyLook: panel.copyLook,
   pasteLook: panel.pasteLook,
   back: () => reorder('back'),

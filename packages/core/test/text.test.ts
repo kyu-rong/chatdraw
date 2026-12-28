@@ -21,7 +21,7 @@ test('a single word shrinks as far as it can to avoid being cut', () => {
     const doc = execute(
       emptyDoc({ theme }),
       [
-        { type: 'draw_node', id: 'a', label: 'PostgreSQL', x: 0, y: 0 },
+        { type: 'add_node', id: 'a', label: 'PostgreSQL', x: 0, y: 0 },
         { type: 'update_node', id: 'a', icon: 'logos:postgresql' },
       ],
       me,
@@ -85,7 +85,7 @@ test('a slight overflow widens the box to keep one line, and a large one is spli
 test('a box moved by a person keeps its width and position when its text changes, and the others widen in place', () => {
   const s = web()
   s.submit(ai, shop)
-  s.submit(me, [{ type: 'move_node', id: 'api', x: 272, y: -300 }])
+  s.submit(me, [{ type: 'update_node', id: 'api', x: 272, y: -300 }])
   const before = s.doc.nodes
   const note = '주문 접수와 결제 요청 처리'
   s.submit(ai, [
