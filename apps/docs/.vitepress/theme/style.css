@@ -24,23 +24,48 @@
   word-break: keep-all;
 }
 
-/* Drawn for paper, so it stays light on a dark page. On a phone it scrolls sideways, because smaller letters cannot be read. */
+/* Drawn for paper, so it stays light on a dark page. */
 .picture {
   display: block;
   overflow-x: auto;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
+  background: #fff;
 }
 .picture svg {
   display: block;
-  min-width: 560px;
   width: 100%;
-  height: auto;
   max-height: 560px;
-  background: #fff;
+}
+.picture .tall {
+  display: none;
+}
+@media (max-width: 640px) {
+  .picture .wide {
+    display: none;
+  }
+  .picture .tall {
+    display: block;
+    max-height: none;
+  }
+  /* Tapped, it shows its letters larger and scrolls sideways. */
+  .picture.large svg:not(.tall) {
+    min-width: 760px;
+    max-height: none;
+  }
 }
 .picture + .picture {
   margin-top: 12px;
+}
+@media (max-width: 640px) {
+  p:has(> .picture + .picture) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .picture + .picture {
+    margin-top: 0;
+  }
 }
 
 .vp-doc th {

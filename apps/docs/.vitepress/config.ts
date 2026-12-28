@@ -40,7 +40,8 @@ export default defineConfig({
         const [, name] = /^picture:(.+)$/.exec(tokens[i]!.attrGet('src') ?? '') ?? []
         if (!name) return image(...args)
         const lang = /^(ko|zh)\//.exec((env as { relativePath: string }).relativePath)?.[1] as 'ko' | 'zh' | undefined
-        return `<span class="picture" role="img" aria-label="${md.utils.escapeHtml(tokens[i]!.content)}" v-pre>${picture(name, lang ?? 'en')}</span>`
+        // Given as one piece, because Vue dropped the second drawing of a picture when it took over the page.
+        return `<span class="picture" role="img" aria-label="${md.utils.escapeHtml(tokens[i]!.content)}" v-html="${md.utils.escapeHtml(JSON.stringify(picture(name, lang ?? 'en')))}"></span>`
       }
     },
   },

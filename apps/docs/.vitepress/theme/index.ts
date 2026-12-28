@@ -7,5 +7,8 @@ import './style.css'
 
 export default {
   extends: DefaultTheme,
-  enhanceApp: ({ app }) => void app.component('Home', Home),
+  enhanceApp({ app }) {
+    app.component('Home', Home)
+    if (!import.meta.env.SSR) document.addEventListener('click', ({ target }) => (target as Element).closest('.picture')?.classList.toggle('large'))
+  },
 } satisfies Theme

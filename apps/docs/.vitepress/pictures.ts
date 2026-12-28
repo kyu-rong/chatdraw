@@ -270,16 +270,26 @@ const pictures: Record<string, Picture> = {
 
 const library = new IconLibrary('')
 
+/** A wide picture comes twice, and a phone shows the second one, which runs from top to bottom. */
 export function picture(name: string, lang: Lang): string {
+  const wide = drawn(name, lang)
+  const tall = drawn(name, lang, true)
+  const width = (svg: string) => Number(/ width="(\d+)/.exec(svg)![1])
+  return width(tall) < width(wide) * 0.75 ? wide.replace('<svg', '<svg class="wide"') + tall.replace('<svg', '<svg class="tall"') : wide
+}
+
+function drawn(name: string, lang: Lang, turned = false): string {
   const found = pictures[name]
   if (!found) throw new Error(`There is no picture "${name}" in pictures.ts`)
   const commands = found.draw((...words) => words[{ en: 0, ko: 1, zh: 2 }[lang]]!)
-  for (const command of commands)
+  for (const command of commands) {
+    if (turned && command.type === 'add_node' && command.cell) command.cell = { col: command.cell.row, row: command.cell.col }
     if (command.type === 'add_node' && command.icon) {
       const icon = library.pick(command.icon)
       if (!icon) throw new Error(`There is no icon "${command.icon}"`)
       command.icon = icon
     }
+  }
   const doc = execute(emptyDoc({ template: found.template ?? 'free', theme: found.theme ?? 'clean', lang }), commands, { kind: 'agent', id: 'docs', name: 'docs' })
   return toSvg(buildScene(doc), (icon, ink) => {
     const svg = library.svg(icon)
