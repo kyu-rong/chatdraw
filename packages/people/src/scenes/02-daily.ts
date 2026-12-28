@@ -393,7 +393,7 @@ export const scenes: Scene[] = [
     en: 'Paying by card',
     zh: '刷卡付款',
     people: ['customer', 'clerk'],
-    box: [-112, 0, 236, 222],
+    box: [-120, 0, 244, 222],
     draw: ({ customer, clerk }) =>
       clerk({ ...st, at: 50, flip: true, arms: [HANG, { hand: [45, 110], elbowNear: [18, 116], shape: 'hold', angle: -4 }], face: 'smile' }) +
       p.counter(-4, 122) +
@@ -402,11 +402,11 @@ export const scenes: Scene[] = [
       line('M83 114h4M91 114h4M99 114h4M83 119h4M91 119h4M99 119h4', { w: 2.2 }) +
       customer({
         ...st,
-        at: -76,
-        arms: [{ hand: [46, 111], elbowNear: [6, 118], shape: 'hold', angle: -4 }, 'rest'],
+        at: -84,
+        arms: [{ hand: [54, 111], elbowNear: [6, 118], shape: 'hold', angle: -4 }, 'rest'],
         face: 'smile',
         held:
-          '<g transform="translate(19 0)">' +
+          '<g transform="translate(27 0)">' +
           line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: palette.blue[300], w: 2.4 }) +
           line('M33 106H57', { w: 2.4, stroke: palette.blue[600] }) +
           line('M41 109h5v3h-5z', { fill: colors.gold, w: 1 }) +

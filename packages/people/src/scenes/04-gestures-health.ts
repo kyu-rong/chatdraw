@@ -89,12 +89,12 @@ export const scenes: Scene[] = [
     en: 'Making an OK sign overhead',
     zh: '双臂举过头顶比圈',
     looks: { person: { top: 'turtle' } },
-    box: [-72, -14, 164, 236],
+    box: [-72, -26, 164, 248],
     draw: ({ person }) =>
       person({
         arms: [
-          { hand: [-11, -2], elbow: [-44, 30], shape: 'flat' },
-          { hand: [11, -2], elbow: [44, 30], shape: 'flat' },
+          { hand: [-12, -6], elbow: [-46, 18], shape: 'flat' },
+          { hand: [12, -6], elbow: [46, 18], shape: 'flat' },
         ],
         face: 'grin',
       }) + g(70, 8, ring(0, 0, 14, colors.success) + line('M-6 0l4.500 5l8 -9', { w: 3.8, stroke: palette.white })),
@@ -588,7 +588,7 @@ export const scenes: Scene[] = [
         ...st,
         at: -26,
         lean: 7,
-        arms: [{ hand: [38, 119], elbowNear: [16, 119], shape: 'grip', angle: 180 }, 'rest'],
+        arms: [{ hand: [38, 119], elbowNear: [16, 119], shape: 'clutch', angle: 0 }, 'rest'],
         up: 4,
         face: 'calm',
         must: { top: 'scrubs', shirt: clothes.sky, bottom: 'pants', pants: clothes.sky },
@@ -600,7 +600,7 @@ export const scenes: Scene[] = [
             line('M2 -3.500h26v7h-26z', w) +
             line('M16 -3.500h12v7h-12z', f(palette.teal[200])) +
             line('M12 -3.500v3M16 -3.500v3M20 -3.500v3M24 -3.500v3', { w: 1.5 }) +
-            line('M28 0h7', { w: 1.8 }),
+            line('M28 0h14', { w: 1.8 }),
           1,
         ),
       }),

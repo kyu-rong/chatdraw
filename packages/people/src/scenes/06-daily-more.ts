@@ -370,13 +370,13 @@ export const scenes: Scene[] = [
         nod: [2, 2],
         up: 5,
         arms: [
-          { hand: [55, 116], elbow: [27, 128], shape: 'clutch', angle: -8 },
-          { hand: [62, 109], elbow: [38, 101], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
+          { hand: [48, 117], elbow: [22, 128], shape: 'clutch', angle: -8 },
+          { hand: [54, 109], elbow: [33, 100], shoulder: 10, shape: 'flat', angle: 14, onTop: true },
         ],
         face: 'smile',
       }) +
       line('M66 96V101', { w: 6, stroke: palette.blue[300] }) +
-      line('M52 123l-2 4M84 119l2 5M57 101l-5 -3', { w: 2.8, stroke: colors.waterEdge }) +
+      line('M58 125l-2 4M80 118l3 5M75 101l4 -4', { w: 2.8, stroke: colors.waterEdge }) +
       line('M98 128v-10h12v10z', f(palette.red[100])) +
       line('M104 117v-6h-5', { w: 2.8 }),
   }),
@@ -472,7 +472,7 @@ export const scenes: Scene[] = [
     ko: '엘리베이터를 기다린다',
     en: 'Waiting for an elevator',
     zh: '等电梯',
-    box: [-122, -4, 232, 226],
+    box: [-130, -4, 240, 226],
     draw: ({ person }) =>
       line('M-2 18H104V212H-2Z', f(palette.gray[100])) +
       line('M8 25H94V212H8Z', f(palette.gray[50])) +
@@ -484,7 +484,7 @@ export const scenes: Scene[] = [
       line('M-23 103h17v34h-17z', f(palette.gray[50])) +
       ring(-14.5, 113, 5, palette.orange[300]) +
       ring(-14.5, 127, 5) +
-      person({ ...st, at: -90, arms: [{ hand: [51, 115], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
+      person({ ...st, at: -98, arms: [{ hand: [59, 114], elbowNear: [20, 122], shape: 'point', angle: -2 }, 'rest'], face: 'calm' }),
   }),
   scene({
     name: 'newspaper',
