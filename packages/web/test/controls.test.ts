@@ -13,8 +13,7 @@ const shape = look('stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opac
 const place = { x: ['editor/commands.ts', 'drag'], y: ['editor/commands.ts', 'drag'], w: ['editor/commands.ts', 'drag a corner'], h: ['editor/commands.ts', 'drag a corner'] } as const
 const typed: Control = ['ui/label.ts', '[data-action="label"]']
 const star: Control = ['main.ts', '[data-action="emphasis"]']
-/** A person cannot do this on screen yet. It comes with editing people by clicking them. */
-const people: Control = ['ui/icons.ts', 'no control yet']
+const people: Control = ['ui/people.ts', '#people-names']
 const icon: Control = ['ui/icons.ts', '[data-action="icon"]']
 
 /**
@@ -95,6 +94,42 @@ const controls: { [K in CommandName]: { [F in Fields<K>]-?: Control } } = {
   set_meta: { title: ['main.ts', '#title'], theme: ['main.ts', '#themes'], lang: ['ui/label.ts', 'double-click the title of a zone'] },
   set_template: { template: ['main.ts', '#structures'] },
 }
+
+/**
+ * What a drawing can start with, and the button for it that is on screen while nothing is selected. Changing a thing is no use
+ * to a person who cannot make it, so a new field of add_node has to be put here or in `later`, and a new add_ command here.
+ */
+const starts = {
+  shape: '[data-action="rect"]',
+  label: '[data-action="text"]',
+  columns: '[data-action="newTable"]',
+  people: '[data-action="newPerson"]',
+  icon: '[data-action="newIcon"]',
+  add_section: '[data-action="addFigure"]',
+  // A circle is drawn with the ellipse in a Venn diagram, and boxes are grouped after they are drawn.
+  add_set: '[data-action="ellipse"]',
+  add_group: '[data-action="rect"]',
+  connect: '[data-action="arrow"]',
+} satisfies Partial<Record<Fields<'add_node'> | CommandName, string>>
+/** Fields that only change a box that is already there */
+const later = [
+  ...(['x', 'y', 'w', 'h', 'angle', 'cell', 'zone', 'group', 'in', 'set', 'note', 'link', 'emphasis', 'scale'] as const),
+  ...(['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity', 'size'] as const),
+]
+type Undecided = Exclude<Fields<'add_node'> | Extract<CommandName, `add_${string}`>, keyof typeof starts | (typeof later)[number] | 'add_node'>
+const undecided: [Undecided] extends [never] ? true : Undecided = true
+
+test('a person can start everything from an empty canvas, with few choices at once', () => {
+  assert.ok(undecided)
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const part = (from: string, to: string) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)))
+  const [toolbar, more] = [part('<nav', '</nav>'), part('<div id="add"', '</div>')]
+  for (const [thing, how] of Object.entries(starts)) assert.ok((toolbar + more).includes(how.slice(1, -1)), `${thing}: ${how} is not in the toolbar or in the + list`)
+  // If one of these fails, put things together or behind a search instead of raising the number.
+  const count = (html: string) => html.split('<button').length - 1
+  assert.ok(count(toolbar) <= 12, 'too many buttons in the toolbar')
+  assert.ok(count(more) <= 5, 'too many choices in the + list')
+})
 
 test('everything that the commands can do has a control on screen', () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')

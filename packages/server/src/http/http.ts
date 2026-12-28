@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
 import { CommandError, MAX_IMAGES, MAX_IMAGE_LENGTH, clientMessageSchema, inked, type Actor, type ClientMessage, type ServerMessage } from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
+import { actions, topics } from '@chatdraw/people'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { aiStatus, logins, type Ai } from '../ai/ai.ts'
 import { Chat } from '../ai/chat.ts'
@@ -65,6 +66,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       const named = url.pathname === '/api/icons' && url.searchParams.get('name')
       if (named) return send(200, 'application/json', JSON.stringify(rooms.library.pick(named) ?? null))
       if (url.pathname === '/api/icons') return send(200, 'application/json', JSON.stringify(rooms.library.search(url.searchParams.get('q') ?? '', 24)))
+      if (url.pathname === '/api/people') return send(200, 'application/json', JSON.stringify({ actions: actions(), topics }))
       if (url.pathname === '/api/ai' && req.method === 'GET') return send(200, 'application/json', JSON.stringify(await aiStatus(ai)), { 'cache-control': 'no-store' })
       const account = url.pathname.match(/^\/api\/ai\/login\/([a-z]+)$/)?.[1]
       if (account) {

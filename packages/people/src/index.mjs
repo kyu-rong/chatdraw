@@ -8,6 +8,8 @@ import * as sports from './scenes/05-sports-play.mjs'
 import * as more from './scenes/06-daily-more.mjs'
 import * as work from './scenes/07-work.mjs'
 
+export { topics } from './topics.mjs'
+
 /**
  * A scene is { name, ko, people, looks, box, draw }. `people` names everyone in it, the main person first, and each pose says
  * `who` it is. A scene with one person leaves both out. `looks` says how someone looks unless a drawing gives another

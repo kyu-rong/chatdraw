@@ -23,6 +23,10 @@ export const looks: Look[]
  */
 export function actions(): { name: string; ko: string; people: string[] }[]
 
+export type Topic = 'often' | 'talk' | 'office' | 'service' | 'daily' | 'health' | 'play' | 'jobs'
+/** The names of the actions by topic, for choosing by hand. `often` repeats a few from the others. */
+export const topics: Record<Topic, string[]>
+
 /**
  * Draws an action as SVG. `people` gives looks by name, such as { teacher: ann, student: bob }.
  * Everyone else gets a ready-made look, always the same one in the same picture.

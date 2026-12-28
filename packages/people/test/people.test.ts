@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { hairs } from '../src/clothes/hair.mjs'
 // @ts-expect-error: inside the package, without types
 import { tops } from '../src/clothes/tops.mjs'
-import { actions, draw, type Look, looks } from '../src/index.mjs'
+import { actions, draw, type Look, looks, topics } from '../src/index.mjs'
 
 /** The same look for everyone in the picture */
 const all = (people: string[], look: Look) => Object.fromEntries(people.map((who) => [who, look]))
@@ -15,6 +15,13 @@ const all = (people: string[], look: Look) => Object.fromEntries(people.map((who
 test('has a name of its own for every action', () => {
   const names = actions().map(({ name }) => name)
   assert.equal(new Set(names).size, names.length)
+})
+
+test('puts every action in one topic, so that a person can find it without searching', () => {
+  const { often, ...rest } = topics
+  const names = actions().map(({ name }) => name)
+  assert.deepEqual(Object.values(rest).flat().sort(), names.toSorted())
+  for (const name of often) assert.ok(names.includes(name), name)
 })
 
 test('draws every action with every look, without broken numbers', () => {

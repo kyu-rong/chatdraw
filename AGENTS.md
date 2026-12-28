@@ -4,6 +4,7 @@ For any AI coding agent. People should start with [CONTRIBUTING.md](CONTRIBUTING
 
 - [docs/architecture.md](docs/architecture.md) shows where things are and the rules to keep.
 - Run `pnpm verify` before you say that something works.
+- Whatever the AI can make or change, a person can too, starting from an empty canvas. Add the control in the same change, and put rare things in the + list or behind a search so that few choices show at once.
 - Never change files in `diagrams/`. They are the user's own drawings.
 - Do not push or open a pull request until the user says so.
 

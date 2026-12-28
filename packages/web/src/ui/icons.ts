@@ -5,23 +5,33 @@ import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
 
-/** The dialog for finding or adding icons. Returns a function that opens it. */
-export function setupIcons(edit: Editor, sync: SyncClient) {
+/** Shown before anything is searched, so that the dialog does not open empty */
+const COMMON = [
+  ...['user', 'smartphone', 'globe', 'server', 'database', 'cloud', 'mail', 'lock', 'credit-card'].map((name) => `lucide:${name}`),
+  ...['aws-lambda', 'aws-s3', 'postgresql', 'redis', 'kafka-icon', 'docker-icon', 'kubernetes', 'github-icon', 'slack-icon'].map((name) => `logos:${name}`),
+]
+
+/** The dialog for finding or adding icons. Returns a function that opens it, for the selected box or for a new one. */
+export function setupIcons(edit: Editor, sync: SyncClient, toPeople: () => void) {
   const icons = $<HTMLDialogElement>('#icons')
   const query = $<HTMLInputElement>('#icon-query')
   let searching = 0
+  let add: ((fields: { icon: string }) => void) | undefined
   const setIcon = (icon: string | null) => {
+    icons.close()
+    if (add) return icon && add({ icon })
     const id = edit.selected
     if (id && sync.doc.nodes[id]) edit.run({ type: 'update_node', id, icon })
     else if (id && sync.doc.groups[id]) edit.run({ type: 'update_group', id, icon })
-    icons.close()
   }
   const iconNote = $('#icon-note')
   const findIcons = async () => {
     const turn = ++searching
-    const found = (await (await fetch(`/api/icons?q=${encodeURIComponent(query.value)}`)).json()) as string[]
+    const searched = query.value.trim()
+    const own = (await (await fetch(`/api/icons?q=${encodeURIComponent(query.value)}`)).json()) as string[]
     if (turn !== searching) return // Results of an earlier search that arrived late
-    iconNote.textContent = found.length ? '' : query.value.trim() ? t().noIcon : t().addIconHint
+    const found = searched ? own : [...own, ...COMMON]
+    iconNote.textContent = !searched ? t().addIconHint : found.length ? '' : t().noIcon
     $('#icon-results').replaceChildren(
       ...found.map((id) => {
         const button = document.createElement('button')
@@ -46,10 +56,18 @@ export function setupIcons(edit: Editor, sync: SyncClient) {
     else iconNote.textContent = t().badIcon
   }
   $('#icon-clear').onclick = () => setIcon(null)
+  $('#icon-people').onclick = () => {
+    icons.close()
+    toPeople()
+  }
   icons.onclick = (e) => e.target === icons && icons.close()
 
-  return () => {
-    if (!edit.selected || sync.doc.edges[edit.selected] || zoneOf(edit.selected)) return
+  return (adding?: typeof add) => {
+    add = adding
+    if (!add && (!edit.selected || sync.doc.edges[edit.selected] || zoneOf(edit.selected))) return
+    $('#icon-clear').hidden = Boolean(add)
+    // Only a box can be a picture of people.
+    $('#icon-people').hidden = Boolean(add) || !sync.doc.nodes[edit.selected!]
     query.value = ''
     $('#icon-results').replaceChildren()
     icons.showModal()
