@@ -28,7 +28,8 @@ export function toSvg(scene: Scene, iconHref: (icon: string, ink?: string) => st
   const box = `${x - pad} ${y - pad} ${w + pad * 2} ${h + pad * 2}`
   const { paper, grid } = scene.theme.color
   const back = (fill: string) => `<rect x="${x - pad}" y="${y - pad}" width="100%" height="100%" fill="${fill}"/>`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w + pad * 2}" height="${h + pad * 2}" font-family="${escape(scene.theme.font.family)}">${styles && `<style>${styles}</style>`}
+  // Inside a page it gets smaller on a narrow screen, but never larger than its own size.
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w + pad * 2}" height="${h + pad * 2}" style="max-width:100%;height:auto" font-family="${escape(scene.theme.font.family)}">${styles && `<style>${styles}</style>`}
 ${back(paper)}${grid ? `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse"><path d="M${GRID} 0H0V${GRID}" fill="none" stroke="${grid}"/></pattern></defs>${back('url(#grid)')}` : ''}
 ${body}
 </svg>`

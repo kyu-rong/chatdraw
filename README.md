@@ -7,21 +7,45 @@
 
 English | [한국어](README.ko.md) | [简体中文](README.zh-CN.md)
 
-Draw diagrams with the AI you already use, then fix the details by hand. Inspired by [Excalidraw](https://github.com/excalidraw/excalidraw).
+**Diagrams, drawn with the AI you already use.**
 
-[![Asking for a diagram, changing its look and exporting it](docs/demo.gif)](docs/demo.mp4)
+Ask for a diagram in your own words, then move, rename or delete anything yourself.
+
+![Design concert ticketing on AWS for a million people arriving at once. Keep them in line, never sell a seat twice, and keep selling when the payment provider or a whole region goes down.](docs/images/readme/en.gif)
+
+<sub>Claude Opus 5.6 drew this with high reasoning. Only the time it spent thinking is shortened, and nothing is sped up.</sub>
 
 ## Start
 
 ```bash
-npx chatdraw   # Node 24 or later
+npx chatdraw
 ```
 
-Connect Claude Code, Codex, ChatGPT, OpenRouter or an API key in the panel at the top right, and ask for a diagram. Press `/` to see everything else you can do.
+You need [Node](https://nodejs.org) 24 or later. Your browser opens. Connect an AI in the panel at the top right: Claude Code or Codex on your computer, a ChatGPT or OpenRouter account, or an API key. Then ask for a diagram.
 
-Diagrams and logins stay on your computer. Only what you ask the AI is sent to it.
+Diagrams and sign-ins stay on your computer. Only your request and the drawing go to the AI you chose.
 
-To draw from Claude Code, Codex or Grok Build, keep chatdraw running and connect it once:
+## Why chatdraw
+
+The best AI this year may not be the best one next year, so chatdraw is not tied to any company. [pi](https://github.com/earendil-works/pi) connects them all, and your drawings stay the same when you switch.
+
+![Claude, GPT, Gemini, Grok and the next AI all reach chatdraw through pi](docs/images/readme/swap-en.png)
+
+- **You can do everything the AI can.** Both use the same commands on the same canvas, starting from an empty one.
+- **The AI decides what to draw, and a layout engine decides where.** Each does what it is good at.
+- **One undo takes back a whole request.** What you changed yourself stays.
+
+## More drawings from one request
+
+| One table holds the order number, customer, address, products, categories and quantities. Show step by step how it splits from first to third normal form. | Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh. |
+| --- | --- |
+| [![One table holds the order number, customer, address, products, categories and quantities. Show step by step how it splits from first to third normal form.](docs/images/examples/normal-en.svg)](docs/images/examples/normal-en.svg) | [![Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh.](docs/images/examples/login-en.svg)](docs/images/examples/login-en.svg) |
+| **Draw a new developer's first day as a story with people: arriving, greeting the team, a meeting, lunch and going home.** | **Compare what product managers, designers and developers do in a Venn diagram, including what they share.** |
+| [![Draw a new developer's first day as a story with people: arriving, greeting the team, a meeting, lunch and going home.](docs/images/examples/story-en.svg)](docs/images/examples/story-en.svg) | [![Compare what product managers, designers and developers do in a Venn diagram, including what they share.](docs/images/examples/venn-en.svg)](docs/images/examples/venn-en.svg) |
+
+## Ask from your own tool
+
+Keep chatdraw running and connect the tool you use once:
 
 ```bash
 claude mcp add --transport http chatdraw http://localhost:4747/mcp
@@ -29,23 +53,7 @@ codex mcp add chatdraw --url http://localhost:4747/mcp
 grok mcp add chatdraw http://localhost:4747/mcp
 ```
 
-Other tools that support MCP can use the same address.
-
-## Examples
-
-Each was drawn from the single request below it.
-
-| <img src="docs/images/aws-multi-region.svg" width="420" alt="Design a multi-region online store on AWS that survives a region failure."> | <img src="docs/images/aws-rag.svg" width="420" alt="Design a RAG chatbot on AWS with Bedrock: document ingestion, embeddings, vector search, guardrails, chat API and monitoring."> |
-| --- | --- |
-| Design a multi-region online store on AWS that survives a region failure. | Design a RAG chatbot on AWS with Bedrock: document ingestion, embeddings, vector search, guardrails, chat API and monitoring. |
-
-<img src="docs/images/db-marketplace.svg" width="860" alt="Design the database of an online marketplace: users, sellers, products, variants, carts, orders, payments, shipments and reviews.">
-
-Design the database of an online marketplace: users, sellers, products, variants, carts, orders, payments, shipments and reviews.
-
-<img src="docs/images/sequence-login.svg" width="640" alt="Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh.">
-
-Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh.
+Then ask it to draw in chatdraw. Other tools that support MCP can use the same address.
 
 ## Develop
 
@@ -55,4 +63,10 @@ pnpm dev      # http://localhost:4747
 pnpm verify   # all checks
 ```
 
-[Architecture](docs/architecture.md) · [Comparison with other tools](docs/comparison.md) · [MIT license](LICENSE)
+[How to contribute](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Comparison with other tools](docs/comparison.md)
+
+## Thanks
+
+Inspired by [Excalidraw](https://github.com/excalidraw/excalidraw). [pi](https://github.com/earendil-works/pi) connects the AI providers and runs the AI, and drawings use [Rough.js](https://github.com/rough-stuff/rough), [Lucide](https://lucide.dev), [SVG Logos](https://github.com/gilbarbara/logos) and open fonts. [Every project and its license](apps/docs/how.md#built-on-open-source).
+
+[MIT license](LICENSE)

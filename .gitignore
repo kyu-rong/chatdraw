@@ -1,6 +1,7 @@
 node_modules
 dist
 packages/cli/web
+apps/docs/.vitepress/cache
 packages/cli/README.md
 packages/cli/LICENSE
 diagrams

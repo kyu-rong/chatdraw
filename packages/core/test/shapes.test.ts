@@ -130,3 +130,8 @@ test('all text that a person can edit is marked', () => {
   assert.equal(card[0], 'name')
   assert.ok(card.length > 1 && card.slice(1).every((part) => !part))
 })
+
+test('an SVG gets smaller in a narrow page and keeps its shape', () => {
+  const [root] = /<svg[^>]*>/.exec(toSvg(buildScene(run(emptyDoc(), shape('a', 0))), () => undefined))!
+  assert.match(root, /viewBox="[^"]+" width="\d+" height="\d+" style="max-width:100%;height:auto"/)
+})

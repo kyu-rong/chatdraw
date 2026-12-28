@@ -62,7 +62,8 @@ export type ChatItem =
   | { role: 'assistant'; text: string; sources?: Page[] }
   | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[]; pages?: Page[] }
   | ({ role: 'question' } & Question)
-  | { role: 'error'; code: 'key' | 'limit' | 'provider'; text?: string }
+  /** from is the id of the provider that refused. */
+  | { role: 'error'; code: 'key' | 'limit' | 'provider'; text?: string; from?: string }
 
 /** The response of GET /api/ai. It never contains keys or login details. */
 export interface AiStatus {

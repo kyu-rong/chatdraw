@@ -120,7 +120,7 @@ export class Chat {
         this.emit(this.items.length - 1)
       }
     } catch (error) {
-      if (agent === this.agent) this.push({ role: 'error', code: 'provider', text: (error as Error).message.slice(0, 300) })
+      if (agent === this.agent) this.push({ role: 'error', code: 'provider', text: (error as Error).message.slice(0, 300), from: agent?.state.model.provider })
     } finally {
       // If it ended at the call limit, the provider may still be waiting for the next tool result.
       if (agent?.sessionId) cleanupSessionResources(agent.sessionId)
@@ -246,7 +246,7 @@ export class Chat {
           writing = undefined
         }
         if (stopReason !== 'error') return
-        this.push({ role: 'error', code: 'provider', text: (event.message.errorMessage ?? '').slice(0, 300) })
+        this.push({ role: 'error', code: 'provider', text: (event.message.errorMessage ?? '').slice(0, 300), from: event.message.provider })
       } else if (event.type === 'tool_execution_start') {
         if (running.has(event.toolCallId) || event.toolName === 'ask_user') return
         const { queries, question } = (event.args ?? {}) as { queries?: unknown; question?: unknown }

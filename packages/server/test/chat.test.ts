@@ -110,7 +110,7 @@ test('reports an AI error and handles the next request normally', { timeout: 500
   faux.setResponses([fauxAssistantMessage('', { stopReason: 'error', errorMessage: 'invalid x-api-key' }), fauxAssistantMessage('ok')])
   me.send({ type: 'chat', text: 'b', model })
   await settled(me, 4)
-  assert.deepEqual(me.state.chat[3], { role: 'error', code: 'provider', text: 'invalid x-api-key' })
+  assert.deepEqual(me.state.chat[3], { role: 'error', code: 'provider', text: 'invalid x-api-key', from: 'faux' })
   me.send({ type: 'chat', text: 'c', model })
   await settled(me, 6)
   assert.deepEqual(me.state.chat[5], { role: 'assistant', text: 'ok' })
@@ -118,7 +118,7 @@ test('reports an AI error and handles the next request normally', { timeout: 500
   faux.setResponses([fauxAssistantMessage('', { stopReason: 'error', errorMessage: '401 {"type":"error"}' })])
   me.send({ type: 'chat', text: 'k', model })
   await settled(me, 8)
-  assert.deepEqual(me.state.chat[7], { role: 'error', code: 'provider', text: '401 {"type":"error"}' })
+  assert.deepEqual(me.state.chat[7], { role: 'error', code: 'provider', text: '401 {"type":"error"}', from: 'faux' })
 
   const calls = faux.state.callCount
   faux.setResponses(Array.from({ length: MAX_TURNS + 5 }, () => fauxAssistantMessage([fauxToolCall('get_diagram', {})], { stopReason: 'toolUse' })))

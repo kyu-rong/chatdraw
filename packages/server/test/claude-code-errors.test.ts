@@ -16,7 +16,7 @@ test('reports a failure of Claude Code, stops endless calls and leaves no proces
     return me.state.chat.at(-1)!
   }
   await me.until(() => me.state.doc)
-  assert.deepEqual(await ask('fail'), { role: 'error', code: 'provider', text: 'usage limit reached' })
+  assert.deepEqual(await ask('fail'), { role: 'error', code: 'provider', text: 'usage limit reached', from: 'claude-code' })
   assert.deepEqual(await ask('loop'), { role: 'error', code: 'limit' })
   await new Promise((r) => setTimeout(r, 200))
   const running = spawnSync('ps', ['-axo', 'ppid,command'], { encoding: 'utf8' })

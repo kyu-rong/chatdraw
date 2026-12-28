@@ -8,7 +8,7 @@ const layers = {
 }
 const directions = Object.entries(layers).flatMap(([name, folders]) =>
   folders.map((folder, i) => ({
-    files: [`packages/${name}/src/${folder}/**`],
+    files: [`{apps,packages}/${name}/src/${folder}/**`],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -31,7 +31,7 @@ export default defineConfig({
     options: { typeAware: true },
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
     jsPlugins: ['./lint.mjs'],
-    overrides: [...directions, { files: ['packages/web/src/**'], rules: { 'chatdraw/translated': 'error' } }],
+    overrides: [...directions, { files: ['apps/web/src/**'], rules: { 'chatdraw/translated': 'error' } }],
     rules: {
       'import/no-cycle': 'error',
       'chatdraw/every-language': 'error',
@@ -53,6 +53,6 @@ export default defineConfig({
     // Runs the rest even if one fails, to show everything that failed at once.
     bail: false,
     // Runs everything in parallel, and reuses the last result for steps whose files did not change.
-    tasks: { ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build'] } },
+    tasks: { ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build', 'docs:build'] } },
   },
 })
