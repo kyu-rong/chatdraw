@@ -24,4 +24,4 @@ They are files on your computer, in `~/.chatdraw/diagrams`. To use another folde
 npx chatdraw ./diagrams
 ```
 
-There is no chatdraw account or server. Only what you ask the AI is sent to it.
+There is no chatdraw account or server. When you ask the AI, only your request and the drawing are sent to it.

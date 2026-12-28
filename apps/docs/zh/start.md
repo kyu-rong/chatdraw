@@ -24,4 +24,4 @@ npx chatdraw
 npx chatdraw ./diagrams
 ```
 
-chatdraw 没有账号，也没有服务器，只有请求所需的内容会发送给 AI。
+chatdraw 没有账号，也没有服务器，向 AI 提出请求时，只会发送请求和当前的图。

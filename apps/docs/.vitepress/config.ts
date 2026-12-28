@@ -63,18 +63,18 @@ export default defineConfig({
     ko: {
       label: '한국어',
       lang: 'ko',
-      description: '쓰던 AI로 다이어그램을 그리고, 아쉬운 부분만 직접 고쳐 보세요.',
-      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결', '직접 고치기', '문제 해결', '왜 만들었나요', '어떻게 움직이나요'], {
-        outline: { label: '이 페이지에서' },
+      description: '쓰던 AI에게 말만 하면 다이어그램이 나옵니다. 아쉬운 부분은 바로 고치세요.',
+      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결하기', '직접 고치기', '문제 해결', '만든 이유', '작동 방식'], {
+        outline: { label: '목차' },
         docFooter: { prev: '이전', next: '다음' },
         sidebarMenuLabel: '메뉴',
         returnToTopLabel: '맨 위로',
         langMenuLabel: '언어',
-        darkModeSwitchLabel: '화면 모드',
-        lightModeSwitchTitle: '밝은 화면으로',
-        darkModeSwitchTitle: '어두운 화면으로',
+        darkModeSwitchLabel: '다크 모드',
+        lightModeSwitchTitle: '라이트 모드로 바꾸기',
+        darkModeSwitchTitle: '다크 모드로 바꾸기',
         skipToContentLabel: '본문으로 건너뛰기',
-        notFound: { title: '페이지를 찾을 수 없습니다', quote: '주소가 바뀌었거나 없는 페이지입니다.', linkText: '첫 화면으로', linkLabel: '첫 화면으로' },
+        notFound: { title: '페이지를 찾을 수 없습니다', quote: '주소가 바뀌었거나 삭제된 페이지입니다.', linkText: '홈으로', linkLabel: '홈으로' },
       }),
     },
     zh: {
