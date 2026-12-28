@@ -63,7 +63,7 @@ const DEFAULTS = {
   top: 'sweater',
   shirt: clothes.sky,
   second: undefined,
-  accent: palette.yellow100,
+  accent: palette.yellow[100],
   bottom: 'pants',
   pants: colors.outline,
   satba: '',

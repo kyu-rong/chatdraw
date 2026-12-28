@@ -322,7 +322,7 @@ export const scenes = [
         toes: [1, 1],
         look: 5,
         face: 'smile',
-        held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, palette.red300),
+        held: p.cart(82, 212) + bar(36, 129, 68, 129, 7, palette.red[300]),
       }),
   },
   {

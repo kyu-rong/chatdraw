@@ -3,7 +3,7 @@ import { person as P } from '../body/person.mjs'
 import { prop as p } from '../props.mjs'
 import { w, st, HANG, HID, step, seat, chair } from './kit.mjs'
 import { bar, line } from '../pen.mjs'
-const mug = (x, y, c = palette.red100) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
+const mug = (x, y, c = palette.red[100]) => `<g transform="translate(${x} ${y})">${line('M-8 -9H8V6Q8 10 4 10H-4Q-8 10 -8 6Z', { fill: c })}${line('M8 -5Q16 -5 14 2Q13 6 8 5')}</g>`
 const steam = (x, y) => line(`M${x - 4} ${y}q-3 -4 0 -7M${x + 4} ${y}q-3 -4 0 -7`, { w: 2.2 })
 const sheet = (x, y, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})">${line('M-11 -14H11V14H-11Z', w)}${line('M-6 -7H6M-6 -1H6M-6 5H1', { w: 2 })}</g>`
 const box = (x, y, W, H) => line(`M${x - W / 2} ${y - H / 2}h${W}v${H}h${-W}z`, { fill: colors.cardboard }) + line(`M${x - 7} ${y - H / 2}v13h14v-13`)
@@ -150,9 +150,9 @@ export const scenes = [
           bar(37, 112, 24, -34, 6, colors.wood) +
           line('M37 112q1 9 -5 9t-5.500 -5', { w: 8 }) +
           line('M37 112q1 9 -5 9t-5.500 -5', { w: 3, stroke: colors.wood }) +
-          line('M-36 8Q-26 -34 24 -36Q70 -32 84 8Q74 -2 64 6Q54 -4 44 5Q34 -5 24 5Q14 -5 4 5Q-6 -4 -16 6Q-26 -2 -36 8Z', { fill: palette.blue100 }) +
+          line('M-36 8Q-26 -34 24 -36Q70 -32 84 8Q74 -2 64 6Q54 -4 44 5Q34 -5 24 5Q14 -5 4 5Q-6 -4 -16 6Q-26 -2 -36 8Z', { fill: palette.blue[100] }) +
           line('M24 -36v-6'),
-      }) + line('M-52 30l-5 14M-44 74l-5 14M96 30l-5 14M92 86l-5 14M-56 122l-5 14M98 140l-5 14', { w: 2.2, stroke: palette.blue400 }),
+      }) + line('M-52 30l-5 14M-44 74l-5 14M96 30l-5 14M92 86l-5 14M-56 122l-5 14M98 140l-5 14', { w: 2.2, stroke: palette.blue[400] }),
   },
   {
     name: 'late',
@@ -408,8 +408,8 @@ export const scenes = [
         face: 'smile',
         held:
           '<g transform="translate(11 0)">' +
-          line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: palette.blue300, w: 2.4 }) +
-          line('M33 106H57', { w: 2.4, stroke: palette.blue600 }) +
+          line('M34 102H56Q58 102 58 104V113Q58 115 56 115H34Q32 115 32 113V104Q32 102 34 102Z', { fill: palette.blue[300], w: 2.4 }) +
+          line('M33 106H57', { w: 2.4, stroke: palette.blue[600] }) +
           line('M41 109h5v3h-5z', { fill: colors.gold, w: 1 }) +
           '</g>',
       }),
@@ -446,7 +446,7 @@ export const scenes = [
     draw: () =>
       [-120, -42, 44, 126]
         .map((x, i, all) =>
-          i < 3 ? line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 7 }) + line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 3, stroke: palette.red400 }) : '',
+          i < 3 ? line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 7 }) + line(`M${x} 134Q${(x + all[i + 1]) / 2} 156 ${all[i + 1]} 134`, { w: 3, stroke: palette.red[400] }) : '',
         )
         .join('') +
       [-120, -42, 44, 126].map((x) => bar(x, 130, x, 208, 5, colors.metal) + line(`M${x - 9} 211h18`, { w: 5 }) + line(`M${x} 127h.1`, { w: 10 })).join('') +

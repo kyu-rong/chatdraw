@@ -32,16 +32,16 @@ export const prop = {
     bar(x - 21, y, x + 36, y, 6, colors.metal),
   /** A phone seen from behind: the person holding it sees the screen, we see the case and the lenses */
   phone: (x, y) =>
-    line(`M${x - 5} ${y - 16}h10q3 0 3 3v24q0 3 -3 3h-10q-3 0 -3 -3v-24q0 -3 3 -3z`, { fill: palette.gray500 }) +
+    line(`M${x - 5} ${y - 16}h10q3 0 3 3v24q0 3 -3 3h-10q-3 0 -3 -3v-24q0 -3 3 -3z`, { fill: palette.gray[500] }) +
     line(`M${x - 5.5} ${y - 13.5}h5q1 0 1 1v6q0 1 -1 1h-5z`, { fill: colors.darkPlastic, w: 1.4 }) +
-    `<circle cx="${x - 3}" cy="${y - 9.8}" r="1.300" fill="${palette.white}"/><circle cx="${x + 3.6}" cy="${y - 11.5}" r="1.100" fill="${palette.yellow100}"/>` +
+    `<circle cx="${x - 3}" cy="${y - 9.8}" r="1.300" fill="${palette.white}"/><circle cx="${x + 3.6}" cy="${y - 11.5}" r="1.100" fill="${palette.yellow[100]}"/>` +
     line(`M${x - 1.5} ${y + 3}h3`, { w: 2, stroke: colors.metal }),
   /** A phone turned toward the person on its left: we see its edge and the lit screen */
   mobile: (x, y) =>
-    line(`M${x - 4} ${y - 14}L${x + 4} ${y - 17}Q${x + 6} ${y - 17} ${x + 6} ${y - 15}V${y + 12}Q${x + 6} ${y + 14} ${x + 4} ${y + 14.5}L${x - 4} ${y + 17}Z`, { fill: palette.gray500 }) +
+    line(`M${x - 4} ${y - 14}L${x + 4} ${y - 17}Q${x + 6} ${y - 17} ${x + 6} ${y - 15}V${y + 12}Q${x + 6} ${y + 14} ${x + 4} ${y + 14.5}L${x - 4} ${y + 17}Z`, { fill: palette.gray[500] }) +
     line(`M${x - 1.4} ${y - 11}V${y + 11.5}`, { w: 3, stroke: colors.litScreen }),
   book: (x, y) =>
-    line(`M${x} ${y + 17}H${x - 27}V${y - 9}H${x + 27}V${y + 17}Z`, { fill: palette.red600 }) +
+    line(`M${x} ${y + 17}H${x - 27}V${y - 9}H${x + 27}V${y + 17}Z`, { fill: palette.red[600] }) +
     line(`M${x} ${y - 10}q-12 -8 -24 -2v24q12 -5 24 2q12 -7 24 -2v-24q-12 -6 -24 2z`, w) +
     line(`M${x} ${y - 10}v24`) +
     line(`M${x - 19} ${y - 7}q7 -3 14 1M${x - 19} ${y - 1}q7 -3 14 1M${x + 5} ${y - 6}q7 -4 14 -1M${x + 5} ${y}q7 -4 14 -1`, { w: 1.7, stroke: colors.printedText }),
@@ -54,32 +54,32 @@ export const prop = {
     line(`M${x + 2} ${y + 2}h60v48h-60z`, { fill: colors.paper, w: 2.2 }) +
     line(`M${x + 8} ${y + 42}h48`, { w: 2 }) +
     [
-      [12, 10, palette.blue100],
-      [24, 18, palette.green100],
-      [36, 14, palette.yellow100],
-      [48, 26, palette.red300],
+      [12, 10, palette.blue[100]],
+      [24, 18, palette.green[100]],
+      [36, 14, palette.yellow[100]],
+      [48, 26, palette.red[300]],
     ]
       .map(([a, h, c]) => line(`M${x + a - 3} ${y + 42}v${0 - h}h8v${h}z`, { fill: c, w: 2 }))
       .join(''),
   glass: (x, y) =>
-    bar(x + 1, y + 1, x + 16, y + 21, 6.5, palette.red600) +
-    `<circle cx="${x - 9}" cy="${y - 11}" r="14" fill="${palette.blue100}" stroke="${colors.outline}" stroke-width="${W}"/>` +
+    bar(x + 1, y + 1, x + 16, y + 21, 6.5, palette.red[600]) +
+    `<circle cx="${x - 9}" cy="${y - 11}" r="14" fill="${palette.blue[100]}" stroke="${colors.outline}" stroke-width="${W}"/>` +
     line(`M${x - 16} ${y - 15}q2 -5 7 -6`, { w: 2.4, stroke: palette.white }),
   clock: (x, y) =>
-    `<circle cx="${x}" cy="${y}" r="18" fill="${palette.red300}" stroke="${colors.outline}" stroke-width="${W}"/><circle cx="${x}" cy="${y}" r="13" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2"/>` +
+    `<circle cx="${x}" cy="${y}" r="18" fill="${palette.red[300]}" stroke="${colors.outline}" stroke-width="${W}"/><circle cx="${x}" cy="${y}" r="13" fill="${palette.white}" stroke="${colors.outline}" stroke-width="2"/>` +
     line(`M${x} ${y - 10}v1.500M${x} ${y + 8.5}v1.500M${x - 10} ${y}h1.500M${x + 8.5} ${y}h1.500`, { w: 1.8 }) +
     line(`M${x} ${y - 6.5}v6.500l5 3`, { w: 2.4 }),
-  heart: (x, y, c = palette.red100) => line(`M${x} ${y + 11}C${x - 24} ${y - 4} ${x - 11} ${y - 18} ${x} ${y - 7}C${x + 11} ${y - 18} ${x + 24} ${y - 4} ${x} ${y + 11}Z`, { fill: c }),
+  heart: (x, y, c = palette.red[100]) => line(`M${x} ${y + 11}C${x - 24} ${y - 4} ${x - 11} ${y - 18} ${x} ${y - 7}C${x + 11} ${y - 18} ${x + 24} ${y - 4} ${x} ${y + 11}Z`, { fill: c }),
   cart: (x, y) =>
-    line(`M${x - 9} ${y - 70}q2 -12 11 -11t9 11M${x + 13} ${y - 68}l5 -17q8 -2 9 3l-4 14`, { fill: palette.green100 }) +
+    line(`M${x - 9} ${y - 70}q2 -12 11 -11t9 11M${x + 13} ${y - 68}l5 -17q8 -2 9 3l-4 14`, { fill: palette.green[100] }) +
     line(`M${x - 2} ${y - 68}l3 -19q5 -4 9 0l3 19`, { fill: colors.lightWood }) +
-    line(`M${x - 25} ${y - 72}H${x + 38}L${x + 29} ${y - 26}H${x - 14}Z`, { fill: palette.gray50 }) +
+    line(`M${x - 25} ${y - 72}H${x + 38}L${x + 29} ${y - 26}H${x - 14}Z`, { fill: palette.gray[50] }) +
     line(`M${x - 22} ${y - 57}H${x + 35}M${x - 19} ${y - 42}H${x + 32}M${x - 11} ${y - 71}L${x - 4} ${y - 27}M${x + 5} ${y - 71}V${y - 27}M${x + 21} ${y - 71}L${x + 14} ${y - 27}`, {
       w: 1.7,
       stroke: colors.printedText,
     }) +
     line(`M${x - 36} ${y - 82}h10l15 62h42`) +
-    bar(x - 41, y - 82, x - 25, y - 82, 7, palette.red300) +
+    bar(x - 41, y - 82, x - 25, y - 82, 7, palette.red[300]) +
     [x - 8, x + 24]
       .map(
         (c) =>
@@ -88,7 +88,7 @@ export const prop = {
       )
       .join(''),
   paper: (x, y) => line(`M${x - 9} ${y - 7}h22l-4 14h-22z`, w),
-  cup: (x, y) => line(`M${x + 6} ${y - 5}q8 0 7 5q-1 4 -7 3`, { w: 3 }) + line(`M${x - 7} ${y - 9}h14v12q0 3 -3 3h-8q-3 0 -3 -3z`, { fill: palette.red100 }),
+  cup: (x, y) => line(`M${x + 6} ${y - 5}q8 0 7 5q-1 4 -7 3`, { w: 3 }) + line(`M${x - 7} ${y - 9}h14v12q0 3 -3 3h-8q-3 0 -3 -3z`, { fill: palette.red[100] }),
   /** A desk from the side: a thick top, a leg near the person and drawers at the far end */
   desk: (x, y, l) =>
     bar(x + 27, y + 8, x + 27, 210, 8, colors.wood) +
@@ -98,9 +98,9 @@ export const prop = {
     line(`M${x + 8} ${y + 4.2}h${l * 0.35}`, { w: 1.6, stroke: colors.wood }),
   /** A puppy looking right, its paws on the floor at y = 210. The collar is at (x + 53, 172). */
   puppy: (x, leap) => {
-    const coat = palette.brown200,
-      dark = palette.brown300,
-      cream = palette.sand100,
+    const coat = palette.brown[200],
+      dark = palette.brown[300],
+      cream = palette.sand[100],
       leg = (a, c) => {
         if (leap) {
           const d = a > 30 ? 17 : -17
@@ -116,11 +116,11 @@ export const prop = {
     return (
       `<g transform="translate(${x} 0)">${line('M12 178Q-2 174 2 157', { w: 10 })}${line('M12 178Q-2 174 2 157', { w: 4.2, stroke: coat })}${leg(21, dark)}${leg(43, dark)}${line('M9 184Q8 170 24 169H40Q48 169 50 160L64 172Q59 180 56 186Q53 197 41 196H22Q10 196 9 184Z', { fill: coat })}${line('M24 194.500Q34 189 45 194.500', { w: 2, stroke: cream })}${line('M20 171Q26 180 36 171Z', { fill: dark, w: 2 })}${leg(14, coat)}${leg(50, coat)}` +
       line('M45 166Q54 176 66 173', { w: 8 }) +
-      line('M45 166Q54 176 66 173', { w: 3.4, stroke: palette.red300 }) +
-      `<circle cx="56" cy="178" r="3.200" fill="${palette.yellow100}" stroke="${colors.outline}" stroke-width="2"/>` +
+      line('M45 166Q54 176 66 173', { w: 3.4, stroke: palette.red[300] }) +
+      `<circle cx="56" cy="178" r="3.200" fill="${palette.yellow[100]}" stroke="${colors.outline}" stroke-width="2"/>` +
       line('M42 154Q42 138 58 138Q71 138 73 150Q84 151 84 159Q84 168 72 168Q66 171 58 170Q42 168 42 154Z', { fill: coat }) +
       line('M66 157Q72 150 80 152Q85 155 83 161Q80 167.500 71 167Q64 164 66 157Z', { fill: cream, stroke: cream, w: 1 }) +
-      line('M70 162Q75 166 81 161M72 163.500Q73 171 77 170T78.500 163', { w: 2, fill: palette.red300 }) +
+      line('M70 162Q75 166 81 161M72 163.500Q73 171 77 170T78.500 163', { w: 2, fill: palette.red[300] }) +
       `<ellipse cx="81" cy="153" rx="4" ry="3.200" fill="${colors.outline}"/><circle cx="66" cy="151" r="2.600" fill="${colors.outline}"/><circle cx="66.900" cy="150.100" r=".9" fill="${palette.white}"/>` +
       line('M53 141Q41 139 39 151Q38 164 46 165Q54 162 55 149Z', { fill: dark }) +
       '</g>'
@@ -128,7 +128,7 @@ export const prop = {
   },
   /** A hard case on wheels, tilted toward the hand that pulls it. The grip is at (x + 32, 127). */
   suitcase: (x) =>
-    `<g transform="translate(${x} 205) rotate(22)">${line('M-7 -58V-86M7 -58V-86', { w: 6 })}${line('M-7 -58V-85M7 -58V-85', { w: 2, stroke: colors.metal })}${line('M-9 -87H9', { w: 8 })}${line('M-13 -5v5M13 -5v5', { w: 5 })}<circle cx="-13" cy="2" r="4.500" fill="${colors.darkPlastic}" stroke="${colors.outline}" stroke-width="2.600"/><circle cx="13" cy="2" r="4.500" fill="${colors.darkPlastic}" stroke="${colors.outline}" stroke-width="2.600"/>${line('M-13 -60H13Q20 -60 20 -53V-13Q20 -6 13 -6H-13Q-20 -6 -20 -13V-53Q-20 -60 -13 -60Z', { fill: palette.blue400 })}${line('M-11 -53V-13M-3.700 -53V-13M3.700 -53V-13M11 -53V-13', { w: 2, stroke: palette.indigo400 })}${line('M-19 -48V-53Q-19 -59 -13 -59H-9L-19 -48ZM19 -48V-53Q19 -59 13 -59H9ZM-19 -18V-13Q-19 -7 -13 -7H-9ZM19 -18V-13Q19 -7 13 -7H9Z', { fill: palette.blue600, w: 1.6 })}${line('M-6 -60v-4h12v4', { w: 2.6 })}${line('M-7 -37h14v9h-14z', { fill: palette.yellow100, w: 2 })}</g>`,
+    `<g transform="translate(${x} 205) rotate(22)">${line('M-7 -58V-86M7 -58V-86', { w: 6 })}${line('M-7 -58V-85M7 -58V-85', { w: 2, stroke: colors.metal })}${line('M-9 -87H9', { w: 8 })}${line('M-13 -5v5M13 -5v5', { w: 5 })}<circle cx="-13" cy="2" r="4.500" fill="${colors.darkPlastic}" stroke="${colors.outline}" stroke-width="2.600"/><circle cx="13" cy="2" r="4.500" fill="${colors.darkPlastic}" stroke="${colors.outline}" stroke-width="2.600"/>${line('M-13 -60H13Q20 -60 20 -53V-13Q20 -6 13 -6H-13Q-20 -6 -20 -13V-53Q-20 -60 -13 -60Z', { fill: palette.blue[400] })}${line('M-11 -53V-13M-3.700 -53V-13M3.700 -53V-13M11 -53V-13', { w: 2, stroke: palette.indigo[400] })}${line('M-19 -48V-53Q-19 -59 -13 -59H-9L-19 -48ZM19 -48V-53Q19 -59 13 -59H9ZM-19 -18V-13Q-19 -7 -13 -7H-9ZM19 -18V-13Q19 -7 13 -7H9Z', { fill: palette.blue[600], w: 1.6 })}${line('M-6 -60v-4h12v4', { w: 2.6 })}${line('M-7 -37h14v9h-14z', { fill: palette.yellow[100], w: 2 })}</g>`,
   /** A bicycle wheel */
   wheel: (x, y, r) =>
     `<circle cx="${x}" cy="${y}" r="${r}" fill="${palette.white}" stroke="${colors.outline}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${colors.darkPlastic}" stroke-width="2.200"/>` +
@@ -146,9 +146,9 @@ export const prop = {
     bar(x - 15, y + 10, x - 21, 210, 7, colors.wood) +
     bar(x - 16, y + 28, x + 12, y + 28, 5, colors.wood) +
     line(`M${x - 19} ${y + 6}L${x - 25} ${y - 46}Q${x - 26} ${y - 54} ${x - 31} ${y - 53}Q${x - 36} ${y - 52} ${x - 35} ${y - 45}L${x - 29} ${y + 8}Z`, { fill: colors.chairSeat }) +
-    line(`M${x - 30} ${y - 42}L${x - 25} ${y - 2}`, { w: 1.8, stroke: palette.green400 }) +
+    line(`M${x - 30} ${y - 42}L${x - 25} ${y - 2}`, { w: 1.8, stroke: palette.green[400] }) +
     line(`M${x - 26} ${y}H${x + 15}Q${x + 21} ${y} ${x + 21} ${y + 5}T${x + 15} ${y + 10}H${x - 26}Q${x - 31} ${y + 10} ${x - 31} ${y + 5}T${x - 26} ${y}Z`, { fill: colors.chairSeat }) +
-    line(`M${x - 20} ${y + 6.5}H${x + 12}`, { w: 1.8, stroke: palette.green400 }),
+    line(`M${x - 20} ${y + 6.5}H${x + 12}`, { w: 1.8, stroke: palette.green[400] }),
   /** A table from the front, for people sitting behind it */
   table: (half) =>
     bar(-half + 17, 164, -half + 13, 210, 9, colors.wood) +
@@ -161,7 +161,7 @@ export const prop = {
     line(`M${-half + 31} 179H${half - 31}V198H${-half + 31}Z`, { w: 1.8, stroke: colors.wood }),
   /** A keyboard seen from the side, lying on a desk whose top is at y */
   keys: (x, y, l = 30) => line(`M${x} ${y - 5}h${l}l2 4h${-l - 4}z`, { fill: colors.metal, w: 2.2 }),
-  pen: (x1, y1, x2, y2, c = palette.red300) => bar(x1, y1, x2, y2, 4.4, c),
+  pen: (x1, y1, x2, y2, c = palette.red[300]) => bar(x1, y1, x2, y2, 4.4, c),
   /** A small table from the side */
   stand: (x, y, l) =>
     bar(x + 9, y + 8, x + 6, 210, 8, colors.wood) +
@@ -174,7 +174,7 @@ export const prop = {
     [0, 1]
       .map((i) => {
         const pw = (l - 14 - 24) / 2
-        return line(`M${x + 7 + 8 + i * (pw + 8)} 144h${pw}v50h${-pw}z`, { fill: palette.sand100, w: 2.2 })
+        return line(`M${x + 7 + 8 + i * (pw + 8)} 144h${pw}v50h${-pw}z`, { fill: palette.sand[100], w: 2.2 })
       })
       .join('') +
     line(`M${x + 7} 203h${l - 14}v12h${14 - l}z`, { fill: colors.wood }) +
@@ -187,6 +187,6 @@ export const prop = {
     line(`M${x} 84h58v44h-58z`, { fill: colors.paper, w: 2 }) +
     on,
   motion: (x, y) => line(`M${x} ${y}h-14M${x + 3} ${y + 14}h-20M${x} ${y + 28}h-12`),
-  sweat: (x, y) => line(`M${x} ${y}q-10 13 0 17q10 -4 0 -17z`, { fill: palette.blue100 }),
+  sweat: (x, y) => line(`M${x} ${y}q-10 13 0 17q10 -4 0 -17z`, { fill: palette.blue[100] }),
   steam: (x, y) => line(`M${x} ${y}q-4 -5 0 -9t0 -9M${x + 10} ${y}q-4 -5 0 -9t0 -9`),
 }

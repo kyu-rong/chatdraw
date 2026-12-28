@@ -219,7 +219,7 @@ export const tops = {
       soft(path(at)([-6, -5], [-5.5, 1]) + path(at)([6, -5], [5.5, 1]), c) +
       line(path(at)([0, 3], [0, 64]), { w: 5 }) +
       line(path(at)([0, 5], [0, 63]), { w: 1.6, stroke: clothes.white, dash: '1.5 2.6' }) +
-      line(path(at)([0, 9], [0, 14]), { w: 3, stroke: palette.yellow100 }) +
+      line(path(at)([0, 9], [0, 14]), { w: 3, stroke: palette.yellow[100] }) +
       line(path(at)([-15, 38], [-11, 48]) + path(at)([15, 38], [11, 48]), { w: 2.4 }),
     side: (at, c) =>
       [16, 31, 46].map((v) => line(`M${at(-15.5 + v * 0.05, v)}Q${at(-3, v + 4)} ${at(9, v)}`, { w: 2.4 }) + soft(`M${at(-12, v + 6)}Q${at(-6, v + 8)} ${at(-1, v + 7)}`, c)).join('') +
@@ -251,7 +251,7 @@ export const tops = {
           [9.3, 20],
         ],
         3.6,
-        palette.yellow100,
+        palette.yellow[100],
       ) +
       line(path(at)([-6, 27], [6, 27], [6, 36], [0, 39], [-6, 36]) + 'Z', { w: 2.2 }) +
       stitch(path(at)([-4, 29.5], [4, 29.5])) +
@@ -264,7 +264,7 @@ export const tops = {
       line(path(at)([9, 19], [-1, -4]), { w: 7 }) +
       line(path(at)([9, 18], [-0.7, -3]), { w: 3.2, stroke: s ?? clothes.denim }) +
       dots(at, [[9.3, 20]], 7) +
-      dots(at, [[9.3, 20]], 3.6, palette.yellow100) +
+      dots(at, [[9.3, 20]], 3.6, palette.yellow[100]) +
       dots(
         at,
         [
@@ -285,7 +285,7 @@ export const tops = {
       line(path(at)([-9, 41], [9, 41], [9, 54], [-9, 54]) + 'Z', { w: 2.2 }) +
       line(path(at)([0, 41], [0, 54]), { w: 1.8, stroke: tone(accent) }) +
       line(path(at)([4, 43], [5, 35]), { w: 3.4 }) +
-      line(path(at)([4.2, 42], [5, 36.5]), { w: 1.4, stroke: palette.red100 }) +
+      line(path(at)([4.2, 42], [5, 36.5]), { w: 1.4, stroke: palette.red[100] }) +
       soft(`M${at(-5, 16)}Q${at(-7, 23)} ${at(-10, 28)}`, accent),
     side: (at, c, a) =>
       line(path(at)([7, 10], [2, -6]), { w: 4 }) +
@@ -305,7 +305,7 @@ export const tops = {
       line(path(at)([5, 22], [14, 22], [14, 32], [5, 32]) + 'Z', { w: 2.2 }) +
       soft(path(at)([5, 25], [14, 25]), c) +
       line(path(at)([8, 27], [8, 18]), { w: 3 }) +
-      line(path(at)([8, 21], [8, 18]), { w: 1.4, stroke: palette.red100 }) +
+      line(path(at)([8, 21], [8, 18]), { w: 1.4, stroke: palette.red[100] }) +
       soft(path(at)([-16, 59], [16, 59]), c, { dash: '3 2.5' }) +
       line(path(at)([-13, 38], [-6, 38], [-6, 49], [-13, 49]), { w: 2.2 }) +
       line(path(at)([13, 38], [6, 38], [6, 49], [13, 49]), { w: 2.2 }),
