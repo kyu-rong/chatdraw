@@ -2,7 +2,8 @@ import { z } from 'zod'
 import type { Box } from '../geometry/geometry.ts'
 import { langs } from '../model/locale.ts'
 import { isEnd, linkSchema, lookSchema, scales, shapes, type Actor, type Doc } from '../model/model.ts'
-import { commandSchema, labelAtSchema, routeSchema, sidesSchema, type Command, type CommandName } from './commands.ts'
+import { commandSchema, type Command, type CommandName } from './commands.ts'
+import { labelAtSchema, routeSchema, sidesSchema } from './edges.ts'
 import type { Change } from './session.ts'
 
 /** How much the AI thinks before answering. The available levels differ by model. */

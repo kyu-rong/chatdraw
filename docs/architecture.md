@@ -44,7 +44,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 
 | To add | Change |
 |---|---|
-| An editing feature | `core/src/commands/commands.ts` |
+| An editing feature | `core/src/commands` |
 | A template or theme | `core/src/model/templates.ts`, `themes.ts` |
 | A layout method | `core/src/layout` |
 | A page of the website | `apps/docs`, in all three languages |
