@@ -44,7 +44,7 @@ export const lookKeys = {
   shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
   text: ['stroke', 'size', 'opacity'],
   edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'relation', 'opacity'],
-  group: ['fill'],
+  group: ['fill', 'line'],
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** Blocks addresses that would run a script when opened. */
@@ -127,11 +127,11 @@ export interface Edge extends Omit<Look, 'fill' | 'corners' | 'size'> {
 export type Sides = Partial<Pick<EdgeRoute, 'from' | 'to'>>
 export const sidesOf = (from: Sides['from'], to: Sides['to']): Sides | null => (from || to ? { ...(from && { from }), ...(to && { to }) } : null)
 
-/** A boundary around other things, such as a region, a VPC or a cluster. Its size is computed from the nodes inside instead of stored. */
+/** A boundary around other things, such as a region, a VPC or a cluster. It is as large as what is inside, or larger if a person drew it so. */
 export interface Group {
   id: string
   label: string
-  /** Description under the title. Used only in Venn diagrams. */
+  /** Small text under the title, such as an address range. */
   note?: string
   icon?: string
   parent?: string
@@ -141,6 +141,10 @@ export interface Group {
   folded?: boolean
   emphasis?: boolean
   fill?: string
+  /** The border. Without it, only the background shows the boundary. */
+  line?: Look['line']
+  /** The area that a person drew. It stays even with nothing inside, and grows with its contents. */
+  box?: { x: number; y: number; w: number; h: number }
   /** The section flows downward. */
   down?: boolean
 }
@@ -208,6 +212,9 @@ export const emptyDoc = (meta: Partial<Meta> = {}): Doc => ({
   groups: {},
   zones: {},
 })
+
+/** Whether nothing is drawn yet. A group that lost its boxes cannot be seen, unless a person drew it as an area. */
+export const isBlank = ({ nodes, groups }: Pick<Doc, 'nodes' | 'groups'>) => !Object.keys(nodes).length && !Object.values(groups).some((g) => g.box)
 
 /** Nodes from bottom to top */
 export const stacked = (doc: Doc): Node[] => {

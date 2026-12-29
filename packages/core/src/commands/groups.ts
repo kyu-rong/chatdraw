@@ -4,12 +4,20 @@ import { type Group } from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
 import { templates } from '../model/templates.ts'
 import { CommandError, define, drawsSets, fitting, groupOf, patched, putGroup, requireNew } from './define.ts'
-import { coord, fill, icon, id, label, note, nullable, shapeLook, size } from './fields.ts'
+import { coord, fill, icon, id, label, line, note, nullable, shapeLook, size } from './fields.ts'
 
 const groupLook = {
+  line: line
+    .nullable()
+    .describe(
+      'Border that tells kinds of boundaries apart: solid for a network such as a VPC, dashed for a place such as a region or an availability zone. Leave it out for a subnet, a team or a plain grouping',
+    ),
   emphasis: z.boolean().optional().describe('Use when the whole group is the one thing the reader must notice'),
   fill: fill.nullable().describe('Pale background, when the whole group is of one kind. The boxes inside then need no fill'),
 }
+
+const groupNote = note.describe('Small text under the title, at most 30 characters: the address range of a network ("10.0.0.0/16"), or in the venn template one plain sentence')
+const groupBox = z.object({ x: coord, y: coord, w: size, h: size }).describe('Exact place and size of the area. Only when the user asks for one, because a boundary fits what is inside')
 
 export const add_section = define({
   description:
@@ -33,9 +41,10 @@ export const add_group = define({
   input: z.object({
     id,
     label,
-    note: note.optional().describe('Venn template only. One plain sentence under the title, at most 30 characters'),
-    icon: icon.optional(),
+    note: groupNote.optional(),
+    icon: icon.optional().describe('"globe" for a public part of a network and "lock" for a private one, or the logo of the cloud'),
     parent: id.optional(),
+    box: groupBox.optional(),
     ...groupLook,
   }),
   run(doc, input) {
@@ -44,7 +53,7 @@ export const add_group = define({
     const key = sectionOfGroup(doc, input.parent)
     const { zones, id: name } = templateIn(doc, key)
     if (drawsSets(doc, key) && parent && !parent.template) throw new CommandError('Figures of a Venn diagram cannot nest')
-    if (!drawsSets(doc, key) && input.note) throw new CommandError('"note" on a group is only for the venn template')
+    if (drawsSets(doc, key) && input.box) throw new CommandError('Figures of a Venn diagram are placed by the engine. Leave out "box"')
     if (zones.length) throw new CommandError(`Template "${name}" already has zones. Use "zone" on boxes instead of groups.`)
     return putGroup(doc, patched({ id: input.id, label: input.label } as Group, input))
   },
@@ -52,13 +61,18 @@ export const add_group = define({
 
 export const update_group = define({
   description:
-    'Rename a group or section, change its icon or how it stands out, or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
-  input: z.object({ id, label: label.optional(), note: note.nullish(), icon: icon.nullish(), folded: z.boolean().optional(), ...groupLook }),
+    'Rename a group or section, change its icon, its border or how it stands out, put it inside another group with "parent" (null takes it out), or fold it. A folded group shows as one small card with its name, and its arrows merge. The user unfolds it with one click. Pass null to clear the icon.',
+  input: z.object({ id, label: label.optional(), note: groupNote.nullish(), icon: icon.nullish(), folded: z.boolean().optional(), parent: id.nullish(), box: groupBox.nullish(), ...groupLook }),
   run(doc, { id: groupId, ...fields }, ctx) {
     const key = sectionOfGroup(doc, groupId)
     if (fields.folded && key !== groupId && templateIn(doc, key).flow === 'sequence') throw new CommandError('A group inside a sequence cannot fold. Fold the whole section instead.')
-    if (fields.note && !drawsSets(doc, key)) throw new CommandError('"note" on a group is only for the venn template')
-    if (fields.note !== undefined) ctx.rewire(key)
+    if (fields.parent !== undefined) {
+      if (key === groupId || drawsSets(doc, key)) throw new CommandError('A section or a figure of a Venn diagram cannot go inside a group')
+      for (let g = fields.parent ?? undefined; g; g = groupOf(doc, g).parent) if (g === groupId) throw new CommandError(`"${groupId}" cannot go inside itself`)
+      if (sectionOfGroup(doc, fields.parent ?? undefined) !== key) throw new CommandError(`"${groupId}" has to stay in its section`)
+    }
+    if (fields.box && (key === groupId || drawsSets(doc, key))) throw new CommandError('The size of a section or a figure of a Venn diagram follows from what is inside')
+    if (fields.note !== undefined || fields.parent !== undefined) ctx.rewire(key)
     return putGroup(doc, patched(groupOf(doc, groupId), fields))
   },
 })

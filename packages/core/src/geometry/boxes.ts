@@ -27,7 +27,7 @@ export const isInside = (doc: Doc, node: Node, group: string) => {
   return false
 }
 
-/** Computes group borders from the nodes inside. Outer groups come first. */
+/** Computes group borders from the nodes inside and the areas drawn by a person. Outer groups come first. */
 export function groupBoxes(doc: Doc): Map<string, Box> {
   const out = new Map<string, Box>()
   const visit = (group?: string): Box[] => {
@@ -50,12 +50,16 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
         const part = slice(doc, g.id)
         inside.push(...zoneBoxes(part).values(), ...sequenceBoxes(part))
       }
-      if (!inside.length) {
+      if (!inside.length && !g.box) {
         out.delete(g.id)
         continue
       }
-      const [x, y] = [Math.min(...inside.map((r) => r.x)) - GROUP.pad, Math.min(...inside.map((r) => r.y)) - headOf(g)]
-      Object.assign(slot, { x, y, w: Math.max(...inside.map((r) => r.x + r.w)) + GROUP.pad - x, h: Math.max(...inside.map((r) => r.y + r.h)) + GROUP.pad - y })
+      const parts = g.box ? [g.box] : []
+      if (inside.length) {
+        const { x, y, w, h } = around(inside)
+        parts.push({ x: x - GROUP.pad, y: y - headOf(g), w: w + GROUP.pad * 2, h: h + headOf(g) + GROUP.pad })
+      }
+      Object.assign(slot, around(parts))
       own.push(slot)
     }
     return own

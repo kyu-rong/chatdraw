@@ -2,7 +2,7 @@ import { zoneAt, boxOf, isCard, portOf, visible, type Box, type Part } from '@ch
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
-import { PRESET, boxy, middle, within, zoneOf } from './shapes.ts'
+import { PRESET, boxy, middle, within } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
 const SELECT = '#2f5fe0'
@@ -147,7 +147,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
   for (const id of chosen) {
     const box = isNode(id) ? undefined : groupBox(id)
     if (nodes.length > 1 && isNode(id)) ringNode(id, SELECT, 2, 1)
-    else if (box) (zoneOf(id) && targets.selected) || ring(box, SELECT, 4, 1.5)
+    else if (box) id === targets.framed || ring(box, SELECT, 4, 1.5)
     else if (doc.edges[id]) {
       ctx.globalAlpha = 0.35
       trace(id, SELECT)
@@ -155,7 +155,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     }
   }
   // While editing text, the input takes its place.
-  const single = zoneOf(targets.selected) && !(g?.kind === 'move' && g.copy)
+  const single = targets.framed && !(g?.kind === 'move' && g.copy)
   const frame = single ? targets.frameOf(doc) : targets.picked.zones.length || (state.typing && nodes.some((id) => doc.nodes[id]!.shape === 'text')) ? undefined : targets.frameOf(doc, nodes)
   if (frame) {
     const { dx, dy } = nodes.length === 1 ? shift(nodes[0]!) : { dx: 0, dy: 0 }
@@ -163,7 +163,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     if (nodes.length > 1) ctx.setLineDash([4 * px, 4 * px])
     outlined(at, () => ring(at, SELECT, 5, 1.2))
     ctx.setLineDash([])
-    if (!g && !state.typing && state.tool === 'select' && !targets.picked.groups.length) {
+    if (!g && !state.typing && state.tool === 'select' && (!targets.picked.groups.length || targets.framed)) {
       for (const [grip, p] of targets.gripsOf(at)) {
         if (grip === 'turn') dot(p, 5, state.grip === 'turn')
         else {
@@ -225,7 +225,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     }
   if (g?.kind === 'move' && g.by) {
     const into = g.boxes.find((b) => b.id === g.into)
-    if (into && g.nodes.some((n) => n.group !== g.into)) ring(into.bounds, SELECT, 0, 2)
+    if (into && (g.whole ? g.lifted.some((l) => l.parent !== g.into) : g.nodes.some((n) => n.group !== g.into))) ring(into.bounds, SELECT, 0, 2)
     const area = g.areas.find((a) => a.id === g.zone)
     if (area && g.nodes.some((n) => n.zone !== zoneAt(area.id).zone)) ring(area.bounds, SELECT, 0, 2)
   }

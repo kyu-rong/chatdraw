@@ -57,6 +57,7 @@ export type Shortcut = keyof typeof shortcuts
 export type Action =
   | Shortcut
   | 'tidy'
+  | 'newArea'
   | 'newTable'
   | 'newPerson'
   | 'newIcon'

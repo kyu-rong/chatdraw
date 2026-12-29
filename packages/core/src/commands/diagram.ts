@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { langs } from '../model/locale.ts'
-import { dropDanglingEdges } from '../model/model.ts'
+import { dropDanglingEdges, isBlank } from '../model/model.ts'
+import { isInside } from '../geometry/boxes.ts'
 import { sectionOf, sectionOfEnd, sectionOfGroup, sectionsOf, zoneAt, type SectionKey } from '../model/sections.ts'
 import { templates } from '../model/templates.ts'
 import { themes } from '../model/themes.ts'
@@ -22,8 +23,15 @@ export const tidy = define({
     const keys = new Set<SectionKey>(only ? [only] : [undefined, ...sectionsOf(doc).map((g) => g.id)])
     for (const key of keys) ctx.tidy(key)
     const each = <T>(items: Record<string, T>, key: (item: T) => SectionKey, change: (item: T) => T) => Object.fromEntries(Object.entries(items).map(([k, v]) => [k, keys.has(key(v)) ? change(v) : v]))
+    const filled = Object.values(doc.nodes)
     return {
       ...doc,
+      // An area drawn by a person fits what is inside again. An empty one stays where it is.
+      groups: each(
+        doc.groups,
+        (g) => sectionOfGroup(doc, g.id),
+        ({ box, ...g }) => (box && !filled.some((n) => isInside(doc, n, g.id)) ? { ...g, box } : g),
+      ),
       nodes: each(
         doc.nodes,
         (n) => sectionOf(doc, n),
@@ -99,7 +107,7 @@ export const set_template = define({
   description: 'Choose the template. Only possible while the diagram is empty.',
   input: z.object({ template: z.enum(Object.keys(templates) as [string, ...string[]]) }),
   run(doc, { template }, { actor }) {
-    if (Object.keys(doc.nodes).length) throw new CommandError('The template can only change while the diagram is empty')
+    if (!isBlank(doc)) throw new CommandError('The template can only change while the diagram is empty')
     if (actor.kind === 'agent' && doc.meta.chosen) throw new CommandError(`The user chose the "${doc.meta.template}" template. Keep it.`)
     return { ...doc, groups: {}, zones: {}, meta: { ...doc.meta, template, ...(actor.kind === 'human' && { chosen: true }) } }
   },

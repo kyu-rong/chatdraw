@@ -1,10 +1,11 @@
 import './style.css'
-import { buildScene, partsOf, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
+import { buildScene, isBlank, partsOf, sampleDoc, standIn, templateOf, templates, themeOf, themes, toSvg, type Command, type Doc, type Node } from '@chatdraw/core'
 import { room } from './canvas/renderer.ts'
 import { View } from './canvas/view.ts'
 import { setupChat } from './chat/chat.ts'
 import type { Named } from './chat/mentions.ts'
 import { Editor } from './editor/editor.ts'
+import { unitsOf } from './editor/targets.ts'
 import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
 import { lang, setupLanguage, t, titleOf } from './shared/i18n.ts'
@@ -168,7 +169,7 @@ for (const { id } of Object.values(templates)) {
 }
 
 /** Commands in the hints can be copied with a click. They are hidden while drawing so that they do not catch clicks. */
-const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'select' || !$('#label').hidden || Object.keys(sync.doc.nodes).length > 0)
+const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'select' || !$('#label').hidden || !isBlank(sync.doc))
 
 const nameOf = (n: Node) => n.label || t().unnamed
 /** The name of a shape or a group */
@@ -247,6 +248,7 @@ const actions: Record<Action, () => void> = {
   label: () => edit.selected && edit.onEdit(edit.selected),
   icon: () => (partsOf(sync.doc.nodes[edit.selected ?? '']?.icon) ? void openPeople() : openIcons()),
   add: adding.open,
+  newArea: () => edit.setTool('area'),
   newTable: adding.table,
   newPerson: () => void openPeople(adding.add),
   newIcon: () => openIcons(adding.add),
@@ -262,14 +264,14 @@ const actions: Record<Action, () => void> = {
   },
   /** Groups the selected shapes in a named boundary. Not available in structures that already have zones. */
   group() {
-    const { nodes } = edit.picked
-    if (!nodes.length || templateOf(sync.doc.meta.template).zones.length) return
+    const { parent, nodes, groups } = unitsOf(sync.doc, edit.picked)
+    if (!(nodes.length + groups.length) || templateOf(sync.doc.meta.template).zones.length) return
     const id = crypto.randomUUID()
-    const [parent] = nodes.every((n) => n.group === nodes[0]!.group) ? [nodes[0]!.group] : []
     edit.run(
       { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
       // Pins the positions first, so that grouping does not change the layout.
       ...nodes.map(({ id: node, x, y }): Command => ({ type: 'update_node', id: node, x, y, group: id })),
+      ...groups.map((g): Command => ({ type: 'update_group', id: g.id, parent: id })),
     )
     edit.select(id)
     edit.onEdit(id)
@@ -322,7 +324,7 @@ const actions: Record<Action, () => void> = {
     void saveSvg(sync.doc, edit.selection)
   },
   svg: () => void saveSvg(sync.doc),
-  clear: () => Object.keys(sync.doc.nodes).length && edit.run({ type: 'clear' } as Command),
+  clear: () => !isBlank(sync.doc) && edit.run({ type: 'clear' } as Command),
   help: showHelp,
   chat: () => chat.toggle(),
   command: setupCommand(

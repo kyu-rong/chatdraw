@@ -15,7 +15,7 @@ export function showHint(edit: Editor) {
       ? doing
       : doing === 'grow' || doing === 'rewire' || doing === 'bend'
         ? doing
-        : tool === 'arrow' || tool === 'eraser' || tool === 'text'
+        : tool === 'area' || tool === 'arrow' || tool === 'eraser' || tool === 'text'
           ? tool
           : tool !== 'select' && tool !== 'hand'
             ? 'shape'
@@ -30,7 +30,9 @@ export function showHint(edit: Editor) {
                     : count
                       ? groups[0]?.folded
                         ? 'card'
-                        : 'named'
+                        : groups[0]?.template
+                          ? 'named'
+                          : 'group'
                       : 'canvas'
   $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held)[writing]
 }

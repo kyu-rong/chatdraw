@@ -14,6 +14,7 @@ const picked: Action[] = [
 const always: Action[] = [
   ...(['rect', 'diamond', 'ellipse', 'pill', 'arrow', 'text', 'eraser', 'select', 'hand', 'lock'] as const),
   ...([
+    'newArea',
     'newTable',
     'newPerson',
     'newIcon',
@@ -51,6 +52,7 @@ const aliases: Partial<Record<Action, string>> = {
   pngPicked: '이미지 저장 image save 图片 保存',
   fit: '전체 보기 适应屏幕',
   tidy: '정렬 재정렬 배치 align arrange layout 排列 对齐 布局',
+  newArea: '경계 구역 네트워크 가용 영역 서브넷 VPC boundary region zone network subnet 边界 网络 可用区 子网',
   newTable: 'DB 데이터베이스 표 ERD database entity 数据库 数据表',
   newPerson: '사람 캐릭터 스토리보드 character people storyboard 人物 角色 故事板',
   newIcon: '로고 서비스 AWS logo service 图标 服务',

@@ -72,7 +72,11 @@ const kept = (chosen: Chosen | undefined, key: SectionKey): Choice => {
 }
 
 /** Whether no person has touched the section, so that all of it can be laid out again */
-const untouched = (doc: Doc) => templateOf(doc.meta.template).flow !== 'free' && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)
+const untouched = (doc: Doc) =>
+  templateOf(doc.meta.template).flow !== 'free' &&
+  Object.values(doc.nodes).every((n) => !n.pinned) &&
+  Object.values(doc.zones).every((z) => z.x === undefined) &&
+  Object.values(doc.groups).every((g) => !g.box)
 
 /** Lays out boxes in the usual size, then lets those that stand out grow. */
 function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[], resized: Map<string, Scale | undefined>, tidy: boolean, choice: Choice): Doc {
@@ -93,7 +97,7 @@ function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewir
  * and pinned nodes never move under any circumstances.
  */
 function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[], tidy: boolean, choice: Choice, bars = new Set<string>()): Doc {
-  const targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
+  let targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
   const { flow: usual } = templateOf(doc.meta.template)
   // Without cells to go by, a free drawing is tidied along its arrows.
   const flow = tidy && usual === 'free' ? 'layers' : usual
@@ -111,13 +115,46 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
     return roomiest((extra) => withPositions(turned, layoutGroup(turned, plan, extra).at))
   }
   if (flow === 'sets') return placeInSets(doc, targets)
+  ;({ doc, targets } = fillAreas(doc, targets, cells))
   // Positions are found with the default width. Once placed, a box widens to both sides from there.
   const bare = { ...doc, nodes: { ...doc.nodes } }
   for (const id of targets) bare.nodes[id] = withWidth(doc.nodes[id]!, baseOf(doc.nodes[id]!).w)
   if (flow === 'sequence') return [...new Set([...targets, ...rewritten])].reduce(widen, joinSequence(doc, targets))
   const placed = targets.length ? place(bare, targets, cells) : doc
   const wide = [...new Set([...targets, ...rewritten])].reduce(widen, placed)
-  return flow === 'free' && (targets.length || rewired) ? clearGroups(openUp(wide)) : wide
+  return beside(flow === 'free' && (targets.length || rewired) ? clearGroups(openUp(wide)) : wide, targets)
+}
+
+/** The innermost area drawn by a person around a node */
+const areaOf = (doc: Doc, id: string) => {
+  for (let g = doc.nodes[id]!.group; g; g = doc.groups[g]?.parent) if (doc.groups[g]?.box) return g
+  return undefined
+}
+
+/** Lays out what goes into each area that is still empty in the middle of it. Returns the nodes that are left to place. */
+function fillAreas(doc: Doc, targets: string[], cells: Record<string, Cell>): { doc: Doc; targets: string[] } {
+  for (const area of Object.values(doc.groups)) {
+    const mine = targets.filter((id) => areaOf(doc, id) === area.id)
+    if (!area.box || !mine.length || Object.keys(doc.nodes).some((id) => areaOf(doc, id) === area.id && !mine.includes(id))) continue
+    const nodes = Object.fromEntries(mine.map((id) => [id, doc.nodes[id]!]))
+    const edges = Object.fromEntries(Object.entries(doc.edges).filter(([, e]) => nodes[e.from] && nodes[e.to]))
+    const groups = Object.fromEntries(Object.entries(doc.groups).map(([id, { box: _box, ...g }]) => [id, g]))
+    const part = layOut({ ...doc, nodes, edges, groups, zones: {} }, mine, cells, false, [], false, {})
+    const now = groupBoxes(part).get(area.id)!
+    const by = { x: Math.round(area.box.x + (area.box.w - now.w) / 2 - now.x), y: Math.round(area.box.y + (area.box.h - now.h) / 2 - now.y) }
+    doc = withPositions(doc, new Map(Object.values(part.nodes).map((n) => [n.id, { x: n.x + by.x, y: n.y + by.y }])))
+    targets = targets.filter((id) => !mine.includes(id))
+  }
+  return { doc, targets }
+}
+
+/** Moves what was just placed out of areas drawn by a person that it does not belong to. */
+function beside(doc: Doc, targets: string[]): Doc {
+  const areas = [...groupBoxes(doc)].filter(([id]) => doc.groups[id]!.box)
+  const outside = targets.filter((id) => !areaOf(doc, id))
+  if (!outside.length || !outside.some((id) => areas.some(([, b]) => !apart(boxOf(doc.nodes[id]!), b)))) return doc
+  const by = Math.max(...areas.map(([, b]) => b.x + b.w)) + MARGIN * 2 - Math.min(...outside.map((id) => boxOf(doc.nodes[id]!).x))
+  return withPositions(doc, new Map(outside.map((id) => [id, { x: doc.nodes[id]!.x + by, y: doc.nodes[id]!.y }])))
 }
 
 /** Changes the width in place only if the box would not touch a neighbor or someone else's group. */
