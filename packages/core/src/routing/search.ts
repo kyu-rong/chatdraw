@@ -22,8 +22,8 @@ interface Step<T> {
 /** Places closer than this count as one. */
 const NEAR = 5
 // ponytail: gives up after this many steps, and the arrow keeps its usual shape. Search from both ends if large drawings need more.
-const MOST = 4000
-/** How much more the rest of the way counts than the way so far. At 1 the path is the very best but takes twice as long to find. */
+const MOST = 12000
+/** How much more the rest of the way counts than the way so far. More is faster, but the paths bend more than they need to. */
 const EAGER = 1.5
 
 const axisOf = ({ port, out }: Exit<unknown>) => (port[0] === out[0] ? 1 : 0)
