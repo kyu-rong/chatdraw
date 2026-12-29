@@ -16,6 +16,8 @@ const CLEAR = 12
 const BLOCKED = 5000
 /** The penalty for a line over the title of a group */
 const COVERED = 500
+/** The penalty for a line right beside a shape, where it looks like a part of it */
+const CLOSE = 150
 const BEND = 40
 /** How much more than a clear and direct path an arrow may cost before other shapes are tried */
 const POOR = 400
@@ -326,8 +328,8 @@ class Surroundings {
 function clashes(p: Pt, q: Pt, own: Node[], { nodes, lines, borders, titles }: Surroundings, limit = Infinity) {
   let total = 0
   const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
-  nodes.near(x0, y0, x1, y1, (n) => {
-    if (!own.includes(n) && segmentHitsNode(p, q, boxOf(n))) total += BLOCKED
+  nodes.near(x0 - 6, y0 - 6, x1 + 6, y1 + 6, (n) => {
+    if (!own.includes(n)) total += segmentHitsNode(p, q, boxOf(n)) ? BLOCKED : segmentHitsNode(p, q, boxOf(n), CLEAR - 1) ? CLOSE : 0
     return total >= limit
   })
   lines.near(x0, y0, x1, y1, ([r, s]) => {
