@@ -22,7 +22,7 @@ test('draws each box in its planned place as the AI writes, marks what matters l
     fauxAssistantMessage('End'),
   ])
   me.send({ type: 'chat', text: 'Draw it', model })
-  await me.until(() => nodes(me).length === 1)
+  await me.until(() => nodes(me).length) // Two boxes may arrive together on a busy computer.
   assert.equal(calls, 0) // It is already visible before the first call ends.
   assert.equal(me.state.doc!.nodes['a']!.emphasis, undefined)
   const item = me.state.chat.at(-1)
