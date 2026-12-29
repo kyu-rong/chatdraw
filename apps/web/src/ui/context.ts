@@ -1,5 +1,6 @@
-import { templateOf } from '@chatdraw/core'
+import { isBlank, templateOf } from '@chatdraw/core'
 import type { Editor } from '../editor/editor.ts'
+import { takesAreas } from '../editor/targets.ts'
 import { $ } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import type { Action } from './shortcuts.ts'
@@ -11,8 +12,9 @@ export function usableNow(edit: Editor, sync: SyncClient) {
   const rules: Partial<Record<Action, boolean>> = {
     tidy: Object.keys(sync.doc.nodes).length > 1 && groups.every((g) => g.template),
     // On an empty canvas, the structure itself is chosen instead.
-    addFigure: Object.keys(sync.doc.nodes).length > 0,
-    group: nodes.length > 0 && !templateOf(sync.doc.meta.template).zones.length,
+    addFigure: !isBlank(sync.doc),
+    newArea: takesAreas(sync.doc),
+    group: nodes.length + groups.filter((g) => !g.template).length > 0 && !templateOf(sync.doc.meta.template).zones.length,
     ungroup: groups.length > 0 || nodes.some((n) => n.group),
     fold: groups.some((g) => edit.foldable(g.id)) || nodes.some((n) => n.group && edit.foldable(n.group)),
     label: Boolean(edit.selected),

@@ -222,6 +222,60 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await name('Subnet')
     await p.key('Mod+Alt+BracketLeft')
   },
+  'an area on an empty canvas, with others inside it': async (p) => {
+    const { more, name, look, tool } = from(p)
+    await more('newArea')
+    await p.drag([250, 200], [1000, 700])
+    await name('VPC', '10.0.0.0/16')
+    await look('line', 'dotted', 'dashed', 'solid')
+    await look('fill', 'blue')
+    await p.press('#panel [data-action="emphasis"]')
+    await p.press('#panel [data-action="icon"]')
+    await p.type('cloud')
+    await p.press('#icon-results button')
+    await more('newArea')
+    await p.drag([300, 300], [600, 600])
+    await name('Zone A')
+    await tool('rect', [350, 400], [480, 470])
+    await p.drag([450, 315], [450, 335])
+  },
+  'a boundary with a box beside it, together in another one': async (p) => {
+    const { more, name, tool } = from(p)
+    await tool('rect', [350, 300], [480, 370])
+    await tool('rect', [550, 300], [680, 370])
+    await p.key('Mod+A')
+    await p.key('Mod+G')
+    await name('Zone A')
+    await tool('rect', [850, 300], [980, 370])
+    await p.key('Mod+A')
+    await p.key('Mod+G')
+    await name('Region')
+    await more('newArea')
+    await p.drag([250, 180], [1100, 480])
+    await name('Cloud')
+    await p.key('Mod+Alt+BracketLeft')
+  },
+  'a boundary around two zones, and one around a single zone': async (p) => {
+    const { more, name } = from(p)
+    for (const [label, a, b] of [
+      ['Zone A', [400, 320], [670, 560]],
+      ['Zone B', [730, 320], [1000, 560]],
+      ['VPC', [370, 240], [1030, 590]],
+      ['Region', [340, 200], [1060, 620]],
+    ] as const) {
+      await more('newArea')
+      await p.drag(a, b)
+      await name(label)
+    }
+    const { groups } = docOf(p)
+    const inside = Object.values(groups).map((g) => [g.label, g.parent && groups[g.parent]!.label])
+    assert.deepEqual(inside, [
+      ['Zone A', 'VPC'],
+      ['Zone B', 'VPC'],
+      ['VPC', 'Region'],
+      ['Region', undefined],
+    ])
+  },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)
     await p.language('ko')
@@ -293,7 +347,7 @@ const aiOnly: Record<string, string> = {
 const engine = ['meta.down', 'groups.down', 'nodes.set=bottom', 'edges.dashed']
 
 /** What only the AI can do so far. Do not add to this: it is what was left when this check was written. */
-const gaps = ['update_node.zone', 'add_group.note', 'update_group.note', 'groups.note', 'add_group on an empty canvas']
+const gaps = ['update_node.zone']
 
 const [drawn, sent, first] = [new Set<string>(), new Set<string>(), new Set<string>()]
 

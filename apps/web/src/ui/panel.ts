@@ -32,6 +32,7 @@ const choices: Partial<Record<Key, [Value, string][]>> = {
     [3, 'bold'],
   ],
   line: [
+    ['', 'noLine'],
     ['solid', 'solid'],
     ['dashed', 'dashed'],
     ['dotted', 'dotted'],
@@ -101,8 +102,8 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   const apply = (key: Key, value: Value) => {
     sliding = false
     const { [key]: _old, ...rest } = edit.look
-    // A relation belongs to those two tables, so it does not carry over to the next arrow.
-    if (key !== 'relation') edit.look = value === '' ? rest : { ...rest, [key]: value }
+    // A relation belongs to those two tables and the look of a group to that group, so they do not carry over to what is drawn next.
+    if (key !== 'relation' && !edit.picked.groups.length) edit.look = value === '' ? rest : { ...rest, [key]: value }
     const commands = commandsFor(key, value === '' ? null : value)
     if (commands.length) edit.run(...commands)
     render()
@@ -165,6 +166,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     for (const menu of menus) menu.hidden = [...menu.querySelectorAll('section')].every((s) => s.hidden)
     const { doc } = sync
     const theme = themeOf(doc.meta.theme)
+    const groupsOnly = !drawing && looks.every((kind) => kind === 'group')
     const items: (Node | Edge | Group | Look)[] = drawing ? [edit.look] : styled()
     const valueOf = (item: Node | Edge | Group | Look, key: Key): Value =>
       (item as Look)[key] ??
@@ -173,7 +175,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
         stroke: '',
         fill: '',
         weight: 1,
-        line: 'dashed' in item && item.dashed ? 'dashed' : 'solid',
+        line: groupsOnly ? '' : 'dashed' in item && item.dashed ? 'dashed' : 'solid',
         rough: theme.stroke.rough,
         corners: theme.stroke.radius || ('id' in item && zoneOf(item.id)) ? 'round' : 'sharp',
         opacity: 100,
@@ -181,6 +183,8 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
         heads: 'end',
         relation: '',
       }[key]
+    // Only a group can be without a line.
+    $('[data-look="line"] [data-value=""]').hidden = !groupsOnly
     /** If several things are selected with different values, nothing is marked as chosen. */
     const shared = (key: Key) => {
       const among = drawing ? items : items.filter((item) => has(kindOf(item as Node), key))
@@ -189,11 +193,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
     }
     const { strokes, fills } = paletteOf(theme)
     const colorOf = (key: Key, value: Value) =>
-      (key === 'stroke'
-        ? (strokes[value] ?? (value || theme.color.ink))
-        : value === 'none'
-          ? ''
-          : (fills[value] ?? (value || (!drawing && looks.every((kind) => kind === 'group') ? shadeOf(theme, 1) : theme.color.surface)))) as string
+      (key === 'stroke' ? (strokes[value] ?? (value || theme.color.ink)) : value === 'none' ? '' : (fills[value] ?? (value || (groupsOnly ? shadeOf(theme, 1) : theme.color.surface)))) as string
     for (const key of Object.keys(choices) as Key[]) {
       const now = shared(key)
       const row = $(`[data-look="${key}"]`)

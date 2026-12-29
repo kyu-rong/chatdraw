@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { Session, buildScene, docSchema, emptyDoc, iconsOf, inked, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
+import { Session, buildScene, docSchema, emptyDoc, iconsOf, inked, isBlank, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { z } from 'zod'
 
@@ -145,7 +145,7 @@ export class Rooms {
     const last = this.kept.get(id) ?? this.latest(id)
     const icons = Object.fromEntries([...this.icons.get(id)!])
     const kept = last.then(async (old) => {
-      if (!Object.keys(doc.nodes).length || (!name && isDeepStrictEqual(old, doc))) return old
+      if (isBlank(doc) || (!name && isDeepStrictEqual(old, doc))) return old
       try {
         await mkdir(this.past(id), { recursive: true })
         const times = await this.times(id)

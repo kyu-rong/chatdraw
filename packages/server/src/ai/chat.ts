@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ChatItem, ClientMessage, Doc, Page, ServerMessage, Session } from '@chatdraw/core'
+import { isBlank, type ChatItem, type ClientMessage, type Doc, type Page, type ServerMessage, type Session } from '@chatdraw/core'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'
@@ -16,9 +16,8 @@ type ChatMessage = Extract<ServerMessage, { type: 'chat' }>
 /** The most times the AI is called for one request. It keeps endless tool calls from running up costs. */
 export const MAX_TURNS = 12
 
-const isEmpty = (doc: Doc) => !Object.keys(doc.nodes).length
 /** An empty diagram for which neither a person nor the AI has chosen a frame */
-const lacksFrame = (doc: Doc) => isEmpty(doc) && !doc.meta.chosen
+const lacksFrame = (doc: Doc) => isBlank(doc) && !doc.meta.chosen
 
 /**
  * Wraps the tool definitions in pi's format.
@@ -26,7 +25,7 @@ const lacksFrame = (doc: Doc) => isEmpty(doc) && !doc.meta.chosen
  */
 function toPi(tool: AgentTool, diagram: string, room: Session, context: (callId: string, input: Record<string, unknown>) => Promise<AgentContext>): PiTool {
   const { diagram: _diagram, request: _request, ...shape } = tool.input.shape
-  const empty = isEmpty(room.doc)
+  const empty = isBlank(room.doc)
   const input = z.object(tool.name === 'edit_diagram' ? chatEdit(shape, empty) : shape)
   return {
     name: tool.name,

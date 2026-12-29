@@ -184,6 +184,8 @@ export const docSchema: z.ZodType<Doc, unknown> = z
           folded: flag,
           emphasis: flag,
           fill: z.string().optional(),
+          line: look.line,
+          box: z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() }).optional(),
         }),
       )
       .default({}),

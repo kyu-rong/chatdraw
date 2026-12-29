@@ -1,16 +1,19 @@
-import { boxOf, insideNode, sectionOf, sidesOf, sizeOf, standIn, zoneAt, type Command, type Look, type Node } from '@chatdraw/core'
+import { boxOf, insideNode, sectionOf, sectionOfGroup, sidesOf, sizeOf, standIn, zoneAt, type Box, type Command, type Look, type Node } from '@chatdraw/core'
+import { t } from '../shared/i18n.ts'
 import { cloneOf } from './clip.ts'
 import type { Gesture } from './gesture.ts'
-import { FIRST_COLUMNS, PRESET, boxy, hollow, lookOf, middle, newTable, touching, zoneOf } from './shapes.ts'
+import { FIRST_COLUMNS, PRESET, boxy, holds, hollow, lookOf, middle, moved, newTable, touching, zoneOf } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
 /** Turns a gesture into commands. The preview and the actual change use the same ones. */
 export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, final: boolean): Command[] {
-  if (g?.kind === 'draw' && g.box) return [{ type: 'add_node', id: g.id, label: '', shape: g.shape, ...look, ...(g.shape === 'rect' && newTable(at.doc)), ...g.box }]
+  if (g?.kind === 'draw' && g.box)
+    return g.shape === 'area' ? enclosing(at, g.id, g.box, final) : [{ type: 'add_node', id: g.id, label: '', shape: g.shape, ...look, ...(g.shape === 'rect' && newTable(at.doc)), ...g.box }]
   if (g?.kind === 'turn' && g.angle !== undefined) return [{ type: 'update_node', id: g.node.id, angle: g.angle }]
   if (g?.kind === 'resize' && g.next) {
     const { frame: f, next } = g
     if (g.zone) return [{ type: 'set_zone', id: g.zone, box: { x: next.x, y: next.y, w: next.w, h: next.h } }]
+    if (g.group) return [{ type: 'update_group', id: g.group, box: { x: next.x, y: next.y, w: next.w, h: next.h } }]
     if (g.nodes.length === 1) return [{ type: 'update_node', id: g.nodes[0]!.id, x: next.x, y: next.y, w: next.w, h: next.h }]
     const [kx, ky] = [next.w / f.w, next.h / f.h]
     return g.nodes.map((n) => {
@@ -43,7 +46,10 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
   if (g?.kind !== 'move' || !g.by) return []
   const { by } = g
   if (g.copy) return cloneOf(g, by, g.ids, at.doc)
-  const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: { ...box, x: Math.round(box.x + by.x), y: Math.round(box.y + by.y) } }))
+  const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: moved(box, by) }))
+  for (const { id, box } of g.spans) zones.push({ type: 'update_group', id, box: moved(box, by) })
+  if (final && g.boxes.length)
+    for (const { id, parent } of g.lifted) if ((g.into ?? sectionOfGroup(at.doc, id)) !== parent) zones.push({ type: 'update_group', id, parent: g.into ?? sectionOfGroup(at.doc, id) ?? null })
   // Something in a section stays in it even when dropped on empty space, so that it is still laid out in the same figure.
   const homeOf = (n: Node) => g.into ?? sectionOf(at.doc, n)
   const target = g.zone === undefined ? undefined : zoneAt(g.zone)
@@ -65,6 +71,19 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
       ...(final && n.in?.length && !g.nodes.some((m) => m.set) && String(circlesOf(n)) !== String(n.in) && { in: circlesOf(n) }),
     })),
   )
+}
+
+/** Draws a boundary. On release, what lies inside it and was not in another boundary there goes into it. */
+function enclosing(at: Targets, id: string, box: Box, final: boolean): Command[] {
+  const parent = at.homeOf(box)
+  if (!at.takesAreas(parent)) return []
+  const nodes = final ? Object.values(at.doc.nodes).filter((n) => n.group === parent && at.shown.nodes[n.id] && holds(box, boxOf(at.shown.nodes[n.id]!))) : []
+  const groups = final ? at.frames.filter(({ id: g, bounds }) => at.doc.groups[g]!.parent === parent && !at.doc.groups[g]!.template && holds(box, bounds)) : []
+  return [
+    { type: 'add_group', id, label: t().area, box, ...(parent && { parent }) },
+    ...nodes.map((n): Command => ({ type: 'update_node', id: n.id, x: at.shown.nodes[n.id]!.x, y: at.shown.nodes[n.id]!.y, group: id })),
+    ...groups.map((g): Command => ({ type: 'update_group', id: g.id, parent: id })),
+  ]
 }
 
 /** Removing a shape removes its arrows too, so the arrows go first. A card looks like one piece, so its contents are removed as well. */

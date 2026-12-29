@@ -2,7 +2,7 @@ import type { Sides, Box, Edge, EdgeRoute, Group, LabelSpot, Node, Pt, ShapeName
 
 /** Tools, and the state while pressing and dragging */
 
-export type Tool = 'select' | 'hand' | 'arrow' | 'eraser' | ShapeName
+export type Tool = 'select' | 'hand' | 'arrow' | 'eraser' | 'area' | ShapeName
 export type Boxy = Exclude<ShapeName, 'text'>
 export type Point = { x: number; y: number }
 export type Edges = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
@@ -28,8 +28,8 @@ export type Gesture =
   /** Dragging a part of an arrow or its label. */
   | { kind: 'bend'; on: Leg; start: Point; next?: { route: EdgeRoute } | { labelAt: LabelSpot } }
   | { kind: 'erase'; ids: Set<string>; last: Point }
-  | { kind: 'draw'; shape: ShapeName; id: string; start: Point; box?: Box }
-  | { kind: 'resize'; grip: Edges; nodes: Node[]; zone?: string; frame: Frame; hold: Point; next?: Frame }
+  | { kind: 'draw'; shape: ShapeName | 'area'; id: string; start: Point; box?: Box }
+  | { kind: 'resize'; grip: Edges; nodes: Node[]; zone?: string; group?: string; frame: Frame; hold: Point; next?: Frame }
   | { kind: 'turn'; node: Node; frame: Frame; angle?: number }
   | {
       kind: 'move'
@@ -37,6 +37,9 @@ export type Gesture =
       zones: { id: string; box: Box }[]
       edges: Edge[]
       groups: Group[]
+      /** Areas drawn by a person that move along, and the groups that were picked by themselves */
+      spans: { id: string; box: Box }[]
+      lifted: Group[]
       start: Point
       by?: Point
       boxes: { id: string; bounds: Box }[]

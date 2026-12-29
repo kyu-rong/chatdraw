@@ -1,7 +1,8 @@
-import { boxOf, sizeOf, visible, type Command, type Node } from '@chatdraw/core'
+import { boxOf, isBlank, sizeOf, visible, type Command, type Node } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
 import { FIRST_COLUMNS, touching } from '../editor/shapes.ts'
+import { takesAreas } from '../editor/targets.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import type { SyncClient } from '../shared/sync.ts'
@@ -18,7 +19,8 @@ export function setupAdd(edit: Editor, view: View, sync: SyncClient) {
   list.addEventListener('beforetoggle', (e) => {
     if ((e as ToggleEvent).newState !== 'open') return
     // On an empty canvas, the structure itself is chosen instead.
-    list.querySelector<HTMLElement>('[data-action="addFigure"]')!.hidden = !Object.keys(sync.doc.nodes).length
+    list.querySelector<HTMLElement>('[data-action="addFigure"]')!.hidden = isBlank(sync.doc)
+    list.querySelector<HTMLElement>('[data-action="newArea"]')!.hidden = !takesAreas(sync.doc)
     const { left, top, bottom } = button.getBoundingClientRect()
     const low = top > innerHeight / 2 // On a phone the toolbar is at the bottom.
     Object.assign(list.style, { left: `${Math.max(8, Math.min(left, innerWidth - 238))}px`, top: low ? 'auto' : `${bottom + 8}px`, bottom: low ? `${innerHeight - top + 8}px` : 'auto' })
