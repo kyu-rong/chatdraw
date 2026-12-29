@@ -2,9 +2,28 @@
 
 ## What changes for users
 
-<!-- This list becomes the notes of the GitHub release. -->
+<!--
+This part becomes the notes of the GitHub release. Write it for someone who decides whether to update.
+GitHub adds the list of changes, the contributors and the link to all changes by itself, so leave those out.
+-->
 
--
+<!-- One or two sentences: what is this version about? -->
+
+```bash
+npx chatdraw@latest
+```
+
+### 1. <!-- What is better now, in the words of a user -->
+
+<!-- What was annoying before, and what is possible now. How to use it, step by step. -->
+
+| Before | Now |
+|---|---|
+| <!-- picture --> | <!-- picture --> |
+
+### Good to know
+
+<!-- What still does not work well, and what comes next. Thank people who reported or suggested something: GitHub only lists those who wrote code. -->
 
 ## Before merging
 
