@@ -1,4 +1,4 @@
-import { endOf, groupBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
+import { endOf, groupBoxes, titleBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -6,6 +6,7 @@ import type { Doc, Edge, Node } from '../model/model.ts'
 import { widest } from '../model/themes.ts'
 import { bentPath, crossesOwn } from './bends.ts'
 import { fitsOnOneLine, labelsOf } from './labels.ts'
+import { search } from './search.ts'
 
 const GAP = 24
 const PORT_STEP = 18
@@ -13,6 +14,11 @@ const PORT_STEP = 18
 const CLEAR = 12
 /** The penalty for a line that crosses another shape */
 const BLOCKED = 5000
+/** The penalty for a line over the title of a group */
+const COVERED = 500
+const BEND = 40
+/** How much more than a clear and direct path an arrow may cost before other shapes are tried */
+const POOR = 400
 
 const center = (n: Node): Pt => {
   const b = boxOf(n)
@@ -69,14 +75,16 @@ interface Route {
 /** Removes midpoints on a straight line and duplicate points. */
 const simplify = (points: Pt[]): Pt[] => {
   const out: Pt[] = []
+  const same = (p: Pt, q?: Pt) => q && p[0] === q[0] && p[1] === q[1]
   for (const p of points) {
     const a = out.at(-1)
     const b = out.at(-2)
-    if (a && a[0] === p[0] && a[1] === p[1]) continue
+    if (same(p, a)) continue
     if (a && b && ((a[0] === b[0] && a[0] === p[0]) || (a[1] === b[1] && a[1] === p[1]))) out.pop()
-    out.push(p)
+    if (!same(p, out.at(-1))) out.push(p)
   }
-  return out
+  // Both ends can be at the same point when two shapes overlap.
+  return out.length > 1 ? out : [points[0]!, points.at(-1)!]
 }
 
 interface Around {
@@ -84,9 +92,6 @@ interface Around {
   bottom: number
   left: number
   right: number
-  /** Right beside the shapes in between. Blocked paths step aside to here. */
-  xs: number[]
-  ys: number[]
 }
 
 /** If the sides are already decided, collects only candidates that use them. */
@@ -105,63 +110,6 @@ function collect(a: Node, b: Node, fixed?: Fixed) {
 const gaps = (a: Node, b: Node) => {
   const [p, q] = [boxOf(a), boxOf(b)]
   return { right: q.x - (p.x + p.w), left: p.x - (q.x + q.w), down: q.y - (p.y + p.h), up: p.y - (q.y + q.h) }
-}
-
-/** Used only when every other path crosses a shape. It first exits to the free space at each end, then goes around the outside. */
-function detours(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
-  const { out, add } = collect(a, b, fixed)
-  const { right, left, down, up } = gaps(a, b)
-  if (Math.max(down, up) >= GAP) {
-    const [ahead, sign]: [PortSide, number] = down >= GAP ? ['b', 1] : ['t', -1]
-    for (const x of around.xs)
-      add(ahead, ahead === 'b' ? 't' : 'b', (s, e) => [
-        [s[0], s[1] + sign * GAP],
-        [x, s[1] + sign * GAP],
-        [x, e[1] - sign * GAP],
-        [e[0], e[1] - sign * GAP],
-      ])
-    for (const [side, x] of [
-      ['l', around.left],
-      ['r', around.right],
-    ] as const) {
-      add(ahead, side, (s, e) => [
-        [s[0], s[1] + sign * GAP],
-        [x, s[1] + sign * GAP],
-        [x, e[1]],
-      ])
-      add(side, ahead === 'b' ? 't' : 'b', (s, e) => [
-        [x, s[1]],
-        [x, e[1] - sign * GAP],
-        [e[0], e[1] - sign * GAP],
-      ])
-    }
-  }
-  if (Math.max(right, left) >= GAP) {
-    const [ahead, sign]: [PortSide, number] = right >= GAP ? ['r', 1] : ['l', -1]
-    for (const y of around.ys)
-      add(ahead, ahead === 'r' ? 'l' : 'r', (s, e) => [
-        [s[0] + sign * GAP, s[1]],
-        [s[0] + sign * GAP, y],
-        [e[0] - sign * GAP, y],
-        [e[0] - sign * GAP, e[1]],
-      ])
-    for (const [side, y] of [
-      ['t', around.top],
-      ['b', around.bottom],
-    ] as const) {
-      add(ahead, side, (s, e) => [
-        [s[0] + sign * GAP, s[1]],
-        [s[0] + sign * GAP, y],
-        [e[0], y],
-      ])
-      add(side, ahead === 'r' ? 'l' : 'r', (s, e) => [
-        [s[0], y],
-        [e[0] - sign * GAP, y],
-        [e[0] - sign * GAP, e[1]],
-      ])
-    }
-  }
-  return out
 }
 
 function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
@@ -214,10 +162,11 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
 }
 
 const SIDES: PortSide[] = ['r', 'l', 'b', 't']
-/** Paths between any two sides, also those facing away from each other. Used when a person chose a side. */
+/** Where an arrow that left from here can bend first */
+const exit = ([x, y]: Pt, side: PortSide): Pt => (side === 'l' ? [x - GAP, y] : side === 'r' ? [x + GAP, y] : side === 't' ? [x, y - GAP] : [x, y + GAP])
+/** Paths between any two sides, also those facing away from each other. Used when a person or a search chose the sides. */
 function anySides(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
   const { out, add } = collect(a, b, fixed)
-  const exit = ([x, y]: Pt, side: PortSide): Pt => (side === 'l' ? [x - GAP, y] : side === 'r' ? [x + GAP, y] : side === 't' ? [x, y - GAP] : [x, y + GAP])
   const { right, left, down, up } = gaps(a, b)
   const [p, q] = [boxOf(a), boxOf(b)]
   const xs = [around.left, around.right, ...(right > 0 ? [q.x - right / 2] : left > 0 ? [p.x - left / 2] : [])]
@@ -275,6 +224,10 @@ class Surroundings {
   lines = new Grid<readonly [Pt, Pt]>()
   /** Borders of groups and zones. A line along one would be hidden by it. */
   borders = new Grid<readonly [Pt, Pt]>()
+  titles = new Grid<Box>()
+  /** Beside every shape and border, where a searched path can run */
+  xs: number[] = []
+  ys: number[] = []
   private byX: Box[]
   private widest: number
 
@@ -290,6 +243,11 @@ class Surroundings {
       ]
       for (const line of segments(corners)) this.add(this.borders, line)
     }
+    for (const box of titleBoxes(doc).values()) this.titles.add(box.x, box.y, box.x + box.w, box.y + box.h, box)
+    for (const { x, y, w, h } of [...nodes.map(boxOf), ...groupBoxes(doc).values(), ...titleBoxes(doc).values()]) {
+      this.xs.push(x - CLEAR, x + w + CLEAR)
+      this.ys.push(y - CLEAR, y + h + CLEAR)
+    }
     this.byX = nodes.map(boxOf).sort((a, b) => a.x - b.x)
     this.widest = Math.max(0, ...this.byX.map((b) => b.w))
     for (const n of nodes) {
@@ -299,7 +257,12 @@ class Surroundings {
   }
 
   draw(points: Pt[]) {
-    for (const line of segments(points)) this.add(this.lines, line)
+    for (const line of segments(points)) {
+      this.add(this.lines, line)
+      const [[x, y], [to]] = line
+      if (x === to) this.xs.push(x - CLEAR, x + CLEAR)
+      else this.ys.push(y - CLEAR, y + CLEAR)
+    }
   }
 
   private add(grid: Grid<readonly [Pt, Pt]>, line: readonly [Pt, Pt]) {
@@ -320,9 +283,9 @@ class Surroundings {
           if (!overlaps(p, q, r, s, CLEAR - 1)) return
           for (const by of [-1, 1, -2, 2, -3, 3].map((k) => k * CLEAR)) {
             const at = r[axis] + by
-            const moved = points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]]))
-            const short = [moved[0]!, moved[last]!].some((end, k) => {
-              const next = moved[k ? last - 1 : 1]!
+            const moved = simplify(points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]])))
+            const short = [moved[0]!, moved.at(-1)!].some((end, k) => {
+              const next = moved.at(k ? -2 : 1)!
               return Math.abs(end[0] - next[0]) + Math.abs(end[1] - next[1]) < CLEAR
             })
             if (!short && !crossesOwn(moved, ends)) out.push(moved)
@@ -340,7 +303,6 @@ class Surroundings {
     const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y + a.h, b.y + b.h)]
     // An end can be a group, which is larger than the nodes in it.
     let [left, right, top, bottom] = from.frame || to.frame ? [x0, x1, y0, y1] : [Infinity, -Infinity, Infinity, -Infinity]
-    const [xs, ys]: [number[], number[]] = [[], []]
     let low = 0
     for (let high = this.byX.length; low < high;) {
       const mid = (low + high) >> 1
@@ -353,40 +315,69 @@ class Surroundings {
       top = Math.min(top, n.y)
       bottom = Math.max(bottom, n.y + n.h)
       if (n.y >= y1 || n.y + n.h <= y0) continue
-      xs.push(n.x - CLEAR, n.x + n.w + CLEAR)
-      ys.push(n.y - CLEAR, n.y + n.h + CLEAR)
       left = Math.min(left, n.x)
       right = Math.max(right, n.x + n.w)
     }
-    return { left: left - GAP, right: right + GAP, top: top - GAP, bottom: bottom + GAP, xs, ys }
+    return { left: left - GAP, right: right + GAP, top: top - GAP, bottom: bottom + GAP }
   }
 }
 
+/** What a straight part of an arrow costs besides its length. Stops counting at limit. */
+function clashes(p: Pt, q: Pt, own: Node[], { nodes, lines, borders, titles }: Surroundings, limit = Infinity) {
+  let total = 0
+  const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
+  nodes.near(x0, y0, x1, y1, (n) => {
+    if (!own.includes(n) && segmentHitsNode(p, q, boxOf(n))) total += BLOCKED
+    return total >= limit
+  })
+  lines.near(x0, y0, x1, y1, ([r, s]) => {
+    total += overlaps(p, q, r, s) ? 600 : overlaps(p, q, r, s, CLEAR - 2) ? 60 : crosses(p, q, r, s) ? 150 : 0
+    return total >= limit
+  })
+  borders.near(x0, y0, x1, y1, ([r, s]) => {
+    if (overlaps(p, q, r, s)) total += 400
+    return total >= limit
+  })
+  titles.near(x0, y0, x1, y1, (box) => {
+    if (segmentHitsNode(p, q, box, 2)) total += COVERED
+    return total >= limit
+  })
+  return total
+}
+
 /** Stops counting as soon as it is worse than the best path found. */
-function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroundings, limit = Infinity) {
-  let total = points.length * 40
+function cost(points: Pt[], a: Node, b: Node, place: Surroundings, limit = Infinity) {
   const parts = segments(points)
+  let total = points.length * BEND + (crossesOwn(points, [boxOf(a), boxOf(b)]) ? BLOCKED : 0)
   for (const [p, q] of parts) total += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
   for (const [p, q] of parts) {
     if (total >= limit) return total
-    const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
-    nodes.near(x0, y0, x1, y1, (n) => {
-      if (n !== a && n !== b && segmentHitsNode(p, q, boxOf(n))) total += BLOCKED
-      return total >= limit
-    })
-    lines.near(x0, y0, x1, y1, ([r, s]) => {
-      total += overlaps(p, q, r, s) ? 600 : overlaps(p, q, r, s, CLEAR - 2) ? 60 : crosses(p, q, r, s) ? 150 : 0
-      return total >= limit
-    })
-    borders.near(x0, y0, x1, y1, ([r, s]) => {
-      if (overlaps(p, q, r, s)) total += 400
-      return total >= limit
-    })
+    total += clashes(p, q, [a, b], place, limit - total)
   }
   return total
 }
 
-function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed, chosen = false) {
+/** A cheap path of any shape. Slower than the usual shapes, so it is used only when they are all poor. */
+function freeRoute(a: End, b: End, place: Surroundings, limit: number, fixed?: Fixed): Route | undefined {
+  const length = (p: Pt, q: Pt) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
+  const exits = (n: End, side: PortSide | undefined, offset = 0) =>
+    (side ? [side] : SIDES).map((key) => {
+      const port = portOf(n, key, offset)
+      const out = exit(port, key)
+      return { port, out, key, cost: GAP + clashes(port, out, [a, b], place) }
+    })
+  // A step ends where the next one begins, so what lies exactly there must count once: move it a little.
+  const nudge = ([x, y]: Pt, vertical: boolean): Pt => (vertical ? [x, y + 0.01] : [x + 0.01, y])
+  const weigh = (p: Pt, q: Pt) => {
+    const [from, to] = [nudge(p, p[0] === q[0]), nudge(q, p[0] === q[0])]
+    return length(p, q) + clashes(from, to, [], place, limit) + [a, b].filter((n) => segmentHitsNode(p, q, boxOf(n), CLEAR - 1)).length * BLOCKED
+  }
+  // The two ends count as points too.
+  const found = search(exits(a, fixed?.from, fixed?.offsetA), exits(b, fixed?.to, fixed?.offsetB), place.xs, place.ys, weigh, BEND, limit - BEND * 2)
+  return found && { ...found, points: simplify(found.points) }
+}
+
+function bestRoute(a: End, b: End, place: Surroundings, fixed?: Fixed, chosen = false) {
   const around = place.around(a, b)
   let best: Route | undefined
   let bestCost = Infinity
@@ -396,15 +387,15 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed, chosen 
     if (!best || c < bestCost - 1e-6) [best, bestCost] = [route, c]
   }
   const ends = [boxOf(a), boxOf(b)]
-  const clear = ({ points }: Route) => !chosen || !crossesOwn(points, ends)
-  candidates(a, b, around, fixed).filter(clear).forEach(pick)
-  if (chosen) {
-    const routes = anySides(a, b, around, fixed)
-    routes.filter(clear).forEach(pick)
-    // Shapes that touch may leave no free path.
-    if (!best) routes.forEach(pick)
+  candidates(a, b, around, fixed).forEach(pick)
+  // The usual shapes have none for sides that face away from each other.
+  if (chosen || !best) anySides(a, b, around, fixed).forEach(pick)
+  const { right, left, down, up } = gaps(a, b)
+  const least = Math.max(right, left, 0) + Math.max(down, up, 0) + BEND * 4
+  if (bestCost > least + POOR) {
+    const free = freeRoute(a, b, place, bestCost, fixed)
+    if (free) pick(free)
   }
-  if (bestCost >= BLOCKED) detours(a, b, around, fixed).filter(clear).forEach(pick)
   // Moving one away can bring it next to another, so repeat until nothing improves.
   for (let i = 0; i < 4; i++) {
     const before: Route = best!
@@ -522,7 +513,7 @@ export function tangle(doc: Doc): number {
   return total
 }
 
-/** Counts what is hard to read in the finished drawing: hidden labels, lines through boxes, and lines that overlap each other or a border. */
+/** Counts what is hard to read in the finished drawing: hidden labels, lines through boxes or titles, and lines that overlap each other or a border. */
 export function flaws(doc: Doc): number {
   const place = new Surroundings(doc)
   const routes = routeEdges(doc)
@@ -532,6 +523,7 @@ export function flaws(doc: Doc): number {
     for (const [p, q] of segments(points)) {
       const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6]
       place.nodes.near(x0, y0, x1, y1, (n) => void (n.id !== from && n.id !== to && segmentHitsNode(p, q, boxOf(n)) && (total += 5)))
+      place.titles.near(x0, y0, x1, y1, (box) => void (segmentHitsNode(p, q, box, 2) && (total += 3)))
       for (const grid of [place.lines, place.borders]) grid.near(x0, y0, x1, y1, ([r, s]) => void (overlaps(p, q, r, s) && (total += 3)))
     }
     place.draw(points)

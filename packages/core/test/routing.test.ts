@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Grid, NODE_H, NODE_W, Session, buildScene, emptyDoc, execute, routeEdges, type Command } from '../src/index.ts'
+import { Grid, NODE_H, NODE_W, Session, boxOf, buildScene, emptyDoc, execute, routeEdges, titleBoxes, type Command, type Pt } from '../src/index.ts'
+import { search } from '../src/routing/search.ts'
 import { ai, cloud, me, shop, web } from './helpers.ts'
 
 test('changing the theme keeps the node positions', () => {
@@ -116,4 +117,43 @@ test('arrows that go around stay clear of nested group borders and other arrows,
     seen.push(...xs)
   }
   assert.equal(seen.length, lines.length)
+})
+
+const area = (id: string, label: string): Command => ({ type: 'add_group', id, label })
+const box = (id: string, x: number, y: number, group?: string): Command => ({ type: 'add_node', id, label: id, x, y, ...(group && { group }) })
+const link = (from: string, to: string): Command => ({ type: 'connect', id: 'e', from, to })
+const parts = (commands: Command[]) => {
+  const doc = execute(emptyDoc({ template: 'cloud' }), commands, me)
+  const points = routeEdges(doc).get('e')!
+  const over = (b: { x: number; y: number; w: number; h: number }) =>
+    points.slice(1).some(([x, y], i) => {
+      const [px, py] = points[i]!
+      return Math.min(x, px) < b.x + b.w && Math.max(x, px) > b.x && Math.min(y, py) < b.y + b.h && Math.max(y, py) > b.y
+    })
+  return { doc, points, over }
+}
+
+test('an arrow goes around the title of a group', () => {
+  const { doc, over } = parts([area('zone', 'Availability zone'), box('top', 0, 0), box('in', 60, 300, 'zone'), box('low', 60, 400, 'zone'), link('top', 'in')])
+  const [title] = [...titleBoxes(doc).values()]
+  assert.ok(title && !over(title))
+})
+
+test('an arrow passes right beside what is in its way, not around the whole drawing', () => {
+  const { doc, points, over } = parts([box('a', 0, 0), box('mid', 300, 0), box('b', 600, 0), box('above', 300, -700), box('below', 300, 700), link('a', 'b')])
+  assert.ok(!over(boxOf(doc.nodes['mid']!)))
+  for (const [, y] of points) assert.ok(Math.abs(y) < 200, `goes out to ${y}`)
+})
+
+test('a searched path does not go back over the part that leaves its shape', () => {
+  const start = { port: [0, 0] as Pt, out: [24, 0] as Pt, key: 'r', cost: 24 }
+  const end = { port: [0, 300] as Pt, out: [0, 276] as Pt, key: 't', cost: 24 }
+  // Going straight down from where it leaves is expensive, so turning back to 12 would be the cheapest.
+  const weigh = ([x, y]: Pt, [x1, y1]: Pt) => x1 - x + y1 - y + (x === 24 && x1 === 24 ? 1000 : 0)
+  const { points } = search([start], [end], [12, 60], [150], weigh, 40, 5000)!
+  assert.deepEqual(points.slice(0, 3), [
+    [0, 0],
+    [24, 0],
+    [60, 0],
+  ])
 })
