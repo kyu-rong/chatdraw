@@ -23,7 +23,7 @@ npx chatdraw
 
 需要 [Node](https://nodejs.org) 24 或更高版本。浏览器打开后，在右上角的面板中连接 AI，然后说出想画的内容。可以使用电脑上的 Claude Code 或 Codex、ChatGPT 或 OpenRouter 账号，或者 API 密钥。
 
-图表和登录信息只保存在你的电脑上，只有你的请求和图的内容会发送给你选择的 AI。
+图表和登录信息只保存在你的电脑上，只有对话和图的内容会发送给你选择的 AI。
 
 ## 为什么做 chatdraw
 
@@ -63,7 +63,7 @@ pnpm dev      # http://localhost:4747
 pnpm verify   # 运行全部检查
 ```
 
-[贡献指南](CONTRIBUTING.md) · [架构](docs/architecture.zh-CN.md) · [与其他工具的比较](docs/comparison.zh-CN.md)
+[贡献指南](CONTRIBUTING.md) · [架构](docs/architecture.zh-CN.md) · [与其他工具的比较](https://kyu-rong.github.io/chatdraw/zh/compare)
 
 ## 致谢
 

@@ -1,4 +1,4 @@
-import { execute, foldingOf, isEnd, sectionOfGroup, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
+import { execute, foldingOf, isEnd, visible, zoneAt, templateIn, sizeOf, type Command, type Doc, type Part } from '@chatdraw/core'
 import { measure, type Words } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { Editor } from '../editor/editor.ts'
@@ -209,11 +209,9 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
     const group = sync.doc.groups[id]
     const edge = sync.doc.edges[id]
     const node = group ? undefined : visible(sync.doc).nodes[id]
-    const noted = Boolean(node && node.shape !== 'text' && !node.set)
+    const noted = group ? !group.template : Boolean(node && node.shape !== 'text' && !node.set)
     // In a table, the columns come after the name instead of the note.
-    // The figures of a Venn diagram have a sentence under the title.
-    const figure = group && !group.template && templateIn(sync.doc, sectionOfGroup(sync.doc, id)).flow === 'sets'
-    const part = node?.columns && wanted === 'columns' ? 'columns' : wanted === 'note' && (noted || figure) ? 'note' : 'name'
+    const part = node?.columns && wanted === 'columns' ? 'columns' : wanted === 'note' && noted ? 'note' : 'name'
     /** Something that cannot be empty is restored if left empty. */
     const start = (now: string, command: (text: string) => Command | false, hint: Session['hint'] = 'naming') =>
       open(
@@ -243,7 +241,7 @@ export function setupLabel(edit: Editor, view: View, sync: SyncClient, changed: 
       if (own) start(sync.doc.zones[zone]?.title ?? own.title[sync.doc.meta.lang], (title) => title !== '' && { type: 'set_zone', id: zone, title })
     } else if (group) {
       if (part === 'note') start(group.note ?? '', (note) => ({ type: 'update_group', id, note: note || null }))
-      else start(group.label, (label) => label !== '' && { type: 'update_group', id, label }, figure ? 'typing' : 'naming')
+      else start(group.label, (label) => label !== '' && { type: 'update_group', id, label }, noted ? 'typing' : 'naming')
     } else if (edge) start(edge.label ?? '', (label) => ({ type: 'update_edge', id, label: label || null }))
     else if (!node) return
     else if (part === 'columns')

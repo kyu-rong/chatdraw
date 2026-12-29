@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { NODE_W, Session, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Command } from '../src/index.ts'
+import { NODE_W, Session, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Chosen, type Command, type Doc } from '../src/index.ts'
 import { ai, cloud, groupsFit, me, noOverlap, shop, web } from './helpers.ts'
 
 test('places nodes in zone order without overlap', () => {
@@ -237,4 +237,25 @@ test('a flowchart runs downward, and arrows going back do not cross other shapes
     const b = boxOf(n)
     assert.ok(n.id === 'more' || more.x >= b.x + b.w || b.x >= more.x + more.w || more.y >= b.y + b.h || b.y >= more.y + more.h, n.id)
   }
+})
+
+test('a drawing flows the same way as its outline, even when its words would turn it', () => {
+  const groups = ['cloud', 'seoul', 'tokyo'].map((id, i): Command => ({ type: 'add_group', id, label: id, ...(i && { parent: 'cloud' }) }))
+  const boxes = ['seoul', 'tokyo'].flatMap((group) => ['api', 'db', 'cache'].map((name) => ({ group, id: `${group}-${name}` })))
+  const draw = (label: string, note: string, chosen?: Chosen) =>
+    execute(
+      emptyDoc({ template: 'cloud' }),
+      [
+        ...groups,
+        ...boxes.map((b): Command => ({ type: 'add_node', ...b, label, note })),
+        ...['seoul', 'tokyo'].flatMap((g) => ['db', 'cache'].map((to): Command => ({ type: 'connect', from: `${g}-api`, to: `${g}-${to}`, label: note }))),
+      ],
+      ai,
+      chosen,
+    )
+  const order = (doc: Doc) =>
+    boxes.flatMap((a) => boxes.map((b) => [Math.sign(Math.round((doc.nodes[a.id]!.x - doc.nodes[b.id]!.x) / 60)), Math.sign(Math.round((doc.nodes[a.id]!.y - doc.nodes[b.id]!.y) / 40))]))
+  const chosen: Chosen = new Map()
+  const outline = draw('Service name', 'What this one does', chosen)
+  assert.deepEqual(order(draw('A much longer service name', 'It keeps every order that was ever made', chosen)), order(outline))
 })

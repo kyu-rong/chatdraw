@@ -3,6 +3,7 @@ import {
   boxOf,
   endOf,
   foldingOf,
+  groupBoxes,
   insideNode,
   isCard,
   isEnd,
@@ -30,9 +31,30 @@ import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import type { End, Frame, Grip, Leg, Point, Side, Tool } from './gesture.ts'
-import { around, hollow, middle, spin, within, zoneOf } from './shapes.ts'
+import { around, depthOf, holds, hollow, middle, spin, within, zoneOf } from './shapes.ts'
 
 const scratch = document.createElement('canvas').getContext('2d')!
+
+/** What goes into a new group when these are grouped. If they come from different groups, a group that is picked with all its contents goes in as one. */
+export function unitsOf(doc: Doc, picked: { nodes: Node[]; groups: Group[] }) {
+  let nodes = picked.nodes
+  let groups = picked.groups.filter((g) => !g.template)
+  for (;;) {
+    const homes = new Set([...nodes.map((n) => n.group), ...groups.map((g) => g.parent)])
+    if (homes.size < 2) return { parent: [...homes][0], nodes, groups }
+    const chosen = new Set([...nodes, ...groups].map((x) => x.id))
+    const whole = [...homes].find(
+      (id) =>
+        id && !doc.groups[id]!.template && Object.values(doc.nodes).every((n) => n.group !== id || chosen.has(n.id)) && Object.values(doc.groups).every((g) => g.parent !== id || chosen.has(g.id)),
+    )
+    if (!whole) return { parent: undefined, nodes, groups }
+    nodes = nodes.filter((n) => n.group !== whole)
+    groups = [...groups.filter((g) => g.parent !== whole && g.id !== whole), doc.groups[whole]!]
+  }
+}
+
+/** Whether boundaries can be drawn by hand in this structure. Others have zones, or decide the place of groups themselves. */
+export const takesAreas = (doc: Doc, group?: string) => ['free', 'layers'].includes(templateIn(doc, sectionOfGroup(doc, group)).flow)
 
 /** Finds out what is pointed at and selected. It only reads the document and the selection. */
 export class Targets {
@@ -89,6 +111,29 @@ export class Targets {
   }
   toggleAt(p: Point) {
     return this.chosen.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
+  }
+  /** The groups that are open, the outer ones first. During a drag these are the saved sizes, because in the preview a group already grows around what is dragged. */
+  get frames() {
+    const { shown } = this
+    const depth = (id: string) => depthOf(shown.groups[id]!, Object.values(shown.groups))
+    return [...groupBoxes(shown)]
+      .filter(([id]) => !isCard(shown, id))
+      .map(([id, bounds]) => ({ id, bounds }))
+      .sort((a, b) => depth(a.id) - depth(b.id))
+  }
+  /** The innermost open group around the middle of the box. What is drawn or dropped there goes into it, unless it goes around that group. */
+  homeOf = (box: Box) => this.frames.findLast(({ bounds }) => within(middle(box), bounds) && !holds(box, bounds))?.id
+  takesAreas = (group?: string) => takesAreas(this.doc, group)
+  /** The circles of a Venn diagram at the point */
+  circlesAt = ({ x, y }: Point, group: string | undefined) =>
+    Object.values(this.shown.nodes)
+      .filter((c) => c.set && c.group === group && insideNode(c, [x, y]))
+      .map((c) => c.id)
+  /** The zone or boundary that is selected alone, which has a size of its own to drag. */
+  get framed() {
+    const id = this.selected
+    const group = id ? this.doc.groups[id] : undefined
+    return zoneOf(id) || (group && !group.template && !group.folded && this.takesAreas(id)) ? id : undefined
   }
   get zones() {
     return this.view.scene.shapes.filter((s) => s.kind === 'zone')
@@ -252,8 +297,8 @@ export class Targets {
   }
   frameOf(doc: Doc, ids: Iterable<string> = this.chosen.selection): Frame | undefined {
     const [only, more] = ids
-    if (zoneOf(only) && !more) {
-      const box = this.zones.find((z) => z.id === only)?.bounds
+    if (only && only === this.framed && !more) {
+      const box = this.view.scene.shapes.find((s) => (s.kind === 'zone' || s.kind === 'group') && s.id === only)?.bounds
       return box && { ...box, angle: 0 }
     }
     const nodes = [...ids].flatMap((id) => doc.nodes[id] ?? [])
@@ -279,11 +324,13 @@ export class Targets {
       ['se', { x: r, y: b }],
       ['sw', { x: l, y: b }],
     ]
+    // The fold button is in the first corner of a group.
+    if (this.picked.groups.length) spots.shift()
     if (this.picked.nodes.length === 1) spots.push(['turn', { x: c.x, y: t - 28 * px }])
     return spots.map(([g, p]) => [g, spin(p, c, f.angle)])
   }
   gripAt(p: Point, touch = false): Grip | undefined {
-    if (this.fixed || this.chosen.tool !== 'select' || this.picked.groups.length || (this.picked.zones.length && this.chosen.selection.size > 1)) return
+    if (this.fixed || this.chosen.tool !== 'select' || (this.picked.groups.length && !this.framed) || (this.picked.zones.length && this.chosen.selection.size > 1)) return
     const f = this.frameOf(this.shown)
     if (!f) return
     const px = 1 / this.view.camera.zoom
@@ -329,6 +376,8 @@ export class Targets {
       .filter((e) => ids.has(e.from) && ids.has(e.to))
       .sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
   }
+  /** Whether the group is one of these, or inside one */
+  within = (id: string | undefined, ids: Set<string>): boolean => id !== undefined && (ids.has(id) || this.within(this.doc.groups[id]?.parent, ids))
   sectionsAmong(nodes: Node[]): Group[] {
     const { doc } = this.sync
     const left = new Set(
@@ -338,6 +387,6 @@ export class Targets {
     )
     const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
     // Copying a card must create another card. Copying only the contents would hide them inside the original.
-    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.chosen.selection.has(standIn(doc, g.id)))
+    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.within(g.id, this.chosen.selection))
   }
 }

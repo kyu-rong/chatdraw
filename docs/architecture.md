@@ -34,7 +34,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 
 ## Rules to keep
 
-- **People and the AI use the same commands.** A new command or field also needs a control on screen, and `apps/web/test/controls.test.ts` checks it. The same test checks that everything can be started from an empty canvas and that the toolbar and the + list stay short.
+- **People and the AI use the same commands.** A new command, field or value also needs a control on screen. `apps/web/test/hands.test.ts` uses the real app with a pointer and a keyboard, and fails until a person can make everything that the AI can. `controls.test.ts` keeps the toolbar and the + list short.
 - **The layout engine computes positions.** The AI gives the structure or rough cells, and an exact place only when the user asks for one.
 - **What a person moved stays.** The engine and the AI place other things around it.
 - **One request is one undo.** Undo reverts only those changes, not the work of others.
@@ -44,7 +44,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 
 | To add | Change |
 |---|---|
-| An editing feature | `core/src/commands/commands.ts` |
+| An editing feature | `core/src/commands` |
 | A template or theme | `core/src/model/templates.ts`, `themes.ts` |
 | A layout method | `core/src/layout` |
 | A page of the website | `apps/docs`, in all three languages |

@@ -28,7 +28,7 @@ An AI is good at understanding what you mean, but poor at working out exact posi
 
 ## One request, one undo
 
-You can let an AI change your work only if going back is easy. However much a request changed, one undo takes back all of it, and nothing else.
+You can let an AI change your work only if going back is easy. However much a request changed, one undo normally takes back all of it and leaves your other work.
 
 ![A request adds boxes and arrows and changes a name. One undo goes back to before the request](picture:undo)
 

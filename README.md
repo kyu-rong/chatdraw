@@ -23,7 +23,7 @@ npx chatdraw
 
 You need [Node](https://nodejs.org) 24 or later. Your browser opens. Connect an AI in the panel at the top right: Claude Code or Codex on your computer, a ChatGPT or OpenRouter account, or an API key. Then ask for a diagram.
 
-Diagrams and sign-ins stay on your computer. Only your request and the drawing go to the AI you chose.
+Diagrams and sign-ins stay on your computer. Only the conversation and the drawing go to the AI you chose.
 
 ## Why chatdraw
 
@@ -63,7 +63,7 @@ pnpm dev      # http://localhost:4747
 pnpm verify   # all checks
 ```
 
-[How to contribute](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Comparison with other tools](docs/comparison.md)
+[How to contribute](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Comparison with other tools](https://kyu-rong.github.io/chatdraw/compare)
 
 ## Thanks
 

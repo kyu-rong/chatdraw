@@ -6,7 +6,7 @@ aside: false
 
 chatdraw 是运行在你电脑上的一个程序，由浏览器显示界面。你的图表不会经过我们的任何服务器。
 
-![在你的电脑上，浏览器和你的 AI 工具与 chatdraw 通信，chatdraw 保存文件。只有请求和图会发送给 AI 服务商](picture:whole)
+![在你的电脑上，浏览器和你的 AI 工具与 chatdraw 通信，chatdraw 保存文件。只有对话和图会发送给 AI 服务商](picture:whole)
 
 ## 任何 AI 都能接入
 

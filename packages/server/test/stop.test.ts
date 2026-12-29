@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai'
-import { box, draws, nodes, start, toolItem } from './harness.ts'
+import { box, nodes, planned, start, toolItem } from './harness.ts'
 
 const { faux, browser, model } = await start()
 
@@ -14,7 +14,7 @@ test('stopping midway keeps what was drawn, and undoing removes it and stops', {
     const me = browser(room, 'user-gggg')
     await me.until(() => me.state.doc)
     me.send({ type: 'submit', txId: 't', commands: [{ type: 'set_template', template: 'web-service' }] })
-    faux.setResponses([draws(...many), fauxAssistantMessage('Must not draw again')])
+    faux.setResponses([planned({ groups: [], boxes: many.map((b) => `${b.id} in service`), arrows: [] }, ...many), fauxAssistantMessage('Must not draw again')])
     me.send({ type: 'chat', text: 'Draw it', model })
     await me.until(() => nodes(me).length >= 3)
     me.send({ type: how })

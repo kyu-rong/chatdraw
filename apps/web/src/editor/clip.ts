@@ -1,6 +1,6 @@
 import { sectionOfGroup, templateIn, type Command, type Doc, type Edge, type Group, type Node } from '@chatdraw/core'
 import type { Point } from './gesture.ts'
-import { lookOf } from './shapes.ts'
+import { depthOf, lookOf, moved } from './shapes.ts'
 
 export interface Clip {
   nodes: Node[]
@@ -9,18 +9,20 @@ export interface Clip {
   groups?: Group[]
 }
 /** Commands that draw the shapes and the arrows between them again under new ids */
-export function cloneOf({ nodes, edges, groups = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
+export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
   const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
+  // An outer group has to be there before the ones inside it.
+  const groups = copied.toSorted((a, b) => depthOf(a, copied) - depthOf(b, copied))
   const cloned = new Set(groups.map((g) => g.id))
   const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
   // A zone only has meaning inside its new section.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
   return [
-    ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, fill }): Command[] => [
+    ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, fill, line, box }): Command[] => [
       template
         ? { type: 'add_section', id: idOf(id), label, template }
-        : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }) },
-      ...(icon || folded || emphasis || fill ? [{ type: 'update_group', id: idOf(id), icon, folded, emphasis, fill } as Command] : []),
+        : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }), ...(box && { box: moved(box, by) }) },
+      ...(icon || folded || emphasis || fill || line ? [{ type: 'update_group', id: idOf(id), icon, folded, emphasis, fill, line } as Command] : []),
     ]),
     ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
       ...n,

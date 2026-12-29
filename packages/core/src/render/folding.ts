@@ -136,7 +136,8 @@ function reduce(doc: Doc, like?: Folding): Folding {
   for (const g of Object.values(doc.groups)) {
     if (standIn(doc, g.id) !== g.id) continue
     const box = g.folded && boxes.get(g.id)
-    groups[g.id] = box ? { ...g, template: 'free' } : g
+    const own = g.box ? { ...g, box: place(g.box) } : g
+    groups[g.id] = box ? { ...own, template: 'free' } : own
     if (!box) continue
     const slot = place(box)
     const { w = Math.min(slot.w, CARD.w), h = Math.min(slot.h, CARD.h) } = like?.doc.nodes[g.id] ?? {}
@@ -199,7 +200,7 @@ export function unfoldedMoves(doc: Doc, commands: Command[]): Command[] {
   const home = back(corner)
   return commands.map((c): Command => {
     if (c.type === 'add_node' && c.x !== undefined && c.y !== undefined) return { ...c, x: c.x + home.x - corner.x, y: c.y + home.y - corner.y }
-    if (c.type === 'set_zone' && c.box) {
+    if ((c.type === 'set_zone' || c.type === 'add_group' || c.type === 'update_group') && c.box) {
       const [a, b] = [back(c.box), back({ x: c.box.x + c.box.w, y: c.box.y + c.box.h })]
       return { ...c, box: { ...a, w: b.x - a.x, h: b.y - a.y } }
     }

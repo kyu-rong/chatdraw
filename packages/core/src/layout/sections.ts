@@ -21,7 +21,7 @@ export function settle(doc: Doc, before: Doc, touched: Set<SectionKey>, sides: R
     .filter((key) => boxes.has(key))
   const fixed = (key: string) => {
     const part = slice(doc, key)
-    return Object.values(part.nodes).some((n) => n.pinned) || Object.values(part.zones).some((z) => z.x !== undefined)
+    return Object.values(part.nodes).some((n) => n.pinned) || Object.values(part.zones).some((z) => z.x !== undefined) || Object.values(part.groups).some((g) => g.box)
   }
   const free = keys.filter((key) => !fixed(key))
   settled.push(...keys.filter((key) => !free.includes(key)).map((key) => boxes.get(key)!))

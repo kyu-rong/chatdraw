@@ -17,6 +17,10 @@ export interface Plan {
   ways: Map<string | undefined, Way>
   /** Nodes that will be stretched into bars later */
   bars: Set<string>
+  /** The block on the left of each group that is laid out aside. Once chosen it stays, even if another grows a little larger. */
+  mains?: Map<string | undefined, string>
+  /** Where each block was across the flow, so that neighbors never trade places */
+  order?: Map<string, number>
 }
 
 interface Level {
@@ -72,27 +76,28 @@ function gridOf(blocks: Block[], columns: number, extra: number): Layout {
 
 const biggest = (blocks: Block[]) => blocks.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a))
 
-function asideOf({ blocks, links }: Level, extra: number): Layout {
-  const main = biggest(blocks)
+function asideOf({ blocks, links }: Level, extra: number, { mains, order }: Plan, group?: string): Layout {
+  const main = blocks.find((b) => b.id === mains?.get(group)) ?? biggest(blocks)
   const rest = blocks.filter((b) => b !== main)
   const side = stack(
     rest,
     links.filter((l) => !l.includes(main.id)),
     true,
     extra,
+    order,
   )
   const [h, x] = [Math.max(main.h, side.h), main.w + STEP_X - NODE_W + extra]
   const at = new Map([...side.at].map(([id, p]) => [id, { x: x + p.x, y: Math.round(p.y + (h - side.h) / 2) }]))
   return { at: at.set(main.id, { x: 0, y: Math.round((h - main.h) / 2) }), w: x + side.w, h }
 }
 
-function arrangeLevel(doc: Doc, level: Level, way: Way, extra: number): Layout {
+function arrangeLevel(doc: Doc, level: Level, way: Way, extra: number, plan: Plan, group?: string): Layout {
   const { blocks, links, bar } = level
   if (typeof way === 'number') return gridOf(blocks, way, extra)
-  if (way === 'aside') return asideOf(level, extra)
-  if (!bar || way !== 'down') return stack(blocks, links, way === 'down', extra)
+  if (way === 'aside') return asideOf(level, extra, plan, group)
+  if (!bar || way !== 'down') return stack(blocks, links, way === 'down', extra, plan.order)
   const turned = awayFromBar(links, bar)
-  const out = stack(blocks, turned, true, extra)
+  const out = stack(blocks, turned, true, extra, plan.order)
   // What was named first belongs at the top, so the sources of the bar can end up below it.
   const rank = new Map(Object.keys(doc.nodes).map((id, i) => [id, i]))
   const first = (id: string) => (rank.has(id) ? rank.get(id)! : Math.min(...Object.values(doc.nodes).flatMap((n) => (isInside(doc, n, id) ? rank.get(n.id)! : []))))
@@ -110,7 +115,9 @@ export function layoutGroup(doc: Doc, plan: Plan, extra: number, group?: string)
   const { blocks } = level
   if (!blocks.length) return { at: new Map(), w: 0, h: 0 }
   const way = plan.ways.get(group) ?? 'right'
-  const { at, w, h } = arrangeLevel(doc, level, way, extra)
+  if (way === 'aside' && plan.mains && !plan.mains.has(group)) plan.mains.set(group, biggest(blocks).id)
+  const { at, w, h } = arrangeLevel(doc, level, way, extra, plan, group)
+  if (plan.order && typeof way !== 'number') for (const b of blocks) if (!plan.order.has(b.id)) plan.order.set(b.id, way === 'right' ? at.get(b.id)!.y + b.h / 2 : at.get(b.id)!.x + b.w / 2)
   const out = new Map<string, Point>()
   for (const [id, p] of at) {
     const block = inner.get(id)
@@ -140,8 +147,8 @@ const childrenOf = (doc: Doc, group: string | undefined) =>
     .filter((g) => g.parent === group && Object.values(doc.nodes).some((n) => isInside(doc, n, g.id)))
     .map((g) => g.id)
 
-/** Decides the way of each group, so that the whole appears as large as possible on screen. */
-export function planOf(doc: Doc, bars: Set<string>, downOnly: boolean): Plan {
+/** Decides the way of each group, so that the whole appears as large as possible on screen. In a draft the words are stand-ins, so a few that overlap do not count. */
+export function planOf(doc: Doc, bars: Set<string>, downOnly: boolean, draft = false): Plan {
   const keys = [undefined, ...Object.values(doc.groups).map((g) => g.id)]
   const all = (way: Way): Plan => ({ ways: new Map(keys.map((key) => [key, way])), bars })
   const zoom = (plan: Plan) => {
@@ -195,7 +202,7 @@ export function planOf(doc: Doc, bars: Set<string>, downOnly: boolean): Plan {
   if (mixed.size <= even.size * worth) return even.plan
   // Mixed ways make some arrows go around. It has to gain more in size than it loses in longer lines.
   const [plain, other] = [even, mixed].map(({ plan }) => withPositions(doc, layoutGroup(doc, plan, 0).at)) as [Doc, Doc]
-  return flaws(other) <= flaws(plain) && tangle(other) / mixed.size < tangle(plain) / even.size ? mixed.plan : even.plan
+  return flaws(other) <= flaws(plain) + (draft ? 5 : 0) && tangle(other) / mixed.size < tangle(plain) / even.size ? mixed.plan : even.plan
 }
 
 /**

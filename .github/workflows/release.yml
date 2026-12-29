@@ -53,10 +53,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      # The notes are the "What changes for users" section of the release PR.
+      # The notes are the "What changes for users" section of the release PR. GitHub adds the list of changes, who made them and who is new.
       - name: Create the GitHub release
         run: |
           pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].number')
           version=$(gh api "repos/$GH_REPO/contents/packages/cli/package.json?ref=$GITHUB_SHA" -H 'accept: application/vnd.github.raw' | jq -r .version)
           gh pr view "$pr" --json body --jq .body | tr -d '\r' | sed -n '/^## What changes for users/,/^## [^W]/p' | sed '/^## /d' > notes.md
-          gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes-file notes.md
+          last=$(gh release view --json tagName --jq .tagName)
+          gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes-file notes.md --generate-notes --notes-start-tag "$last"

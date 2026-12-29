@@ -1,0 +1,38 @@
+name: RFC
+description: Propose a large change and discuss it before building
+title: '[RFC] '
+labels: [rfc]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For changes that are hard to undo or touch several parts. For anything else, choose Feature. Write in any language.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Who has it, and what happens if nothing changes?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+      description: How it would work and what changes for users. A diagram helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What else did you consider?
+      description: Other ways, and why you did not choose them.
+  - type: textarea
+    id: questions
+    attributes:
+      label: What do you want opinions on?
+      description: List what is still undecided.
+      placeholder: |
+        1. Should this be on by default?
+        2. ...
+    validations:
+      required: true

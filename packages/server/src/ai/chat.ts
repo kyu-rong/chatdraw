@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import type { ChatItem, ClientMessage, Doc, Page, ServerMessage, Session } from '@chatdraw/core'
+import { isBlank, type ChatItem, type ClientMessage, type Doc, type Page, type ServerMessage, type Session } from '@chatdraw/core'
 import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'
 import { agentTools, chatEdit, chatInstructions, describe, replyOf, setUp, startSchema, withIcon, type AgentContext, type AgentTool } from './agent-tools.ts'
 import { findModel, type Ai } from './ai.ts'
 import { Drawing } from './drawing.ts'
+import { Outline } from './outline.ts'
 import { askUser } from './question.ts'
 import { webSearch } from './web-search.ts'
 
@@ -15,9 +16,8 @@ type ChatMessage = Extract<ServerMessage, { type: 'chat' }>
 /** The most times the AI is called for one request. It keeps endless tool calls from running up costs. */
 export const MAX_TURNS = 12
 
-const isEmpty = (doc: Doc) => !Object.keys(doc.nodes).length
 /** An empty diagram for which neither a person nor the AI has chosen a frame */
-const lacksFrame = (doc: Doc) => isEmpty(doc) && !doc.meta.chosen
+const lacksFrame = (doc: Doc) => isBlank(doc) && !doc.meta.chosen
 
 /**
  * Wraps the tool definitions in pi's format.
@@ -25,7 +25,7 @@ const lacksFrame = (doc: Doc) => isEmpty(doc) && !doc.meta.chosen
  */
 function toPi(tool: AgentTool, diagram: string, room: Session, context: (callId: string, input: Record<string, unknown>) => Promise<AgentContext>): PiTool {
   const { diagram: _diagram, request: _request, ...shape } = tool.input.shape
-  const empty = isEmpty(room.doc)
+  const empty = isBlank(room.doc)
   const input = z.object(tool.name === 'edit_diagram' ? chatEdit(shape, empty) : shape)
   return {
     name: tool.name,
@@ -38,7 +38,7 @@ function toPi(tool: AgentTool, diagram: string, room: Session, context: (callId:
         const { start, ...rest } = args as Record<string, object>
         const { template, title, lang: language } = room.doc.meta
         // Without a frame it would draw in the wrong one, so only then ask again.
-        return { reply: '', ...rest, ...(empty && (start || !lacksFrame(room.doc)) && { start: { template, title, language, ...start } }) }
+        return { reply: '', outline: { groups: [], boxes: [], arrows: [] }, ...rest, ...(empty && (start || !lacksFrame(room.doc)) && { start: { template, title, language, ...start } }) }
       },
     }),
     async execute(id, raw) {
@@ -152,10 +152,13 @@ export class Chat {
     const running = new Map<string, ToolItem>()
     /** A drawing the AI is still writing. Once finished, it moves to running under the id of the tool call. */
     let writing: ToolItem | undefined
-    const begin = (item: ToolItem, start: unknown) => {
+    const begin = (item: ToolItem, start: unknown, plan?: unknown) => {
       setUp(session, startSchema.safeParse(start).data ?? {}, this.context.actor, this.request)
       const steps = (item.steps = [] as NonNullable<ToolItem['steps']>)
-      return (this.drawing = new Drawing(session, session.draft(this.context.actor, this.request), {
+      const { actor } = this.context
+      const outline = Outline.of(session.doc, plan, actor)
+      if (outline) item.frame = outline.frame
+      return (this.drawing = new Drawing(actor, session.draft(actor, this.request), outline, {
         step: (step) => {
           steps.push(step)
           if (agent === this.agent) this.emit(this.items.indexOf(item))
@@ -225,15 +228,17 @@ export class Chat {
         // If another tool comes first, its result may change the diagram, so wait for its turn.
         if (calls.length !== 1 || calls[0]!.name !== 'edit_diagram') return
         if (!writing) this.push((writing = { role: 'tool', name: 'edit_diagram', state: 'running' }))
-        const args = calls[0]!.arguments as { changes?: unknown; start?: unknown }
-        const { changes, start } = args
+        const args = calls[0]!.arguments as { changes?: unknown; start?: unknown; outline?: unknown }
+        const { changes, start, outline } = args
         if (!Array.isArray(changes)) return
         if (!writing.steps) {
           // The frame should be written before the changes, but sometimes comes after. Then wait until it is finished. If it is missing, the tool rejects the call.
           const keys = Object.keys(args)
           const known = keys.indexOf('start') < keys.indexOf('changes') || event.assistantMessageEvent.type === 'toolcall_end'
           if (start ? !known : lacksFrame(session.doc)) return
-          begin(writing, start)
+          // A call that arrives in one piece needs no outline, because the finished drawing is already known.
+          const early = event.assistantMessageEvent.type !== 'toolcall_end' && keys.indexOf('outline') < keys.indexOf('changes')
+          begin(writing, start, early ? outline : undefined)
         }
         // The last change may still be being written.
         void this.drawing?.feed(event.assistantMessageEvent.type === 'toolcall_end' ? changes : changes.slice(0, -1))

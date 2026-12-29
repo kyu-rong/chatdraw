@@ -157,7 +157,8 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
-  const fill = node.fill === 'none' ? undefined : node.fill ? (paletteOf(theme).fills[node.fill] ?? node.fill) : color.surface
+  const marked = node.emphasis && !node.fill && !node.set
+  const fill = marked ? color.accent : node.fill === 'none' ? undefined : node.fill ? (paletteOf(theme).fills[node.fill] ?? node.fill) : color.surface
   // Circles of a Venn diagram must be see-through, so that overlaps get darker by themselves.
   const tint = !node.set || !fill ? fill : node.fill ? `${fill}99` : `${color.ink}0d`
   const width = widthOf(node, theme) * (node.emphasis ? 1.8 : 1)
@@ -166,7 +167,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ...(tint ? [{ kind: 'path', d: outline, fill: tint } as Prim] : []),
     ...traced(theme, outline, seedOf(node.id), { stroke: strokeOf(node, theme), width, ...(dash && { dash }) }, node.rough),
   ]
-  const [ink, muted] = wordsOn(theme, node.fill && fill) as [string, string]
+  const [ink, muted] = wordsOn(theme, (marked || node.fill) && fill) as [string, string]
   const back = fill ?? color.paper
   if (node.set) {
     const { lines, y } = titleOf(node)
@@ -425,6 +426,7 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
     const left = (group.icon ? 40 : 14) + (group.template ? 10 : 0)
     const [ink, muted] = wordsOn(theme, group.fill && fill) as [string, string]
     const outline = roundRect(0, 0, box.w, box.h, theme.stroke.radius * 1.5)
+    const dash = dashOf(group, 1.4)
     const [title] = wrap(group.label, size, (box.w - left - 14) / theme.font.advance, 1)
     return {
       id,
@@ -434,9 +436,15 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       bounds: box,
       prims: [
         ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
-        // Without a background, a thin border still shows what is inside.
-        ...(group.fill === 'none' && !group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.muted, width: 1 }) : []),
-        ...(group.emphasis ? traced(theme, outline, seedOf(id), { stroke: theme.color.accent, width: theme.stroke.width * 1.8 }) : []),
+        // Without a background, a thin border still shows what is inside. A border is paler than the arrows, so that it does not look like one of them.
+        ...(group.emphasis || group.line || group.fill === 'none'
+          ? traced(theme, outline, seedOf(id), {
+              ...(group.emphasis
+                ? { stroke: theme.color.accent, width: theme.stroke.width * 1.8 }
+                : { stroke: group.line ? mix(theme.color.paper, theme.color.muted, 0.6) : theme.color.muted, width: group.line ? 1.4 : 1 }),
+              ...(dash && { dash }),
+            })
+          : []),
         ...(group.icon ? [iconOn(fill ?? theme.color.paper, theme.color.ink, { x: 14, y: 11, size: 18, icon: group.icon })] : []),
         { kind: 'text', x: left, y: figure ? 24 : 20, text: title!, size, weight: 600, color: figure || group.emphasis ? ink : muted, align: 'start', part: 'name' },
         ...(group.note
@@ -444,11 +452,11 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
               {
                 kind: 'text',
                 x: left,
-                y: 46,
+                y: figure ? 46 : 39,
                 text: wrap(group.note, small, (box.w - left - 14) / theme.font.advance, 1)[0]!,
                 size: small,
                 weight: 400,
-                color: theme.color.muted,
+                color: muted,
                 align: 'start',
                 part: 'note',
               } as Prim,
