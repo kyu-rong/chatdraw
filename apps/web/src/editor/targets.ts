@@ -90,6 +90,13 @@ export class Targets {
   toggleAt(p: Point) {
     return this.chosen.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
   }
+  /** The innermost open group around the middle of the box. What is drawn or pasted there goes into it. */
+  homeOf = (box: Box) => this.view.scene.shapes.findLast((s) => s.kind === 'group' && this.doc.groups[s.id] && !isCard(this.shown, s.id) && within(middle(box), s.bounds))?.id
+  /** The circles of a Venn diagram at the point */
+  circlesAt = ({ x, y }: Point, group: string | undefined) =>
+    Object.values(this.shown.nodes)
+      .filter((c) => c.set && c.group === group && insideNode(c, [x, y]))
+      .map((c) => c.id)
   get zones() {
     return this.view.scene.shapes.filter((s) => s.kind === 'zone')
   }

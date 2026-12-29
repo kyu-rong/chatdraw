@@ -674,7 +674,16 @@ export class Editor {
     this.select(...clip.nodes.flatMap((n) => ids.get(n.id) ?? []).filter((id) => this.sync.doc.nodes[id]))
   }
 
+  /** What a person draws or pastes goes into the group where it lands, just like a box dropped there. */
+  private housed = (c: Command): Command => {
+    if (c.type !== 'add_node' || c.x === undefined || c.y === undefined || c.group || c.in) return c
+    const box = boxOf({ ...c, x: c.x, y: c.y } as Node)
+    const group = this.targets.homeOf(box)
+    const circles = c.set || c.shape === 'ellipse' ? [] : this.targets.circlesAt(middle(box), group)
+    return { ...c, ...(group && { group }), ...(circles.length && { in: circles }) }
+  }
   run(...commands: Command[]) {
+    commands = commands.map(this.housed)
     try {
       this.sync.submit(...unfoldedMoves(this.sync.doc, commands))
     } catch (error) {
