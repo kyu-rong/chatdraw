@@ -28,7 +28,12 @@ export async function openApp() {
   assert.ok(chrome, 'Chrome is not installed')
   const dir = mkdtempSync(join(tmpdir(), 'chatdraw-hands-'))
   const root = join(import.meta.dirname, '../../..')
-  execFileSync(join(root, 'node_modules/.bin/vp'), ['build', 'apps/web', '--outDir', join(dir, 'web'), '--logLevel', 'error'], { cwd: root, stdio: 'pipe', shell: process.platform === 'win32' })
+  // `pnpm verify` builds the app at the same time. This build has a folder of its own, so it does not have to wait for that one.
+  execFileSync(join(root, 'node_modules/.bin/vp'), ['build', 'apps/web', '--outDir', join(dir, 'web'), '--logLevel', 'error', '--bypass-lock'], {
+    cwd: root,
+    stdio: 'pipe',
+    shell: process.platform === 'win32',
+  })
   const fake = (name: string) => join(root, 'packages/server/test', name)
   const ai = createAi(join(dir, 'keys', 'credentials.json'), fake('fake-claude.mjs'), fake('fake-codex.mjs'))
   const server = await startServer({ dir: join(dir, 'diagrams'), webRoot: join(dir, 'web'), port: 0, ai, icons: new IconLibrary(join(dir, 'icons')) })
