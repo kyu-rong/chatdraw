@@ -50,8 +50,8 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
   /** The circles of a Venn diagram that an item is dropped in. Dropped outside all of them, it keeps the ones it had. */
   const circlesOf = (n: Node) => {
     const { x, y } = middle(boxOf(n))
-    const circles = Object.values(at.shown.nodes).filter((c) => c.set && c.group === n.group && insideNode(c, [x + by.x, y + by.y]))
-    return circles.length ? circles.map((c) => c.id) : n.in!
+    const circles = at.circlesAt({ x: x + by.x, y: y + by.y }, n.group)
+    return circles.length ? circles : n.in!
   }
   return zones.concat(
     g.nodes.map((n): Command => ({

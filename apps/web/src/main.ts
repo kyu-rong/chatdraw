@@ -163,7 +163,6 @@ for (const { id } of Object.values(templates)) {
   button.onclick = () => {
     edit.run({ type: 'set_template', template: id }, { type: 'set_meta', lang: lang() })
     chat.toggle(true)
-    $<HTMLDetailsElement>('#empty details').open = true
   }
   $('#structures').append(button)
 }
