@@ -1,18 +1,18 @@
 import { apart, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
-import type { Doc, Node, Scale } from '../model/model.ts'
+import type { Doc, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
 import { arrangeFree, openUp, type Cell } from './free.ts'
 import { arrangeLanes, layoutLanes } from './lanes.ts'
-import { arrangeNear, layoutGroup, planOf } from './layers.ts'
+import { arrangeNear, layoutGroup, planOf, type Plan } from './layers.ts'
 import { settle } from './sections.ts'
 import { joinSequence, layoutSequence } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
 import { clearGroups, rescale, unscaled } from './scale.ts'
-import { MARGIN, SCREEN, STEP_X, STEP_Y, nearestFree, roomiest, sized, withPositions, withWidth, type Layout, type Point } from './spacing.ts'
+import { MARGIN, SCREEN, roomiest, sized, withPositions, withWidth, type Layout } from './spacing.ts'
 
 export { besideOf, type Cell, type Side } from './free.ts'
 
@@ -34,12 +34,18 @@ export interface Request {
   tidied: Set<SectionKey>
   /** Which side to put a new section on */
   sides: Record<string, 'right' | 'below'>
-  /** More is about to come, so what is already there stays in place and new nodes take a free spot. */
-  unfinished?: boolean
+  /** The directions chosen for the outline of this drawing */
+  chosen?: Chosen
 }
 
+/**
+ * Which way each section flows. An outline fills it in, and the drawing made from that outline follows it.
+ * Names and labels change sizes, so without it the finished drawing could turn another way.
+ */
+export type Chosen = Map<SectionKey, Choice>
+
 /** Lays out each section on its own, then places the sections without overlap. before is the document before the commands ran. */
-export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized, rewired, tidied, sides, unfinished }: Request): Doc {
+export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized, rewired, tidied, sides, chosen }: Request): Doc {
   const touched = new Set<SectionKey>(rewired)
   for (const id of [...ids, ...rewritten, ...resized.keys()]) if (doc.nodes[id]) touched.add(sectionOf(doc, doc.nodes[id]))
   if (!touched.size) return doc
@@ -48,78 +54,45 @@ export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized,
     const mine = (id: string) => doc.nodes[id] && sectionOf(doc, doc.nodes[id]) === key
     const part = slice(doc, key)
     const larger = new Map([...resized].filter(([id]) => mine(id)))
-    doc = merge(
-      doc,
-      key,
-      unfinished
-        ? squeezeIn(
-            part,
-            ids.filter((id) => mine(id) && !before.nodes[id]),
-            cells,
-          )
-        : arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key)),
-    )
+    doc = merge(doc, key, arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key), kept(chosen, key)))
   }
   return sectionsOf(doc).length ? settle(doc, before, touched, sides) : doc
 }
 
-/** Finds places for new nodes only. The rest does not move, even where that leaves the drawing less tidy for now. */
-function squeezeIn(doc: Doc, targets: string[], cells: Record<string, Cell>): Doc {
-  if (!targets.length) return doc
-  const settled = Object.values(doc.nodes).filter((n) => !targets.includes(n.id))
-  const { flow } = templateOf(doc.meta.template)
-  let next = doc
-  if (flow === 'sets') next = placeInSets(joinFigures(doc), targets)
-  else if (flow === 'sequence') next = joinSequence(doc, targets)
-  else if (flow === 'columns' || flow === 'lanes') next = place(doc, targets, cells)
-  // Boxes arrive before their arrows, so most have nothing to be near yet. Those line up in rows, like words.
-  else
-    for (const id of targets) {
-      const { group } = doc.nodes[id]!
-      if (cells[id]) next = arrangeFree(next, [id], cells)
-      else next = settled.some((n) => group && n.group === group) ? arrangeNear(next, [id]) : withPositions(next, new Map([[id, afterLast(settled)]]))
-    }
-  // The usual methods may push others aside. Here the new node gives way instead.
-  for (const id of targets) {
-    const node = next.nodes[id]!
-    settled.push({ ...node, ...nearestFree(node, 'y', settled) })
-  }
-  return withPositions(doc, new Map(settled.map((n) => [n.id, { x: n.x, y: n.y }])))
+interface Choice {
+  /** It is being made for an outline. */
+  draft?: boolean
+  plan?: Plan
+  down?: boolean
 }
-
-/** The spot to the right of the last box in the bottom row, or the start of a new row */
-function afterLast(nodes: Node[]): Point {
-  if (!nodes.length) return { x: 0, y: 0 }
-  const left = Math.min(...nodes.map((n) => n.x))
-  const right = Math.max(left + STEP_X * 3, ...nodes.map((n) => n.x))
-  const bottom = Math.max(...nodes.map((n) => n.y))
-  const x = Math.max(...nodes.filter((n) => n.y > bottom - STEP_Y).map((n) => n.x)) + STEP_X
-  // Leaves room for the title of a group.
-  return x <= right + 1 ? { x, y: bottom } : { x: left, y: bottom + STEP_Y * 1.5 }
+const kept = (chosen: Chosen | undefined, key: SectionKey): Choice => {
+  const choice = chosen?.get(key) ?? { draft: Boolean(chosen) }
+  chosen?.set(key, choice)
+  return choice
 }
 
 /** Whether no person has touched the section, so that all of it can be laid out again */
 const untouched = (doc: Doc) => templateOf(doc.meta.template).flow !== 'free' && Object.values(doc.nodes).every((n) => !n.pinned) && Object.values(doc.zones).every((z) => z.x === undefined)
 
 /** Lays out boxes in the usual size, then lets those that stand out grow. */
-function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[], resized: Map<string, Scale | undefined>, tidy: boolean): Doc {
+function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[], resized: Map<string, Scale | undefined>, tidy: boolean, choice: Choice): Doc {
   const scales = new Map(resized)
   const afresh = tidy || (untouched(doc) && (ids.length > 0 || rewired))
   const near = new Set(Object.values(doc.edges).flatMap((e) => (ids.includes(e.from) ? [e.to] : ids.includes(e.to) ? [e.from] : [])))
   for (const n of Object.values(doc.nodes)) if (n.scale && !scales.has(n.id) && (afresh || (!n.pinned && (ids.includes(n.id) || (n.scale === 'wide' && near.has(n.id)))))) scales.set(n.id, n.scale)
-  if (!scales.size) return layOut(doc, ids, cells, rewired, rewritten, tidy)
+  if (!scales.size) return layOut(doc, ids, cells, rewired, rewritten, tidy, choice)
   const plain = { ...doc, nodes: { ...doc.nodes } }
   for (const id of scales.keys()) if (afresh || ids.includes(id)) plain.nodes[id] = unscaled(doc.nodes[id]!)
   // Bars go last, because they are measured against the final place of the others.
   const order = [...scales].sort(([, a], [, b]) => Number(a === 'wide') - Number(b === 'wide'))
-  return order.reduce((d, [id, scale]) => rescale(d, id, scale), layOut(plain, ids, cells, rewired, rewritten, tidy, new Set(order.flatMap(([id, scale]) => (scale === 'wide' ? [id] : [])))))
+  return order.reduce((d, [id, scale]) => rescale(d, id, scale), layOut(plain, ids, cells, rewired, rewritten, tidy, choice, new Set(order.flatMap(([id, scale]) => (scale === 'wide' ? [id] : [])))))
 }
 
 /**
  * Places ids within one section. Other nodes are pushed only as far as a new zone needs,
  * and pinned nodes never move under any circumstances.
  */
-function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[], tidy: boolean, bars = new Set<string>()): Doc {
+function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: boolean, rewritten: string[], tidy: boolean, choice: Choice, bars = new Set<string>()): Doc {
   const targets = ids.filter((id) => doc.nodes[id] && !doc.nodes[id]!.pinned)
   const { flow: usual } = templateOf(doc.meta.template)
   // Without cells to go by, a free drawing is tidied along its arrows.
@@ -131,8 +104,9 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
     if (flow === 'sequence') return layoutSequence(doc)
     if (flow === 'columns') return spreadColumns(arrangeColumns(doc, targets))
     const ready = sized(doc, flow === 'lanes')
-    if (flow !== 'layers') return bestDirection(ready)
-    const plan = planOf(ready, bars, Boolean(templateOf(doc.meta.template).down))
+    if (flow !== 'layers') return bestDirection(ready, choice)
+    const { ways, mains, order } = (choice.plan ??= { mains: new Map(), order: new Map(), ...planOf(ready, bars, Boolean(templateOf(doc.meta.template).down), choice.draft) })
+    const plan = { ways, mains, order, bars }
     const turned = flowing(ready, plan.ways.get(undefined) === 'down')
     return roomiest((extra) => withPositions(turned, layoutGroup(turned, plan, extra).at))
   }
@@ -179,11 +153,12 @@ const flowing = (doc: Doc, down: boolean): Doc => {
 }
 
 /** Tries lanes both rightward and downward, and uses the one that appears larger on screen. */
-function bestDirection(doc: Doc): Doc {
+function bestDirection(doc: Doc, choice: Choice): Doc {
   const [right, below] = [layoutLanes(doc, false), layoutLanes(doc, true)]
   const zoom = (size: Layout) => Math.min(1, SCREEN.w / size.w, SCREEN.h / size.h)
   // Reading sideways is more familiar, so flow downward only when it makes a real difference.
-  const down = templateOf(doc.meta.template).down ?? zoom(below(0)) > zoom(right(0)) * 1.05
+  const down = templateOf(doc.meta.template).down ?? choice.down ?? zoom(below(0)) > zoom(right(0)) * 1.05
+  choice.down = down
   const turned = flowing(doc, down)
   return roomiest((extra) => withPositions(turned, (down ? below : right)(extra).at))
 }

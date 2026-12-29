@@ -1,4 +1,5 @@
 import { applyPatches, diff, repair, revert, type Actor, type Doc, type Patch } from '../model/model.ts'
+import type { Chosen } from '../layout/index.ts'
 import { execute, type Command } from './commands.ts'
 
 export interface Change {
@@ -11,10 +12,12 @@ export interface Change {
 
 /** A batch of changes from the AI that is not finished yet */
 export interface Draft {
-  /** Shows one more change without moving what is already there. If the user canceled midway, it does nothing and returns false. */
-  add(command: Command): boolean
-  /** Draws all the changes and arranges them once. If the user canceled midway, it does nothing and returns false. */
-  finish(commands: Command[]): boolean
+  /** The diagram before this batch */
+  base: Doc
+  /** Shows how far the drawing has come. If the user canceled midway, it does nothing and returns false. */
+  show(doc: Doc): boolean
+  /** Draws all the changes and arranges them once, along chosen if it was planned. If the user canceled midway, it does nothing and returns false. */
+  finish(commands: Command[], chosen?: Chosen): boolean
   /** Reverts everything this batch has drawn. */
   discard(): void
 }
@@ -55,8 +58,7 @@ export class Session {
 
   /**
    * Shows as much as has arrived while the AI is still writing its changes.
-   * Arranging everything for each change would keep the picture moving, so that happens once at the end.
-   * It then runs again from the original document, so the finished diagram is the same as one drawn in a single step.
+   * In the end all of it runs again from the original document, so nothing depends on how it was shown until then.
    */
   draft(actor: Actor, request: string): Draft {
     const base = this.doc
@@ -72,14 +74,15 @@ export class Session {
       this.commit(actor, next)
     }
     return {
-      add: (command) => {
+      base,
+      show: (doc) => {
         if (canceled()) return false
-        show(execute(drawn, [command], actor, true))
+        show(doc)
         return true
       },
-      finish: (commands) => {
+      finish: (commands, chosen) => {
         if (canceled()) return false
-        show(execute(base, commands, actor))
+        show(execute(base, commands, actor, chosen))
         return true
       },
       discard: () => {

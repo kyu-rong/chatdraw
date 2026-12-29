@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { endOf, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, sizeOf } from '../geometry/geometry.ts'
 import { messagesWith } from '../geometry/messages.ts'
-import { arrange, besideOf, type Cell, type Request } from '../layout/index.ts'
+import { arrange, besideOf, type Cell, type Chosen, type Request } from '../layout/index.ts'
 import { makeRoom } from '../layout/spacing.ts'
 import { langs } from '../model/locale.ts'
 import { partsOf, putCast } from '../model/cast.ts'
@@ -712,8 +712,8 @@ function loosened(doc: Doc, before: Doc): Doc {
   return stale.reduce((d, e) => putEdge(d, patched(e, { route: null })), doc)
 }
 
-/** Runs a batch of commands. If any of them fails it throws, so a batch is never applied in part. unfinished shows a batch that is still arriving. */
-export function execute(doc: Doc, batch: Command[], actor: Actor, unfinished = false): Doc {
+/** Runs a batch of commands. If any of them fails it throws, so a batch is never applied in part. A drawing and its outline share chosen, so that both flow the same way. */
+export function execute(doc: Doc, batch: Command[], actor: Actor, chosen?: Chosen): Doc {
   const pending: string[] = []
   const cells: Record<string, Cell> = {}
   const rewritten: string[] = []
@@ -756,7 +756,7 @@ export function execute(doc: Doc, batch: Command[], actor: Actor, unfinished = f
       throw error
     }
   })
-  const placed = arrange(doc, before, { ids: pending, cells, rewritten, resized, rewired, tidied, sides, unfinished })
+  const placed = arrange(doc, before, { ids: pending, cells, rewritten, resized, rewired, tidied, sides, chosen })
   return actor.kind === 'agent' ? loosened(placed, before) : placed
 }
 

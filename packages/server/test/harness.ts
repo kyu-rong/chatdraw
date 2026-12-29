@@ -59,5 +59,8 @@ export const settled = (b: Browser, items: number) => b.until(() => !b.state.bus
 
 export const box = (id: string) => ({ type: 'add_node', id, label: id.toUpperCase(), zone: 'service' })
 export const draws = (...changes: Record<string, string>[]) => fauxAssistantMessage([fauxToolCall('edit_diagram', { changes })], { stopReason: 'toolUse' })
+/** Draws with an outline, so each change shows as soon as it is written. */
+export const planned = (plan: Record<string, string[]>, ...changes: Record<string, string | boolean>[]) =>
+  fauxAssistantMessage([fauxToolCall('edit_diagram', { outline: plan, changes })], { stopReason: 'toolUse' })
 export const nodes = (b: Browser) => Object.keys(b.state.doc!.nodes)
 export const toolItem = (b: Browser) => b.state.chat.find((i) => i.role === 'tool')

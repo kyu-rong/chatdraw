@@ -78,8 +78,8 @@ function ideas() {
 }
 const icon = (id: string) => `/icons/${room}/${encodeURIComponent(id)}`
 let opened = false
-/** The view made room for a drawing in progress, so it has to be fitted once at the end. */
-let roomy = false
+/** The place of the drawing in progress is known and on screen, so the view stays still until it is complete. */
+let framed = false
 // Places the panel before measuring the canvas.
 const chat = setupChat({
   send(message) {
@@ -111,19 +111,20 @@ const sync = new SyncClient(room, userId, {
     // When the AI folds groups the diagram gets smaller, so fit the view again.
     const folded = [...touched].some((id) => sync.doc.groups[id]?.folded)
     const drawing = chat.busy && opened
-    if (!opened || (wasEmpty && touched.size) || ((offscreen || folded) && !(drawing && view.steered))) {
-      if (drawing) view.makeRoom()
-      else view.fit()
-      roomy = drawing
-    }
+    if (!opened || (!framed && ((wasEmpty && touched.size) || ((offscreen || folded) && !(drawing && view.steered))))) view.fit()
     opened = true
   },
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
   chat(message) {
     chat.receive(message)
-    if (chat.busy || !roomy) return
-    roomy = false
-    if (!view.steered) view.fit()
+    const last = message.items.findLast((item) => item.role === 'tool' && item.frame)
+    const drawing = last?.role === 'tool' ? last : undefined
+    const now = message.busy && (drawing ? drawing.state === 'running' : framed)
+    if (now === framed) return
+    framed = now
+    if (view.steered) return
+    if (now) view.fit(drawing!.frame)
+    else if (!view.contains(view.scene.bounds)) view.fit()
   },
   status: (text) => (status.textContent = text),
 })
