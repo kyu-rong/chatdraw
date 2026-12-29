@@ -1,6 +1,6 @@
 {
   "name": "chatdraw",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Draw diagrams with the AI you already have, then fix them by hand.",
   "license": "MIT",
   "repository": {
