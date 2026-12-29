@@ -6,7 +6,9 @@ const lines = z.array(z.string().max(200)).max(200)
 /** What is new and how it connects, written before the details so that everything can be drawn in its final place while the rest arrives. */
 export const outlineSchema = z
   .object({
-    groups: lines.describe('Every new group in the order of changes: "id", or "id in parent". Add " with note" when it has a note, e.g. "vpc in seoul with note"'),
+    groups: lines.describe(
+      'Every new group in the order of changes: "id", or "id in parent". Add " dashed" when its line is dashed, then " with note" when it has a note, e.g. "zone-a in vpc dashed", "vpc in seoul with note"',
+    ),
     boxes: lines.describe(
       'Every new box in the order of changes: "id", or "id in place", where place is the innermost group, or the zone if the template has zones. Add " at col,row" when the box has a cell, " x8" for a table with 8 columns, and " picture" for a people: icon, e.g. "api in seoul", "orders x8", "cook at 2,0 picture"',
     ),
@@ -15,7 +17,7 @@ export const outlineSchema = z
   .describe('The bare structure of what is new in changes, with the same ids. Only ids, no names. Leave all three empty when nothing is added, or when using add_set or add_section.')
 
 const ID = '([\\w-]+)'
-const GROUP = new RegExp(`^${ID}(?: in ${ID})?( with note)?$`)
+const GROUP = new RegExp(`^${ID}(?: in ${ID})?( dashed)?( with note)?$`)
 const BOX = new RegExp(`^${ID}(?: in ${ID})?(?: at (-?\\d+), ?(-?\\d+))?(?: x(\\d+))?( picture)?$`)
 const ARROW = new RegExp(`^${ID} > ${ID}$`)
 
@@ -27,8 +29,8 @@ function commandsOf(doc: Doc, outline: z.infer<typeof outlineSchema>): Command[]
     return found
   }
   const groups = outline.groups.map((line): Command => {
-    const [, id, parent, note] = read(GROUP, line)
-    return { type: 'add_group', id: id!, label: 'Group', ...(parent && { parent }), ...(note && { note: 'Note' }) }
+    const [, id, parent, dashed, note] = read(GROUP, line)
+    return { type: 'add_group', id: id!, label: 'Group', ...(parent && { parent }), ...(dashed && { line: 'dashed' }), ...(note && { note: 'Note' }) }
   })
   const known = new Set([...Object.keys(doc.groups), ...groups.map((g) => (g as { id: string }).id)])
   return [

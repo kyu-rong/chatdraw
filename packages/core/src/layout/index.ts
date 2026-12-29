@@ -7,7 +7,7 @@ import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
 import { arrangeFree, openUp, type Cell } from './free.ts'
 import { arrangeLanes, layoutLanes } from './lanes.ts'
-import { arrangeNear, layoutGroup, planOf, type Plan } from './layers.ts'
+import { arrangeNear, layoutLayers, planOf, type Plan } from './layers.ts'
 import { settle } from './sections.ts'
 import { joinSequence, layoutSequence } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
@@ -109,10 +109,10 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
     if (flow === 'columns') return spreadColumns(arrangeColumns(doc, targets))
     const ready = sized(doc, flow === 'lanes')
     if (flow !== 'layers') return bestDirection(ready, choice)
-    const { ways, mains, order } = (choice.plan ??= { mains: new Map(), order: new Map(), ...planOf(ready, bars, Boolean(templateOf(doc.meta.template).down), choice.draft) })
-    const plan = { ways, mains, order, bars }
+    const { ways, mains, order, twins } = (choice.plan ??= { mains: new Map(), order: new Map(), ...planOf(ready, bars, Boolean(templateOf(doc.meta.template).down), choice.draft) })
+    const plan = { ways, mains, order, bars, twins }
     const turned = flowing(ready, plan.ways.get(undefined) === 'down')
-    return roomiest((extra) => withPositions(turned, layoutGroup(turned, plan, extra).at))
+    return roomiest((extra) => withPositions(turned, layoutLayers(turned, plan, extra).at))
   }
   if (flow === 'sets') return placeInSets(doc, targets)
   ;({ doc, targets } = fillAreas(doc, targets, cells))
