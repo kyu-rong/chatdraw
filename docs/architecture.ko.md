@@ -44,7 +44,7 @@ chatdraw는 사용자의 컴퓨터에서 실행되므로 그 컴퓨터에 설치
 
 | 추가할 것 | 고칠 곳 |
 |---|---|
-| 편집 기능 | `core/src/commands/commands.ts` |
+| 편집 기능 | `core/src/commands` |
 | 템플릿, 테마 | `core/src/model/templates.ts`, `themes.ts` |
 | 배치 방식 | `core/src/layout` |
 | 웹사이트 페이지 | `apps/docs`, 세 언어 모두 |

@@ -44,7 +44,7 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 
 | 要添加的内容 | 修改位置 |
 |---|---|
-| 编辑功能 | `core/src/commands/commands.ts` |
+| 编辑功能 | `core/src/commands` |
 | 模板、主题 | `core/src/model/templates.ts`、`themes.ts` |
 | 布局方式 | `core/src/layout` |
 | 网站页面 | `apps/docs`，三种语言都要写 |
