@@ -256,7 +256,8 @@ function changedFields(before: object, after: object): Fields {
   const b = after as Fields
   const out: Fields = {}
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (a[key] !== b[key]) out[key] = b[key] ?? null
+    // A list that was written again with the same contents is not a change.
+    if (a[key] !== b[key] && JSON.stringify(a[key]) !== JSON.stringify(b[key])) out[key] = b[key] ?? null
   }
   return out
 }

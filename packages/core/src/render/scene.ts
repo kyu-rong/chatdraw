@@ -157,7 +157,8 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
   }
   const { w, h } = sizeOf(node)
   const outline = outlineOf(node, theme)
-  const fill = node.fill === 'none' ? undefined : node.fill ? (paletteOf(theme).fills[node.fill] ?? node.fill) : color.surface
+  const marked = node.emphasis && !node.fill && !node.set
+  const fill = marked ? color.accent : node.fill === 'none' ? undefined : node.fill ? (paletteOf(theme).fills[node.fill] ?? node.fill) : color.surface
   // Circles of a Venn diagram must be see-through, so that overlaps get darker by themselves.
   const tint = !node.set || !fill ? fill : node.fill ? `${fill}99` : `${color.ink}0d`
   const width = widthOf(node, theme) * (node.emphasis ? 1.8 : 1)
@@ -166,7 +167,7 @@ function nodePrims(node: Node, theme: Theme): Prim[] {
     ...(tint ? [{ kind: 'path', d: outline, fill: tint } as Prim] : []),
     ...traced(theme, outline, seedOf(node.id), { stroke: strokeOf(node, theme), width, ...(dash && { dash }) }, node.rough),
   ]
-  const [ink, muted] = wordsOn(theme, node.fill && fill) as [string, string]
+  const [ink, muted] = wordsOn(theme, (marked || node.fill) && fill) as [string, string]
   const back = fill ?? color.paper
   if (node.set) {
     const { lines, y } = titleOf(node)

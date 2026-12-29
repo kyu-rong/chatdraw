@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Box } from '../geometry/geometry.ts'
 import { langs } from '../model/locale.ts'
 import { isEnd, linkSchema, lookSchema, scales, shapes, type Actor, type Doc } from '../model/model.ts'
 import { commandSchema, type Command, type CommandName } from './commands.ts'
@@ -61,7 +62,8 @@ export type ChatItem =
   | { role: 'user'; text: string; images?: string[] }
   /** sources are the pages behind the answer. */
   | { role: 'assistant'; text: string; sources?: Page[] }
-  | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[]; pages?: Page[] }
+  /** frame is the part of the canvas that a drawing in progress will take. */
+  | { role: 'tool'; name: string; state: ToolState; detail?: string; steps?: DrawStep[]; frame?: Box; pages?: Page[] }
   | ({ role: 'question' } & Question)
   /** from is the id of the provider that refused. */
   | { role: 'error'; code: 'key' | 'limit' | 'provider'; text?: string; from?: string }

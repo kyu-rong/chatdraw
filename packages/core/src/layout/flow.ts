@@ -66,8 +66,8 @@ export interface Block {
   h: number
 }
 
-/** Splits blocks of different sizes into columns and stacks them so that connected ones are at similar heights. */
-export function stack(input: Block[], links: Link[], down: boolean, extra: number) {
+/** Splits blocks of different sizes into columns and stacks them so that connected ones are at similar heights. order keeps blocks of one column in an order chosen earlier. */
+export function stack(input: Block[], links: Link[], down: boolean, extra: number, order?: Map<string, number>) {
   // A downward layout swaps the axes, does the same calculation and swaps them back.
   const blocks = down ? input.map((b) => ({ id: b.id, w: b.h, h: b.w })) : input
   const between = down ? DOWN_GAP + extra / 2 : STEP_X - NODE_W + extra
@@ -91,7 +91,8 @@ export function stack(input: Block[], links: Link[], down: boolean, extra: numbe
           return [b.id, linked.length ? mean(linked.map((id) => mid.get(id)!)) : mid.get(b.id)!]
         }),
       )
-      blocks.sort((a, b) => want.get(a.id)! - want.get(b.id)!)
+      const by = order && blocks.every((b) => order.has(b.id)) ? order : want
+      blocks.sort((a, b) => by.get(a.id)! - by.get(b.id)!)
       let floor = -Infinity
       for (const b of blocks) {
         mid.set(b.id, Math.max(want.get(b.id)!, floor + b.h / 2))

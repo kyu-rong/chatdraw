@@ -13,8 +13,6 @@ const timed = <T>(name: string, run: () => T): T => {
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const MOTION_MS = 280
-/** About one more box on each side */
-const ROOM = 240
 const ease = (t: number) => 1 - (1 - t) ** 3
 const keyOf = (shape: Shape) => `${shape.kind}:${shape.id}`
 const looksSame = (a: Shape, b: Shape) => a.opacity === b.opacity && (a.prims === b.prims || JSON.stringify(a.prims) === JSON.stringify(b.prims))
@@ -22,7 +20,8 @@ const looksSame = (a: Shape, b: Shape) => a.opacity === b.opacity && (a.prims ==
 interface Motion {
   start: number
   /** Nodes slide in from their old position, and arrows and borders fade from their old look. */
-  moves: Map<string, { dx: number; dy: number; enter: boolean; old?: Shape }>
+  moves: Map<string, { dx: number; dy: number; enter: boolean; old?: Shape; wait?: number }>
+  until: number
   leaving: Shape[]
 }
 
@@ -83,24 +82,26 @@ export class View {
     this.repaint()
   }
 
-  show(doc: Doc, animate = false) {
+  show(doc: Doc, animate = false, oneByOne = false) {
     if (doc === this.doc) return
     const before = animate && this.hasScene && !calm.matches ? this.scene : undefined
     this.doc = doc
     this.stale = true
     // ponytail: with many shapes, changes appear without a transition. If large diagrams need it, animate only the shapes in view.
-    if (before && before.shapes.length < 400) this.motion = this.plan(before, this.scene)
+    if (before && before.shapes.length < 400) this.motion = this.plan(before, this.scene, oneByOne)
     this.repaint()
   }
 
-  private plan(before: Scene, after: Scene): Motion | undefined {
+  private plan(before: Scene, after: Scene, oneByOne: boolean): Motion | undefined {
     const old = new Map(before.shapes.map((s) => [keyOf(s), s]))
     const moves: Motion['moves'] = new Map()
     for (const shape of after.shapes) {
       const key = keyOf(shape)
       const from = old.get(key)
       old.delete(key)
+      const late = this.motion?.moves.get(key)
       if (!from) moves.set(key, { dx: 0, dy: 0, enter: true })
+      else if (late?.enter && late.wait) moves.set(key, { dx: 0, dy: 0, enter: true, wait: late.wait + this.motion!.start - performance.now() })
       else if (shape.kind === 'node') {
         // If it changes again midway, continue from the position on screen.
         const now = this.poseOf(from)
@@ -112,15 +113,45 @@ export class View {
         old.set(key, from)
       }
     }
-    return moves.size || old.size ? { start: performance.now(), moves, leaving: [...old.values()] } : undefined
+    if (oneByOne) this.stagger(moves)
+    const until = Math.max(0, ...[...moves.values()].map((m) => m.wait ?? 0)) + MOTION_MS
+    return moves.size || old.size ? { start: performance.now(), until, moves, leaving: [...old.values()] } : undefined
   }
 
-  private progress = () => (this.motion ? ease(Math.min(1, (performance.now() - this.motion.start) / MOTION_MS)) : 1)
+  /** New boxes appear one after another in their final places, each arrow after both of its ends, and what matters most is colored last. */
+  private stagger(moves: Motion['moves']) {
+    const doc = this.doc!
+    const isNew = (key: string) => moves.get(key)?.enter && !moves.get(key)!.old && !moves.get(key)!.wait
+    const nodes = Object.keys(doc.nodes).filter((id) => isNew(`node:${id}`))
+    const first = [...moves.values()].some((m) => m.dx || m.dy) ? MOTION_MS : 0
+    const gap = Math.min(140, 3000 / nodes.length)
+    nodes.forEach((id, i) => (moves.get(`node:${id}`)!.wait = first + (i + 1) * gap))
+    const at = (id: string) => moves.get(`node:${id}`)?.wait ?? first
+    let last = first
+    for (const { id, from, to } of Object.values(doc.edges)) {
+      const key = `edge:${id}`
+      if (isNew(key)) last = Math.max(last, (moves.get(key)!.wait = Math.max(at(from), at(to)) + 60))
+    }
+    const plain = buildScene({ ...doc, nodes: Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => [id, { ...n, emphasis: false }])) })
+    this.colored = {
+      at: Math.max(last, ...nodes.map(at)) + MOTION_MS,
+      plain: new Map(plain.shapes.filter((s) => s.kind === 'node' && nodes.includes(s.id) && doc.nodes[s.id]?.emphasis).map((s) => [s.id, s])),
+    }
+    if (this.colored.plain.size) for (const id of this.colored.plain.keys()) moves.set(`color:${id}`, { dx: 0, dy: 0, enter: true, wait: this.colored.at })
+  }
+  private colored?: { at: number; plain: Map<string, Shape> }
+
+  private progress = (wait = 0) => (this.motion ? ease(Math.max(0, Math.min(1, (performance.now() - this.motion.start - wait) / MOTION_MS))) : 1)
 
   poseOf = (shape: { id: string; kind: Shape['kind'] }): Pose | undefined => {
     const move = this.motion?.moves.get(`${shape.kind}:${shape.id}`)
     if (!move) return
-    const t = this.progress()
+    const t = this.progress(move.wait)
+    const plain = shape.kind === 'node' && this.colored?.plain.get(shape.id)
+    if (plain) {
+      const c = this.progress(this.colored!.at)
+      return { dx: 0, dy: 0, alpha: c, scale: 1 + 0.06 * Math.sin(Math.PI * c), old: { shape: plain, alpha: t } }
+    }
     return {
       dx: move.dx * (1 - t),
       dy: move.dy * (1 - t),
@@ -161,9 +192,9 @@ export class View {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     ctx.setTransform(k, 0, 0, k, -this.camera.x * k, -this.camera.y * k)
     this.dirty = { base: false, overlay: false }
-    const moving = this.motion && performance.now() - this.motion.start < MOTION_MS
+    const moving = this.motion && performance.now() - this.motion.start < this.motion.until
     if (this.motion && !moving) {
-      this.motion = undefined
+      this.motion = this.colored = undefined
       // The last frame still has the old look under the new one.
       this.repaint()
     }
@@ -238,12 +269,6 @@ export class View {
       this.glideTo({ zoom, x: b.x + b.w / 2 - w / 2 / zoom, y: b.y + b.h / 2 - (h + top - bottom) / 2 / zoom })
     } else this.look({ zoom: 1, x: -w / 2, y: -h / 2 })
     if (b === this.scene.bounds) this.fitted = this.target
-  }
-
-  /** Zooms out to show everything with room for more, so that the view rarely moves while the AI draws. */
-  makeRoom() {
-    const { bounds: b } = this.scene
-    this.fit({ x: b.x - ROOM, y: b.y - ROOM, w: b.w + ROOM * 2, h: b.h + ROOM * 2 }, this.target.zoom)
   }
 
   /** Whether it is on screen, or will be when the view stops moving */

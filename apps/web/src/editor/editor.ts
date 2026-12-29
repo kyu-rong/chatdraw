@@ -255,14 +255,18 @@ export class Editor {
     if (used.some((id) => !isEnd(doc, id)) || (g?.kind === 'rewire' && !doc.edges[g.edge.id])) this.gesture = undefined
     if (g?.kind === 'erase') for (const id of g.ids) if (!doc.nodes[id] && !doc.edges[id] && !doc.groups[id]) g.ids.delete(id)
     if ((g?.kind === 'connect' || g?.kind === 'rewire') && g.over && !isEnd(doc, g.over)) g.over = undefined
+    this.oneByOne = change?.actor.kind === 'agent'
     this.preview()
+    this.oneByOne = false
     if (change?.actor.kind === 'agent') {
-      // Highlighting things that were merely pushed would hide what is really new.
-      for (const p of change.patches) if (p.op === 'put' || (p.op === 'merge' && Object.keys(p.value).some((key) => key !== 'x' && key !== 'y'))) this.flash(p.id)
+      // Highlighting things that were merely pushed or fitted would hide what really changed. New things and what matters most stand out by themselves.
+      for (const p of change.patches) if (p.op === 'merge' && Object.keys(p.value).some((key) => !['x', 'y', 'w', 'emphasis'].includes(key))) this.flash(p.id)
     }
     this.onChange()
     this.view.repaint('overlay')
   }
+
+  private oneByOne = false
 
   /** Lights up the border briefly to show where it is. */
   flash(...ids: string[]) {
@@ -563,7 +567,7 @@ export class Editor {
   private preview() {
     const commands = commandsFor(this.targets, this.look, this.gesture, false)
     if (commands.length) this.show(...commands)
-    else this.view.show(this.sync.doc, !this.gesture)
+    else this.view.show(this.sync.doc, !this.gesture, this.oneByOne)
     this.view.repaint('overlay')
   }
   /** Shown on screen without saving, while choosing a color or dragging the opacity. */
