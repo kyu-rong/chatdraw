@@ -1,6 +1,6 @@
 # Contributing
 
-For a bug or a small fix, open a pull request. For a new feature or a new dependency, open an issue first.
+For a bug or a small fix, open a pull request. For a new feature or a new dependency, open an issue first. If the change is hard to undo or touches several parts, choose the RFC form.
 
 ## Set up
 
