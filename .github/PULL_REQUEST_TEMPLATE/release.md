@@ -4,7 +4,7 @@
 
 <!--
 This part becomes the notes of the GitHub release. Write it for someone who decides whether to update.
-GitHub adds the list of changes, the contributors and the link to all changes by itself, so leave those out.
+Name the pull request and who made it under each change. GitHub adds the full list of both by itself at the end.
 -->
 
 <!-- One or two sentences: what is this version about? -->
@@ -20,6 +20,8 @@ npx chatdraw@latest
 | Before | Now |
 |---|---|
 | <!-- picture --> | <!-- picture --> |
+
+*#<!-- pull request --> by @<!-- who made it -->*
 
 ### Good to know
 
