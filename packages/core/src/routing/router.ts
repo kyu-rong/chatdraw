@@ -488,6 +488,32 @@ function loopAt(n: Node): Pt[] {
 }
 
 /**
+ * Three or more arrows of the same kind leave a shape on one side: a gateway that hands requests to its services sends them all out the same way,
+ * even if one of them would have fewer bends from another side. Arrows with different names or lines mean different things, such as the ways out
+ * of a decision, so each takes its own best path.
+ */
+function leaveTogether(doc: Doc, edges: Edge[], sides: Map<string, Route>, place: Surroundings) {
+  const facing = { r: 'right', l: 'left', b: 'down', t: 'up' } as const
+  for (const alike of Object.values(Object.groupBy(edges, (e) => JSON.stringify([e.from, e.label, e.dashed, e.line, e.stroke]))) as Edge[][]) {
+    const used = alike.map((e) => sides.get(e.id)!.from)
+    if (alike.length < 3 || new Set(used).size === 1) continue
+    const often = (side: PortSide) => used.filter((s) => s === side).length
+    for (const side of [...new Set(used)].sort((p, q) => often(q) - often(p))) {
+      // One that has to go around other shapes skips ahead instead of being handed out with the rest, so it keeps its own way.
+      const together = alike.flatMap((e) => {
+        const [a, b] = [endOf(doc, e.from)!, endOf(doc, e.to)!]
+        if (gaps(a, b)[facing[side]] < GAP) return []
+        const route = bestRoute(a, b, place, { from: side, offsetA: 0, offsetB: 0 })
+        return route.points.length <= 4 && cost(route.points, a, b, place) < BLOCKED ? [[e.id, route] as const] : []
+      })
+      if (together.length < 3) continue
+      for (const [id, route] of together) sides.set(id, route)
+      break
+    }
+  }
+}
+
+/**
  * Computes the paths of all arrows. First decides which side each one leaves from,
  * then spreads the ports of arrows sharing a side and finds the final paths.
  */
@@ -526,6 +552,17 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       route = best
     }
     sides.set(edge.id, route)
+  }
+  leaveTogether(
+    doc,
+    edges.filter((e) => !manual.has(e.id) && !once.has(e.id) && !e.sides),
+    sides,
+    place,
+  )
+  for (const edge of edges) {
+    const a = endOf(doc, edge.from)!
+    const b = endOf(doc, edge.to)!
+    const route = sides.get(edge.id)!
     for (const [end, self, other] of [
       ['from', a, b],
       ['to', b, a],

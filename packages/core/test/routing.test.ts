@@ -168,3 +168,35 @@ test('an arrow to a group goes over what is in its way with one bend, and no oth
   assert.equal(ask.length, 3)
   assert.ok(Math.abs(ask[1]![1] - order[1]![1]) >= 12)
 })
+
+test('an arrow turns once instead of twice where it can', () => {
+  const doc = execute(
+    emptyDoc(),
+    [
+      { type: 'add_node', id: 'a', label: 'a', x: 0, y: 0 },
+      { type: 'add_node', id: 'b', label: 'b', x: 400, y: 200 },
+      { type: 'connect', id: 'e', from: 'a', to: 'b' },
+    ],
+    me,
+  )
+  assert.equal(routeEdges(doc).get('e')!.length, 3)
+})
+
+test('a gateway sends its requests out on one side, but the ways out of a decision may part', () => {
+  const around = (labels: (string | undefined)[]) => {
+    const doc = execute(
+      emptyDoc(),
+      [
+        { type: 'add_node', id: 'gate', label: 'Gateway', x: 0, y: 100 },
+        ...labels.flatMap((label, i): Command[] => [
+          { type: 'add_node', id: `s${i}`, label: `Service ${i}`, x: 360, y: 40 + i * 112 },
+          { type: 'connect', id: `e${i}`, from: 'gate', to: `s${i}`, ...(label && { label }) },
+        ]),
+      ],
+      me,
+    )
+    return new Set([...routeEdges(doc).values()].map(([p, q]) => (p![1] === q![1] ? 'beside' : 'below'))).size
+  }
+  assert.equal(around([undefined, undefined, undefined]), 1)
+  assert.equal(around(['a', 'b', 'c']), 2)
+})

@@ -12,12 +12,12 @@ const moved = (doc: Doc, leg: number, at: number) => run(doc, { type: 'update_ed
 const square = (points: Pt[]) => points.slice(1).every(([x, y], i) => x === points[i]![0] || y === points[i]![1])
 
 test('dragging the middle of an arrow bends it there, and moving both shapes together keeps its form', () => {
-  const doc = moved(two(500, 200), 1, 220)
+  const doc = moved(two(500, 60), 1, 220)
   assert.deepEqual(
     path(doc).map((p) => p[0]),
     [176, 220, 220, 500],
   )
-  const both = run(doc, { type: 'update_node', id: 'a', x: 30, y: 40 }, { type: 'update_node', id: 'b', x: 530, y: 240 })
+  const both = run(doc, { type: 'update_node', id: 'a', x: 30, y: 40 }, { type: 'update_node', id: 'b', x: 530, y: 100 })
   assert.deepEqual(
     path(both),
     path(doc).map(([x, y]) => [x + 30, y + 40]),
@@ -31,7 +31,7 @@ test('straight arrows and the parts attached to an end can be dragged too', () =
   const up = path(moved(straight, 0, -80))
   assert.ok(square(up) && up.length === 6 && up[2]![1] === -80 && up[3]![1] === -80, JSON.stringify(up))
   assert.deepEqual(path(moved(straight, 0, 36)), path(straight), 'putting it back makes it straight again')
-  const bent = two(500, 200)
+  const bent = two(500, 60)
   for (const leg of [0, 2]) {
     const points = path(moved(bent, leg, 130))
     assert.ok(square(points) && points.some((p, i) => p[1] === 130 && points[i + 1]?.[1] === 130), JSON.stringify(points))
