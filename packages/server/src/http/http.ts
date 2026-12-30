@@ -2,13 +2,13 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
-import { CommandError, MAX_IMAGES, MAX_IMAGE_LENGTH, clientMessageSchema, inked, type Actor, type ClientMessage, type ServerMessage } from '@chatdraw/core'
+import { CommandError, MAX_IMAGES, MAX_IMAGE_LENGTH, NEWER_FILE, clientMessageSchema, inked, type Actor, type ClientMessage, type ServerMessage } from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { actions, topics } from '@chatdraw/people'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { aiStatus, logins, type Ai } from '../ai/ai.ts'
 import { Chat } from '../ai/chat.ts'
-import { ROOM_ID, Rooms } from '../rooms/rooms.ts'
+import { NewerFile, ROOM_ID, Rooms } from '../rooms/rooms.ts'
 import { USER_ID, handleDiagrams } from './diagrams.ts'
 import { handleMcp } from './mcp.ts'
 
@@ -125,7 +125,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     if (!isLocal(req) || !ROOM_ID.test(id) || !USER_ID.test(user)) return void socket.destroy()
     sockets.handleUpgrade(req, socket, head, (ws) => {
       const actor: Actor = { kind: 'human', id: user, name: user.slice(0, 4) }
-      join_(id, ws, actor).catch((error: Error) => ws.close(1011, error.message.slice(0, 120)))
+      join_(id, ws, actor).catch((error: Error) => ws.close(error instanceof NewerFile ? NEWER_FILE : 1011, error.message.slice(0, 120)))
     })
   })
 
