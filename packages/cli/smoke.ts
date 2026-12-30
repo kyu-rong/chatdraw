@@ -14,7 +14,11 @@ const installed = readdirSync(join(dir, 'node_modules')).filter((name) => !name.
 assert.deepEqual(installed, ['chatdraw'], 'Installing chatdraw must not install any other package')
 
 const origin = 'http://localhost:4799'
-const app = spawn(join(dir, 'node_modules/.bin/chatdraw'), ['--no-open', join(dir, 'diagrams')], { env: { ...process.env, HOME: dir, PORT: '4799' }, stdio: ['ignore', 'pipe', 'inherit'] })
+// vpr asks for colors in CI, which would hide whether chatdraw leaves them out by itself.
+const app = spawn(join(dir, 'node_modules/.bin/chatdraw'), ['--no-open', join(dir, 'diagrams')], {
+  env: { ...process.env, HOME: dir, PORT: '4799', FORCE_COLOR: undefined },
+  stdio: ['ignore', 'pipe', 'inherit'],
+})
 try {
   const shown = await new Promise<string>((resolve, reject) => {
     app.stdout.once('data', (data) => resolve(String(data)))
