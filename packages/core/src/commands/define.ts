@@ -55,6 +55,12 @@ export const groupOf = (doc: Doc, groupId: string): Group => {
   if (!group) throw new CommandError(`Group "${groupId}" does not exist. Existing: ${Object.keys(doc.groups).join(', ') || '(none)'}`)
   return group
 }
+/** A group that something can go into. An outline has nothing in it. */
+export const homeOf = (doc: Doc, groupId: string): Group => {
+  const group = groupOf(doc, groupId)
+  if (group.around) throw new CommandError(`"${groupId}" is only an outline around boxes, so nothing can go into it`)
+  return group
+}
 export const putGroup = (doc: Doc, group: Group): Doc => ({ ...doc, groups: { ...doc.groups, [group.id]: group } })
 export const putNode = (doc: Doc, node: Node): Doc => ({ ...doc, nodes: { ...doc.nodes, [node.id]: node } })
 export const requireNew = (doc: Doc, newId: string) => {

@@ -68,6 +68,26 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
   return out
 }
 
+/** Small enough to stay below the title of a group */
+const OUTLINE_PAD = 10
+
+/**
+ * The outlines around boxes of different groups. Each is one box, or one for every member if something else would be inside,
+ * because an outline must not claim what does not belong to it.
+ */
+export function outlineBoxes(doc: Doc): Map<string, Box[]> {
+  const out = new Map<string, Box[]>()
+  const wider = ({ x, y, w, h }: Box): Box => ({ x: x - OUTLINE_PAD, y: y - OUTLINE_PAD, w: w + OUTLINE_PAD * 2, h: h + OUTLINE_PAD * 2 })
+  for (const { id, around: members } of Object.values(doc.groups)) {
+    const boxes = (members ?? []).flatMap((n) => (doc.nodes[n] ? [boxOf(doc.nodes[n])] : []))
+    if (!boxes.length) continue
+    const whole = wider(around(boxes))
+    const shared = Object.values(doc.nodes).every((n) => members!.includes(n.id) || apart(boxOf(n), whole))
+    out.set(id, shared ? [whole] : boxes.map(wider))
+  }
+  return out
+}
+
 /** Something an arrow can end at. A group counts as one large box. */
 export type End = Node & { frame?: true }
 
@@ -77,7 +97,12 @@ export function endOf(doc: Doc, id: string): End | undefined {
   if (doc.nodes[id] || !doc.groups[id]) return doc.nodes[id]
   let known = ends.get(doc)
   if (!known) {
-    known = new Map([...groupBoxes(doc)].map(([group, box]) => [group, { ...box, id: group, label: doc.groups[group]!.label, frame: true }]))
+    known = new Map(
+      [...groupBoxes(doc), ...[...outlineBoxes(doc)].map(([group, [box]]) => [group, box!] as const)].map(([group, box]) => [
+        group,
+        { ...box, id: group, label: doc.groups[group]!.label, frame: true },
+      ]),
+    )
     ends.set(doc, known)
   }
   return known.get(id)

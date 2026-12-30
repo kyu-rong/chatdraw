@@ -145,6 +145,8 @@ export interface Group {
   line?: Look['line']
   /** The area that a person drew. It stays even with nothing inside, and grows with its contents. */
   box?: { x: number; y: number; w: number; h: number }
+  /** Boxes in different groups that are one thing, such as the servers of one scaling group in two zones. This group is only an outline around them: they stay in their own groups, and it never moves anything. */
+  around?: string[]
   /** The section flows downward. */
   down?: boolean
 }
@@ -307,7 +309,22 @@ const dropDanglingGroups = (doc: Doc): Doc => {
 /** Whether an arrow can end at it: a node, or a group as a whole */
 export const isEnd = (doc: Pick<Doc, 'nodes' | 'groups'>, id: string) => Boolean(doc.nodes[id] || doc.groups[id])
 
-export const dropDanglingEdges = (doc: Doc): Doc => {
+/** Takes boxes that are gone out of the outlines around them, and removes outlines that have none left. */
+const dropDanglingOutlines = (doc: Doc): Doc => {
+  const stale = Object.values(doc.groups).filter((g) => g.around?.some((id) => !doc.nodes[id]))
+  if (!stale.length) return doc
+  const groups = { ...doc.groups }
+  for (const g of stale) {
+    const around = g.around!.filter((id) => doc.nodes[id])
+    if (around.length) groups[g.id] = { ...g, around }
+    else delete groups[g.id]
+  }
+  return { ...doc, groups }
+}
+
+export const dropDanglingEdges = (all: Doc): Doc => {
+  // Arrows can end at an outline, so those go first.
+  const doc = dropDanglingOutlines(all)
   const edges = Object.values(doc.edges).filter((e) => isEnd(doc, e.from) && isEnd(doc, e.to))
   return edges.length === Object.keys(doc.edges).length ? doc : { ...doc, edges: Object.fromEntries(edges.map((e) => [e.id, e])) }
 }

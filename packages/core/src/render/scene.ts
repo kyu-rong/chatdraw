@@ -1,4 +1,4 @@
-import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
+import { around, groupBoxes, outlineBoxes, zoneBoxes } from '../geometry/boxes.ts'
 import { ICON_GAP, fitText } from '../geometry/fit.ts'
 import { CAPTION, TITLE_SIZE, boxOf, cornerOf, sizeOf, titleOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { lifelines } from '../geometry/messages.ts'
@@ -26,7 +26,7 @@ export type Prim =
 export interface Shape {
   id: string
   /** area is a shaded part of a Venn diagram, or the line running down in a sequence. It cannot be selected or moved on its own. */
-  kind: 'zone' | 'group' | 'edge' | 'node' | 'area'
+  kind: 'zone' | 'group' | 'outline' | 'edge' | 'node' | 'area'
   x: number
   y: number
   bounds: Box
@@ -467,6 +467,60 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
   })
 }
 
+const TAG_H = 18
+
+/** Outlines around boxes of different groups. The name is a tag on the bottom border, because the titles of the groups are at the top. */
+function outlineShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
+  return [...outlineBoxes(doc)].map(([id, boxes]): Shape => {
+    const group = doc.groups[id]!
+    const { x, y, w, h } = around(boxes)
+    const color = group.emphasis ? theme.color.accent : theme.color.ink
+    const width = group.emphasis ? theme.stroke.width * 1.8 : 1.4
+    const dash = dashOf(group, width)
+    const members = group
+      .around!.flatMap((n) => doc.nodes[n] ?? [])
+      .map(boxOf)
+      .sort((a, b) => a.x - b.x)
+    const [size, small] = [12.5 * theme.font.scale, 12 * theme.font.scale]
+    const wide = (text: string, at: number) => textWidth(text, at) * theme.font.advance
+    const tagOf = (box: Box, i: number): Prim[] => {
+      const room = Math.max(box.w - 24, 60) - (group.icon ? 20 : 0)
+      const title = wrap(group.label, size, room / theme.font.advance, 1)[0]!
+      const left = room - wide(title, size) - 8
+      const note = group.note && left > 40 ? wrap(group.note, small, left / theme.font.advance, 1)[0]! : ''
+      const long = wide(title, size) + (note ? wide(note, small) + 8 : 0) + (group.icon ? 20 : 0) + 16
+      // Between two boxes, where no arrow leaves downward.
+      const [a, b] = boxes.length > 1 ? [] : members.slice(Math.floor((members.length - 1) / 2))
+      const middle = a && b && b.x > a.x + a.w ? (a.x + a.w + b.x) / 2 : box.x + box.w / 2
+      const at = { x: Math.round(middle - long / 2) - x, y: box.y + box.h - TAG_H / 2 - y }
+      const under = frameAt(frames, middle, box.y + box.h)?.shown ?? theme.color.paper
+      const back = group.fill && group.fill !== 'none' ? (paletteOf(theme).fills[group.fill] ?? group.fill) : under
+      const [ink, muted] = wordsOn(theme, back) as [string, string]
+      const line = { kind: 'text', y: at.y + TAG_H / 2 } as const
+      const name = { ...line, text: title, size, weight: 600, color: group.emphasis ? theme.color.accent : ink, ...(i === 0 && { part: 'name' as const }) }
+      const text = at.x + 8 + (group.icon ? 20 : 0)
+      return [
+        { kind: 'path', d: roundRect(at.x, at.y, long, TAG_H, Math.min(TAG_H / 2, theme.stroke.radius)), fill: back },
+        ...(group.icon ? [iconOn(back, theme.color.ink, { x: at.x + 7, y: at.y + 2, size: 14, icon: group.icon })] : []),
+        // The width is a generous estimate, so a name alone goes in the middle of it.
+        group.icon || note ? { ...name, x: text, align: 'start' } : { ...name, x: at.x + long / 2, align: 'middle' },
+        ...(note ? [{ ...line, x: text + wide(title, size) + 8, text: note, size: small, weight: 400, color: muted, align: 'start' as const, ...(i === 0 && { part: 'note' as const }) }] : []),
+      ]
+    }
+    return {
+      id,
+      kind: 'outline',
+      x,
+      y,
+      bounds: { x, y, w, h: h + TAG_H / 2 },
+      prims: boxes.flatMap((b, i) => [
+        ...traced(theme, roundRect(b.x - x, b.y - y, b.w, b.h, theme.stroke.radius * 1.5), seedOf(id) + i, { stroke: color, width, ...(dash && { dash }) }),
+        ...tagOf(b, i),
+      ]),
+    }
+  })
+}
+
 const nodeCache = new WeakMap<Theme, WeakMap<Node, Prim[]>>()
 const edgeCache = new WeakMap<Theme, WeakMap<Edge, { key: string; shape: Shape }>>()
 const cacheFor = <K extends object, V>(root: WeakMap<Theme, WeakMap<K, V>>, theme: Theme) => {
@@ -520,7 +574,13 @@ export function buildScene(whole: Doc): Scene {
   const frames = framesOf(doc, theme)
   const groups = groupShapes(doc, theme, frames)
   const isSection = (s: Shape) => Boolean(doc.groups[s.id]!.template)
-  const shapes: Shape[] = [...groups.filter(isSection), ...zoneShapes(doc, theme, frames), ...groups.filter((s) => !isSection(s)), ...lifelineShapes(doc, theme)].map((s) => ({
+  const shapes: Shape[] = [
+    ...groups.filter(isSection),
+    ...zoneShapes(doc, theme, frames),
+    ...groups.filter((s) => !isSection(s)),
+    ...outlineShapes(doc, theme, frames),
+    ...lifelineShapes(doc, theme),
+  ].map((s) => ({
     ...s,
     prims: fitted(s.prims, theme),
   }))
@@ -574,6 +634,7 @@ export function pickedScene(whole: Doc, picked: ReadonlySet<string>): Scene {
   const shapes = all.filter(({ id, kind }) => {
     if (kind === 'edge') return kept(doc.edges[id]!.from) && kept(doc.edges[id]!.to)
     const of = id.slice(id.indexOf(':') + 1)
+    if (kind === 'outline') return picked.has(id) || doc.groups[id]!.around!.every(kept)
     if (kind === 'zone') return picked.has(id) || inside(zoneAt(of).section)
     // The id of an area names the shapes it belongs to.
     return kind === 'area' ? of.split(',').every(kept) : kept(id)

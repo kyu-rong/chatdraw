@@ -5,7 +5,7 @@ import { makeRoom } from '../layout/spacing.ts'
 import { partsOf, putCast } from '../model/cast.ts'
 import { kindOf, linkSchema, scales, shapes, stacked, type Doc, type Node } from '../model/model.ts'
 import { scalesFor, sectionOf, sectionOfGroup, templateIn, zoneKey, type SectionKey } from '../model/sections.ts'
-import { CommandError, define, drawsSets, fitting, groupOf, nodeOf, patched, putNode, requireNew, type Context } from './define.ts'
+import { CommandError, define, drawsSets, fitting, homeOf, nodeOf, patched, putNode, requireNew, type Context } from './define.ts'
 import { coord, fontSize, icon, id, label, note, nullable, shapeLook, size } from './fields.ts'
 
 const people = z.array(z.string().trim().max(40)).max(4)
@@ -114,7 +114,7 @@ export const add_node = define({
     requireNew(doc, input.id)
     checkLabel(input.label, input.shape)
     if ((x === undefined) !== (y === undefined)) throw new CommandError('Give both x and y, or neither')
-    if (input.group) groupOf(doc, input.group)
+    if (input.group) homeOf(doc, input.group)
     const key = sectionOfGroup(doc, input.group)
     if (x !== undefined && y !== undefined) {
       if (input.zone) checkZone(doc, input.zone, key)
@@ -171,7 +171,7 @@ export const add_set = define({
   input: z.object({ id, label: label.describe('Name of the circle, 1-3 words'), group: id.optional().describe('The figure or venn section this circle belongs to') }),
   run(doc, input, ctx) {
     requireNew(doc, input.id)
-    if (input.group) groupOf(doc, input.group)
+    if (input.group) homeOf(doc, input.group)
     if (!drawsSets(doc, sectionOfGroup(doc, input.group))) throw new CommandError('Circles are only for the venn template')
     if (Object.values(doc.nodes).filter((n) => n.set && n.group === input.group).length >= 3)
       throw new CommandError('One Venn diagram has at most 3 circles. Put another one in its own group (add_group).')
@@ -203,7 +203,7 @@ export const update_node = define({
   run(doc, { id: nodeId, scale, x, y, w, h, angle, overridePinned, ...fields }, ctx) {
     const node = nodeOf(doc, nodeId)
     checkLabel(fields.label, node.shape)
-    if (fields.group) groupOf(doc, fields.group)
+    if (fields.group) homeOf(doc, fields.group)
     const was = sectionOf(doc, node)
     const key = fields.group === undefined ? was : sectionOfGroup(doc, fields.group ?? undefined)
     if (fields.in) {

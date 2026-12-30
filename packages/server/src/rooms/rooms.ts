@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { FORMAT, Session, buildScene, docSchema, emptyDoc, iconsOf, inked, isBlank, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
+import { FORMAT, Session, formatOf, buildScene, docSchema, emptyDoc, iconsOf, inked, isBlank, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { z } from 'zod'
 
@@ -138,7 +138,7 @@ export class Rooms {
         const temp = `${this.path(id)}.tmp`
         const used = iconsOf(session.doc)
         const icons = Object.fromEntries([...this.icons.get(id)!].filter(([icon]) => used.has(icon)))
-        await writeFile(temp, `${JSON.stringify({ format: FORMAT, ...session.doc, icons }, null, 2)}\n`)
+        await writeFile(temp, `${JSON.stringify({ format: formatOf(session.doc), ...session.doc, icons }, null, 2)}\n`)
         await rename(temp, this.path(id))
       })
     this.writes.set(id, write)
@@ -165,7 +165,7 @@ export class Rooms {
         await mkdir(this.past(id), { recursive: true })
         const times = await this.times(id)
         const at = Math.max(Date.now(), (times[0] ?? 0) + 1)
-        await writeFile(join(this.past(id), `${at}.json`), JSON.stringify({ format: FORMAT, ...doc, icons, version: { why, name } }))
+        await writeFile(join(this.past(id), `${at}.json`), JSON.stringify({ format: formatOf(doc), ...doc, icons, version: { why, name } }))
         if (times.length >= KEPT) {
           const unnamed = (await this.versions(id)).filter((v) => !v.name)
           for (const v of unnamed.slice(KEPT)) await rm(join(this.past(id), `${v.at}.json`))

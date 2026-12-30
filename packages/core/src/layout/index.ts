@@ -1,7 +1,7 @@
 import { apart, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
-import type { Doc, Scale } from '../model/model.ts'
+import type { Doc, Edge, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
@@ -52,11 +52,23 @@ export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized,
   for (const key of touched) {
     if (key && !doc.groups[key]) continue
     const mine = (id: string) => doc.nodes[id] && sectionOf(doc, doc.nodes[id]) === key
-    const part = slice(doc, key)
+    const all = slice(doc, key)
+    const part = { ...all, edges: throughOutlines(all) }
     const larger = new Map([...resized].filter(([id]) => mine(id)))
-    doc = merge(doc, key, arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key), kept(chosen, key)))
+    const done = arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key), kept(chosen, key))
+    doc = merge(doc, key, { ...done, edges: all.edges })
   }
   return sectionsOf(doc).length ? settle(doc, before, touched, sides) : doc
+}
+
+/** An outline takes no place of its own, so for the layout an arrow to it goes to each box in it. */
+function throughOutlines({ edges, groups }: Doc): Doc['edges'] {
+  if (!Object.values(groups).some((g) => g.around)) return edges
+  const ends = (id: string) => groups[id]?.around ?? [id]
+  const all = Object.values(edges).flatMap((e) =>
+    groups[e.from]?.around || groups[e.to]?.around ? ends(e.from).flatMap((from) => ends(e.to).map((to): Edge => ({ ...e, id: `${e.id} ${from} ${to}`, from, to }))) : [e],
+  )
+  return Object.fromEntries(all.filter((e) => e.from !== e.to || edges[e.id]).map((e) => [e.id, e]))
 }
 
 interface Choice {

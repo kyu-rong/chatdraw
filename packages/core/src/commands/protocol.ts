@@ -121,8 +121,11 @@ const length = z.number().positive().optional()
 /**
  * The format of a diagram file. Raise it only when an older chatdraw would lose something from the file or could not read it.
  * It has nothing to do with the version of chatdraw. A file without a number is format 1.
+ * 2: groups with `around`
  */
-export const FORMAT = 1
+export const FORMAT = 2
+/** The lowest format that can hold this diagram, so that a chatdraw that is only a little older still opens what it can. */
+export const formatOf = (doc: Doc) => (Object.values(doc.groups).some((g) => g.around) ? 2 : 1)
 
 /** Files can be broken by manual edits or Git merges, so they are validated when read. */
 export const docSchema: z.ZodType<Doc, unknown> = z
@@ -195,6 +198,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
           fill: z.string().optional(),
           line: look.line,
           box: z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() }).optional(),
+          around: z.array(id).min(1).optional(),
         }),
       )
       .default({}),
@@ -202,6 +206,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
   })
   .refine((d) => Object.values(d.edges).every((e) => isEnd(d, e.from) && isEnd(d, e.to)), 'edge points to something missing')
   .refine((d) => Object.values(d.nodes).every((n) => !n.group || d.groups[n.group]), 'box points to a missing group')
+  .refine((d) => Object.values(d.groups).every((g) => g.around?.every((n) => d.nodes[n]) ?? true), 'outline goes around a missing box')
   .refine((d) => {
     for (let { parent } of Object.values(d.groups)) for (let depth = 0; parent; parent = d.groups[parent]!.parent) if (!d.groups[parent] || ++depth > 50) return false
     return true
