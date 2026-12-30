@@ -38,7 +38,7 @@ const from = (p: Person) => ({
     await p.press(`#add [data-action="${action}"]`)
   },
   async look(key: string, ...values: (string | number)[]) {
-    const [menu] = key === 'stroke' || key === 'fill' ? [`#panel details[data-swatch="${key}"] > summary`] : ['#panel summary[data-glyph="sliders"]']
+    const [menu] = key === 'fill' ? ['#panel details[data-swatch="fill"] > summary'] : ['#panel summary[data-glyph="sliders"]']
     await p.press(menu)
     for (const value of values) await p.press(`#panel [data-look="${key}"] [data-value="${value}"]`)
     await p.press(menu)
