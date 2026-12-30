@@ -380,7 +380,7 @@ class Surroundings {
 
 /** Stops counting as soon as it is worse than the best path found. */
 function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroundings, limit = Infinity) {
-  let total = points.length * 40
+  let total = points.length * 80
   const parts = segments(points)
   for (const [p, q] of parts) total += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
   for (const [p, q] of parts) {
