@@ -53,6 +53,10 @@ export default defineConfig({
     // Runs the rest even if one fails, to show everything that failed at once.
     bail: false,
     // Runs everything in parallel, and reuses the last result for steps whose files did not change.
-    tasks: { ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build', 'docs:build'] } },
+    tasks: {
+      ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build', 'docs:build'] },
+      // It asks a person, so an earlier result says nothing.
+      look: { command: 'node look/look.ts', cache: false },
+    },
   },
 })

@@ -3,7 +3,9 @@
 For any AI coding agent. People should start with [CONTRIBUTING.md](CONTRIBUTING.md), and its rules apply to you too.
 
 - [docs/architecture.md](docs/architecture.md) shows where things are and the rules to keep.
-- Run `pnpm verify` before you say that something works.
+- Run tasks with `vpr`, as CI does: `vpr ci` for all checks, `vpr test` for one. Without a global `vpr`, use `pnpm exec vpr`.
+- Run `vpr ci` before you say that something works.
+- When the layout or the arrows change, run `vpr look` and let the user pick the better pictures before you open a pull request. Numbers cannot tell what looks good.
 - Whatever the AI can make or change, a person can too, starting from an empty canvas. Add the control in the same change, and put rare things in the + list or behind a search so that few choices show at once.
 - Everything a person can read or search by has natural English, Korean and Chinese in the same change. Look at the screen in all three. An internal name is not a caption. `lint.mjs` and `apps/web/test/languages.test.ts` check what they can.
 - Never change files in `diagrams/`. They are the user's own drawings.
