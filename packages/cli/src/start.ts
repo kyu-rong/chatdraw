@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { IconLibrary } from '@chatdraw/icons'
 import { createAi, startServer } from '@chatdraw/server'
+import { welcome } from './welcome.ts'
 import { words } from './words.ts'
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'no-open': { type: 'boolean' } } })
@@ -39,9 +40,7 @@ try {
     // During development Vite stands in front, so its address is the one to announce.
     origin: process.env['CHATDRAW_ORIGIN'],
   })
-  console.log(`chatdraw  ${server.origin}
-Connect Claude Code: claude mcp add --transport http chatdraw ${server.origin}/mcp
-Connect Codex: codex mcp add chatdraw --url ${server.origin}/mcp`)
+  console.log(welcome(server.origin))
   open(server.origin)
   // SIGHUP arrives when the terminal window is closed.
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => void server.close().then(() => process.exit(0)))
@@ -49,7 +48,7 @@ Connect Codex: codex mcp add chatdraw --url ${server.origin}/mcp`)
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
   const url = `http://localhost:${port}`
   if (await running(url)) {
-    console.log(`chatdraw is already running  ${url}`)
+    console.log(welcome(url, true))
     open(url)
   } else {
     console.error(words.portUsed(port, process.platform === 'win32' ? '$env:PORT=4848; npx chatdraw' : 'PORT=4848 npx chatdraw'))
