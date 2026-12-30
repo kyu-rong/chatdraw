@@ -212,6 +212,22 @@ header > button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Nothing else can be done until this is read, so it goes in the middle instead of being cut off at the top. */
+#status.unopened {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(420px, calc(100vw - 48px));
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.6;
+  text-align: center;
+  white-space: pre-line;
+}
+body:has(#status.unopened) :is(canvas, nav, #hint) {
+  visibility: hidden;
+}
 nav {
   display: flex;
   align-items: center;
@@ -369,14 +385,8 @@ nav kbd {
 #panel summary i {
   width: 17px;
   height: 17px;
-  border-radius: 50%;
-  border: 1px solid rgb(0 0 0 / 0.2);
-}
-#panel [data-swatch='stroke'] i {
-  border-radius: 50%;
-}
-#panel [data-swatch='fill'] i {
   border-radius: 5px;
+  border: 1px solid rgb(0 0 0 / 0.2);
 }
 #panel summary i[data-value='none'] {
   background: conic-gradient(#ddd 25%, #fff 0 50%, #ddd 0 75%, #fff 0) 0 0 / 8px 8px !important;

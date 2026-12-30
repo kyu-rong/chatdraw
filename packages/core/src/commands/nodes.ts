@@ -5,7 +5,7 @@ import { makeRoom } from '../layout/spacing.ts'
 import { partsOf, putCast } from '../model/cast.ts'
 import { kindOf, linkSchema, scales, shapes, stacked, type Doc, type Node } from '../model/model.ts'
 import { scalesFor, sectionOf, sectionOfGroup, templateIn, zoneKey, type SectionKey } from '../model/sections.ts'
-import { CommandError, define, drawsSets, fitting, groupOf, nodeOf, patched, putNode, requireNew, type Context } from './define.ts'
+import { CommandError, define, drawsSets, fitting, homeOf, nodeOf, patched, putNode, requireNew, type Context } from './define.ts'
 import { coord, fontSize, icon, id, label, note, nullable, shapeLook, size } from './fields.ts'
 
 const people = z.array(z.string().trim().max(40)).max(4)
@@ -94,7 +94,11 @@ export const add_node = define({
     note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
     zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
     group: id.optional().describe('Innermost group or section that contains this box'),
-    icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"'),
+    icon: icon
+      .optional()
+      .describe(
+        'Product ("redis", "aws ecs", or "stripe logo" when its name is also an everyday word), Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"',
+      ),
     people: people.optional().describe('Only with a "people:" icon. The name of each person in the picture, in the order listed for the action, written the same way in every box'),
     emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
     scale: boxScale,
@@ -104,7 +108,9 @@ export const add_node = define({
     cell: z
       .object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) })
       .optional()
-      .describe('Rough grid cell. Free template only.'),
+      .describe(
+        'Rough grid cell. Free template only. A screen shows 4 columns and 5 rows at a readable size, so do not go past the fourth column: go on in the rows below, or put the boxes of a group under each other',
+      ),
     set: z.enum(['top', 'bottom']).optional().describe('Only to copy a circle of a Venn diagram. For a new one use add_set'),
     link: linkSchema.optional(),
     ...place,
@@ -114,7 +120,7 @@ export const add_node = define({
     requireNew(doc, input.id)
     checkLabel(input.label, input.shape)
     if ((x === undefined) !== (y === undefined)) throw new CommandError('Give both x and y, or neither')
-    if (input.group) groupOf(doc, input.group)
+    if (input.group) homeOf(doc, input.group)
     const key = sectionOfGroup(doc, input.group)
     if (x !== undefined && y !== undefined) {
       if (input.zone) checkZone(doc, input.zone, key)
@@ -171,7 +177,7 @@ export const add_set = define({
   input: z.object({ id, label: label.describe('Name of the circle, 1-3 words'), group: id.optional().describe('The figure or venn section this circle belongs to') }),
   run(doc, input, ctx) {
     requireNew(doc, input.id)
-    if (input.group) groupOf(doc, input.group)
+    if (input.group) homeOf(doc, input.group)
     if (!drawsSets(doc, sectionOfGroup(doc, input.group))) throw new CommandError('Circles are only for the venn template')
     if (Object.values(doc.nodes).filter((n) => n.set && n.group === input.group).length >= 3)
       throw new CommandError('One Venn diagram has at most 3 circles. Put another one in its own group (add_group).')
@@ -203,7 +209,7 @@ export const update_node = define({
   run(doc, { id: nodeId, scale, x, y, w, h, angle, overridePinned, ...fields }, ctx) {
     const node = nodeOf(doc, nodeId)
     checkLabel(fields.label, node.shape)
-    if (fields.group) groupOf(doc, fields.group)
+    if (fields.group) homeOf(doc, fields.group)
     const was = sectionOf(doc, node)
     const key = fields.group === undefined ? was : sectionOfGroup(doc, fields.group ?? undefined)
     if (fields.in) {

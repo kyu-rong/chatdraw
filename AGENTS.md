@@ -9,20 +9,26 @@ For any AI coding agent. People should start with [CONTRIBUTING.md](CONTRIBUTING
 - Never change files in `diagrams/`. They are the user's own drawings.
 - Do not push or open a pull request until the user says so.
 
-## Draw the change before a pull request
+## Draw every pull request
 
-Draw it with chatdraw itself when the pull request changes how parts connect or the order in which things happen. Skip it for wording, styles, dependencies and small fixes.
+Every pull request has a picture near the top, drawn with chatdraw itself, so that a reader understands it before reading code.
+
+- **The structure changes** (parts, how they connect, or the order in which things happen): show the structure with what changed standing out.
+- **It stays the same**: show what makes the change easy to understand, such as what went wrong and what happens now. For a change on screen, screenshots from before and after do this.
 
 1. Start chatdraw with a folder of its own: `PORT=4900 pnpm dlx chatdraw --no-open /tmp/pr-diagrams`
 2. Draw through MCP at `http://localhost:4900/mcp`: call `open_diagram` with the id `pr-<branch>`, then `edit_diagram`.
 3. Save the picture: `curl -f --retry 5 --retry-all-errors -o pr-<branch>.svg http://localhost:4900/thumbs/pr-<branch>.svg`
+   Then make a PNG of it, with the width and height that the SVG starts with: `<chrome> --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=<width>,<height> --screenshot=pr-<branch>.png pr-<branch>.svg`
+   Only the PNG goes into the pull request. GitHub blocks the icons of an SVG when someone clicks on it.
 4. Look at the picture. Fix it if a reader could not tell what changed.
 5. Show it to the user together with the draft of the pull request.
 
 What to draw:
 
+- All words in English, also in screenshots of the app
 - Only the parts that the pull request touches and what they connect to, in 8 boxes or fewer
-- New parts in green, changed parts in yellow, everything else without color
+- New parts in green, changed parts in yellow, removed parts in red with a dashed border, everything else without color. Say under the picture what the colors mean
 - `sequence` when the order matters, `free` otherwise
 
 Pictures go on the `pr-diagrams` branch, not in the pull request, so that they never add to the size of `main`. If you cannot push there, ask the user to drag the file into the description.

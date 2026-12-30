@@ -1,4 +1,4 @@
-import { groupBoxes, zoneBoxes } from '../geometry/boxes.ts'
+import { groupBoxes, outlineBoxes, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -96,7 +96,7 @@ export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map
   const thin = ([p, q]: Segment): Box => ({ x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })
   for (const points of routes.values()) for (const line of segmentsOf(points)) put(lines, thin(line))
   const borders = new Grid<Box>()
-  for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...zoneBoxes(doc).values()]) {
+  for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...[...outlineBoxes(doc).values()].flat(), ...zoneBoxes(doc).values()]) {
     for (const line of segmentsOf([
       [x, y],
       [x + w, y],

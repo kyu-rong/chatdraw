@@ -26,6 +26,7 @@ import {
   type Node,
   type Part,
   type Pt,
+  type Shape,
 } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
@@ -38,7 +39,7 @@ const scratch = document.createElement('canvas').getContext('2d')!
 /** What goes into a new group when these are grouped. If they come from different groups, a group that is picked with all its contents goes in as one. */
 export function unitsOf(doc: Doc, picked: { nodes: Node[]; groups: Group[] }) {
   let nodes = picked.nodes
-  let groups = picked.groups.filter((g) => !g.template)
+  let groups = picked.groups.filter((g) => !g.template && !g.around)
   for (;;) {
     const homes = new Set([...nodes.map((n) => n.group), ...groups.map((g) => g.parent)])
     if (homes.size < 2) return { parent: [...homes][0], nodes, groups }
@@ -47,7 +48,8 @@ export function unitsOf(doc: Doc, picked: { nodes: Node[]; groups: Group[] }) {
       (id) =>
         id && !doc.groups[id]!.template && Object.values(doc.nodes).every((n) => n.group !== id || chosen.has(n.id)) && Object.values(doc.groups).every((g) => g.parent !== id || chosen.has(g.id)),
     )
-    if (!whole) return { parent: undefined, nodes, groups }
+    // Boxes that stay behind in different groups are not taken out of them. An outline goes around them instead.
+    if (!whole) return { parent: undefined, nodes, groups, apart: !picked.groups.length && picked.nodes.every((n) => n.group && !doc.groups[n.group]!.template) }
     nodes = nodes.filter((n) => n.group !== whole)
     groups = [...groups.filter((g) => g.parent !== whole && g.id !== whole), doc.groups[whole]!]
   }
@@ -133,7 +135,7 @@ export class Targets {
   get framed() {
     const id = this.selected
     const group = id ? this.doc.groups[id] : undefined
-    return zoneOf(id) || (group && !group.template && !group.folded && this.takesAreas(id)) ? id : undefined
+    return zoneOf(id) || (group && !group.template && !group.folded && !group.around && this.takesAreas(id)) ? id : undefined
   }
   get zones() {
     return this.view.scene.shapes.filter((s) => s.kind === 'zone')
@@ -159,6 +161,11 @@ export class Targets {
   areaAt(p: Point) {
     return this.view.scene.shapes.findLast((s) => (s.kind === 'zone' || s.kind === 'group') && within(p, s.bounds))?.id
   }
+  /** An outline is grabbed by its line and its name only. What is inside belongs to other groups. */
+  private outlined(s: Shape, p: Point) {
+    const at = { x: p.x - s.x, y: p.y - s.y }
+    return s.kind === 'outline' && s.prims.some((q) => q.kind === 'path' && (q.stroke ? scratch.isPointInStroke(pathOf(q), at.x, at.y) : scratch.isPointInPath(pathOf(q), at.x, at.y)))
+  }
   /** Zones and groups are grabbed by their title row and border. Once selected, dragging the inside moves them too. */
   hit(p: Point, inside = true): string | undefined {
     const node = stacked(this.shown).findLast((n) => this.grabs(n, p))
@@ -167,6 +174,7 @@ export class Targets {
     scratch.lineWidth = reach * 2
     return this.view.scene.shapes.findLast(
       (s) =>
+        this.outlined(s, p) ||
         (s.kind === 'edge' &&
           // A thick line that merges several arrows is not a stored arrow, so it cannot be selected.
           this.sync.doc.edges[s.id] &&
@@ -213,6 +221,9 @@ export class Targets {
     const node = this.nodeAt(p) ?? this.nodeAt(p, reach)
     if (node) return this.endAt(node.id)
     const group = this.view.scene.shapes.findLast((s) => s.kind === 'group' && within(p, s.bounds, reach) && (p.y < s.bounds.y + GROUP.head || !within(p, s.bounds, -reach)))
+    scratch.lineWidth = reach * 2
+    const outline = this.view.scene.shapes.findLast((s) => this.outlined(s, p))
+    if (outline && !(other && this.shown.groups[outline.id]!.around!.includes(other))) return this.endAt(outline.id)
     const inside = (id: string | undefined): boolean => id !== undefined && (id === group!.id || inside(this.shown.groups[id]?.parent))
     return group && !(other && inside(this.shown.nodes[other] ? this.shown.nodes[other].group : other)) ? this.endAt(group.id) : undefined
   }
@@ -364,7 +375,13 @@ export class Targets {
     const wanted = new Set(ids)
     const areas = [...wanted].some(zoneOf) ? this.zones.filter((z) => wanted.has(z.id)) : []
     return stacked({ ...this.sync.doc, nodes: foldingOf(this.sync.doc).nodes }).filter((n) => {
-      if (wanted.has(n.id) || (n.in?.length && n.in.every((id) => wanted.has(id))) || areas.some((z) => within(middle(boxOf(n)), z.bounds))) return true
+      if (
+        wanted.has(n.id) ||
+        (n.in?.length && n.in.every((id) => wanted.has(id))) ||
+        [...wanted].some((id) => groups[id]?.around?.includes(n.id)) ||
+        areas.some((z) => within(middle(boxOf(n)), z.bounds))
+      )
+        return true
       for (let g = n.group; g; g = groups[g]?.parent) if (wanted.has(g)) return true
       return false
     })

@@ -49,7 +49,7 @@ const within = (doc: Doc, group: string | undefined, card: string) => {
 /** What the card says is inside the folded group. Names of inner groups summarize it better, or names of boxes if there are none. */
 export const contentsOf = (doc: Doc, card: string): { count: number; names: string[] } => {
   const nodes = Object.values(doc.nodes).filter((n) => n.shape !== 'text' && within(doc, n.group, card))
-  const parts = [...Object.values(doc.groups).filter((g) => g.parent === card), ...nodes.filter((n) => n.group === card)]
+  const parts = [...Object.values(doc.groups).filter((g) => g.parent === card && !g.around), ...nodes.filter((n) => n.group === card)]
   return { count: nodes.length, names: parts.map((p) => p.label).filter(Boolean) }
 }
 
@@ -136,7 +136,10 @@ function reduce(doc: Doc, like?: Folding): Folding {
   for (const g of Object.values(doc.groups)) {
     if (standIn(doc, g.id) !== g.id) continue
     const box = g.folded && boxes.get(g.id)
-    const own = g.box ? { ...g, box: place(g.box) } : g
+    // Around a folded box goes around its card. If one card hides all of them, there is nothing left to go around.
+    const around = g.around && [...new Set(g.around.map((id) => standIn(doc, id)))]
+    if (around?.length === 1 && g.around!.length > 1) continue
+    const own = g.box ? { ...g, box: place(g.box) } : around ? { ...g, around } : g
     groups[g.id] = box ? { ...own, template: 'free' } : own
     if (!box) continue
     const slot = place(box)

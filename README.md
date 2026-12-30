@@ -67,6 +67,6 @@ pnpm verify   # all checks
 
 ## Thanks
 
-Inspired by [Excalidraw](https://github.com/excalidraw/excalidraw). [pi](https://github.com/earendil-works/pi) connects the AI providers and runs the AI, and drawings use [Rough.js](https://github.com/rough-stuff/rough), [Lucide](https://lucide.dev), [SVG Logos](https://github.com/gilbarbara/logos) and open fonts. [Every project and its license](apps/docs/how.md#built-on-open-source).
+Inspired by [Excalidraw](https://github.com/excalidraw/excalidraw). [pi](https://github.com/earendil-works/pi) connects the AI providers and runs the AI, and drawings use [Rough.js](https://github.com/rough-stuff/rough), [Lucide](https://lucide.dev), [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) and open fonts. [Every project and its license](apps/docs/how.md#built-on-open-source).
 
 [MIT license](LICENSE)

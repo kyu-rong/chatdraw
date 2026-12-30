@@ -32,7 +32,9 @@ export function showHint(edit: Editor) {
                         ? 'card'
                         : groups[0]?.template
                           ? 'named'
-                          : 'group'
+                          : groups[0]?.around
+                            ? 'outline'
+                            : 'group'
                       : 'canvas'
   $('#hint').textContent = label.hidden ? t().hints(held)[kind] : t().hints(held)[writing]
 }

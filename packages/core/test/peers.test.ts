@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { emptyDoc, execute, groupBoxes, type Box, type Chosen, type Command, type Doc } from '../src/index.ts'
-import { ai } from './helpers.ts'
+import { ai, noOverlap } from './helpers.ts'
 
 const group = (id: string, parent?: string, line?: 'dashed'): Command => ({ type: 'add_group', id, label: id, ...(parent && { parent }), ...(line && { line }) })
 const node = (id: string, label: string, at: string): Command => ({ type: 'add_node', id, label, group: at })
@@ -86,4 +86,34 @@ test('an outline does not take different places for the same just because their 
     chosen,
   )
   assert.equal(chosen.get(undefined)!.plan!.twins!.size, 0)
+})
+
+test('every box gets a place of its own when a region has more zones than the one before it', () => {
+  const doc = draw([
+    group('main', undefined, 'dashed'),
+    group('zone-1a', 'main', 'dashed'),
+    node('app-1a', 'App', 'zone-1a'),
+    group('spare', undefined, 'dashed'),
+    group('zone-2a', 'spare', 'dashed'),
+    node('app-2a', 'App', 'zone-2a'),
+    group('zone-2b', 'spare', 'dashed'),
+    node('app-2b', 'App', 'zone-2b'),
+  ])
+  noOverlap(doc)
+  const [main, spare] = ['main', 'spare'].map((id) => groupBoxes(doc).get(id)!) as unknown as [Box, Box]
+  assert.ok(spare.x >= main.x + main.w || spare.y >= main.y + main.h)
+})
+
+test('a bar over all zones is as wide as they are, also with nothing outside the network', () => {
+  const zones = ['a', 'b', 'c']
+  const doc = draw([
+    group('vpc'),
+    ...zones.flatMap((z) => [group(`zone-${z}`, 'vpc', 'dashed'), node(`app-${z}`, 'App', `zone-${z}`), node(`db-${z}`, 'Database', `zone-${z}`), link(`app-${z}`, `db-${z}`)]),
+    { type: 'add_node', id: 'lb', label: 'Load balancer', group: 'vpc', scale: 'wide' },
+    ...zones.map((z) => link('lb', `zone-${z}`)),
+  ])
+  const boxes = groupBoxes(doc)
+  const [a, c, lb] = [boxes.get('zone-a')!, boxes.get('zone-c')!, doc.nodes['lb']!]
+  assert.deepEqual([lb.x, lb.x + lb.w!], [a.x, c.x + c.w])
+  assert.ok(lb.y < a.y)
 })
