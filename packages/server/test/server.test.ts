@@ -135,6 +135,20 @@ test('what a later minor format adds stays in the file, also after a change', as
   assert.deepEqual([saved.format, saved.nodes.a, saved.meta.mood, saved.groups.g.tilt, saved.layers], ['1.99.0', { ...node, label: 'B' }, 'calm', 3, { one: 1 }])
 })
 
+test('an outline lets go of a box that an older chatdraw removed without knowing about it', async () => {
+  const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
+  const { Rooms } = await import('../src/index.ts')
+  const file = {
+    format: '1.1.0',
+    meta: { title: 'Plan', template: 'free', theme: 'clean' },
+    nodes: { a: { id: 'a', label: 'A', x: 0, y: 0 } },
+    edges: {},
+    groups: { o: { id: 'o', label: 'O', around: ['a', 'gone'] } },
+  }
+  await writeFile(join(own, 'plan.chatdraw.json'), JSON.stringify(file))
+  assert.deepEqual((await new Rooms(own, new IconLibrary(join(own, 'icons'))).open('plan')).doc.groups['o']!.around, ['a'])
+})
+
 test('diagrams saved under the old name open and stay in the same file', async () => {
   const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
   const { Rooms } = await import('../src/index.ts')

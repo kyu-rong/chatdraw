@@ -83,7 +83,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   let sliding = false
 
   const target = (id: string) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)! } : { type: sync.doc.edges[id] ? 'update_edge' : sync.doc.groups[id] ? 'update_group' : 'update_node', id })
-  const kindOf = (item: Parameters<typeof kindOfShape>[0]) => (item.id && sync.doc.groups[item.id] ? 'group' : kindOfShape(item))
+  const kindOf = (item: Parameters<typeof kindOfShape>[0]) => (item.id && sync.doc.groups[item.id] ? (sync.doc.groups[item.id]!.around ? 'outline' : 'group') : kindOfShape(item))
   /** Everything selected that has a look. A section shows only its title. */
   const styled = () => {
     const { nodes, edges, groups, zones } = edit.picked
@@ -209,7 +209,9 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       if (!input) continue
       input.classList.toggle('on', now !== undefined && !listed)
       if (now !== undefined) input.value = colorOf(key, now) || '#ffffff'
-      const dot = $(`[data-swatch="${key}"] i`)
+      // The color of the line is in the list about lines, so only the background shows in the bar.
+      if (key !== 'fill') continue
+      const dot = $('[data-swatch="fill"] i')
       dot.style.background = now === undefined ? '' : colorOf(key, now)
       dot.dataset['value'] = now === undefined ? 'mixed' : String(now)
     }

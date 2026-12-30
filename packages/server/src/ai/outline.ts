@@ -7,7 +7,7 @@ const lines = z.array(z.string().max(200)).max(200)
 export const outlineSchema = z
   .object({
     groups: lines.describe(
-      'Every new group in the order of changes: "id", or "id in parent". Add " dashed" when its line is dashed, then " with note" when it has a note, e.g. "zone-a in vpc dashed", "vpc in seoul with note"',
+      'Every new group in the order of changes: "id", or "id in parent". Add " dashed" when its line is dashed, then " with note" when it has a note, e.g. "zone-a in vpc dashed", "vpc in seoul with note". Leave out a group with "around", and the arrows to it',
     ),
     boxes: lines.describe(
       'Every new box in the order of changes: "id", or "id in place", where place is the innermost group, or the zone if the template has zones. Add " at col,row" when the box has a cell, " x8" for a table with 8 columns, and " picture" for a people: icon, e.g. "api in seoul", "orders x8", "cook at 2,0 picture"',
@@ -95,7 +95,7 @@ export class Outline {
 
   /** Whether the changes add exactly what was planned. If not, the directions chosen for the outline may not suit them. */
   fits(commands: Command[]) {
-    const added = commands.flatMap((c) => (c.type.startsWith('add_') && 'id' in c ? [c.id] : []))
+    const added = commands.flatMap((c) => (c.type.startsWith('add_') && 'id' in c && !('around' in c && c.around) ? [c.id] : []))
     return added.length === this.added.size && added.every((id) => id && this.added.has(id)) && !commands.some((c) => 'scale' in c && c.scale === 'wide')
   }
 }

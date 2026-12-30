@@ -123,8 +123,12 @@ const length = z.number().positive().optional()
  * - MAJOR: an older chatdraw cannot read the file right, such as a new value of an existing field. It does not open the file and asks to update.
  * - MINOR: only new fields. An older chatdraw opens the file, and keeps the fields that it does not know when it saves.
  * - PATCH: nothing changes for a reader.
+ *
+ * 1.1.0: outlines (`around`) and border colors (`stroke`) of groups
  */
-export const FORMAT = '1.0.0'
+export const FORMAT = '1.1.0'
+/** The lowest format that says everything in this diagram, so that a file does not look newer than it is. */
+export const formatOf = (doc: Doc) => (Object.values(doc.groups).some((g) => g.around || g.stroke) ? '1.1.0' : '1.0.0')
 
 const partsOfFormat = (format: string) => format.split('.').map(Number) as [major: number, minor: number, patch: number]
 export const canRead = (format: string) => partsOfFormat(format)[0] <= partsOfFormat(FORMAT)[0]
@@ -204,8 +208,10 @@ export const docSchema: z.ZodType<Doc, unknown> = z
           folded: flag,
           emphasis: flag,
           fill: z.string().optional(),
+          stroke: look.stroke,
           line: look.line,
           box: z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() }).optional(),
+          around: z.array(id).min(1).optional(),
         }),
       )
       .default({}),

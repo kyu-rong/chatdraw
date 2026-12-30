@@ -38,7 +38,8 @@ const from = (p: Person) => ({
     await p.press(`#add [data-action="${action}"]`)
   },
   async look(key: string, ...values: (string | number)[]) {
-    const [menu] = key === 'stroke' || key === 'fill' ? [`#panel details[data-swatch="${key}"] > summary`] : ['#panel summary[data-glyph="sliders"]']
+    const list = ['stroke', 'weight', 'line', 'rough'].includes(key) ? 'lineStyle' : 'sliders'
+    const menu = key === 'fill' ? '#panel [data-swatch="fill"] > summary' : `#panel summary[data-glyph="${list}"]`
     await p.press(menu)
     for (const value of values) await p.press(`#panel [data-look="${key}"] [data-value="${value}"]`)
     await p.press(menu)
@@ -227,6 +228,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await more('newArea')
     await p.drag([250, 200], [1000, 700])
     await name('VPC', '10.0.0.0/16')
+    await look('stroke', 'blue')
     await look('line', 'dotted', 'dashed', 'solid')
     await look('fill', 'blue')
     await p.press('#panel [data-action="emphasis"]')
@@ -275,6 +277,38 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
       ['VPC', 'Region'],
       ['Region', undefined],
     ])
+  },
+  'an outline around boxes that stay in their own zones': async (p) => {
+    const { more, name, tool, look } = from(p)
+    for (const [label, x] of [
+      ['Zone A', 300],
+      ['Zone B', 700],
+    ] as const) {
+      await more('newArea')
+      await p.drag([x, 250], [x + 300, 650])
+      await name(label)
+      await tool('rect', [x + 60, 330], [x + 220, 400])
+      await tool('rect', [x + 60, 500], [x + 220, 570])
+    }
+    await p.click([370, 340])
+    await p.click([770, 340], 1, true)
+    await p.key('Mod+G')
+    await name('Scaling group', '2 to 6')
+    await look('line', 'dashed')
+    await look('stroke', 'green')
+    const { nodes, groups } = docOf(p)
+    const outline = Object.values(groups).find((g) => g.around)!
+    assert.deepEqual([outline.label, outline.note], ['Scaling group', '2 to 6'])
+    assert.equal(new Set(outline.around!.map((id) => nodes[id]!.group)).size, 2)
+    // An arrow can end at it, its line moves everything in it, and a copy goes around copies.
+    await tool('arrow', [440, 535], [560, 410])
+    assert.equal(Object.values(docOf(p).edges)[0]!.to, outline.id)
+    await p.drag([640, 320], [640, 345])
+    const moved = docOf(p)
+    for (const id of outline.around!) assert.deepEqual([moved.nodes[id]!.y - nodes[id]!.y, moved.nodes[id]!.group], [25, nodes[id]!.group])
+    await p.press('#panel [data-action="duplicate"]')
+    const all = Object.values(docOf(p).groups).filter((g) => g.around)
+    assert.deepEqual([all.length, new Set(all.flatMap((g) => g.around!)).size], [2, 4])
   },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)

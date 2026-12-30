@@ -3,7 +3,25 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { FORMAT, Session, buildScene, canRead, docSchema, emptyDoc, iconsOf, inked, isBlank, laterFormat, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
+import {
+  FORMAT,
+  Session,
+  buildScene,
+  canRead,
+  docSchema,
+  emptyDoc,
+  formatOf,
+  iconsOf,
+  inked,
+  isBlank,
+  laterFormat,
+  repair,
+  toSvg,
+  type Actor,
+  type DiagramInfo,
+  type Doc,
+  type VersionInfo,
+} from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { z } from 'zod'
 
@@ -47,7 +65,8 @@ function parsed(path: string, text: string) {
   const { icons } = iconsSchema.parse(file)
   const known = new Set(['format', 'version', 'icons', 'meta', 'nodes', 'edges', 'groups', 'zones'])
   const more = Object.fromEntries(Object.entries(file).filter(([key]) => !known.has(key)))
-  return { doc: { meta, nodes, edges, groups, zones } as Doc, icons, rest: { format, more } }
+  // An older chatdraw may have removed a box without knowing what goes around it.
+  return { doc: repair({ meta, nodes, edges, groups, zones } as Doc), icons, rest: { format, more } }
 }
 
 /** One file per diagram. It can live in a project folder and be managed with Git. */
@@ -144,7 +163,8 @@ export class Rooms {
   /** What goes into a file. A file from a later format keeps that format, together with what only it knows. */
   private fileOf(id: string, doc: Doc, icons: Record<string, string>) {
     const { format, more } = this.rests.get(id) ?? { format: FORMAT, more: {} }
-    return { format: laterFormat(FORMAT, format), ...doc, ...more, icons }
+    const later = laterFormat(FORMAT, format) !== FORMAT
+    return { format: later ? format : formatOf(doc), ...doc, ...more, icons }
   }
 
   private save(id: string, session: Session) {
