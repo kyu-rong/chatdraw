@@ -276,6 +276,28 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
       ['Region', undefined],
     ])
   },
+  'an outline around boxes that stay in their own zones': async (p) => {
+    const { more, name, tool, look } = from(p)
+    for (const [label, x] of [
+      ['Zone A', 300],
+      ['Zone B', 700],
+    ] as const) {
+      await more('newArea')
+      await p.drag([x, 250], [x + 300, 650])
+      await name(label)
+      await tool('rect', [x + 60, 330], [x + 220, 400])
+      await tool('rect', [x + 60, 500], [x + 220, 570])
+    }
+    await p.click([370, 340])
+    await p.click([770, 340], 1, true)
+    await p.key('Mod+G')
+    await name('Scaling group', '2 to 6')
+    await look('line', 'dashed')
+    const { nodes, groups } = docOf(p)
+    const outline = Object.values(groups).find((g) => g.around)!
+    assert.deepEqual([outline.label, outline.note], ['Scaling group', '2 to 6'])
+    assert.equal(new Set(outline.around!.map((id) => nodes[id]!.group)).size, 2)
+  },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)
     await p.language('ko')

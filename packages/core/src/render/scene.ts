@@ -484,10 +484,11 @@ function outlineShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
     const [size, small] = [12.5 * theme.font.scale, 12 * theme.font.scale]
     const wide = (text: string, at: number) => textWidth(text, at) * theme.font.advance
     const tagOf = (box: Box, i: number): Prim[] => {
-      const room = Math.max(box.w - 24, 60) - (group.icon ? 20 : 0)
-      const title = wrap(group.label, size, room / theme.font.advance, 1)[0]!
+      const room = Math.max(box.w - 24, 180) - (group.icon ? 20 : 0)
+      const title = wrap(group.label, size, (room - (group.note ? 60 : 0)) / theme.font.advance, 1)[0]!
       const left = room - wide(title, size) - 8
-      const note = group.note && left > 40 ? wrap(group.note, small, left / theme.font.advance, 1)[0]! : ''
+      // A note that is still empty needs a place to type it.
+      const note = group.note && (wrap(group.note, small, left / theme.font.advance, 1)[0] || ' ')
       const long = wide(title, size) + (note ? wide(note, small) + 8 : 0) + (group.icon ? 20 : 0) + 16
       // Between two boxes, where no arrow leaves downward.
       const [a, b] = boxes.length > 1 ? [] : members.slice(Math.floor((members.length - 1) / 2))

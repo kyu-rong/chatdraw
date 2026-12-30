@@ -58,7 +58,7 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
     const at = { ...f, x: f.x + dx, y: f.y + dy }
     outlined(at, () => ring(at, color, gap, width))
   }
-  const groupBox = (id: string) => view.scene.shapes.find((s) => (s.kind === 'group' || s.kind === 'zone') && s.id === id)?.bounds
+  const groupBox = (id: string) => view.scene.shapes.find((s) => ['group', 'outline', 'zone'].includes(s.kind) && s.id === id)?.bounds
   const trace = (id: string, color: string) => {
     const shape = view.scene.shapes.find((s) => s.kind === 'edge' && s.id === id)
     ctx.strokeStyle = color

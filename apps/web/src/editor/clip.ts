@@ -12,11 +12,15 @@ export interface Clip {
 export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
   const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
   // An outer group has to be there before the ones inside it.
-  const groups = copied.toSorted((a, b) => depthOf(a, copied) - depthOf(b, copied))
+  const groups = copied.filter((g) => !g.around).toSorted((a, b) => depthOf(a, copied) - depthOf(b, copied))
   const cloned = new Set(groups.map((g) => g.id))
   const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
   // A zone only has meaning inside its new section.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
+  const outlines = copied.flatMap(({ id, label, note, icon, emphasis, fill, line, around = [] }): Command[] => {
+    const members = around.filter((n) => nodes.some((m) => m.id === n)).map(idOf)
+    return members.length > 1 ? [{ type: 'add_group', id: idOf(id), label, note, icon, emphasis, fill, line, around: members }] : []
+  })
   return [
     ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, fill, line, box }): Command[] => [
       template
@@ -34,6 +38,7 @@ export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, 
       y: Math.round(n.y + by.y),
       ...home(group),
     })),
+    ...outlines,
     ...edges.flatMap(({ from, to, label, dashed, emphasis, route, sides, labelAt, ...e }): Command[] => {
       // A message to itself only has meaning in a sequence, and a relation to itself only between tables.
       const { group, columns } = nodes.find((n) => n.id === from) ?? {}

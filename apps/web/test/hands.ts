@@ -153,9 +153,9 @@ async function personAt(origin: string, url: string) {
       await person.press('#language-open')
       await person.press(`#language button:nth-child(${['en', 'ko', 'zh'].indexOf(name) + 1})`)
     },
-    async click(at: Pt, clickCount = 1) {
+    async click(at: Pt, clickCount = 1, shift = false) {
       await mouse('mouseMoved', at)
-      for (let i = 1; i <= clickCount; i++) for (const type of ['mousePressed', 'mouseReleased']) await mouse(type, at, { clickCount: i })
+      for (let i = 1; i <= clickCount; i++) for (const type of ['mousePressed', 'mouseReleased']) await mouse(type, at, { clickCount: i, modifiers: shift ? 8 : 0 })
       await settle()
     },
     async drag(from: Pt, to: Pt) {
