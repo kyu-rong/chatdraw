@@ -40,6 +40,7 @@
     border-radius: 12px;
     cursor: pointer;
   }
+  main button[aria-pressed='true'],
   main button:hover,
   main button:focus-visible {
     border-color: #2f5fe0;
@@ -59,6 +60,13 @@
     border-radius: 8px;
     cursor: pointer;
   }
+  footer input {
+    font: inherit;
+    width: min(420px, 40vw);
+    padding: 9px 12px;
+    border: 1px solid #a1a1aa;
+    border-radius: 8px;
+  }
   footer button:hover {
     background: #e4e4e7;
   }
@@ -66,7 +74,8 @@
     margin: 12vh auto auto;
     border-spacing: 28px 10px;
   }
-  td:last-child {
+  .name td {
+    padding-top: 18px;
     font-weight: 700;
   }
 </style>
@@ -76,9 +85,63 @@
 <script type="module">
   const drawings = [/* drawings */]
   const words = {
-    en: { ask: 'Which one is easier to read?', same: 'No difference', back: 'Back', before: 'Before', after: 'New', done: 'Done. You can close this page.' },
-    ko: { ask: '어느 쪽이 더 보기 좋나요?', same: '비슷함', back: '이전 그림', before: '이전', after: '새 버전', done: '끝났습니다. 이 창은 닫으셔도 됩니다.' },
-    zh: { ask: '哪一个看起来更好？', same: '差不多', back: '上一张', before: '旧版', after: '新版', done: '完成了，可以关闭此页面。' },
+    en: {
+      ask: 'Which one is easier to read?',
+      same: 'No difference',
+      back: 'Back',
+      again: 'Pick again',
+      before: 'Before',
+      after: 'New',
+      done: 'Done. You can close this page.',
+      why: 'Why? (optional)',
+      big: 'Clearly better',
+      small: 'Slightly better',
+      next: 'Next',
+      bends: 'Bends',
+      crossings: 'Crossings',
+      flaws: 'Overlaps',
+      length: 'Arrow length',
+      sides: 'Boxes with arrows out of several sides',
+      size: 'Size',
+    },
+    ko: {
+      ask: '어느 쪽이 더 보기 좋나요?',
+      same: '비슷함',
+      back: '이전 그림',
+      again: '다시 고르기',
+      before: '이전',
+      after: '새 버전',
+      done: '끝났습니다. 이 창은 닫으셔도 됩니다.',
+      why: '이유를 적어 주세요 (비워도 됩니다)',
+      big: '확실히 좋음',
+      small: '조금 좋음',
+      next: '다음',
+      bends: '꺾임',
+      crossings: '교차',
+      flaws: '겹침',
+      length: '화살표 길이',
+      sides: '화살표가 여러 변에서 나가는 상자',
+      size: '크기',
+    },
+    zh: {
+      ask: '哪一个看起来更好？',
+      same: '差不多',
+      back: '上一张',
+      again: '重新选择',
+      before: '旧版',
+      after: '新版',
+      done: '完成了，可以关闭此页面。',
+      why: '为什么？（可不填）',
+      big: '明显更好',
+      small: '稍好一些',
+      next: '下一张',
+      bends: '转弯',
+      crossings: '交叉',
+      flaws: '重叠',
+      length: '箭头长度',
+      sides: '箭头从多条边引出的方框',
+      size: '尺寸',
+    },
   }
   const say = words[navigator.language.slice(0, 2)] ?? words.en
   const [header, main, footer] = ['header', 'main', 'footer'].map((tag) => document.querySelector(tag))
@@ -86,10 +149,18 @@
   let at = 0
   let busy = false
 
-  async function pick(side) {
-    if (busy || at >= drawings.length) return
+  /** After a pick, asks how large the difference is and why. */
+  function pick(side) {
+    ;[...main.children].forEach((card, i) => card.setAttribute('aria-pressed', i === side))
+    const why = Object.assign(document.createElement('input'), { placeholder: say.why, ariaLabel: say.why })
+    const go = (much) => send({ side, much, why: why.value.trim() })
+    footer.replaceChildren(why, ...(side === null ? [button(say.next, () => go())] : [button(say.big, () => go('big')), button(say.small, () => go('small'))]), button(say.again, show))
+    why.focus()
+  }
+  async function send(answer) {
+    if (busy) return
     busy = true
-    const reply = await fetch('/', { method: 'POST', body: JSON.stringify({ index: at, side }) }).then((r) => r.text())
+    const reply = await fetch('/', { method: 'POST', body: JSON.stringify({ index: at, ...answer }) }).then((r) => r.text())
     busy = false
     at++
     if (reply) finish(JSON.parse(reply))
@@ -116,12 +187,18 @@
   }
   function finish(picks) {
     const table = document.createElement('table')
-    for (const [name, pick] of Object.entries(picks)) for (const [i, text] of [name, say[pick]].entries()) (i ? table.rows[table.rows.length - 1] : table.insertRow()).insertCell().textContent = text
+    const row = (cells) => cells.forEach((text, i) => ((i ? table.rows[table.rows.length - 1] : table.insertRow()).insertCell().textContent = text))
+    for (const [name, { pick, much, why, numbers }] of Object.entries(picks)) {
+      row([name, [say[pick], say[much], why].filter(Boolean).join(' · ')])
+      table.rows[table.rows.length - 1].className = 'name'
+      for (const [key, was] of Object.entries(numbers.before)) if (was !== numbers.after[key]) row([say[key], `${was} → ${numbers.after[key]}`])
+    }
     header.textContent = say.done
     main.replaceChildren(table)
     footer.replaceChildren()
   }
   addEventListener('keydown', (e) => {
+    if (e.target.matches('input') || at >= drawings.length) return
     const side = { 1: 0, 2: 1, 3: null }[e.key]
     if (side === undefined || e.repeat) return
     e.preventDefault()

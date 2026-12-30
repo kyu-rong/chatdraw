@@ -33,6 +33,79 @@ const dishes = ['수프', '샐러드', '파스타', '생선', '케이크'].map((
 const riders = ['민지', '준호', '서연', '도윤'].map((label, i) => box(`rider${i}`, label, { group: 'riders', icon: 'bike' }))
 
 export const drawings: Record<string, Drawing> = {
+  'a flowchart whose paths split and meet again': {
+    template: 'flowchart',
+    steps: [
+      [
+        ...(
+          [
+            ['order', '주문'],
+            ['check', '재료 있나?'],
+            ['refuse', '주문 거절'],
+            ['size', '많이 시켰나?'],
+            ['one', '혼자 조리'],
+            ['two', '둘이 조리'],
+            ['pack', '포장'],
+            ['label', '이름표 붙이기'],
+            ['far', '먼 곳인가?'],
+            ['bike', '자전거 배달'],
+            ['car', '자동차 배달'],
+            ['arrive', '도착'],
+            ['done', '완료'],
+          ] as const
+        ).map(([id, label]) => box(id, label, label.endsWith('?') ? { shape: 'diamond' } : {})),
+        ...[
+          'order check',
+          'check refuse 아니요',
+          'check size 예',
+          'size one 아니요',
+          'size two 예',
+          'one pack',
+          'two pack',
+          'pack label',
+          'label far',
+          'far bike 아니요',
+          'far car 예',
+          'bike arrive',
+          'car arrive',
+          'arrive done',
+        ].map((l) => {
+          const [from, to, label] = l.split(' ')
+          return arrow(from!, to!, label)
+        }),
+      ],
+    ],
+  },
+  'one box that hands work to others': {
+    template: 'cloud',
+    steps: [
+      [
+        box('app', '주문 앱', { icon: 'smartphone' }),
+        box('desk', '주문 접수대', { emphasis: true }),
+        ...['초밥', '국수', '튀김', '음료'].map((label) => box(label, label)),
+        box('serve', '서빙'),
+        arrow('app', 'desk'),
+        ...['초밥', '국수', '튀김', '음료'].flatMap((label) => [arrow('desk', label), arrow(label, 'serve')]),
+      ],
+    ],
+  },
+  'two ways out of one box': {
+    template: 'cloud',
+    steps: [
+      [
+        box('return', '책 반납'),
+        box('check', '상태 확인', { emphasis: true }),
+        box('shelf', '책장'),
+        box('repair', '수선실'),
+        box('list', '대출 목록'),
+        arrow('return', 'check'),
+        arrow('check', 'shelf', '깨끗함'),
+        arrow('check', 'repair', '찢어짐'),
+        arrow('repair', 'shelf'),
+        arrow('shelf', 'list'),
+      ],
+    ],
+  },
   'a group added to a drawing': { template: 'free', steps: [kitchen, [group('menu', '5가지 메뉴'), ...dishes, arrow('cook', 'menu', '조리')]] },
   'an arrow past the title of a group': {
     template: 'free',
