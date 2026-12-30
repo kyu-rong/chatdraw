@@ -34,6 +34,7 @@ function checkEnds(doc: Doc, { from, to }: { from: string; to: string }) {
     }
     if (doc.groups[end].template) throw new CommandError(`"${end}" is a section. Connect a box or a group inside it.`)
     if (!linkable(doc, end)) throw new CommandError(`Arrows cannot connect to a group in the "${templateIn(doc, sectionOfGroup(doc, end)).id}" template`)
+    if (doc.groups[end].around && (other === end || doc.groups[end].around.includes(other))) throw new CommandError(`"${end}" goes around "${other}". Connect it to something outside.`)
     for (let g: string | undefined = doc.nodes[other] ? doc.nodes[other].group : other; g; g = doc.groups[g]?.parent)
       if (g === end) throw new CommandError(`"${other}" is ${other === end ? 'the same group' : `inside "${end}"`}. Connect it to something outside.`)
   }
@@ -63,7 +64,9 @@ export const connect = define({
     to: id,
     label: label.optional().describe('Short. Omit if both ends already make it obvious.'),
     relation,
-    dashed: z.boolean().optional().describe('Asynchronous or optional relation'),
+    dashed: z.boolean().optional().describe('In the background, only after a failure, or a reply in a sequence'),
+    stroke: edgeLook.stroke,
+    heads: heads.describe('both when each side sends at any time'),
     emphasis: z.boolean().optional(),
     after,
   }),

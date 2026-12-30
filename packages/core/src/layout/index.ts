@@ -1,13 +1,13 @@
 import { apart, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
-import type { Doc, Scale } from '../model/model.ts'
+import type { Doc, Edge, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
 import { arrangeFree, openUp, type Cell } from './free.ts'
 import { arrangeLanes, layoutLanes } from './lanes.ts'
-import { arrangeNear, layoutGroup, planOf, type Plan } from './layers.ts'
+import { arrangeNear, layoutLayers, planOf, type Plan } from './layers.ts'
 import { settle } from './sections.ts'
 import { joinSequence, layoutSequence } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
@@ -52,11 +52,28 @@ export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized,
   for (const key of touched) {
     if (key && !doc.groups[key]) continue
     const mine = (id: string) => doc.nodes[id] && sectionOf(doc, doc.nodes[id]) === key
-    const part = slice(doc, key)
+    const all = slice(doc, key)
+    const part = withoutOutlines(all)
     const larger = new Map([...resized].filter(([id]) => mine(id)))
-    doc = merge(doc, key, arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key), kept(chosen, key)))
+    const done = arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key), kept(chosen, key))
+    doc = merge(doc, key, { ...done, edges: all.edges, groups: all.groups })
   }
   return sectionsOf(doc).length ? settle(doc, before, touched, sides) : doc
+}
+
+/** An outline takes no place of its own and never moves anything. For the layout, an arrow to it goes to each box in it. */
+function withoutOutlines(doc: Doc): Doc {
+  const { edges, groups } = doc
+  if (!Object.values(groups).some((g) => g.around)) return doc
+  const ends = (id: string) => groups[id]?.around ?? [id]
+  const all = Object.values(edges).flatMap((e) =>
+    groups[e.from]?.around || groups[e.to]?.around ? ends(e.from).flatMap((from) => ends(e.to).map((to): Edge => ({ ...e, id: `${e.id} ${from} ${to}`, from, to }))) : [e],
+  )
+  return {
+    ...doc,
+    edges: Object.fromEntries(all.filter((e) => e.from !== e.to || edges[e.id]).map((e) => [e.id, e])),
+    groups: Object.fromEntries(Object.entries(groups).filter(([, g]) => !g.around)),
+  }
 }
 
 interface Choice {
@@ -109,10 +126,10 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
     if (flow === 'columns') return spreadColumns(arrangeColumns(doc, targets))
     const ready = sized(doc, flow === 'lanes')
     if (flow !== 'layers') return bestDirection(ready, choice)
-    const { ways, mains, order } = (choice.plan ??= { mains: new Map(), order: new Map(), ...planOf(ready, bars, Boolean(templateOf(doc.meta.template).down), choice.draft) })
-    const plan = { ways, mains, order, bars }
+    const { ways, mains, order, twins } = (choice.plan ??= { mains: new Map(), order: new Map(), ...planOf(ready, bars, Boolean(templateOf(doc.meta.template).down), choice.draft) })
+    const plan = { ways, mains, order, bars, twins }
     const turned = flowing(ready, plan.ways.get(undefined) === 'down')
-    return roomiest((extra) => withPositions(turned, layoutGroup(turned, plan, extra).at))
+    return roomiest((extra) => withPositions(turned, layoutLayers(turned, plan, extra).at))
   }
   if (flow === 'sets') return placeInSets(doc, targets)
   ;({ doc, targets } = fillAreas(doc, targets, cells))

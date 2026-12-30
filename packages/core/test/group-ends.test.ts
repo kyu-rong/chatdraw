@@ -120,3 +120,9 @@ test('someone who asks and gets an answer stays above the bar', () => {
   const doc = draw(...team, link('agent', 'member'))
   assert.ok(doc.nodes['member']!.y < doc.nodes['judge']!.y)
 })
+
+test('an arrow can be drawn two-way or as a failure path in one command', () => {
+  const doc = draw(node('a'), node('b'), { ...link('a', 'b'), heads: 'both', dashed: true, stroke: 'red' } as Command)
+  const { heads, dashed, stroke } = doc.edges['a-b']!
+  assert.deepEqual({ heads, dashed, stroke }, { heads: 'both', dashed: true, stroke: 'red' })
+})

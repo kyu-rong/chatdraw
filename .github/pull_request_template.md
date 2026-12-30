@@ -6,7 +6,7 @@
 
 -
 
-<!-- For a change on screen, add screenshots from before and after. -->
+<!-- Add a picture that makes the change easy to understand. If the structure changes, make what changed stand out. For a change on screen, add screenshots from before and after. -->
 
 ## Checks
 

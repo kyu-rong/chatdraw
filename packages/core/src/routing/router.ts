@@ -1,4 +1,4 @@
-import { endOf, groupBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
+import { endOf, groupBoxes, outlineBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -280,7 +280,7 @@ class Surroundings {
 
   constructor(doc: Doc) {
     const nodes = Object.values(doc.nodes)
-    for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...zoneBoxes(doc).values()]) {
+    for (const { x, y, w, h } of [...groupBoxes(doc).values(), ...[...outlineBoxes(doc).values()].flat(), ...zoneBoxes(doc).values()]) {
       const corners: Pt[] = [
         [x, y],
         [x + w, y],

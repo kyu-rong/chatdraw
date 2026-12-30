@@ -127,7 +127,10 @@ const sync = new SyncClient(room, userId, {
     if (now) view.fit(drawing!.frame)
     else if (!view.contains(view.scene.bounds)) view.fit()
   },
-  status: (text) => (status.textContent = text),
+  status(text, unopened = false) {
+    status.textContent = text
+    status.classList.toggle('unopened', unopened)
+  },
 })
 editor = new Editor(overlay, view, sync)
 const edit = editor
@@ -264,15 +267,17 @@ const actions: Record<Action, () => void> = {
   },
   /** Groups the selected shapes in a named boundary. Not available in structures that already have zones. */
   group() {
-    const { parent, nodes, groups } = unitsOf(sync.doc, edit.picked)
+    const { parent, nodes, groups, apart } = unitsOf(sync.doc, edit.picked)
     if (!(nodes.length + groups.length) || templateOf(sync.doc.meta.template).zones.length) return
     const id = crypto.randomUUID()
-    edit.run(
-      { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
-      // Pins the positions first, so that grouping does not change the layout.
-      ...nodes.map(({ id: node, x, y }): Command => ({ type: 'update_node', id: node, x, y, group: id })),
-      ...groups.map((g): Command => ({ type: 'update_group', id: g.id, parent: id })),
-    )
+    if (apart) edit.run({ type: 'add_group', id, label: t().groupName, around: nodes.map((n) => n.id) })
+    else
+      edit.run(
+        { type: 'add_group', id, label: t().groupName, ...(parent && { parent }) },
+        // Pins the positions first, so that grouping does not change the layout.
+        ...nodes.map(({ id: node, x, y }): Command => ({ type: 'update_node', id: node, x, y, group: id })),
+        ...groups.map((g): Command => ({ type: 'update_group', id: g.id, parent: id })),
+      )
     edit.select(id)
     edit.onEdit(id)
   },

@@ -39,6 +39,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 - **What a person moved stays.** The engine and the AI place other things around it.
 - **One request is one undo.** Undo reverts only those changes, not the work of others.
 - **Themes never move anything.** They change only the look.
+- **Saved diagrams keep opening.** `FORMAT` in `core/src/commands/protocol.ts` says how a file is written, as `MAJOR.MINOR.PATCH`. New fields raise MINOR: an older chatdraw opens the file and keeps what it does not know. Only what it could not read right raises MAJOR: it then asks to update instead of opening the file.
 
 ## Where to add things
 

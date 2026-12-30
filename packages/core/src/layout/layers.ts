@@ -3,6 +3,7 @@ import { boxOf, sizeOf } from '../geometry/geometry.ts'
 import { NODE_H, NODE_W, type Doc } from '../model/model.ts'
 import { flaws, tangle } from '../routing/router.ts'
 import { flowOrder, neighbours, stack, type Block, type Link } from './flow.ts'
+import { peersOf, type Peers, type Spot, type Twins } from './peers.ts'
 import { DOWN_GAP, MARGIN, SCREEN, STEP_X, STEP_Y, collides, nearestFree, withPositions, type Layout, type Point } from './spacing.ts'
 
 /** Structures with nested groups (cloud, flowchart) */
@@ -21,6 +22,8 @@ export interface Plan {
   mains?: Map<string | undefined, string>
   /** Where each block was across the flow, so that neighbors never trade places */
   order?: Map<string, number>
+  /** The places that are drawn side by side */
+  twins?: Twins
 }
 
 interface Level {
@@ -108,13 +111,37 @@ function arrangeLevel(doc: Doc, level: Level, way: Way, extra: number, plan: Pla
   return { ...out, at: new Map([...out.at].map(([id, p]) => [id, { x: p.x, y: out.h - p.y - heights.get(id)! }])) }
 }
 
+/** Draws a place once for each of its peers, next to each other across the flow. */
+function sideBySide({ at, w, h }: Layout, places: Map<string, Spot>[], way: Way, extra: number): Layout {
+  const gap = STEP_Y - NODE_H + extra / 2
+  const [x, y] = way === 'right' ? [0, h + GROUP.head + GROUP.pad + gap] : [w + GROUP.pad * 2 + gap, 0]
+  const all = places.flatMap((spots, i) =>
+    [...spots].flatMap(([spot, { id, dx, dy }]) => {
+      const p = at.get(spot)
+      return p ? [[id, { x: p.x + dx + x * i, y: p.y + dy + y * i }] as const] : []
+    }),
+  )
+  return { at: new Map(all), w: w + x * (places.length - 1), h: h + y * (places.length - 1) }
+}
+
+/** Lays out a whole diagram. */
+export const layoutLayers = (doc: Doc, plan: Plan, extra: number): Layout => layoutGroup(peersOf(doc, plan.bars, plan.twins), plan, extra)
+
 /** Lays out groups from the inside, turning each into one block that the outer level treats like a node. */
-export function layoutGroup(doc: Doc, plan: Plan, extra: number, group?: string): Layout {
-  const inner = new Map(childrenOf(doc, group).map((id) => [id, layoutGroup(doc, plan, extra, id)] as const))
+function layoutGroup(peers: Peers, plan: Plan, extra: number, group?: string): Layout {
+  const { doc, rows } = peers
+  const outer = plan.ways.get(group) ?? 'right'
+  const inner = new Map(
+    childrenOf(doc, group).map((id) => {
+      const once = layoutGroup(peers, plan, extra, id)
+      const places = rows.get(id)
+      return [id, places ? sideBySide(once, places, outer, extra) : once] as const
+    }),
+  )
   const level = levelOf(doc, group, inner, plan.bars)
   const { blocks } = level
   if (!blocks.length) return { at: new Map(), w: 0, h: 0 }
-  const way = plan.ways.get(group) ?? 'right'
+  const way = outer
   if (way === 'aside' && plan.mains && !plan.mains.has(group)) plan.mains.set(group, biggest(blocks).id)
   const { at, w, h } = arrangeLevel(doc, level, way, extra, plan, group)
   if (plan.order && typeof way !== 'number') for (const b of blocks) if (!plan.order.has(b.id)) plan.order.set(b.id, way === 'right' ? at.get(b.id)!.y + b.h / 2 : at.get(b.id)!.x + b.w / 2)
@@ -130,7 +157,7 @@ export function layoutGroup(doc: Doc, plan: Plan, extra: number, group?: string)
   for (const n of Object.values(doc.nodes)) {
     if (n.group !== group) continue
     const partners = [...new Set(neighbours(doc, n.id).before.concat(neighbours(doc, n.id).after))]
-    if (!partners.length || partners.some((id) => !out.has(id) || doc.nodes[id]!.group === group)) continue
+    if (!partners.length || partners.some((id) => !out.has(id) || doc.nodes[id]!.group === group || [...rows.keys()].some((place) => isInside(doc, doc.nodes[id]!, place)))) continue
     const size = sizeOf(n)
     const now = out.get(n.id)!
     const spot = partners.map((id) => out.get(id)![side] + (sizeOf(doc.nodes[id]!)[span] - size[span]) / 2).reduce((a, b) => (Math.abs(b - now[side]) < Math.abs(a - now[side]) ? b : a))
@@ -148,11 +175,13 @@ const childrenOf = (doc: Doc, group: string | undefined) =>
     .map((g) => g.id)
 
 /** Decides the way of each group, so that the whole appears as large as possible on screen. In a draft the words are stand-ins, so a few that overlap do not count. */
-export function planOf(doc: Doc, bars: Set<string>, downOnly: boolean, draft = false): Plan {
+export function planOf(real: Doc, bars: Set<string>, downOnly: boolean, draft = false): Plan {
+  const peers = peersOf(real, bars, undefined, draft)
+  const { doc, twins } = peers
   const keys = [undefined, ...Object.values(doc.groups).map((g) => g.id)]
-  const all = (way: Way): Plan => ({ ways: new Map(keys.map((key) => [key, way])), bars })
+  const all = (way: Way): Plan => ({ ways: new Map(keys.map((key) => [key, way])), bars, twins })
   const zoom = (plan: Plan) => {
-    const { w, h } = layoutGroup(doc, plan, 0)
+    const { w, h } = layoutGroup(peers, plan, 0)
     return Math.min(1, SCREEN.w / w, SCREEN.h / h)
   }
   if (downOnly) return all('down')
@@ -181,7 +210,7 @@ export function planOf(doc: Doc, bars: Set<string>, downOnly: boolean, draft = f
       was = size
       for (const [key, ways] of choices)
         for (const way of ways) {
-          const next = { ways: new Map(plan.ways).set(key, way), bars }
+          const next = { ways: new Map(plan.ways).set(key, way), bars, twins }
           const now = zoom(next)
           if (now > size * worth) [plan, size] = [next, now]
         }
@@ -192,16 +221,18 @@ export function planOf(doc: Doc, bars: Set<string>, downOnly: boolean, draft = f
     choices.get(undefined)!.map((top) => {
       const { ways } = all(way)
       for (const key of fixed) ways.set(key, 'down')
-      return { ways: ways.set(undefined, top), bars }
+      return { ways: ways.set(undefined, top), bars, twins }
     }),
   )
   const largest = (found: { plan: Plan; size: number }[]) => found.reduce((a, b) => (b.size > a.size * worth ? b : a))
   // The same way for every group is easiest to follow.
-  const even = largest(starts.filter(({ ways }) => new Set(ways.values()).size === 1).map((plan) => ({ plan, size: zoom(plan) })))
+  const same = starts.filter(({ ways }) => new Set(ways.values()).size === 1)
+  // With a bar inside a single group, no start is the same everywhere.
+  const even = largest((same.length ? same : starts).map((plan) => ({ plan, size: zoom(plan) })))
   const mixed = largest(starts.map(climb))
   if (mixed.size <= even.size * worth) return even.plan
   // Mixed ways make some arrows go around. It has to gain more in size than it loses in longer lines.
-  const [plain, other] = [even, mixed].map(({ plan }) => withPositions(doc, layoutGroup(doc, plan, 0).at)) as [Doc, Doc]
+  const [plain, other] = [even, mixed].map(({ plan }) => withPositions(real, layoutGroup(peers, plan, 0).at)) as [Doc, Doc]
   return flaws(other) <= flaws(plain) + (draft ? 5 : 0) && tangle(other) / mixed.size < tangle(plain) / even.size ? mixed.plan : even.plan
 }
 

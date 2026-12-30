@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { zoneBoxes } from '../geometry/boxes.ts'
-import { type Group } from '../model/model.ts'
+import { type Doc, type Group } from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
 import { templates } from '../model/templates.ts'
-import { CommandError, define, drawsSets, fitting, groupOf, patched, putGroup, requireNew } from './define.ts'
-import { coord, fill, icon, id, label, line, note, nullable, shapeLook, size } from './fields.ts'
+import { CommandError, define, drawsSets, fitting, groupOf, homeOf, nodeOf, patched, putGroup, requireNew } from './define.ts'
+import { coord, fill, icon, id, label, line, note, nullable, shapeLook, size, stroke } from './fields.ts'
 
 const groupLook = {
+  stroke: stroke.nullable().describe('Color of the border. Leave it out unless the user asks for a color'),
   line: line
     .nullable()
     .describe(
@@ -35,6 +36,17 @@ export const add_section = define({
   },
 })
 
+function outline(doc: Doc, input: { id: string; label: string; around: string[]; parent?: string | undefined; box?: unknown }): Doc {
+  if (input.parent || input.box) throw new CommandError('An outline follows its boxes. Leave out "parent" and "box"')
+  const nodes = input.around.map((n) => nodeOf(doc, n))
+  const key = sectionOf(doc, nodes[0]!)
+  if (nodes.some((n) => sectionOf(doc, n) !== key)) throw new CommandError('The boxes in "around" must be in the same section')
+  const { flow, zones, id } = templateIn(doc, key)
+  if (zones.length || !['free', 'layers'].includes(flow)) throw new CommandError(`The "${id}" template has no outlines. Leave out "around"`)
+  if (new Set(nodes.map((n) => n.group)).size < 2) throw new CommandError('The boxes in "around" are all in the same place. Put them into a normal group instead, with "group" on each box')
+  return putGroup(doc, patched({ id: input.id, label: input.label } as Group, { ...fitting('outline', input), ...(key && { parent: key }) }))
+}
+
 export const add_group = define({
   description:
     'Add a boundary such as a region, VPC or cluster. Boxes join it through their "group" field; groups nest through "parent". Only for templates without zones. In the venn template each group is one separate figure, and only add_set takes "group". Inside a section, set "parent" to the section.',
@@ -45,11 +57,19 @@ export const add_group = define({
     icon: icon.optional().describe('"globe" for a public part of a network and "lock" for a private one, or the logo of the cloud'),
     parent: id.optional(),
     box: groupBox.optional(),
+    around: z
+      .array(id)
+      .min(2)
+      .optional()
+      .describe(
+        'Leave it out unless the user asked to show that boxes in different groups are one thing. Then: the ids of those boxes, added before. Draws an outline around them, and they stay in their own groups. Without "parent"',
+      ),
     ...groupLook,
   }),
   run(doc, input) {
     requireNew(doc, input.id)
-    const parent = input.parent ? groupOf(doc, input.parent) : undefined
+    if (input.around) return outline(doc, { ...input, around: [...new Set(input.around)] })
+    const parent = input.parent ? homeOf(doc, input.parent) : undefined
     const key = sectionOfGroup(doc, input.parent)
     const { zones, id: name } = templateIn(doc, key)
     if (drawsSets(doc, key) && parent && !parent.template) throw new CommandError('Figures of a Venn diagram cannot nest')
@@ -65,15 +85,18 @@ export const update_group = define({
   input: z.object({ id, label: label.optional(), note: groupNote.nullish(), icon: icon.nullish(), folded: z.boolean().optional(), parent: id.nullish(), box: groupBox.nullish(), ...groupLook }),
   run(doc, { id: groupId, ...fields }, ctx) {
     const key = sectionOfGroup(doc, groupId)
+    if (groupOf(doc, groupId).around && (fields.folded || fields.parent !== undefined || fields.box))
+      throw new CommandError(`"${groupId}" is only an outline around boxes. It cannot fold, move or go into a group`)
     if (fields.folded && key !== groupId && templateIn(doc, key).flow === 'sequence') throw new CommandError('A group inside a sequence cannot fold. Fold the whole section instead.')
     if (fields.parent !== undefined) {
       if (key === groupId || drawsSets(doc, key)) throw new CommandError('A section or a figure of a Venn diagram cannot go inside a group')
-      for (let g = fields.parent ?? undefined; g; g = groupOf(doc, g).parent) if (g === groupId) throw new CommandError(`"${groupId}" cannot go inside itself`)
+      for (let g = fields.parent ?? undefined; g; g = homeOf(doc, g).parent) if (g === groupId) throw new CommandError(`"${groupId}" cannot go inside itself`)
       if (sectionOfGroup(doc, fields.parent ?? undefined) !== key) throw new CommandError(`"${groupId}" has to stay in its section`)
     }
     if (fields.box && (key === groupId || drawsSets(doc, key))) throw new CommandError('The size of a section or a figure of a Venn diagram follows from what is inside')
     if (fields.note !== undefined || fields.parent !== undefined) ctx.rewire(key)
-    return putGroup(doc, patched(groupOf(doc, groupId), fields))
+    const group = groupOf(doc, groupId)
+    return putGroup(doc, patched(group, group.around ? fitting('outline', fields) : fields))
   },
 })
 

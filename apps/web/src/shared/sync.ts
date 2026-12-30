@@ -1,11 +1,12 @@
-import { applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@chatdraw/core'
+import { NEWER_FILE, applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@chatdraw/core'
 import { t } from './i18n.ts'
 
 interface Events {
   /** The document to show has changed. If change is given, another participant or the server made it. */
   doc(change?: Change): void
   cursor(actor: Actor, at?: { x: number; y: number }): void
-  status(text: string): void
+  /** unopened: the diagram cannot be shown at all. */
+  status(text: string, unopened?: boolean): void
   chat(message: Extract<ServerMessage, { type: 'chat' }>): void
 }
 
@@ -63,7 +64,8 @@ export class SyncClient {
     const socket = (this.socket = new WebSocket(url))
     socket.onmessage = (event) => this.receive(JSON.parse(event.data) as ServerMessage)
     socket.onclose = (event) => {
-      this.on.status(event.code === 1011 ? t().cannotOpen(event.reason) : t().reconnecting)
+      const problem = event.code === NEWER_FILE ? t().newerFile : event.code === 1011 ? t().cannotOpen(event.reason) : undefined
+      this.on.status(problem ?? t().reconnecting, Boolean(problem))
       setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.retry++))
     }
   }
