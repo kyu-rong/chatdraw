@@ -16,11 +16,13 @@ assert.deepEqual(installed, ['chatdraw'], 'Installing chatdraw must not install 
 const origin = 'http://localhost:4799'
 const app = spawn(join(dir, 'node_modules/.bin/chatdraw'), ['--no-open', join(dir, 'diagrams')], { env: { ...process.env, HOME: dir, PORT: '4799' }, stdio: ['ignore', 'pipe', 'inherit'] })
 try {
-  await new Promise((resolve, reject) => {
-    app.stdout.once('data', resolve)
+  const shown = await new Promise<string>((resolve, reject) => {
+    app.stdout.once('data', (data) => resolve(String(data)))
     app.once('exit', (code) => reject(new Error(`chatdraw exited with code ${code}`)))
     setTimeout(() => reject(new Error('chatdraw did not start')), 20_000).unref()
   })
+  assert.ok(shown.includes(origin))
+  assert.ok(!shown.includes('\x1b'), 'Colors do not belong in a file')
   for (const path of ['/', '/api/ai', '/api/icons?q=redis', '/icons/people/people%3Awalk-1']) assert.equal((await fetch(origin + path)).status, 200, path)
   console.log(`${file} installs and runs`)
 } finally {
