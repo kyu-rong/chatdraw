@@ -127,7 +127,10 @@ const sync = new SyncClient(room, userId, {
     if (now) view.fit(drawing!.frame)
     else if (!view.contains(view.scene.bounds)) view.fit()
   },
-  status: (text) => (status.textContent = text),
+  status(text, unopened = false) {
+    status.textContent = text
+    status.classList.toggle('unopened', unopened)
+  },
 })
 editor = new Editor(overlay, view, sync)
 const edit = editor

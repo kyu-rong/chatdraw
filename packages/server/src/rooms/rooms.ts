@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { Session, buildScene, docSchema, emptyDoc, iconsOf, inked, isBlank, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
+import { FORMAT, Session, buildScene, docSchema, emptyDoc, iconsOf, inked, isBlank, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { z } from 'zod'
 
@@ -24,7 +24,21 @@ const REQUEST_GAP_MS = 30_000
 const KEPT = 100
 
 const versionSchema = z.object({ version: z.object({ why: z.enum(['pause', 'ai', 'restore', 'named']), name: z.string().optional() }) })
+const formatSchema = z.object({ format: z.number().default(1) })
 const iconsSchema = z.object({ icons: z.record(z.string(), z.string()).default({}) })
+
+/** A file made by a newer chatdraw. Reading it would drop what this one does not know, and the next save would lose that for good. */
+export class NewerFile extends Error {
+  constructor(path: string) {
+    super(`${path} was made with a newer chatdraw. Update with: npx chatdraw@latest`)
+  }
+}
+
+function parsed(path: string, text: string) {
+  const file: unknown = JSON.parse(text)
+  if (formatSchema.parse(file).format > FORMAT) throw new NewerFile(path)
+  return { doc: docSchema.parse(file), icons: iconsSchema.parse(file).icons }
+}
 
 /** One file per diagram. It can live in a project folder and be managed with Git. */
 export class Rooms {
@@ -78,10 +92,11 @@ export class Rooms {
     let doc = emptyDoc(NEW_ID.test(id) ? {} : { title: id })
     let icons = new Map<string, string>()
     try {
-      const file = JSON.parse(await readFile(this.path(id), 'utf8'))
-      doc = docSchema.parse(file)
-      icons = new Map(Object.entries(iconsSchema.parse(file).icons))
+      const file = await this.read(this.path(id))
+      doc = file.doc
+      icons = new Map(Object.entries(file.icons))
     } catch (error) {
+      if (error instanceof NewerFile) throw error
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error(`${this.path(id)} is not a valid diagram`, { cause: error })
     }
     const session = new Session(doc)
@@ -123,7 +138,7 @@ export class Rooms {
         const temp = `${this.path(id)}.tmp`
         const used = iconsOf(session.doc)
         const icons = Object.fromEntries([...this.icons.get(id)!].filter(([icon]) => used.has(icon)))
-        await writeFile(temp, `${JSON.stringify({ ...session.doc, icons }, null, 2)}\n`)
+        await writeFile(temp, `${JSON.stringify({ format: FORMAT, ...session.doc, icons }, null, 2)}\n`)
         await rename(temp, this.path(id))
       })
     this.writes.set(id, write)
@@ -150,7 +165,7 @@ export class Rooms {
         await mkdir(this.past(id), { recursive: true })
         const times = await this.times(id)
         const at = Math.max(Date.now(), (times[0] ?? 0) + 1)
-        await writeFile(join(this.past(id), `${at}.json`), JSON.stringify({ ...doc, icons, version: { why, name } }))
+        await writeFile(join(this.past(id), `${at}.json`), JSON.stringify({ format: FORMAT, ...doc, icons, version: { why, name } }))
         if (times.length >= KEPT) {
           const unnamed = (await this.versions(id)).filter((v) => !v.name)
           for (const v of unnamed.slice(KEPT)) await rm(join(this.past(id), `${v.at}.json`))
@@ -180,8 +195,7 @@ export class Rooms {
       : undefined
   }
   private async read(path: string) {
-    const file: unknown = JSON.parse(await readFile(path, 'utf8'))
-    return { file, doc: docSchema.parse(file), icons: iconsSchema.parse(file).icons }
+    return parsed(path, await readFile(path, 'utf8'))
   }
 
   async versions(id: string): Promise<VersionInfo[]> {

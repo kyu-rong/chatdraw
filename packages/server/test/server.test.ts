@@ -87,6 +87,33 @@ test('diagrams are kept as files, and a broken file is not overwritten', async (
   assert.equal(await readFile(join(own, 'broken.chatdraw.json'), 'utf8'), '{ <<<<<<< HEAD')
 })
 
+test('a file from a newer chatdraw is neither opened nor overwritten, and files say their format', async () => {
+  const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
+  const { Rooms } = await import('../src/index.ts')
+  const library = new IconLibrary(join(own, 'icons'))
+  const [first, path] = [new Rooms(own, library), join(own, 'plan.chatdraw.json')]
+  const me = { kind: 'human', id: 'me', name: '' } as const
+  ;(await first.open('plan')).submit(me, [{ type: 'add_node', id: 'a', label: 'A', x: 1, y: 2 }])
+  await first.flush()
+  const { format, ...file } = JSON.parse(await readFile(path, 'utf8'))
+  assert.equal(format, 1)
+
+  // Files from before there was a number open as they are.
+  await writeFile(path, JSON.stringify(file))
+  assert.equal((await new Rooms(own, library).open('plan')).doc.nodes['a']!.label, 'A')
+
+  const newer = JSON.stringify({ format: 999, ...file, frames: {} })
+  await writeFile(path, newer)
+  const rooms = new Rooms(own, library)
+  await assert.rejects(rooms.open('plan'), /newer chatdraw.*npx chatdraw@latest/)
+  assert.deepEqual(
+    (await rooms.list()).map((d) => d.id),
+    ['plan'],
+  )
+  await rooms.flush()
+  assert.equal(await readFile(path, 'utf8'), newer)
+})
+
 test('diagrams saved under the old name open and stay in the same file', async () => {
   const own = await mkdtemp(join(tmpdir(), 'chatdraw-'))
   const { Rooms } = await import('../src/index.ts')

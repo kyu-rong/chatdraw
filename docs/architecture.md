@@ -39,6 +39,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 - **What a person moved stays.** The engine and the AI place other things around it.
 - **One request is one undo.** Undo reverts only those changes, not the work of others.
 - **Themes never move anything.** They change only the look.
+- **Saved diagrams keep opening.** Raise `FORMAT` in `core/src/commands/protocol.ts` only when an older chatdraw would lose something from a file. That version then asks to update instead of saving over it.
 
 ## Where to add things
 

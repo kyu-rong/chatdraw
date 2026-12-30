@@ -101,6 +101,9 @@ export type ClientMessage =
   | { type: 'redo' }
   | { type: 'cursor'; x: number; y: number }
 
+/** The connection closes with this code when the file was made by a newer chatdraw. */
+export const NEWER_FILE = 4001
+
 export type ServerMessage =
   | { type: 'welcome'; self: Actor; doc: Doc; seq: number }
   | ({ type: 'change' } & Change)
@@ -114,6 +117,12 @@ const id = z.string().regex(/^[\w-]{1,64}$/)
 const flag = z.boolean().optional()
 const look = lookSchema.partial().shape
 const length = z.number().positive().optional()
+
+/**
+ * The format of a diagram file. Raise it only when an older chatdraw would lose something from the file or could not read it.
+ * It has nothing to do with the version of chatdraw. A file without a number is format 1.
+ */
+export const FORMAT = 1
 
 /** Files can be broken by manual edits or Git merges, so they are validated when read. */
 export const docSchema: z.ZodType<Doc, unknown> = z
