@@ -53,22 +53,27 @@ export function arrange(doc: Doc, before: Doc, { ids, cells, rewritten, resized,
     if (key && !doc.groups[key]) continue
     const mine = (id: string) => doc.nodes[id] && sectionOf(doc, doc.nodes[id]) === key
     const all = slice(doc, key)
-    const part = { ...all, edges: throughOutlines(all) }
+    const part = withoutOutlines(all)
     const larger = new Map([...resized].filter(([id]) => mine(id)))
     const done = arrangePart(part, ids.filter(mine), cells, rewired.has(key), rewritten.filter(mine), larger, tidied.has(key), kept(chosen, key))
-    doc = merge(doc, key, { ...done, edges: all.edges })
+    doc = merge(doc, key, { ...done, edges: all.edges, groups: all.groups })
   }
   return sectionsOf(doc).length ? settle(doc, before, touched, sides) : doc
 }
 
-/** An outline takes no place of its own, so for the layout an arrow to it goes to each box in it. */
-function throughOutlines({ edges, groups }: Doc): Doc['edges'] {
-  if (!Object.values(groups).some((g) => g.around)) return edges
+/** An outline takes no place of its own and never moves anything. For the layout, an arrow to it goes to each box in it. */
+function withoutOutlines(doc: Doc): Doc {
+  const { edges, groups } = doc
+  if (!Object.values(groups).some((g) => g.around)) return doc
   const ends = (id: string) => groups[id]?.around ?? [id]
   const all = Object.values(edges).flatMap((e) =>
     groups[e.from]?.around || groups[e.to]?.around ? ends(e.from).flatMap((from) => ends(e.to).map((to): Edge => ({ ...e, id: `${e.id} ${from} ${to}`, from, to }))) : [e],
   )
-  return Object.fromEntries(all.filter((e) => e.from !== e.to || edges[e.id]).map((e) => [e.id, e]))
+  return {
+    ...doc,
+    edges: Object.fromEntries(all.filter((e) => e.from !== e.to || edges[e.id]).map((e) => [e.id, e])),
+    groups: Object.fromEntries(Object.entries(groups).filter(([, g]) => !g.around)),
+  }
 }
 
 interface Choice {

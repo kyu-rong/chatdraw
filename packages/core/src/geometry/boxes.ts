@@ -68,8 +68,8 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
   return out
 }
 
-/** Small enough to stay below the title of a group */
-const OUTLINE_PAD = 10
+/** Room between an outline and its boxes. It fits below the title of a group, and beside where the title starts. */
+const OUTLINE = { x: 16, y: 10 }
 
 /**
  * The outlines around boxes of different groups. Each is one box, or one for every member if something else would be inside,
@@ -77,12 +77,15 @@ const OUTLINE_PAD = 10
  */
 export function outlineBoxes(doc: Doc): Map<string, Box[]> {
   const out = new Map<string, Box[]>()
-  const wider = ({ x, y, w, h }: Box): Box => ({ x: x - OUTLINE_PAD, y: y - OUTLINE_PAD, w: w + OUTLINE_PAD * 2, h: h + OUTLINE_PAD * 2 })
+  if (!Object.values(doc.groups).some((g) => g.around)) return out
+  const groups = [...groupBoxes(doc)]
+  const wider = ({ x, y, w, h }: Box): Box => ({ x: x - OUTLINE.x, y: y - OUTLINE.y, w: w + OUTLINE.x * 2, h: h + OUTLINE.y * 2 })
   for (const { id, around: members } of Object.values(doc.groups)) {
     const boxes = (members ?? []).flatMap((n) => (doc.nodes[n] ? [boxOf(doc.nodes[n])] : []))
     if (!boxes.length) continue
     const whole = wider(around(boxes))
-    const shared = Object.values(doc.nodes).every((n) => members!.includes(n.id) || apart(boxOf(n), whole))
+    const holds = (group: string) => members!.some((n) => doc.nodes[n] && (n === group || isInside(doc, doc.nodes[n], group)))
+    const shared = Object.values(doc.nodes).every((n) => members!.includes(n.id) || apart(boxOf(n), whole)) && groups.every(([group, box]) => holds(group) || apart(box, whole))
     out.set(id, shared ? [whole] : boxes.map(wider))
   }
   return out

@@ -297,6 +297,15 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     const outline = Object.values(groups).find((g) => g.around)!
     assert.deepEqual([outline.label, outline.note], ['Scaling group', '2 to 6'])
     assert.equal(new Set(outline.around!.map((id) => nodes[id]!.group)).size, 2)
+    // An arrow can end at it, its line moves everything in it, and a copy goes around copies.
+    await tool('arrow', [440, 535], [560, 410])
+    assert.equal(Object.values(docOf(p).edges)[0]!.to, outline.id)
+    await p.drag([640, 320], [640, 345])
+    const moved = docOf(p)
+    for (const id of outline.around!) assert.deepEqual([moved.nodes[id]!.y - nodes[id]!.y, moved.nodes[id]!.group], [25, nodes[id]!.group])
+    await p.press('#panel [data-action="duplicate"]')
+    const all = Object.values(docOf(p).groups).filter((g) => g.around)
+    assert.deepEqual([all.length, new Set(all.flatMap((g) => g.around!)).size], [2, 4])
   },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)

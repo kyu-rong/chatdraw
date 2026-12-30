@@ -61,7 +61,7 @@ export const add_group = define({
       .min(2)
       .optional()
       .describe(
-        'Only for boxes in different groups that are one thing, such as the servers of one Auto Scaling group in two availability zones, or a database and its copy: the ids of those boxes, added before. Draws an outline around them, and they stay in their own groups. Without "parent"',
+        'Leave it out unless the user asked to show that boxes in different groups are one thing. Then: the ids of those boxes, added before. Draws an outline around them, and they stay in their own groups. Without "parent"',
       ),
     ...groupLook,
   }),

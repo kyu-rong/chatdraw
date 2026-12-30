@@ -32,6 +32,16 @@ test('an outline never claims a box that does not belong to it', () => {
   assert.equal(outlineBoxes(draw(group('odd', { around: ['app-a', 'db-b'] }))).get('odd')!.length, 2)
 })
 
+test('an outline does not cross a group that none of its boxes is in', () => {
+  const at = (id: string, group: string, x: number, y: number): Command => ({ type: 'add_node', id, label: id, group, x, y })
+  const doc = execute(
+    emptyDoc({ template: 'cloud' }),
+    [group('left'), group('middle'), group('right'), at('a', 'left', 0, 0), at('b', 'middle', 300, 60), at('c', 'right', 600, 0), group('odd', { around: ['a', 'c'] })],
+    me,
+  )
+  assert.equal(outlineBoxes(doc).get('odd')!.length, 2)
+})
+
 test('an arrow can end at an outline, but not one from inside it', () => {
   const doc = draw(link('lb', 'app-a'), link('lb', 'app-b'), apps)
   const whole = draw(apps, link('lb', 'scaling'))
