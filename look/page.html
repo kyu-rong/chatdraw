@@ -1,0 +1,131 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>look</title>
+<style>
+  body {
+    margin: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    font: 500 15px system-ui;
+    color: #1c1c1c;
+    background: #f4f4f5;
+  }
+  header,
+  footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+  }
+  main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+    padding: 0 14px;
+  }
+  main button {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    gap: 12px;
+    font: inherit;
+    padding: 16px;
+    background: #fff;
+    border: 2px solid #e4e4e7;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  main button:hover,
+  main button:focus-visible {
+    border-color: #2f5fe0;
+    outline: 0;
+  }
+  main img {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    object-fit: contain;
+  }
+  footer button {
+    font: inherit;
+    padding: 9px 18px;
+    background: #fff;
+    border: 1px solid #a1a1aa;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  footer button:hover {
+    background: #e4e4e7;
+  }
+  table {
+    margin: 12vh auto auto;
+    border-spacing: 28px 10px;
+  }
+  td:last-child {
+    font-weight: 700;
+  }
+</style>
+<header></header>
+<main></main>
+<footer></footer>
+<script type="module">
+  const drawings = [/* drawings */]
+  const words = {
+    en: { ask: 'Which one is easier to read?', same: 'No difference', back: 'Back', before: 'Before', after: 'New', done: 'Done. You can close this page.' },
+    ko: { ask: '어느 쪽이 더 보기 좋나요?', same: '비슷함', back: '이전 그림', before: '이전', after: '새 버전', done: '끝났습니다. 이 창은 닫으셔도 됩니다.' },
+    zh: { ask: '哪一个看起来更好？', same: '差不多', back: '上一张', before: '旧版', after: '新版', done: '完成了，可以关闭此页面。' },
+  }
+  const say = words[navigator.language.slice(0, 2)] ?? words.en
+  const [header, main, footer] = ['header', 'main', 'footer'].map((tag) => document.querySelector(tag))
+  const button = (text, click) => Object.assign(document.createElement('button'), { textContent: text, onclick: click })
+  let at = 0
+  let busy = false
+
+  async function pick(side) {
+    if (busy || at >= drawings.length) return
+    busy = true
+    const reply = await fetch('/', { method: 'POST', body: JSON.stringify({ index: at, side }) }).then((r) => r.text())
+    busy = false
+    at++
+    if (reply) finish(JSON.parse(reply))
+    else show()
+  }
+  function show() {
+    header.textContent = `${say.ask}  ${at + 1} / ${drawings.length}`
+    // Wide drawings go above each other, so that both are as large as they can be.
+    const [w, h] = drawings[at].pictures[0].match(/viewBox="\S+ \S+ (\S+) (\S+)"/).slice(1)
+    main.style.flexDirection = w / h > 1.6 ? 'column' : 'row'
+    main.replaceChildren(
+      ...drawings[at].pictures.map((svg, side) => {
+        const card = button('', () => pick(side))
+        card.append(side + 1, Object.assign(new Image(), { src: 'data:image/svg+xml,' + encodeURIComponent(svg), alt: side + 1 }))
+        return card
+      }),
+    )
+    footer.replaceChildren(
+      button('1', () => pick(0)),
+      button('2', () => pick(1)),
+      button(say.same, () => pick(null)),
+      ...(at ? [button(say.back, () => (at--, show()))] : []),
+    )
+  }
+  function finish(picks) {
+    const table = document.createElement('table')
+    for (const [name, pick] of Object.entries(picks)) for (const [i, text] of [name, say[pick]].entries()) (i ? table.rows[table.rows.length - 1] : table.insertRow()).insertCell().textContent = text
+    header.textContent = say.done
+    main.replaceChildren(table)
+    footer.replaceChildren()
+  }
+  addEventListener('keydown', (e) => {
+    const side = { 1: 0, 2: 1, 3: null }[e.key]
+    if (side === undefined || e.repeat) return
+    e.preventDefault()
+    pick(side)
+  })
+  show()
+</script>
