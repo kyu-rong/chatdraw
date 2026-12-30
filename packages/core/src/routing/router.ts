@@ -1,4 +1,4 @@
-import { endOf, groupBoxes, outlineBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
+import { endOf, groupBoxes, outlineBoxes, titleBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -13,6 +13,8 @@ const PORT_STEP = 18
 const CLEAR = 12
 /** The penalty for a line that crosses another shape */
 const BLOCKED = 5000
+/** The penalty for a line through the title of a group. It only moves a path that was already chosen, so it never adds a bend. */
+const TITLED = 140
 
 const center = (n: Node): Pt => {
   const b = boxOf(n)
@@ -275,6 +277,7 @@ class Surroundings {
   lines = new Grid<readonly [Pt, Pt]>()
   /** Borders of groups and zones. A line along one would be hidden by it. */
   borders = new Grid<readonly [Pt, Pt]>()
+  titles = new Grid<Box>()
   private byX: Box[]
   private widest: number
 
@@ -290,6 +293,7 @@ class Surroundings {
       ]
       for (const line of segments(corners)) this.add(this.borders, line)
     }
+    for (const t of titleBoxes(doc)) this.titles.add(t.x, t.y, t.x + t.w, t.y + t.h, t)
     this.byX = nodes.map(boxOf).sort((a, b) => a.x - b.x)
     this.widest = Math.max(0, ...this.byX.map((b) => b.w))
     for (const n of nodes) {
@@ -307,7 +311,7 @@ class Surroundings {
     grid.add(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), line)
   }
 
-  /** Paths with a segment that runs along a border or another line moved to either side. The segments touching the shapes are not moved. */
+  /** Paths with a segment that runs along a border or another line, or through a title, moved to either side. The segments touching the shapes are not moved. */
   apart(points: Pt[], ends: Box[]): Pt[][] {
     const out: Pt[][] = []
     const last = points.length - 1
@@ -315,22 +319,31 @@ class Surroundings {
       const [p, q] = [points[i - 1]!, points[i]!]
       const axis = p[0] === q[0] ? 0 : 1
       const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - CLEAR, Math.min(p[1], q[1]) - CLEAR, Math.max(p[0], q[0]) + CLEAR, Math.max(p[1], q[1]) + CLEAR]
-      for (const grid of [this.borders, this.lines]) {
-        grid.near(x0, y0, x1, y1, ([r, s]) => {
-          if (!overlaps(p, q, r, s, CLEAR - 1)) return
-          for (const by of [-1, 1, -2, 2, -3, 3].map((k) => k * CLEAR)) {
-            const at = r[axis] + by
-            const moved = points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]]))
-            const short = [moved[0]!, moved[last]!].some((end, k) => {
-              const next = moved[k ? last - 1 : 1]!
-              return Math.abs(end[0] - next[0]) + Math.abs(end[1] - next[1]) < CLEAR
-            })
-            if (!short && !crossesOwn(moved, ends)) out.push(moved)
-          }
+      const move = (at: number) => {
+        const moved = points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]]))
+        const short = [moved[0]!, moved[last]!].some((end, k) => {
+          const next = moved[k ? last - 1 : 1]!
+          return Math.abs(end[0] - next[0]) + Math.abs(end[1] - next[1]) < CLEAR
         })
+        if (!short && !crossesOwn(moved, ends)) out.push(moved)
       }
+      for (const grid of [this.borders, this.lines])
+        grid.near(x0, y0, x1, y1, ([r, s]) => {
+          if (overlaps(p, q, r, s, CLEAR - 1)) for (const k of [-1, 1, -2, 2, -3, 3]) move(r[axis] + k * CLEAR)
+        })
+      this.titles.near(x0, y0, x1, y1, (t) => {
+        // Above the border of the group, or between the title and the boxes
+        if (segmentHitsNode(p, q, t, 4)) for (const at of axis ? [t.y - 10 - CLEAR, t.y + t.h + 5] : [t.x - 14 - CLEAR, t.x + t.w + CLEAR]) move(at)
+      })
     }
     return out
+  }
+
+  overTitle(points: Pt[]) {
+    let hit = false
+    for (const [p, q] of segments(points))
+      this.titles.near(Math.min(p[0], q[0]) - 4, Math.min(p[1], q[1]) - 4, Math.max(p[0], q[0]) + 4, Math.max(p[1], q[1]) + 4, (t) => (hit ||= segmentHitsNode(p, q, t, 4)))
+    return hit ? TITLED : 0
   }
 
   /** Detour heights that avoid every obstacle between two nodes */
@@ -390,25 +403,31 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed, chosen 
   const around = place.around(a, b)
   let best: Route | undefined
   let bestCost = Infinity
-  const pick = (route: Route) => {
-    const c = cost(route.points, a, b, place, bestCost)
+  const pick = (route: Route, extra = 0) => {
+    const c = extra + cost(route.points, a, b, place, bestCost - extra)
     // Rounding errors must not decide between candidates of equal length. On a tie, use the one listed first.
     if (!best || c < bestCost - 1e-6) [best, bestCost] = [route, c]
   }
   const ends = [boxOf(a), boxOf(b)]
   const clear = ({ points }: Route) => !chosen || !crossesOwn(points, ends)
-  candidates(a, b, around, fixed).filter(clear).forEach(pick)
+  candidates(a, b, around, fixed)
+    .filter(clear)
+    .forEach((r) => pick(r))
   if (chosen) {
     const routes = anySides(a, b, around, fixed)
-    routes.filter(clear).forEach(pick)
+    routes.filter(clear).forEach((r) => pick(r))
     // Shapes that touch may leave no free path.
-    if (!best) routes.forEach(pick)
+    if (!best) routes.forEach((r) => pick(r))
   }
-  if (bestCost >= BLOCKED) detours(a, b, around, fixed).filter(clear).forEach(pick)
+  if (bestCost >= BLOCKED)
+    detours(a, b, around, fixed)
+      .filter(clear)
+      .forEach((r) => pick(r))
   // Moving one away can bring it next to another, so repeat until nothing improves.
+  bestCost += place.overTitle(best!.points)
   for (let i = 0; i < 4; i++) {
     const before: Route = best!
-    for (const points of place.apart(before.points, ends)) pick({ ...before, points })
+    for (const points of place.apart(before.points, ends)) pick({ ...before, points }, place.overTitle(points))
     if (best === before) break
   }
   return best!
