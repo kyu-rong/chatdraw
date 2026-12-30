@@ -5,7 +5,7 @@ import type { Doc, Edge, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
-import { arrangeFree, openUp, type Cell } from './free.ts'
+import { arrangeFree, openUp, partGroups, type Cell } from './free.ts'
 import { arrangeLanes, layoutLanes } from './lanes.ts'
 import { arrangeNear, layoutLayers, planOf, type Plan } from './layers.ts'
 import { settle } from './sections.ts'
@@ -139,7 +139,7 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
   if (flow === 'sequence') return [...new Set([...targets, ...rewritten])].reduce(widen, joinSequence(doc, targets))
   const placed = targets.length ? place(bare, targets, cells) : doc
   const wide = [...new Set([...targets, ...rewritten])].reduce(widen, placed)
-  return beside(flow === 'free' && (targets.length || rewired) ? clearGroups(openUp(wide)) : wide, targets)
+  return beside(flow === 'free' && (targets.length || rewired) ? clearGroups(partGroups(openUp(wide))) : wide, targets)
 }
 
 /** The innermost area drawn by a person around a node */
