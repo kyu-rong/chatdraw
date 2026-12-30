@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Grid, NODE_H, NODE_W, Session, apart, buildScene, emptyDoc, execute, routeEdges, titleBoxes, widest, type Command } from '../src/index.ts'
+import { Grid, NODE_H, NODE_W, Session, apart, buildScene, emptyDoc, execute, routeEdges, titleBoxes, widest, type Command, type Pt } from '../src/index.ts'
 import { labelsOf } from '../src/routing/labels.ts'
 import { ai, cloud, me, shop, web } from './helpers.ts'
 
@@ -130,7 +130,9 @@ test('an arrow and its label stay off the title of a group, without more bends',
       box('app', 880, 232),
       box('soup', 608, 360, 'menu'),
       box('salad', 880, 360, 'menu'),
-      ...[82, 194, 306, 418].map((y, i) => box(`rider${i}`, 304, y, 'riders')),
+      // It leaves no way straight over the guest.
+      box('sign', 608, 150),
+      ...[194, 306, 418].map((y, i) => box(`rider${i}`, 304, y, 'riders')),
       { type: 'connect', from: 'guest', to: 'app' },
       { type: 'connect', id: 'ask', from: 'app', to: 'riders', label: 'asks for a rider' },
     ],
@@ -145,4 +147,24 @@ test('an arrow and its label stay off the title of a group, without more bends',
     const [px, py] = points[i]!
     assert.ok(apart({ x: Math.min(x, px), y: Math.min(y, py), w: Math.abs(x - px), h: Math.abs(y - py) }, { x: title.x, y: title.y - 3, w: title.w, h: title.h + 6 }))
   }
+})
+
+test('an arrow to a group goes over what is in its way with one bend, and no other arrow lies on it', () => {
+  const box = (id: string, x: number, y: number, group?: string): Command => ({ type: 'add_node', id, label: id, x, y, ...(group && { group }) })
+  const doc = execute(
+    emptyDoc({ template: 'free' }),
+    [
+      { type: 'add_group', id: 'riders', label: 'Riders' },
+      box('guest', 608, 232),
+      box('app', 880, 232),
+      box('cook', 1152, 232),
+      ...[82, 194, 306, 418].map((y, i) => box(`rider${i}`, 304, y, 'riders')),
+      { type: 'connect', id: 'order', from: 'guest', to: 'cook' },
+      { type: 'connect', id: 'ask', from: 'app', to: 'riders' },
+    ],
+    ai,
+  )
+  const [ask, order] = ['ask', 'order'].map((id) => routeEdges(doc).get(id)!) as [Pt[], Pt[]]
+  assert.equal(ask.length, 3)
+  assert.ok(Math.abs(ask[1]![1] - order[1]![1]) >= 12)
 })

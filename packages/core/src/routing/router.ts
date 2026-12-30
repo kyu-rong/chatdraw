@@ -56,6 +56,8 @@ const ontoLong = (self: End, other: End): { side: PortSide; offset: number } | u
 
 /** Sides and port positions already decided */
 interface Fixed {
+  /** It turns once and then runs straight into a long side. */
+  once?: boolean
   from?: PortSide
   to?: PortSide
   offsetA: number
@@ -193,6 +195,7 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
     add(h, v === 'b' ? 't' : 'b', (s, e) => [[e[0], s[1]]])
     add(v, h === 'r' ? 'l' : 'r', (s, e) => [[s[0], e[1]]])
   }
+  if (fixed?.once) add(fixed.from!, fixed.to!, (s, e) => [axisOf(fixed.from!) ? [e[0], s[1]] : [s[0], e[1]]])
   // Prepare several heights, so that arrows going around the same side do not overlap.
   for (const extra of [0, 14, 28]) {
     add('t', 't', (s, e) => [
@@ -433,6 +436,44 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed, chosen 
   return best!
 }
 
+/**
+ * Ways past what stands between a shape and a group or bar: out of the side of the shape that is free, then straight into
+ * the long side, wherever that is. The long side can be met anywhere, so one bend is enough.
+ */
+function turnsOnce(a: End, b: End, place: Surroundings): Fixed[] {
+  const around = place.around(a, b)
+  const out: Fixed[] = []
+  for (const [self, other] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const [long, box] = [boxOf(self), boxOf(other)]
+    const { right, left, down, up } = gaps(self, other)
+    for (const axis of [0, 1] as const) {
+      const side: PortSide | undefined = axis ? (right >= GAP ? 'r' : left >= GAP ? 'l' : undefined) : down >= GAP ? 'b' : up >= GAP ? 't' : undefined
+      if (!side || !isLong(self, axis)) continue
+      const [from, size] = axis ? (['y', 'h'] as const) : (['x', 'w'] as const)
+      // Nothing to go around if a straight line fits.
+      const [start, end] = [Math.max(long[from], box[from]), Math.min(long[from] + long[size], box[from] + box[size])]
+      const ends = [
+        side === 'r' ? long.x + long.w : side === 'l' ? long.x : side === 'b' ? long.y + long.h : long.y,
+        side === 'r' ? box.x : side === 'l' ? box.x + box.w : side === 'b' ? box.y : box.y + box.h,
+      ]
+      const line = ends.map((v): Pt => (axis ? [v, (start + end) / 2] : [(start + end) / 2, v]))
+      if (end > start && cost(line, self, other, place) < BLOCKED) continue
+      const passes = (axis ? around.ys : around.xs).map((v, i) => v + (i % 2 ? GAP - CLEAR : CLEAR - GAP))
+      for (const at of [box[from] - GAP, box[from] + box[size] + GAP, ...passes]) {
+        const before = at <= box[from] - GAP
+        if ((!before && at < box[from] + box[size] + GAP) || at < long[from] + CLEAR || at > long[from] + long[size] - CLEAR) continue
+        const exit: PortSide = axis ? (before ? 't' : 'b') : before ? 'l' : 'r'
+        const offset = at - center(self)[axis]
+        out.push(self === a ? { from: side, to: exit, offsetA: offset, offsetB: 0, once: true } : { from: exit, to: side, offsetA: 0, offsetB: offset, once: true })
+      }
+    }
+  }
+  return out
+}
+
 /** An arrow to itself. It is drawn as a loop at the top right corner, to keep the middle of the sides free for other arrows. */
 function loopAt(n: Node): Pt[] {
   const { x, y, w } = boxOf(n)
@@ -458,6 +499,8 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const sides = new Map<string, Route>()
   /** Arrows moved by a person */
   const manual = new Set<string>()
+  /** Arrows that turn once into a long side */
+  const once = new Set<string>()
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
 
   for (const edge of edges) {
@@ -475,6 +518,13 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       const other = bestRoute(a, b, place)
       if (cost(other.points, a, b, place) < BLOCKED) route = other
     }
+    if (!kept && !edge.sides && route.points.length > 3) {
+      const price = ({ points }: Route) => cost(points, a, b, place)
+      const ways = turnsOnce(a, b, place).map((way) => bestRoute(a, b, place, way))
+      const best = [route, ...ways.filter(({ points }) => points.length === 3 && !place.overTitle(points))].reduce((x, y) => (price(y) < price(x) ? y : x))
+      if (best !== route) once.add(edge.id)
+      route = best
+    }
     sides.set(edge.id, route)
     for (const [end, self, other] of [
       ['from', a, b],
@@ -483,7 +533,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       const axis = axisOf(route[end])
       const key = `${self.id}:${route[end]}`
       const list = ports.get(key) ?? []
-      list.push({ edge, end, toward: isLong(self, axis) ? across(self, other, axis) : center(other)[axis] })
+      list.push({ edge, end, toward: once.has(edge.id) && isLong(self, axis) ? route.points.at(end === 'from' ? 0 : -1)![axis] : isLong(self, axis) ? across(self, other, axis) : center(other)[axis] })
       ports.set(key, list)
     }
   }
@@ -508,8 +558,9 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const routes = new Map([...messages].map(([id, { points }]) => [id, points]))
   for (const e of drawn) if (e.from === e.to) routes.set(e.id, loopAt(endOf(doc, e.from)!))
   for (const points of routes.values()) place.draw(points)
-  // Draw arrows moved by a person first, so that the rest go around them.
-  for (const edge of manual.size ? edges.sort((a, b) => Number(manual.has(b.id)) - Number(manual.has(a.id))) : edges) {
+  // Draw arrows moved by a person first, then those that have only one way to go, so that the rest go around them.
+  const rank = (e: Edge) => (manual.has(e.id) ? 0 : once.has(e.id) ? 1 : 2)
+  for (const edge of edges.sort((a, b) => rank(a) - rank(b))) {
     const a = endOf(doc, edge.from)!
     const b = endOf(doc, edge.to)!
     const { from, to } = sides.get(edge.id)!
@@ -522,7 +573,9 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       if (ports.get(`${b.id}:${to}`)!.length === 1) offsetB += gap
       else if (ports.get(`${a.id}:${from}`)!.length === 1) offsetA -= gap
     }
-    const points = manual.has(edge.id) ? simplify(bentPath(a, b, edge.route!, offsetA, offsetB)) : bestRoute(a, b, place, { from, to, offsetA, offsetB }, Boolean(edge.sides)).points
+    const points = manual.has(edge.id)
+      ? simplify(bentPath(a, b, edge.route!, offsetA, offsetB))
+      : bestRoute(a, b, place, { from, to, offsetA, offsetB, once: once.has(edge.id) }, Boolean(edge.sides)).points
     routes.set(edge.id, points)
     place.draw(points)
   }
