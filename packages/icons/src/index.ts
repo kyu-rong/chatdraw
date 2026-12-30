@@ -6,6 +6,8 @@ export interface Icon {
   id: string
   /** The name used for search, with words joined by hyphens. */
   name: string
+  /** A shorter name that people use for the same thing */
+  short?: string
   /** What it shows in Korean, also used for search */
   ko?: string
   /** The same in Chinese */
@@ -67,7 +69,7 @@ export class IconLibrary {
     const words = wordsOf(query.replace(/^\w+:/, ''))
     const bare = words.filter((w) => !VENDORS.has(w))
     const all = this.sources.toSorted((a, b) => b.rank - a.rank).flatMap((s) => s.list())
-    const named = (name: string) => name && all.find((i) => i.name.replaceAll('-', '') === name)?.id
+    const named = (name: string) => name && all.find((i) => i.name.replaceAll('-', '') === name || i.short === name)?.id
     const exact = named(wordsOf(query).join('')) || named(words.join(''))
     if (exact) return exact
     if (bare.length < words.length) return named(bare.join('')) || undefined
@@ -86,8 +88,8 @@ export class IconLibrary {
     const joined = words.join('')
     return this.sources
       .flatMap(({ rank, list }) =>
-        list().map(({ id, name, ko = '', zh = '' }) => {
-          if (name.replaceAll('-', '') === joined) return { id, score: 100 + rank }
+        list().map(({ id, name, short, ko = '', zh = '' }) => {
+          if (name.replaceAll('-', '') === joined || short === joined) return { id, score: 100 + rank }
           const parts = name.split('-')
           const hits = words.filter((w) => parts.includes(w)).length
           const partial = words.filter((w) => (w.length > 2 || /[^a-z0-9]/.test(w)) && name.includes(w)).length
