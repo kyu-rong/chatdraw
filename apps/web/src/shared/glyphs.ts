@@ -5,6 +5,7 @@ const bodies: Record<string, string> = {
   newDiagram: line('M12 5v14M5 12h14'),
   history: line('M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l4 2'),
   command: line('M16 4L8 20'),
+  lineStyle: line('M11 5h2m2 7h6m-2-7h2M3 12h6m-6 7h18M3 5h2'),
   sliders: line('M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3'),
   layers: line(
     'm12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83zM2 12.5l9.2 4.2a2 2 0 0 0 1.6 0l9.2-4.2M2 17l9.2 4.2a2 2 0 0 0 1.6 0L22 17',

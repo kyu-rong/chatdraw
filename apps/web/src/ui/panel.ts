@@ -209,7 +209,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
       if (!input) continue
       input.classList.toggle('on', now !== undefined && !listed)
       if (now !== undefined) input.value = colorOf(key, now) || '#ffffff'
-      // The color of the line is in the list with the rest about lines, so only the background shows in the bar.
+      // The color of the line is in the list about lines, so only the background shows in the bar.
       if (key !== 'fill') continue
       const dot = $('[data-swatch="fill"] i')
       dot.style.background = now === undefined ? '' : colorOf(key, now)
