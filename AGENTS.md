@@ -9,7 +9,7 @@ For any AI coding agent. People should start with [CONTRIBUTING.md](CONTRIBUTING
 - Whatever the AI can make or change, a person can too, starting from an empty canvas. Add the control in the same change, and put rare things in the + list or behind a search so that few choices show at once.
 - Everything a person can read or search by has natural English, Korean and Chinese in the same change. Look at the screen in all three. An internal name is not a caption. `lint.mjs` and `apps/web/test/languages.test.ts` check what they can.
 - Never change files in `diagrams/`. They are the user's own drawings.
-- Do not push or open a pull request until the user says so.
+- Do not push or open a pull request until the user says so. Always open it as a draft (`gh pr create --draft`), and mark it ready or merge it only when the user says so.
 
 ## Draw every pull request
 
