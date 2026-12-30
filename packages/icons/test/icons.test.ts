@@ -3,7 +3,10 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import logos from '@iconify-json/logos/icons.json' with { type: 'json' }
 import { IconLibrary } from '../src/index.ts'
+
+const icons = logos.icons as Record<string, { width?: number; height?: number }>
 
 const dir = await mkdtemp(join(tmpdir(), 'chatdraw-icons-'))
 const library = new IconLibrary(dir)
@@ -60,6 +63,15 @@ test('uploading under the same name does not overwrite the existing file', async
   assert.equal(library.own.add('x', '<html/>'), undefined)
 })
 
+test('a long logo fills more of its square than a square one, so that it does not look small beside it', () => {
+  // The height and width of the logos themselves are 1.6 to 1 and about 1 to 1.
+  const sideOf = (id: string) => Number(/viewBox="\S+ \S+ (\S+) \1"/.exec(library.svg(id)!)![1])
+  const { oxc, vite } = { oxc: sideOf('logos:oxc-icon'), vite: sideOf('logos:vitejs') }
+  const wide = (id: string) => icons[id]!.width ?? 256
+  assert.equal(Math.round((wide('oxc-icon') / oxc) * 100), 100)
+  assert.ok(Math.max(wide('vitejs'), icons['vitejs']!.height ?? 256) / vite < 0.95)
+})
+
 test('picking a single icon by name accepts only a certain match', () => {
   const expected: Record<string, string | undefined> = {
     redis: 'logos:redis',
@@ -69,6 +81,16 @@ test('picking a single icon by name accepts only a certain match', () => {
     'apache kafka': 'logos:kafka-icon',
     'Amazon S3': 'logos:aws-s3',
     ecs: 'logos:aws-ecs',
+    vite: 'logos:vite-icon',
+    oxc: 'logos:oxc-icon',
+    cloudflare: 'logos:cloudflare-icon',
+    biome: 'logos:biomejs-icon',
+    nest: 'logos:nestjs',
+    nestjs: 'logos:nestjs',
+    stripe: undefined, // Only the word is there, which would repeat the name of the box.
+    terminal: 'lucide:terminal',
+    'terminal logo': 'logos:terminal',
+    github: 'logos:github-icon',
     customer: undefined, // This is not the logo of customer.io.
     'api gateway': undefined, // Nothing says that it is an AWS product.
     '': undefined,
