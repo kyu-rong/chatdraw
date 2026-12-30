@@ -287,6 +287,7 @@ const pictures: Record<string, Picture> = {
           [
             ['Lucide', say('Plain icons', '일반 아이콘', '通用图标')],
             ['SVG Logos', say('Product logos', '제품 로고', '产品标志')],
+            ['Simple Icons', say('Logos in one color', '한 가지 색 로고', '单色标志')],
           ],
         ],
       ]

@@ -206,7 +206,10 @@ export const agentTools: AgentTool[] = [
     async run(input, { rooms, actor, draft, request = input.request }) {
       const asked = input.changes as unknown as Command[]
       const changes = await Promise.all(asked.map((change) => withIcon(change, (name) => rooms.findIcon(input.diagram, name))))
-      const iconsNotFound = asked.flatMap((change, i) => ('icon' in change && change.icon && !(changes[i] as { icon?: string }).icon ? [change.icon] : []))
+      const missing = asked.flatMap((change, i) => ('icon' in change && change.icon && !(changes[i] as { icon?: string }).icon ? [change.icon] : []))
+      const iconsNotFound = await Promise.all(
+        missing.map(async (name) => ((await rooms.findIcon(input.diagram, `${name} logo`)) ? `${name} (an everyday word. If you mean the product, set the icon to "${name} logo")` : name)),
+      )
       const room = await rooms.open(input.diagram)
       if (!draft) room.submit(actor, changes, { request })
       else if (!draft.finish(changes)) throw new CommandError('The user undid this request.')

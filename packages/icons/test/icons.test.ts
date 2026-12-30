@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import logos from '@iconify-json/logos/icons.json' with { type: 'json' }
+import simple from '@iconify-json/simple-icons/icons.json' with { type: 'json' }
 import { IconLibrary } from '../src/index.ts'
+import { WORDS } from '../src/words.ts'
 
 const icons = logos.icons as Record<string, { width?: number; height?: number }>
 
@@ -88,6 +91,14 @@ test('picking a single icon by name accepts only a certain match', () => {
     nest: 'logos:nestjs',
     nestjs: 'logos:nestjs',
     stripe: undefined, // Only the word is there, which would repeat the name of the box.
+    'stripe logo': 'simple-icons:stripe',
+    logo: undefined,
+    session: undefined, // This is not the messenger.
+    docs: undefined,
+    box: 'lucide:box',
+    tailwind: 'logos:tailwindcss-icon',
+    'fly.io': 'logos:fly-icon',
+    bigquery: 'simple-icons:googlebigquery',
     terminal: 'lucide:terminal',
     'terminal logo': 'logos:terminal',
     github: 'logos:github-icon',
@@ -96,4 +107,32 @@ test('picking a single icon by name accepts only a certain match', () => {
     '': undefined,
   }
   for (const [name, id] of Object.entries(expected)) assert.equal(library.pick(name), id, name)
+})
+
+test('products that developers often draw have a logo', () => {
+  const names =
+    'airflow angular ansible anthropic argo astro auth0 aws bigquery bitbucket bun circleci claude clerk clickhouse cloudflare cypress databricks datadog dbt deno discord django docker drizzle duckdb elasticsearch envoy esbuild fastapi figma firebase flask flink fly.io gemini github gitlab grafana graphql helm heroku huggingface istio java jenkins jest jira kafka kakao kakaotalk keycloak kong kotlin kubernetes langchain laravel linear mariadb markdown mistral mixpanel mongodb mysql nats naver nestjs netlify newrelic nextjs nginx nodejs notion nuxt okta ollama openai opensearch pagerduty php pinecone playwright postgresql posthog prisma prometheus pulumi python qdrant rabbitmq railway react redis redshift remix rolldown rollup rust segment sendgrid sentry slack snowflake solid spark spring sqlite storybook supabase svelte swift tailwind temporal terraform trpc twilio typescript valkey vercel vite vitest vue weaviate webpack zod'.split(
+      ' ',
+    )
+  // An everyday word needs "logo", because a box called "Line" may be about any line.
+  const words = 'go line render stripe'.split(' ')
+  assert.deepEqual(
+    [...names, ...words.map((name) => `${name} logo`)].filter((name) => !/^(logos|simple-icons):/.test(library.pick(name) ?? '')),
+    [],
+  )
+  assert.deepEqual(
+    words.filter((name) => library.pick(name)),
+    [],
+  )
+})
+
+const dictionary = '/usr/share/dict/words'
+test('a new logo that is also an everyday word is in words.ts', { skip: !existsSync(dictionary) && 'This computer has no dictionary' }, () => {
+  const words = new Set(readFileSync(dictionary, 'utf8').split('\n'))
+  const isWord = (name: string) =>
+    [name, ...['s', 'es', 'ed', 'ing', 'er'].filter((end) => name.endsWith(end)).map((end) => name.slice(0, -end.length))].some((word) => word.length > 2 && words.has(word))
+  assert.deepEqual(
+    Object.keys(simple.icons).filter((name) => /^[a-z]+$/.test(name) && isWord(name) && !WORDS.has(name)),
+    [],
+  )
 })

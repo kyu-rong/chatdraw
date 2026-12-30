@@ -52,7 +52,7 @@ Claude Code나 Codex를 쓰고 있다면 컴퓨터에 이미 로그인이 되어
 
 chatdraw는 여러 오픈소스 덕분에 만들 수 있었습니다. 어떤 것을 어디에 쓰는지 밝혀 둡니다.
 
-![web은 TanStack Hotkeys와 Pretendard 등 글꼴을, core는 Rough.js와 Zod를, server는 pi와 MCP SDK와 ws를, icons는 Lucide와 SVG Logos를 쓴다](picture:stack)
+![web은 TanStack Hotkeys와 Pretendard 등 글꼴을, core는 Rough.js와 Zod를, server는 pi와 MCP SDK와 ws를, icons는 Lucide와 SVG Logos, Simple Icons를 쓴다](picture:stack)
 
 | 오픈소스 | 쓰는 곳 | 라이선스 |
 |---|---|---|
@@ -64,6 +64,7 @@ chatdraw는 여러 오픈소스 덕분에 만들 수 있었습니다. 어떤 것
 | [TanStack Hotkeys](https://github.com/TanStack/hotkeys) | 단축키 | MIT |
 | [Lucide](https://lucide.dev) | 일반 아이콘 | ISC |
 | [SVG Logos](https://github.com/gilbarbara/logos) | 제품 로고 | CC0 |
+| [Simple Icons](https://simpleicons.org) | 한 가지 색 제품 로고 | CC0 |
 | [Pretendard](https://github.com/orioncactus/pretendard), [Gaegu](https://fonts.google.com/specimen/Gaegu), [Gowun Batang](https://fonts.google.com/specimen/Gowun+Batang), [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum), [Jua](https://fonts.google.com/specimen/Jua), [Galmuri](https://github.com/quiple/galmuri), [D2Coding](https://github.com/naver/d2codingfont) | 화면과 그림의 글꼴 | OFL |
 
 직접 그리는 경험은 [Excalidraw](https://github.com/excalidraw/excalidraw)에서 영감을 받았습니다. 이 사이트는 [VitePress](https://github.com/vuejs/vitepress)로 만들었습니다. 라이선스 전문은 `chatdraw` npm 패키지에 들어 있습니다. 제품 로고의 상표권은 각 회사에 있습니다.

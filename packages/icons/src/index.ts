@@ -70,11 +70,11 @@ export class IconLibrary {
     const bare = words.filter((w) => !VENDORS.has(w))
     const all = this.sources.toSorted((a, b) => b.rank - a.rank).flatMap((s) => s.list())
     const named = (name: string) => name && all.find((i) => i.name.replaceAll('-', '') === name || i.short === name)?.id
-    const exact = named(wordsOf(query).join('')) || named(words.join(''))
+    const exact = named(wordsOf(query).join('')) || named(words.join('')) || named(wordsOf(query.replace(/\.(io|com|ai|dev|org|sh)$/i, '')).join(''))
     if (exact) return exact
     if (bare.length < words.length) return named(bare.join('')) || undefined
     // A name without its company is trusted only if it is a single word. "api gateway" may not mean the AWS product.
-    return words.length === 1 ? all.find(({ name }) => name.split('-').length === 2 && VENDORS.has(name.split('-')[0]!) && name.split('-')[1] === words[0])?.id : undefined
+    return words.length === 1 && words[0] !== 'logo' ? all.find(({ name }) => name.split('-').length === 2 && VENDORS.has(name.split('-')[0]!) && name.split('-')[1] === words[0])?.id : undefined
   }
 
   /** Without a query, shows the icons the user added. */
