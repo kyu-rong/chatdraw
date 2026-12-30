@@ -56,7 +56,7 @@ export default defineConfig({
     tasks: {
       ci: { command: [], dependsOn: ['format', 'lint', 'types', 'test', 'build', 'docs:build'] },
       // It asks a person, so an earlier result says nothing.
-      look: { command: 'node look/look.ts', cache: false },
+      compare: { command: 'node look/look.ts', cache: false },
     },
   },
 })
