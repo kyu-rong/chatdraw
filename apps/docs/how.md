@@ -52,7 +52,7 @@ An arrow means "uses". `core` holds the commands and the layout, and knows nothi
 
 chatdraw exists thanks to these projects. This is what each one does in it.
 
-![web uses TanStack Hotkeys and Pretendard and other fonts, core uses Rough.js and Zod, server uses pi, the MCP SDK and ws, and icons uses Lucide and SVG Logos](picture:stack)
+![web uses TanStack Hotkeys and Pretendard and other fonts, core uses Rough.js and Zod, server uses pi, the MCP SDK and ws, and icons uses Lucide, SVG Logos and Simple Icons](picture:stack)
 
 | Project | Used for | License |
 |---|---|---|
@@ -64,6 +64,7 @@ chatdraw exists thanks to these projects. This is what each one does in it.
 | [TanStack Hotkeys](https://github.com/TanStack/hotkeys) | Keyboard shortcuts | MIT |
 | [Lucide](https://lucide.dev) | Plain icons | ISC |
 | [SVG Logos](https://github.com/gilbarbara/logos) | Product logos | CC0 |
+| [Simple Icons](https://simpleicons.org) | Product logos in one color | CC0 |
 | [Pretendard](https://github.com/orioncactus/pretendard), [Gaegu](https://fonts.google.com/specimen/Gaegu), [Gowun Batang](https://fonts.google.com/specimen/Gowun+Batang), [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum), [Jua](https://fonts.google.com/specimen/Jua), [Galmuri](https://github.com/quiple/galmuri), [D2Coding](https://github.com/naver/d2codingfont) | The letters on the screen and in drawings | OFL |
 
 Drawing by hand is inspired by [Excalidraw](https://github.com/excalidraw/excalidraw), and this site is made with [VitePress](https://github.com/vuejs/vitepress). The full licenses are inside the `chatdraw` npm package. Product logos are trademarks of their owners.

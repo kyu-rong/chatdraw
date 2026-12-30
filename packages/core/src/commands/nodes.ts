@@ -94,7 +94,11 @@ export const add_node = define({
     note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
     zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
     group: id.optional().describe('Innermost group or section that contains this box'),
-    icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"'),
+    icon: icon
+      .optional()
+      .describe(
+        'Product ("redis", "aws ecs", or "stripe logo" when its name is also an everyday word), Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"',
+      ),
     people: people.optional().describe('Only with a "people:" icon. The name of each person in the picture, in the order listed for the action, written the same way in every box'),
     emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
     scale: boxScale,
