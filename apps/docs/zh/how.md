@@ -52,7 +52,7 @@ AI 返回的不是图片，而是方框和箭头的列表。布局引擎为每�
 
 chatdraw 的诞生离不开这些开源项目。这里列出它们各自的用途。
 
-![web 使用 TanStack Hotkeys 和 Pretendard 等字体，core 使用 Rough.js 和 Zod，server 使用 pi、MCP SDK 和 ws，icons 使用 Lucide 和 SVG Logos](picture:stack)
+![web 使用 TanStack Hotkeys 和 Pretendard 等字体，core 使用 Rough.js 和 Zod，server 使用 pi、MCP SDK 和 ws，icons 使用 Lucide、SVG Logos 和 Simple Icons](picture:stack)
 
 | 项目 | 用途 | 许可证 |
 |---|---|---|
@@ -64,6 +64,7 @@ chatdraw 的诞生离不开这些开源项目。这里列出它们各自的用�
 | [TanStack Hotkeys](https://github.com/TanStack/hotkeys) | 键盘快捷键 | MIT |
 | [Lucide](https://lucide.dev) | 通用图标 | ISC |
 | [SVG Logos](https://github.com/gilbarbara/logos) | 产品标志 | CC0 |
+| [Simple Icons](https://simpleicons.org) | 单色产品标志 | CC0 |
 | [Pretendard](https://github.com/orioncactus/pretendard), [Gaegu](https://fonts.google.com/specimen/Gaegu), [Gowun Batang](https://fonts.google.com/specimen/Gowun+Batang), [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum), [Jua](https://fonts.google.com/specimen/Jua), [Galmuri](https://github.com/quiple/galmuri), [D2Coding](https://github.com/naver/d2codingfont) | 界面和图中的字体 | OFL |
 
 手动绘图的体验受到 [Excalidraw](https://github.com/excalidraw/excalidraw) 的启发，本网站使用 [VitePress](https://github.com/vuejs/vitepress) 制作。完整的许可证文本包含在 `chatdraw` npm 包中。产品标志的商标权归各公司所有。

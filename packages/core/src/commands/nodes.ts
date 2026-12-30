@@ -94,7 +94,11 @@ export const add_node = define({
     note: note.optional().describe('Role or detail shown smaller under the name, e.g. "CDN cache"'),
     zone: z.string().optional().describe('Zone id of the current template. Omit when the template has no zones.'),
     group: id.optional().describe('Innermost group or section that contains this box'),
-    icon: icon.optional().describe('Product ("redis", "aws ecs") or Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"'),
+    icon: icon
+      .optional()
+      .describe(
+        'Product ("redis", "aws ecs", or "stripe logo" when its name is also an everyday word), Lucide icon name ("user", "credit-card"), an id from search_icons, or a picture of people such as "people:meet"',
+      ),
     people: people.optional().describe('Only with a "people:" icon. The name of each person in the picture, in the order listed for the action, written the same way in every box'),
     emphasis: z.boolean().optional().describe('Use for the one thing the reader must notice'),
     scale: boxScale,
@@ -104,7 +108,9 @@ export const add_node = define({
     cell: z
       .object({ col: z.int().min(-50).max(50), row: z.int().min(-50).max(50) })
       .optional()
-      .describe('Rough grid cell. Free template only.'),
+      .describe(
+        'Rough grid cell. Free template only. A screen shows 4 columns and 5 rows at a readable size, so do not go past the fourth column: go on in the rows below, or put the boxes of a group under each other',
+      ),
     set: z.enum(['top', 'bottom']).optional().describe('Only to copy a circle of a Venn diagram. For a new one use add_set'),
     link: linkSchema.optional(),
     ...place,

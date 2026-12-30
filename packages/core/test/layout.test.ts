@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { NODE_W, Session, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Chosen, type Command, type Doc } from '../src/index.ts'
+import { NODE_W, Session, apart, groupBoxes, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Chosen, type Command, type Doc } from '../src/index.ts'
 import { ai, cloud, groupsFit, me, noOverlap, shop, web } from './helpers.ts'
 
 test('places nodes in zone order without overlap', () => {
@@ -258,4 +258,23 @@ test('a drawing flows the same way as its outline, even when its words would tur
   const chosen: Chosen = new Map()
   const outline = draw('Service name', 'What this one does', chosen)
   assert.deepEqual(order(draw('A much longer service name', 'It keeps every order that was ever made', chosen)), order(outline))
+})
+
+test('groups in neighboring rows and columns of the grid do not touch, and rows stay straight', () => {
+  const at = (id: string, col: number, row: number, group?: string): Command => ({ type: 'add_node', id, label: id, cell: { col, row }, ...(group && { group }) })
+  const groups = ['one', 'two', 'three'].map((id): Command => ({ type: 'add_group', id, label: id }))
+  const boxes = [at('hub', 0, 1), at('a', 1, 0, 'one'), at('b', 2, 0, 'one'), at('c', 1, 1, 'two'), at('d', 2, 1, 'two'), at('e', 1, 2, 'three'), at('below', 1, 3), at('beside', 3, 1)]
+  const doc = execute(emptyDoc({ template: 'free' }), [...groups, ...boxes], ai)
+  const frames = [...groupBoxes(doc)]
+  for (const [id, frame] of frames) {
+    for (const [other, box] of frames) assert.ok(id === other || apart(frame, box), `${id} and ${other}`)
+    for (const n of Object.values(doc.nodes)) assert.ok(n.group === id || apart(frame, boxOf(n)), `${id} and ${n.id}`)
+  }
+  for (const [a, b] of [
+    ['a', 'b'],
+    ['c', 'd'],
+    ['hub', 'c'],
+    ['c', 'beside'],
+  ] as const)
+    assert.equal(doc.nodes[a]!.y, doc.nodes[b]!.y)
 })

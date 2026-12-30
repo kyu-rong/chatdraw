@@ -67,6 +67,6 @@ pnpm verify   # 运行全部检查
 
 ## 致谢
 
-灵感来自 [Excalidraw](https://github.com/excalidraw/excalidraw)。AI 的连接和运行由 [pi](https://github.com/earendil-works/pi) 负责，图中使用了 [Rough.js](https://github.com/rough-stuff/rough)、[Lucide](https://lucide.dev)、[SVG Logos](https://github.com/gilbarbara/logos) 和开源字体。[完整列表和许可证](apps/docs/zh/how.md)。
+灵感来自 [Excalidraw](https://github.com/excalidraw/excalidraw)。AI 的连接和运行由 [pi](https://github.com/earendil-works/pi) 负责，图中使用了 [Rough.js](https://github.com/rough-stuff/rough)、[Lucide](https://lucide.dev)、[SVG Logos](https://github.com/gilbarbara/logos)、[Simple Icons](https://simpleicons.org) 和开源字体。[完整列表和许可证](apps/docs/zh/how.md)。
 
 [MIT 许可证](LICENSE)

@@ -67,6 +67,6 @@ pnpm verify   # 전체 검사
 
 ## 도움받은 오픈소스
 
-[Excalidraw](https://github.com/excalidraw/excalidraw)에서 영감을 받았습니다. AI 연결과 실행은 [pi](https://github.com/earendil-works/pi)가 맡고, 그림에는 [Rough.js](https://github.com/rough-stuff/rough), [Lucide](https://lucide.dev), [SVG Logos](https://github.com/gilbarbara/logos)와 공개 글꼴을 씁니다. [전체 목록과 라이선스](apps/docs/ko/how.md)도 정리해 두었습니다.
+[Excalidraw](https://github.com/excalidraw/excalidraw)에서 영감을 받았습니다. AI 연결과 실행은 [pi](https://github.com/earendil-works/pi)가 맡고, 그림에는 [Rough.js](https://github.com/rough-stuff/rough), [Lucide](https://lucide.dev), [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org)와 공개 글꼴을 씁니다. [전체 목록과 라이선스](apps/docs/ko/how.md)도 정리해 두었습니다.
 
 [MIT 라이선스](LICENSE)
