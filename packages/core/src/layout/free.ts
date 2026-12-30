@@ -1,9 +1,9 @@
-import { endOf } from '../geometry/boxes.ts'
+import { apart, around, endOf, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { boxOf, type Box } from '../geometry/geometry.ts'
 import { labelWidth } from '../routing/labels.ts'
 import { NODE_H, NODE_W, type Doc, type Node } from '../model/model.ts'
 import { flowOrder, neighbours } from './flow.ts'
-import { STEP_X, STEP_Y, nearestFree, withPositions, type Point } from './spacing.ts'
+import { MARGIN, STEP_X, STEP_Y, nearestFree, withPositions, type Point } from './spacing.ts'
 
 /** The structure without a fixed frame, and the spot next to a shape chosen by a person */
 
@@ -41,6 +41,38 @@ export function openUp(doc: Doc): Doc {
     const right = Object.values(doc.nodes).filter((n) => centerOf(n) >= b.x + b.w / 2 - 1)
     if (right.some((n) => n.pinned)) continue
     doc = withPositions(doc, new Map(right.map((n) => [n.id, { x: n.x + Math.ceil(need - gap), y: n.y }])))
+  }
+  return doc
+}
+
+/** Pushes rows and columns apart until the borders of groups do not touch. The grid leaves room for the boxes, but not for the title and the space around a group. */
+export function partGroups(doc: Doc): Doc {
+  const nodes = Object.values(doc.nodes)
+  const groups = [...groupBoxes(doc).keys()].filter((id) => nodes.some((n) => isInside(doc, n, id)))
+  if (!groups.length) return doc
+  const membersOf = (id: string) => (doc.nodes[id] ? [id] : nodes.filter((n) => isInside(doc, n, id)).map((n) => n.id))
+  const units = [...groups, ...nodes.map((n) => n.id)].map((id) => ({ id, members: membersOf(id) }))
+  const pairs = groups.flatMap((id) => units.filter((u) => u.id !== id && !u.members.some((m) => membersOf(id).includes(m))).map((u) => [{ id, members: membersOf(id) }, u] as const))
+  // Each round clears one pair for good, because everything beyond it moves along.
+  for (let round = 0; round < pairs.length; round++) {
+    const boxes = groupBoxes(doc)
+    const borderOf = (id: string) => boxes.get(id) ?? boxOf(doc.nodes[id]!)
+    let moved = false
+    for (const pair of pairs) {
+      const [a, b] = pair.map((u) => borderOf(u.id)) as [Box, Box]
+      if (apart({ x: a.x - MARGIN, y: a.y - MARGIN, w: a.w + MARGIN * 2, h: a.h + MARGIN * 2 }, b)) continue
+      const [p, q] = pair.map((u) => around(u.members.map((m) => boxOf(doc.nodes[m]!)))) as [Box, Box]
+      const [axis, size] = p.y >= q.y + q.h || q.y >= p.y + p.h ? (['y', 'h'] as const) : p.x >= q.x + q.w || q.x >= p.x + p.w ? (['x', 'w'] as const) : []
+      if (!axis) continue
+      const [first, second, from] = p[axis] < q[axis] ? [a, b, q[axis]] : [b, a, p[axis]]
+      const by = Math.ceil(first[axis] + first[size] + MARGIN - second[axis])
+      const beyond = Object.values(doc.nodes).filter((n) => boxOf(n)[axis] + boxOf(n)[size] / 2 >= from)
+      if (by <= 0 || beyond.some((n) => n.pinned)) continue
+      doc = withPositions(doc, new Map(beyond.map((n) => [n.id, { x: n.x, y: n.y, [axis]: n[axis] + by }])))
+      moved = true
+      break
+    }
+    if (!moved) break
   }
   return doc
 }

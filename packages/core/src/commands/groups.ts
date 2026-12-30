@@ -27,7 +27,7 @@ export const add_section = define({
     id: z.string().regex(/^[\w-]{1,40}$/),
     label: label.describe('Title of the figure'),
     template: z.enum(Object.keys(templates) as [string, ...string[]]),
-    side: z.enum(['right', 'below']).optional().describe('Only if the user said where to put it'),
+    side: z.enum(['right', 'below']).optional().describe('Only if the user said where to put it. Otherwise it goes where the whole drawing stays largest on screen'),
   }),
   run(doc, { side, ...input }, ctx) {
     requireNew(doc, input.id)
