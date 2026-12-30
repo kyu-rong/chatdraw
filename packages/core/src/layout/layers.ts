@@ -24,6 +24,8 @@ export interface Plan {
   order?: Map<string, number>
   /** The places that are drawn side by side */
   twins?: Twins
+  /** Leaves chains less straight, because a straight one would put a box in the way of an arrow */
+  swept?: boolean
 }
 
 interface Level {
@@ -79,7 +81,7 @@ function gridOf(blocks: Block[], columns: number, extra: number): Layout {
 
 const biggest = (blocks: Block[]) => blocks.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a))
 
-function asideOf({ blocks, links }: Level, extra: number, { mains, order }: Plan, group?: string): Layout {
+function asideOf({ blocks, links }: Level, extra: number, { mains, order, swept }: Plan, group?: string): Layout {
   const main = blocks.find((b) => b.id === mains?.get(group)) ?? biggest(blocks)
   const rest = blocks.filter((b) => b !== main)
   const side = stack(
@@ -88,6 +90,7 @@ function asideOf({ blocks, links }: Level, extra: number, { mains, order }: Plan
     true,
     extra,
     order,
+    swept,
   )
   const [h, x] = [Math.max(main.h, side.h), main.w + STEP_X - NODE_W + extra]
   const at = new Map([...side.at].map(([id, p]) => [id, { x: x + p.x, y: Math.round(p.y + (h - side.h) / 2) }]))
@@ -98,9 +101,9 @@ function arrangeLevel(doc: Doc, level: Level, way: Way, extra: number, plan: Pla
   const { blocks, links, bar } = level
   if (typeof way === 'number') return gridOf(blocks, way, extra)
   if (way === 'aside') return asideOf(level, extra, plan, group)
-  if (!bar || way !== 'down') return stack(blocks, links, way === 'down', extra, plan.order)
+  if (!bar || way !== 'down') return stack(blocks, links, way === 'down', extra, plan.order, plan.swept)
   const turned = awayFromBar(links, bar)
-  const out = stack(blocks, turned, true, extra, plan.order)
+  const out = stack(blocks, turned, true, extra, plan.order, plan.swept)
   // What was named first belongs at the top, so the sources of the bar can end up below it.
   const rank = new Map(Object.keys(doc.nodes).map((id, i) => [id, i]))
   const first = (id: string) => (rank.has(id) ? rank.get(id)! : Math.min(...Object.values(doc.nodes).flatMap((n) => (isInside(doc, n, id) ? rank.get(n.id)! : []))))

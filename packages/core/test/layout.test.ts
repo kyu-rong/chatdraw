@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { NODE_W, Session, apart, groupBoxes, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Chosen, type Command, type Doc } from '../src/index.ts'
+import { NODE_W, Session, routeEdges, apart, groupBoxes, emptyDoc, docSchema, execute, flaws, boxOf, templates, sampleDoc, tangle, type Chosen, type Command, type Doc } from '../src/index.ts'
 import { ai, cloud, groupsFit, me, noOverlap, shop, web } from './helpers.ts'
 
 test('places nodes in zone order without overlap', () => {
@@ -319,4 +319,51 @@ test('a box never ends up inside the border of a group that it does not belong t
     dishes.map((id) => s.doc.nodes[id]!.y),
     [0, 336, 448, 560, 672],
   )
+})
+
+test('steps in a row are straight below each other, also after the paths of a decision meet again', () => {
+  const steps = ['order', 'check', 'refuse', 'stock', 'cook', 'buy', 'pack', 'label', 'late', 'bike', 'car', 'deliver', 'done']
+  const links = [
+    'order check',
+    'check refuse',
+    'check stock',
+    'stock cook',
+    'stock buy',
+    'cook pack',
+    'buy pack',
+    'pack label',
+    'label late',
+    'late bike',
+    'late car',
+    'bike deliver',
+    'car deliver',
+    'deliver done',
+  ]
+  const s = new Session(emptyDoc({ template: 'flowchart' }))
+  s.submit(ai, [
+    ...steps.map((id): Command => ({ type: 'add_node', id, label: id })),
+    ...links.map((l): Command => ({ type: 'connect', id: l.replace(' ', '-'), from: l.split(' ')[0]!, to: l.split(' ')[1]! })),
+  ])
+  const routes = routeEdges(s.doc)
+  for (const id of ['order-check', 'pack-label', 'label-late', 'deliver-done']) assert.equal(routes.get(id)!.length, 2, id)
+})
+
+test('a box straight below another does not hide an arrow that skips it', () => {
+  const s = new Session(emptyDoc({ template: 'flowchart' }))
+  const links = ['0 1', '0 2', '0 3', '3 4', '2 5', '2 6', '3 6', '4 7', '5 8', '0 8', '6 9', '7 10']
+  s.submit(ai, [
+    ...Array.from({ length: 11 }, (_, i): Command => ({ type: 'add_node', id: `n${i}`, label: `Step ${i}` })),
+    ...links.map((l): Command => ({ type: 'connect', from: `n${l.split(' ')[0]}`, to: `n${l.split(' ')[1]}` })),
+  ])
+  assert.equal(flaws(s.doc), 0)
+})
+
+test('an arrow that goes back to an earlier step does not cross others for a straighter chain', () => {
+  const s = new Session(emptyDoc({ template: 'flowchart' }))
+  const links = ['open find', 'find free', 'free card', 'free wait', 'wait find', 'card lend', 'card make', 'make lend', 'lend end']
+  s.submit(ai, [
+    ...['open', 'find', 'free', 'wait', 'card', 'make', 'lend', 'end'].map((id): Command => ({ type: 'add_node', id, label: id, ...((id === 'free' || id === 'card') && { shape: 'diamond' }) })),
+    ...links.map((l): Command => ({ type: 'connect', id: l.replace(' ', '-'), from: l.split(' ')[0]!, to: l.split(' ')[1]! })),
+  ])
+  assert.equal(routeEdges(s.doc).get('wait-find')!.length, 4)
 })

@@ -66,8 +66,8 @@ export interface Block {
   h: number
 }
 
-/** Splits blocks of different sizes into columns and stacks them so that connected ones are at similar heights. order keeps blocks of one column in an order chosen earlier. */
-export function stack(input: Block[], links: Link[], down: boolean, extra: number, order?: Map<string, number>) {
+/** Splits blocks of different sizes into columns and stacks them so that connected ones are at similar heights. order keeps blocks of one column in an order chosen earlier, and swept leaves out the last step. */
+export function stack(input: Block[], links: Link[], down: boolean, extra: number, order?: Map<string, number>, swept = false) {
   // A downward layout swaps the axes, does the same calculation and swaps them back.
   const blocks = down ? input.map((b) => ({ id: b.id, w: b.h, h: b.w })) : input
   const between = down ? DOWN_GAP + extra / 2 : STEP_X - NODE_W + extra
@@ -83,25 +83,43 @@ export function stack(input: Block[], links: Link[], down: boolean, extra: numbe
     for (const b of column) (mid.set(b.id, y + b.h / 2), (y += b.h + gap))
   }
   const column = new Map(columns.flatMap((c, i) => c.map((b) => [b.id, i] as const)))
-  for (let sweep = 0; sweep < 8; sweep++) {
-    for (const blocks of sweep % 2 ? columns.toReversed() : columns) {
-      const want = new Map(
-        blocks.map((b) => {
-          const linked = links.flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : [])).filter((id) => column.get(id) !== column.get(b.id))
-          return [b.id, linked.length ? mean(linked.map((id) => mid.get(id)!)) : mid.get(b.id)!]
-        }),
-      )
-      const by = order && blocks.every((b) => order.has(b.id)) ? order : want
-      blocks.sort((a, b) => by.get(a.id)! - by.get(b.id)!)
-      let floor = -Infinity
-      for (const b of blocks) {
-        mid.set(b.id, Math.max(want.get(b.id)!, floor + b.h / 2))
-        floor = mid.get(b.id)! + b.h / 2 + gap
-      }
-      const shift = mean(blocks.map((b) => want.get(b.id)! - mid.get(b.id)!))
-      for (const b of blocks) mid.set(b.id, mid.get(b.id)! + shift)
+  /** Puts the blocks of a column level with those they are linked to, as far as they fit next to each other. */
+  const level = (blocks: Block[], linkedTo: (b: Block) => string[], order?: Map<string, number>) => {
+    const want = new Map(
+      blocks.map((b) => {
+        const linked = linkedTo(b)
+        return [b.id, linked.length ? mean(linked.map((id) => mid.get(id)!)) : mid.get(b.id)!]
+      }),
+    )
+    const by = order && blocks.every((b) => order.has(b.id)) ? order : want
+    blocks.sort((a, b) => by.get(a.id)! - by.get(b.id)!)
+    let floor = -Infinity
+    for (const b of blocks) {
+      mid.set(b.id, Math.max(want.get(b.id)!, floor + b.h / 2))
+      floor = mid.get(b.id)! + b.h / 2 + gap
     }
+    const shift = mean(blocks.map((b) => want.get(b.id)! - mid.get(b.id)!))
+    for (const b of blocks) mid.set(b.id, mid.get(b.id)! + shift)
   }
+  const partners = (id: string) => links.flatMap(([from, to]) => (from === id ? [to] : to === id ? [from] : [])).filter((other) => column.get(other) !== column.get(id))
+  for (let sweep = 0; sweep < 8; sweep++) for (const blocks of sweep % 2 ? columns.toReversed() : columns) level(blocks, (b) => partners(b.id), order)
+  // Those sweeps end between what comes before and after, which leaves a small step in every arrow of a chain.
+  // So follow the flow once more, each block level with the ones right before it, and keep that if more arrows are straight.
+  const straight = () => links.filter(([from, to]) => Math.abs(mid.get(from)! - mid.get(to)!) < 1).length
+  const [before, was] = [new Map(mid), straight()]
+  const now = new Map(columns.flatMap((c) => c.map((b, i) => [b.id, i] as const)))
+  columns.forEach((blocks, i) =>
+    level(
+      blocks,
+      (b) => {
+        const earlier = partners(b.id).filter((id) => column.get(id)! < i)
+        const last = Math.max(...earlier.map((id) => column.get(id)!))
+        return earlier.filter((id) => column.get(id) === last)
+      },
+      now,
+    ),
+  )
+  if (swept || straight() <= was) for (const [id, y] of before) mid.set(id, y)
   // Align a slightly offset box with the one before it, so the arrow has no short bend. For this it may sit a little closer to its neighbors.
   const tight = gap * 0.6
   columns.forEach((blocks, i) =>
