@@ -1,4 +1,4 @@
-import { groupBoxes, outlineBoxes, zoneBoxes } from '../geometry/boxes.ts'
+import { groupBoxes, outlineBoxes, titleBoxes, zoneBoxes } from '../geometry/boxes.ts'
 import { boxOf, type Box, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -90,7 +90,7 @@ function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Bo
 /** Positions of all arrow labels. Later labels avoid the ones already placed. */
 export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map<string, Label> {
   const lines = new Grid<Box>()
-  // What labels must avoid: nodes, and labels already placed
+  // What labels must avoid: nodes, titles of groups, and labels already placed
   const solid = new Grid<Box>()
   const put = (grid: Grid<Box>, box: Box) => grid.add(box.x, box.y, box.x + box.w, box.y + box.h, box)
   const thin = ([p, q]: Segment): Box => ({ x: Math.min(p[0], q[0]) - 1, y: Math.min(p[1], q[1]) - 1, w: Math.abs(p[0] - q[0]) + 2, h: Math.abs(p[1] - q[1]) + 2 })
@@ -107,6 +107,7 @@ export function labelsOf(doc: Doc, routes: Map<string, Pt[]>, theme: Theme): Map
       put(borders, thin(line))
   }
   for (const n of Object.values(doc.nodes)) put(solid, boxOf(n))
+  for (const title of titleBoxes(doc)) put(solid, title)
   const labels = new Map<string, Label>()
   const messages = drawnMessages(doc)
   for (const [id, { label }] of messages) if (label) (labels.set(id, label), put(solid, label))

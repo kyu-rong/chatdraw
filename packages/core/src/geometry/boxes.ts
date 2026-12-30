@@ -1,8 +1,10 @@
 import type { Doc, Group, Node } from '../model/model.ts'
 import { sectionsOf, slice, zoneKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
+import { widest } from '../model/themes.ts'
 import { boxOf, type Box } from './geometry.ts'
 import { sequenceBoxes } from './messages.ts'
+import { textWidth } from './text.ts'
 
 /** Borders of groups and zones. Layout, routing and rendering all use this calculation, so it depends on none of them. */
 
@@ -66,6 +68,16 @@ export function groupBoxes(doc: Doc): Map<string, Box> {
   }
   if (Object.keys(doc.groups).length) visit()
   return out
+}
+
+/** Where the titles of open groups are, in the theme with the widest text. */
+export function titleBoxes(doc: Doc): Box[] {
+  return [...groupBoxes(doc)].flatMap(([id, { x, y, w }]) => {
+    const { label, icon, note } = doc.groups[id]!
+    if (doc.nodes[id] || !label) return []
+    const wide = Math.max(textWidth(label, 13), note ? textWidth(note, 13) : 0) * widest.font.scale * widest.font.advance
+    return [{ x: x + 14, y: y + 10, w: Math.min(w - 28, wide + (icon ? 26 : 0)), h: note ? 36 : 18 }]
+  })
 }
 
 /** Room between an outline and its boxes. It fits below the title of a group, and beside where the title starts. */
