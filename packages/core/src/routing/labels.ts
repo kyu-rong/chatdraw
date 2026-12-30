@@ -59,7 +59,9 @@ function placeLabel(text: string, points: Pt[], lines: Grid<Box>, solid: Grid<Bo
     const flat = a[1] === b[1]
     const length = Math.hypot(b[0] - a[0], b[1] - a[1])
     for (const shape of shapes) {
-      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) {
+      // Right next to an end there may be just enough room between a shape and another line.
+      const snug = flat ? (shape.w / 2 + 2) / length : 1
+      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9, ...(snug < 0.5 ? [snug, 1 - snug] : [])]) {
         for (const side of [-1, 1]) {
           const x = a[0] + (b[0] - a[0]) * t + (flat ? 0 : -side * (shape.w / 2 + 5)) - shape.w / 2
           const y = a[1] + (b[1] - a[1]) * t + (flat ? side * (shape.h / 2 + 3) : 0) - shape.h / 2
