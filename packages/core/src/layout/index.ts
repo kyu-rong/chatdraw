@@ -4,6 +4,7 @@ import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
 import type { Doc, Edge, Node, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
+import { flaws, tangle } from '../routing/router.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
 import { arrangeFree, onlyMembers, openUp, partGroups, type Cell } from './free.ts'
 import { arrangeLanes, layoutLanes } from './lanes.ts'
@@ -130,7 +131,13 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
     const { ways, mains, order, twins } = (choice.plan ??= { mains: new Map(), order: new Map(), ...planOf(ready, bars, Boolean(templateOf(doc.meta.template).down), choice.draft) })
     const plan = { ways, mains, order, bars, twins }
     const turned = flowing(ready, plan.ways.get(undefined) === 'down')
-    return roomiest((extra) => withPositions(turned, layoutLayers(turned, plan, extra).at))
+    // A straight chain can put a box in the way of an arrow that skips it, or make an arrow that goes back cross others.
+    const laid = (swept: boolean) => roomiest((extra) => withPositions(turned, layoutLayers(turned, { ...plan, swept }, extra).at))
+    const best = laid(Boolean(choice.plan.swept))
+    if (choice.plan.swept !== undefined) return best
+    const other = laid(true)
+    choice.plan.swept = (flaws(other) - flaws(best) || tangle(other) - tangle(best)) < 0
+    return choice.plan.swept ? other : best
   }
   if (flow === 'sets') return placeInSets(doc, targets)
   ;({ doc, targets } = fillAreas(doc, targets, cells))
