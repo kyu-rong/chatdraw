@@ -103,3 +103,17 @@ test('every box gets a place of its own when a region has more zones than the on
   const [main, spare] = ['main', 'spare'].map((id) => groupBoxes(doc).get(id)!) as unknown as [Box, Box]
   assert.ok(spare.x >= main.x + main.w || spare.y >= main.y + main.h)
 })
+
+test('a bar over all zones is as wide as they are, also with nothing outside the network', () => {
+  const zones = ['a', 'b', 'c']
+  const doc = draw([
+    group('vpc'),
+    ...zones.flatMap((z) => [group(`zone-${z}`, 'vpc', 'dashed'), node(`app-${z}`, 'App', `zone-${z}`), node(`db-${z}`, 'Database', `zone-${z}`), link(`app-${z}`, `db-${z}`)]),
+    { type: 'add_node', id: 'lb', label: 'Load balancer', group: 'vpc', scale: 'wide' },
+    ...zones.map((z) => link('lb', `zone-${z}`)),
+  ])
+  const boxes = groupBoxes(doc)
+  const [a, c, lb] = [boxes.get('zone-a')!, boxes.get('zone-c')!, doc.nodes['lb']!]
+  assert.deepEqual([lb.x, lb.x + lb.w!], [a.x, c.x + c.w])
+  assert.ok(lb.y < a.y)
+})

@@ -226,7 +226,9 @@ export function planOf(real: Doc, bars: Set<string>, downOnly: boolean, draft = 
   )
   const largest = (found: { plan: Plan; size: number }[]) => found.reduce((a, b) => (b.size > a.size * worth ? b : a))
   // The same way for every group is easiest to follow.
-  const even = largest(starts.filter(({ ways }) => new Set(ways.values()).size === 1).map((plan) => ({ plan, size: zoom(plan) })))
+  const same = starts.filter(({ ways }) => new Set(ways.values()).size === 1)
+  // With a bar inside a single group, no start is the same everywhere.
+  const even = largest((same.length ? same : starts).map((plan) => ({ plan, size: zoom(plan) })))
   const mixed = largest(starts.map(climb))
   if (mixed.size <= even.size * worth) return even.plan
   // Mixed ways make some arrows go around. It has to gain more in size than it loses in longer lines.
