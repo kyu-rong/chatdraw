@@ -1,7 +1,7 @@
 import { apart, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
-import type { Doc, Edge, Scale } from '../model/model.ts'
+import type { Doc, Edge, Node, Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { arrangeColumns, spreadColumns } from './columns.ts'
@@ -12,7 +12,7 @@ import { settle } from './sections.ts'
 import { joinSequence, layoutSequence } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
 import { clearGroups, rescale, unscaled } from './scale.ts'
-import { MARGIN, SCREEN, roomiest, sized, withPositions, withWidth, type Layout } from './spacing.ts'
+import { DOWN_GAP, MARGIN, SCREEN, roomiest, sized, withPositions, withWidth, type Layout } from './spacing.ts'
 
 export { besideOf, type Cell, type Side } from './free.ts'
 
@@ -119,6 +119,7 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
   // Without cells to go by, a free drawing is tidied along its arrows.
   const flow = tidy && usual === 'free' ? 'layers' : usual
   if (flow === 'sets' && (targets.length || rewired)) doc = joinFigures(doc)
+  if (flow !== 'sets' && tidy && Object.values(doc.nodes).some(inFigure)) return aroundFigures(doc, (rest) => layOut(rest, ids, cells, rewired, rewritten, tidy, choice, bars))
   // If no person has touched it, lay out everything again for the most readable result. After that, only find places for the new nodes.
   if (Object.keys(doc.nodes).length && (tidy || ((targets.length || rewired) && untouched(doc)))) {
     if (flow === 'sets') return layoutSets(doc)
@@ -140,6 +141,24 @@ function layOut(doc: Doc, ids: string[], cells: Record<string, Cell>, rewired: b
   const placed = targets.length ? place(bare, targets, cells) : doc
   const wide = [...new Set([...targets, ...rewritten])].reduce(widen, placed)
   return beside(flow === 'free' && (targets.length || rewired) ? clearGroups(partGroups(openUp(wide))) : wide, targets)
+}
+
+const inFigure = (n: Node) => Boolean(n.set || n.in?.length)
+
+/** Tidies a Venn diagram that shares its section with other boxes. Its circles and items belong together, so they are laid out as one and go below the rest. */
+function aroundFigures(doc: Doc, layRest: (rest: Doc) => Doc): Doc {
+  const only = (keep: (n: Node) => boolean): Doc => {
+    const nodes = Object.fromEntries(Object.entries(doc.nodes).filter(([, n]) => keep(n)))
+    return { ...doc, nodes, edges: Object.fromEntries(Object.entries(doc.edges).filter(([, e]) => [e.from, e.to].every((id) => nodes[id] || doc.groups[id]))) }
+  }
+  const [rest, figures] = [layRest(only((n) => !inFigure(n))), layoutSets(joinFigures(only(inFigure)))]
+  const boxes = (d: Doc) => [...Object.values(d.nodes).map(boxOf), ...groupBoxes(d).values()]
+  const [above, below] = [boxes(rest), boxes(figures)]
+  const by = above.length
+    ? { x: Math.min(...above.map((b) => b.x)) - Math.min(...below.map((b) => b.x)), y: Math.max(...above.map((b) => b.y + b.h)) + DOWN_GAP - Math.min(...below.map((b) => b.y)) }
+    : { x: 0, y: 0 }
+  const moved = withPositions(figures, new Map(Object.values(figures.nodes).map((n) => [n.id, { x: Math.round(n.x + by.x), y: Math.round(n.y + by.y) }])))
+  return { ...doc, nodes: { ...doc.nodes, ...rest.nodes, ...moved.nodes } }
 }
 
 /** The innermost area drawn by a person around a node */
