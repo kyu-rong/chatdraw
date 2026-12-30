@@ -278,3 +278,45 @@ test('groups in neighboring rows and columns of the grid do not touch, and rows 
   ] as const)
     assert.equal(doc.nodes[a]!.y, doc.nodes[b]!.y)
 })
+
+test('a box never ends up inside the border of a group that it does not belong to', () => {
+  const dishes = ['soup', 'salad', 'pasta', 'fish', 'cake']
+  const figure: Command[] = [
+    { type: 'add_node', id: 'guest', label: 'Guest', cell: { col: 0, row: 1 } },
+    { type: 'add_node', id: 'waiter', label: 'Waiter', cell: { col: 1, row: 1 } },
+    { type: 'add_node', id: 'supplier', label: 'Supplier', cell: { col: 0, row: 2 } },
+    { type: 'connect', from: 'guest', to: 'waiter' },
+    { type: 'connect', from: 'supplier', to: 'waiter' },
+  ]
+  const group = (cell: (i: number) => object): Command[] => [
+    { type: 'add_group', id: 'dishes', label: '5 dishes' },
+    ...dishes.map((id, i): Command => ({ type: 'add_node', id, label: id, group: 'dishes', ...cell(i) })),
+    { type: 'connect', from: 'waiter', to: 'dishes' },
+  ]
+  const outside = (doc: Doc) => {
+    noOverlap(doc)
+    const border = groupBoxes(doc).get('dishes')!
+    for (const id of ['guest', 'waiter', 'supplier']) assert.ok(apart(boxOf(doc.nodes[id]!), border), `${id} is inside`)
+  }
+  for (const cell of [() => ({}), (i: number) => ({ cell: { col: 0, row: i } })]) {
+    const s = new Session(emptyDoc({ template: 'free' }))
+    s.submit(ai, figure)
+    s.submit(ai, group(cell))
+    outside(s.doc)
+    // The gap that the others left is closed.
+    const ys = dishes.map((id) => s.doc.nodes[id]!.y).sort((a, b) => a - b)
+    assert.ok(ys.every((y, i) => !i || y - ys[i - 1]! <= 112))
+  }
+  // The others move instead when the group has a fixed place.
+  const s = new Session(emptyDoc({ template: 'free' }))
+  s.submit(ai, figure)
+  s.submit(
+    ai,
+    group((i) => ({ x: 0, y: (i < 1 ? i : i + 2) * 112 })),
+  )
+  outside(s.doc)
+  assert.deepEqual(
+    dishes.map((id) => s.doc.nodes[id]!.y),
+    [0, 336, 448, 560, 672],
+  )
+})
