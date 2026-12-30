@@ -1,7 +1,7 @@
 name: Feature
 description: Suggest something new or better
 title: '[Feature] '
-labels: [enhancement]
+labels: [feature]
 body:
   - type: textarea
     id: problem

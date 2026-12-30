@@ -1,0 +1,22 @@
+# The part of chatdraw that a pull request changes. Keep the names the same as the labels on GitHub.
+'area: engine':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/core/**', 'packages/colors/**']
+'area: app':
+  - changed-files:
+      - any-glob-to-any-file: 'apps/web/**'
+'area: ai':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/server/**'
+'area: cli':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/cli/**'
+'area: people':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/people/**'
+'area: icons':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/icons/**'
+'area: docs':
+  - changed-files:
+      - any-glob-to-any-file: ['apps/docs/**', 'docs/**', 'README*']
