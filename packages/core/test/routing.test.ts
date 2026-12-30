@@ -182,21 +182,27 @@ test('an arrow turns once instead of twice where it can', () => {
   assert.equal(routeEdges(doc).get('e')!.length, 3)
 })
 
-test('a gateway sends its requests out on one side, but the ways out of a decision may part', () => {
-  const around = (labels: (string | undefined)[]) => {
-    const doc = execute(
+test('three or more arrows toward one side of a shape stay together, in order and without extra bends', () => {
+  const node = (id: string, x: number, y: number): Command => ({ type: 'add_node', id, label: id, x, y })
+  const link = (from: string, to: string, label?: string): Command => ({ type: 'connect', id: `${from}-${to}`, from, to, ...(label && { label }) })
+  const services = ['a', 'b', 'c'].map((id, i) => node(id, 360, i * 112))
+  const names = ['a', 'b', 'c']
+  // Out of a gateway, and into the place where the results come together
+  const out = routeEdges(execute(emptyDoc(), [node('gate', 0, 60), ...services, ...names.map((id) => link('gate', id))], me))
+  assert.deepEqual(new Set([...out.values()].map((p) => p[0]![0])), new Set([176]))
+  const back = routeEdges(execute(emptyDoc(), [node('serve', 720, 60), ...services, ...names.map((id) => link(id, 'serve'))], me))
+  assert.deepEqual(new Set([...back.values()].map((p) => p.at(-1)![0])), new Set([720]))
+
+  // A review: what to fix, the new version, and then the approval below them
+  const review = routeEdges(
+    execute(
       emptyDoc(),
-      [
-        { type: 'add_node', id: 'gate', label: 'Gateway', x: 0, y: 100 },
-        ...labels.flatMap((label, i): Command[] => [
-          { type: 'add_node', id: `s${i}`, label: `Service ${i}`, x: 360, y: 40 + i * 112 },
-          { type: 'connect', id: `e${i}`, from: 'gate', to: `s${i}`, ...(label && { label }) },
-        ]),
-      ],
+      [node('check', 0, 0), node('fix', 360, 0), node('print', 360, 112), link('check', 'fix', 'To fix'), link('fix', 'check', 'New version'), link('check', 'print', 'Approved')],
       me,
-    )
-    return new Set([...routeEdges(doc).values()].map(([p, q]) => (p![1] === q![1] ? 'beside' : 'below'))).size
-  }
-  assert.equal(around([undefined, undefined, undefined]), 1)
-  assert.equal(around(['a', 'b', 'c']), 2)
+    ),
+  )
+  const [fix, again, print] = ['check-fix', 'fix-check', 'check-print'].map((id) => review.get(id)!)
+  assert.deepEqual([fix!.length, again!.length, print!.length], [2, 2, 4])
+  const heights = [fix![0]!, again!.at(-1)!, print![0]!]
+  assert.ok(heights.every(([x, y], i) => x === 176 && (!i || y > heights[i - 1]![1])))
 })
