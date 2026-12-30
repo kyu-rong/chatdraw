@@ -44,7 +44,8 @@ export const lookKeys = {
   shape: ['stroke', 'fill', 'weight', 'line', 'rough', 'corners', 'opacity'],
   text: ['stroke', 'size', 'opacity'],
   edge: ['stroke', 'weight', 'line', 'rough', 'heads', 'relation', 'opacity'],
-  group: ['fill', 'line'],
+  group: ['stroke', 'fill', 'line'],
+  outline: ['stroke', 'line'],
 } satisfies Record<string, (keyof Look)[]>
 export const kindOf = (item: { id?: string; from?: string; shape?: ShapeName }): keyof typeof lookKeys => (item.from ? 'edge' : item.shape === 'text' ? 'text' : 'shape')
 /** Blocks addresses that would run a script when opened. */
@@ -141,6 +142,8 @@ export interface Group {
   folded?: boolean
   emphasis?: boolean
   fill?: string
+  /** Color of the border, which also makes it show */
+  stroke?: string
   /** The border. Without it, only the background shows the boundary. */
   line?: Look['line']
   /** The area that a person drew. It stays even with nothing inside, and grows with its contents. */

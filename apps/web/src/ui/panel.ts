@@ -83,7 +83,7 @@ export function setupPanel(edit: Editor, view: View, sync: SyncClient) {
   let sliding = false
 
   const target = (id: string) => (zoneOf(id) ? { type: 'set_zone', id: zoneOf(id)! } : { type: sync.doc.edges[id] ? 'update_edge' : sync.doc.groups[id] ? 'update_group' : 'update_node', id })
-  const kindOf = (item: Parameters<typeof kindOfShape>[0]) => (item.id && sync.doc.groups[item.id] ? 'group' : kindOfShape(item))
+  const kindOf = (item: Parameters<typeof kindOfShape>[0]) => (item.id && sync.doc.groups[item.id] ? (sync.doc.groups[item.id]!.around ? 'outline' : 'group') : kindOfShape(item))
   /** Everything selected that has a look. A section shows only its title. */
   const styled = () => {
     const { nodes, edges, groups, zones } = edit.picked

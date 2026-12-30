@@ -437,11 +437,13 @@ function groupShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       prims: [
         ...(fill ? [{ kind: 'path', d: outline, fill } as Prim] : []),
         // Without a background, a thin border still shows what is inside. A border is paler than the arrows, so that it does not look like one of them.
-        ...(group.emphasis || group.line || group.fill === 'none'
+        ...(group.emphasis || group.line || group.stroke || group.fill === 'none'
           ? traced(theme, outline, seedOf(id), {
               ...(group.emphasis
-                ? { stroke: theme.color.accent, width: theme.stroke.width * 1.8 }
-                : { stroke: group.line ? mix(theme.color.paper, theme.color.muted, 0.6) : theme.color.muted, width: group.line ? 1.4 : 1 }),
+                ? { stroke: strokeOf(group, theme), width: theme.stroke.width * 1.8 }
+                : group.stroke
+                  ? { stroke: strokeOf(group, theme), width: 1.4 }
+                  : { stroke: group.line ? mix(theme.color.paper, theme.color.muted, 0.6) : theme.color.muted, width: group.line ? 1.4 : 1 }),
               ...(dash && { dash }),
             })
           : []),
@@ -474,7 +476,7 @@ function outlineShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
   return [...outlineBoxes(doc)].map(([id, boxes]): Shape => {
     const group = doc.groups[id]!
     const { x, y, w, h } = around(boxes)
-    const color = group.emphasis ? theme.color.accent : theme.color.ink
+    const color = strokeOf(group, theme)
     const width = group.emphasis ? theme.stroke.width * 1.8 : 1.4
     const dash = dashOf(group, width)
     const members = group
@@ -494,11 +496,10 @@ function outlineShapes(doc: Doc, theme: Theme, frames: Frame[]): Shape[] {
       const [a, b] = boxes.length > 1 ? [] : members.slice(Math.floor((members.length - 1) / 2))
       const middle = a && b && b.x > a.x + a.w ? (a.x + a.w + b.x) / 2 : box.x + box.w / 2
       const at = { x: Math.round(middle - long / 2) - x, y: box.y + box.h - TAG_H / 2 - y }
-      const under = frameAt(frames, middle, box.y + box.h)?.shown ?? theme.color.paper
-      const back = group.fill && group.fill !== 'none' ? (paletteOf(theme).fills[group.fill] ?? group.fill) : under
+      const back = frameAt(frames, middle, box.y + box.h)?.shown ?? theme.color.paper
       const [ink, muted] = wordsOn(theme, back) as [string, string]
       const line = { kind: 'text', y: at.y + TAG_H / 2 } as const
-      const name = { ...line, text: title, size, weight: 600, color: group.emphasis ? theme.color.accent : ink, ...(i === 0 && { part: 'name' as const }) }
+      const name = { ...line, text: title, size, weight: 600, color: group.stroke || group.emphasis ? color : ink, ...(i === 0 && { part: 'name' as const }) }
       const text = at.x + 8 + (group.icon ? 20 : 0)
       return [
         { kind: 'path', d: roundRect(at.x, at.y, long, TAG_H, Math.min(TAG_H / 2, theme.stroke.radius)), fill: back },

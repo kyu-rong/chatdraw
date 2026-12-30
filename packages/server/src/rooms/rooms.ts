@@ -3,7 +3,25 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { FORMAT, Session, formatOf, buildScene, docSchema, emptyDoc, iconsOf, inked, isBlank, toSvg, type Actor, type DiagramInfo, type Doc, type VersionInfo } from '@chatdraw/core'
+import {
+  FORMAT,
+  Session,
+  buildScene,
+  canRead,
+  docSchema,
+  emptyDoc,
+  formatOf,
+  iconsOf,
+  inked,
+  isBlank,
+  laterFormat,
+  repair,
+  toSvg,
+  type Actor,
+  type DiagramInfo,
+  type Doc,
+  type VersionInfo,
+} from '@chatdraw/core'
 import type { IconLibrary } from '@chatdraw/icons'
 import { z } from 'zod'
 
@@ -24,10 +42,15 @@ const REQUEST_GAP_MS = 30_000
 const KEPT = 100
 
 const versionSchema = z.object({ version: z.object({ why: z.enum(['pause', 'ai', 'restore', 'named']), name: z.string().optional() }) })
-const formatSchema = z.object({ format: z.number().default(1) })
+const formatSchema = z.object({
+  format: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/)
+    .default('1.0.0'),
+})
 const iconsSchema = z.object({ icons: z.record(z.string(), z.string()).default({}) })
 
-/** A file made by a newer chatdraw. Reading it would drop what this one does not know, and the next save would lose that for good. */
+/** A file made by a newer chatdraw, in a format that this one cannot read right. */
 export class NewerFile extends Error {
   constructor(path: string) {
     super(`${path} was made with a newer chatdraw. Update with: npx chatdraw@latest`)
@@ -35,9 +58,15 @@ export class NewerFile extends Error {
 }
 
 function parsed(path: string, text: string) {
-  const file: unknown = JSON.parse(text)
-  if (formatSchema.parse(file).format > FORMAT) throw new NewerFile(path)
-  return { doc: docSchema.parse(file), icons: iconsSchema.parse(file).icons }
+  const file = JSON.parse(text) as Record<string, unknown>
+  const { format } = formatSchema.parse(file)
+  if (!canRead(format)) throw new NewerFile(path)
+  const { meta, nodes, edges, groups, zones } = docSchema.parse(file)
+  const { icons } = iconsSchema.parse(file)
+  const known = new Set(['format', 'version', 'icons', 'meta', 'nodes', 'edges', 'groups', 'zones'])
+  const more = Object.fromEntries(Object.entries(file).filter(([key]) => !known.has(key)))
+  // An older chatdraw may have removed a box without knowing what goes around it.
+  return { doc: repair({ meta, nodes, edges, groups, zones } as Doc), icons, rest: { format, more } }
 }
 
 /** One file per diagram. It can live in a project folder and be managed with Git. */
@@ -47,6 +76,8 @@ export class Rooms {
   private writes = new Map<string, Promise<void>>()
   /** The original icons used in each diagram. They never change, so they stay out of the edit history and sync. */
   private icons = new Map<string, Map<string, string>>()
+  /** The format of each file, and what this chatdraw does not know in it */
+  private rests = new Map<string, { format: string; more: Record<string, unknown> }>()
   /** The last version kept of each diagram */
   private kept = new Map<string, Promise<Doc | undefined>>()
   /** Diagrams with work that has not been kept as a version yet */
@@ -95,6 +126,7 @@ export class Rooms {
       const file = await this.read(this.path(id))
       doc = file.doc
       icons = new Map(Object.entries(file.icons))
+      this.rests.set(id, file.rest)
     } catch (error) {
       if (error instanceof NewerFile) throw error
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error(`${this.path(id)} is not a valid diagram`, { cause: error })
@@ -128,6 +160,13 @@ export class Rooms {
     return session
   }
 
+  /** What goes into a file. A file from a later format keeps that format, together with what only it knows. */
+  private fileOf(id: string, doc: Doc, icons: Record<string, string>) {
+    const { format, more } = this.rests.get(id) ?? { format: FORMAT, more: {} }
+    const later = laterFormat(FORMAT, format) !== FORMAT
+    return { format: later ? format : formatOf(doc), ...doc, ...more, icons }
+  }
+
   private save(id: string, session: Session) {
     this.timers.delete(id)
     const write = (this.writes.get(id) ?? Promise.resolve())
@@ -138,7 +177,7 @@ export class Rooms {
         const temp = `${this.path(id)}.tmp`
         const used = iconsOf(session.doc)
         const icons = Object.fromEntries([...this.icons.get(id)!].filter(([icon]) => used.has(icon)))
-        await writeFile(temp, `${JSON.stringify({ format: formatOf(session.doc), ...session.doc, icons }, null, 2)}\n`)
+        await writeFile(temp, `${JSON.stringify(this.fileOf(id, session.doc, icons), null, 2)}\n`)
         await rename(temp, this.path(id))
       })
     this.writes.set(id, write)
@@ -165,7 +204,7 @@ export class Rooms {
         await mkdir(this.past(id), { recursive: true })
         const times = await this.times(id)
         const at = Math.max(Date.now(), (times[0] ?? 0) + 1)
-        await writeFile(join(this.past(id), `${at}.json`), JSON.stringify({ format: formatOf(doc), ...doc, icons, version: { why, name } }))
+        await writeFile(join(this.past(id), `${at}.json`), JSON.stringify({ ...this.fileOf(id, doc, icons), version: { why, name } }))
         if (times.length >= KEPT) {
           const unnamed = (await this.versions(id)).filter((v) => !v.name)
           for (const v of unnamed.slice(KEPT)) await rm(join(this.past(id), `${v.at}.json`))

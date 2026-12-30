@@ -119,18 +119,30 @@ const look = lookSchema.partial().shape
 const length = z.number().positive().optional()
 
 /**
- * The format of a diagram file. Raise it only when an older chatdraw would lose something from the file or could not read it.
- * It has nothing to do with the version of chatdraw. A file without a number is format 1.
- * 2: groups with `around`
+ * The format of a diagram file, as MAJOR.MINOR.PATCH. It has nothing to do with the version of chatdraw. A file without one is 1.0.0.
+ * - MAJOR: an older chatdraw cannot read the file right, such as a new value of an existing field. It does not open the file and asks to update.
+ * - MINOR: only new fields. An older chatdraw opens the file, and keeps the fields that it does not know when it saves.
+ * - PATCH: nothing changes for a reader.
+ *
+ * 1.1.0: outlines (`around`) and border colors (`stroke`) of groups
  */
-export const FORMAT = 2
-/** The lowest format that can hold this diagram, so that a chatdraw that is only a little older still opens what it can. */
-export const formatOf = (doc: Doc) => (Object.values(doc.groups).some((g) => g.around) ? 2 : 1)
+export const FORMAT = '1.1.0'
+/** The lowest format that says everything in this diagram, so that a file does not look newer than it is. */
+export const formatOf = (doc: Doc) => (Object.values(doc.groups).some((g) => g.around || g.stroke) ? '1.1.0' : '1.0.0')
 
-/** Files can be broken by manual edits or Git merges, so they are validated when read. */
+const partsOfFormat = (format: string) => format.split('.').map(Number) as [major: number, minor: number, patch: number]
+export const canRead = (format: string) => partsOfFormat(format)[0] <= partsOfFormat(FORMAT)[0]
+/** The later one of two formats */
+export const laterFormat = (a: string, b: string) => {
+  const [x, y] = [partsOfFormat(a), partsOfFormat(b)]
+  const at = x.findIndex((n, i) => n !== y[i])
+  return at >= 0 && y[at]! > x[at]! ? b : a
+}
+
+/** Files can be broken by manual edits or Git merges, so they are validated when read. Fields from a later MINOR format stay in. */
 export const docSchema: z.ZodType<Doc, unknown> = z
   .object({
-    meta: z.object({
+    meta: z.looseObject({
       title: z.string(),
       template: z.string(),
       theme: z.string(),
@@ -141,7 +153,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
     }),
     nodes: z.record(
       id,
-      z.object({
+      z.looseObject({
         id,
         label: z.string(),
         note: z.string().optional(),
@@ -168,7 +180,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
     ),
     edges: z.record(
       id,
-      z.object({
+      z.looseObject({
         id,
         from: id,
         to: id,
@@ -185,7 +197,7 @@ export const docSchema: z.ZodType<Doc, unknown> = z
     groups: z
       .record(
         id,
-        z.object({
+        z.looseObject({
           id,
           label: z.string(),
           note: z.string().optional(),
@@ -196,17 +208,17 @@ export const docSchema: z.ZodType<Doc, unknown> = z
           folded: flag,
           emphasis: flag,
           fill: z.string().optional(),
+          stroke: look.stroke,
           line: look.line,
           box: z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() }).optional(),
           around: z.array(id).min(1).optional(),
         }),
       )
       .default({}),
-    zones: z.record(id, z.object({ id, title: z.string().optional(), x: z.number().optional(), y: z.number().optional(), w: length, h: length, hidden: flag, ...look })).default({}),
+    zones: z.record(id, z.looseObject({ id, title: z.string().optional(), x: z.number().optional(), y: z.number().optional(), w: length, h: length, hidden: flag, ...look })).default({}),
   })
   .refine((d) => Object.values(d.edges).every((e) => isEnd(d, e.from) && isEnd(d, e.to)), 'edge points to something missing')
   .refine((d) => Object.values(d.nodes).every((n) => !n.group || d.groups[n.group]), 'box points to a missing group')
-  .refine((d) => Object.values(d.groups).every((g) => g.around?.every((n) => d.nodes[n]) ?? true), 'outline goes around a missing box')
   .refine((d) => {
     for (let { parent } of Object.values(d.groups)) for (let depth = 0; parent; parent = d.groups[parent]!.parent) if (!d.groups[parent] || ++depth > 50) return false
     return true

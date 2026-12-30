@@ -88,7 +88,20 @@ test('an outline goes around the card of a folded zone, and hides when one card 
   buildScene(draw(apps, node('user'), link('user', 'scaling'), fold('vpc')))
 })
 
-test('only a diagram with an outline needs the newer format', () => {
-  assert.deepEqual([formatOf(draw()), formatOf(draw(apps))], [1, 2])
+test('the border of a group and of an outline takes a color, and an outline has no background', () => {
+  const strokes = (doc: Doc, id: string) =>
+    buildScene(doc)
+      .shapes.find((s) => s.id === id)!
+      .prims.flatMap((p) => (p.kind === 'path' && p.stroke ? [p.stroke] : []))
+  const color = '#aa3300'
+  assert.equal(strokes(draw(), 'vpc').length, 0)
+  assert.ok(strokes(draw({ type: 'update_group', id: 'vpc', stroke: color }), 'vpc').includes(color))
+  const doc = draw(apps, { type: 'update_group', id: 'scaling', stroke: color, fill: 'blue' })
+  assert.ok(strokes(doc, 'scaling').includes(color))
+  assert.equal(doc.groups['scaling']!.fill, undefined)
+})
+
+test('only a diagram with something new needs the newer format', () => {
+  assert.deepEqual([formatOf(draw()), formatOf(draw(apps)), formatOf(draw({ type: 'update_group', id: 'vpc', stroke: 'red' }))], ['1.0.0', '1.1.0', '1.1.0'])
   assert.deepEqual(docSchema.parse(JSON.parse(JSON.stringify(draw(apps)))), draw(apps))
 })

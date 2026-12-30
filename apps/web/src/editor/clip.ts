@@ -17,16 +17,16 @@ export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, 
   const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
   // A zone only has meaning inside its new section.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
-  const outlines = copied.flatMap(({ id, label, note, icon, emphasis, fill, line, around = [] }): Command[] => {
+  const outlines = copied.flatMap(({ id, label, note, icon, emphasis, stroke, line, around = [] }): Command[] => {
     const members = around.filter((n) => nodes.some((m) => m.id === n)).map(idOf)
-    return members.length > 1 ? [{ type: 'add_group', id: idOf(id), label, note, icon, emphasis, fill, line, around: members }] : []
+    return members.length > 1 ? [{ type: 'add_group', id: idOf(id), label, note, icon, emphasis, stroke, line, around: members }] : []
   })
   return [
-    ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, fill, line, box }): Command[] => [
+    ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, stroke, fill, line, box }): Command[] => [
       template
         ? { type: 'add_section', id: idOf(id), label, template }
         : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }), ...(box && { box: moved(box, by) }) },
-      ...(icon || folded || emphasis || fill || line ? [{ type: 'update_group', id: idOf(id), icon, folded, emphasis, fill, line } as Command] : []),
+      ...(icon || folded || emphasis || stroke || fill || line ? [{ type: 'update_group', id: idOf(id), icon, folded, emphasis, stroke, fill, line } as Command] : []),
     ]),
     ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
       ...n,

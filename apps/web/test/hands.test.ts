@@ -227,6 +227,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await more('newArea')
     await p.drag([250, 200], [1000, 700])
     await name('VPC', '10.0.0.0/16')
+    await look('stroke', 'blue')
     await look('line', 'dotted', 'dashed', 'solid')
     await look('fill', 'blue')
     await p.press('#panel [data-action="emphasis"]')
@@ -293,6 +294,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.key('Mod+G')
     await name('Scaling group', '2 to 6')
     await look('line', 'dashed')
+    await look('stroke', 'green')
     const { nodes, groups } = docOf(p)
     const outline = Object.values(groups).find((g) => g.around)!
     assert.deepEqual([outline.label, outline.note], ['Scaling group', '2 to 6'])

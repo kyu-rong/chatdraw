@@ -4,9 +4,10 @@ import { type Doc, type Group } from '../model/model.ts'
 import { sectionOf, sectionOfGroup, templateIn, zoneAt } from '../model/sections.ts'
 import { templates } from '../model/templates.ts'
 import { CommandError, define, drawsSets, fitting, groupOf, homeOf, nodeOf, patched, putGroup, requireNew } from './define.ts'
-import { coord, fill, icon, id, label, line, note, nullable, shapeLook, size } from './fields.ts'
+import { coord, fill, icon, id, label, line, note, nullable, shapeLook, size, stroke } from './fields.ts'
 
 const groupLook = {
+  stroke: stroke.nullable().describe('Color of the border. Leave it out unless the user asks for a color'),
   line: line
     .nullable()
     .describe(
@@ -43,7 +44,7 @@ function outline(doc: Doc, input: { id: string; label: string; around: string[];
   const { flow, zones, id } = templateIn(doc, key)
   if (zones.length || !['free', 'layers'].includes(flow)) throw new CommandError(`The "${id}" template has no outlines. Leave out "around"`)
   if (new Set(nodes.map((n) => n.group)).size < 2) throw new CommandError('The boxes in "around" are all in the same place. Put them into a normal group instead, with "group" on each box')
-  return putGroup(doc, patched({ id: input.id, label: input.label } as Group, { ...input, ...(key && { parent: key }) }))
+  return putGroup(doc, patched({ id: input.id, label: input.label } as Group, { ...fitting('outline', input), ...(key && { parent: key }) }))
 }
 
 export const add_group = define({
@@ -94,7 +95,8 @@ export const update_group = define({
     }
     if (fields.box && (key === groupId || drawsSets(doc, key))) throw new CommandError('The size of a section or a figure of a Venn diagram follows from what is inside')
     if (fields.note !== undefined || fields.parent !== undefined) ctx.rewire(key)
-    return putGroup(doc, patched(groupOf(doc, groupId), fields))
+    const group = groupOf(doc, groupId)
+    return putGroup(doc, patched(group, group.around ? fitting('outline', fields) : fields))
   },
 })
 
