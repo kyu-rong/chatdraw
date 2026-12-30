@@ -19,11 +19,14 @@ Every pull request has a picture near the top, drawn with chatdraw itself, so th
 1. Start chatdraw with a folder of its own: `PORT=4900 pnpm dlx chatdraw --no-open /tmp/pr-diagrams`
 2. Draw through MCP at `http://localhost:4900/mcp`: call `open_diagram` with the id `pr-<branch>`, then `edit_diagram`.
 3. Save the picture: `curl -f --retry 5 --retry-all-errors -o pr-<branch>.svg http://localhost:4900/thumbs/pr-<branch>.svg`
+   Then make a PNG of it, with the width and height that the SVG starts with: `<chrome> --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=<width>,<height> --screenshot=pr-<branch>.png pr-<branch>.svg`
+   Only the PNG goes into the pull request. GitHub blocks the icons of an SVG when someone clicks on it.
 4. Look at the picture. Fix it if a reader could not tell what changed.
 5. Show it to the user together with the draft of the pull request.
 
 What to draw:
 
+- All words in English, also in screenshots of the app
 - Only the parts that the pull request touches and what they connect to, in 8 boxes or fewer
 - New parts in green, changed parts in yellow, removed parts in red with a dashed border, everything else without color. Say under the picture what the colors mean
 - `sequence` when the order matters, `free` otherwise
