@@ -121,6 +121,28 @@ test('a picture of one section holds only that section, with arrows that go arou
   )
 })
 
+test('a picture of everything dragged over keeps the groups around it and the arrows to them', () => {
+  const s = new Session(emptyDoc({ template: 'free' }))
+  s.submit(me, [
+    { type: 'add_group', id: 'library', label: 'Library' },
+    { type: 'add_group', id: 'desk', label: 'Desk', parent: 'library' },
+    { type: 'add_node', id: 'lend', label: 'Lend', x: 0, y: 0, group: 'desk' },
+    { type: 'add_node', id: 'return', label: 'Return', x: 0, y: 200, group: 'desk' },
+    { type: 'add_node', id: 'shelf', label: 'Shelf', x: 400, y: 0, group: 'library' },
+    { type: 'add_node', id: 'reader', label: 'Reader', x: 900, y: 0 },
+    { type: 'connect', id: 'visits', from: 'reader', to: 'library' },
+    { type: 'connect', id: 'asks', from: 'reader', to: 'lend' },
+  ])
+  const idsOf = (scene: ReturnType<typeof buildScene>) => scene.shapes.map((x) => x.id).sort()
+  const kept = (...ids: string[]) => idsOf(pickedScene(s.doc, new Set(ids)))
+  // Dragging over an area picks the shapes, not the groups around them.
+  assert.deepEqual(kept('lend', 'return', 'shelf', 'reader'), idsOf(buildScene(s.doc)))
+  assert.deepEqual(kept('lend', 'return'), ['desk', 'lend', 'return'])
+  assert.deepEqual(kept('lend', 'shelf'), ['lend', 'shelf'], 'a group with something left out stays out')
+  assert.deepEqual(kept('reader'), ['reader'])
+  assert.deepEqual(kept('reader', 'asks'), ['asks', 'reader'], 'an arrow that is picked itself stays')
+})
+
 test('a picture of a section keeps its zones and lifelines', () => {
   const s = new Session(emptyDoc({ template: 'free' }))
   s.submit(ai, [

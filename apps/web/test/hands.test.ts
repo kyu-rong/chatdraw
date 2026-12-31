@@ -78,6 +78,28 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     for (const shape of ['pill', 'ellipse', 'diamond', 'rect']) await p.press(`#panel [data-shape="${shape}"]`)
     for (const scale of ['large', 'wide', 'normal']) await p.press(`#panel [data-scale="${scale}"]`)
   },
+  'names of groups, zones and arrows to find': async (p) => {
+    const { more, name, tool } = from(p)
+    const find = async (words: string) => {
+      await p.key('Mod+F')
+      await p.type(words)
+      const count = await p.look<string>(`document.querySelector('#find-count').textContent`)
+      await p.key('Escape')
+      await p.key('Enter')
+      const found = await p.look<string>(`document.querySelector('#label').value`)
+      await p.key('Escape')
+      return [count, found]
+    }
+    await more('newArea')
+    await p.drag([300, 250], [600, 500])
+    await name('Kitchen')
+    await tool('rect', [750, 320], [880, 390])
+    await tool('arrow', [760, 355], [590, 355])
+    await p.key('Enter')
+    await name('orders')
+    assert.deepEqual(await find('kitch'), ['1 / 1', 'Kitchen'])
+    assert.deepEqual(await find('order'), ['1 / 1', 'orders'])
+  },
   'a link, an icon and a turned box': async (p) => {
     const { tool, more, name } = from(p)
     await more('newIcon')
@@ -137,6 +159,13 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.press('#panel summary[data-glyph="sliders"]')
     await p.press('#opacity')
     await p.press('#panel [data-action="reverse"]')
+  },
+  'zooming twice without waiting for the first to finish': async (p) => {
+    const zoom = () => p.look<string>(`document.querySelector('#zoom').textContent.trim()`)
+    await p.key('Mod+-')
+    await p.key('Mod+-')
+    await new Promise((done) => setTimeout(done, 600))
+    assert.equal(await zoom(), '64%')
   },
   'where an arrow goes': async (p) => {
     const { tool, name } = from(p)
@@ -309,6 +338,42 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.press('#panel [data-action="duplicate"]')
     const all = Object.values(docOf(p).groups).filter((g) => g.around)
     assert.deepEqual([all.length, new Set(all.flatMap((g) => g.around!)).size], [2, 4])
+  },
+  'a copy of everything, with its group and the arrow to it': async (p) => {
+    const { tool, name } = from(p)
+    await tool('rect', [550, 250], [680, 320])
+    await tool('rect', [550, 380], [680, 450])
+    await p.key('Mod+A')
+    await p.key('Mod+G')
+    await name('Kitchen')
+    await tool('rect', [200, 300], [330, 370])
+    await tool('arrow', [320, 335], [528, 350])
+    await p.key('Escape')
+    await p.key('Escape')
+    await p.click([215, 312])
+    await p.press('#panel summary[data-glyph="sliders"]')
+    await p.press('#panel [data-scale="large"]')
+    await p.press('#panel summary[data-glyph="sliders"]')
+    const before = docOf(p)
+    assert.ok(before.groups[Object.values(before.edges)[0]!.to])
+    await p.key('Mod+A')
+    await p.key('Mod+D')
+    const { nodes, groups, edges } = docOf(p)
+    assert.deepEqual(
+      [nodes, groups, edges].map((all) => Object.keys(all).length),
+      [6, 2, 2],
+    )
+    const [old, copy] = [Object.values(nodes).slice(0, 3), Object.values(nodes).slice(3)]
+    assert.deepEqual(
+      copy.map((n) => [n.x - 24, n.y - 24]),
+      old.map((n) => [n.x, n.y]),
+    )
+    assert.equal(copy.filter((n) => n.group === Object.keys(groups)[1]).length, 2)
+    // One box alone stays in its group.
+    await p.key('Escape')
+    await p.click([560, 390])
+    await p.key('Mod+D')
+    assert.equal(Object.keys(docOf(p).groups).length, 2)
   },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)

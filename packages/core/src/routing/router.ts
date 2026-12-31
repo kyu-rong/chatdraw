@@ -645,6 +645,10 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
         if (cost(other, a, b, place) + OVERLAP / 2 < cost(points, a, b, place)) points = other
       }
     }
+    // Moving a path aside can leave a leg without length, and such a corner cannot be drawn.
+    points = simplify(points)
+    // Between shapes that touch, nothing is left but the point where they meet.
+    if (points.length === 1) points.push(points[0]!)
     routes.set(edge.id, points)
     place.draw(points)
   }

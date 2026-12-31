@@ -50,7 +50,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
   const agent: Actor = { kind: 'agent', id: 'agent:mcp', name: 'AI' }
   let origin = ''
   const urlOf = (id: string) => `${origin}/d/${id}`
-  const chats = new Map<string, Chat>()
+  const chats = new Map<string, Promise<Chat>>()
 
   const http = createServer(async (req, res) => {
     const send = (status: number, type: string, body: string | Buffer, headers = {}) => res.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', ...headers }).end(body)
@@ -136,6 +136,9 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     const queue = (raw: Buffer) => void early.push(raw)
     ws.on('message', queue)
     const session = await rooms.open(id)
+    const opened = chats.get(id) ?? Chat.open(ai, id, { rooms, urlOf, actor: agent }, options.dir)
+    chats.set(id, opened)
+    const chat = await opened
     const peers = members.get(id) ?? new Set()
     members.set(id, peers.add(ws))
     const toPeers = (message: ServerMessage) => {
@@ -144,9 +147,6 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     const unsubscribe = session.subscribe((change) => send({ type: 'change', ...change }))
     send({ type: 'welcome', self: actor, doc: session.doc, seq: session.seq })
 
-    const chatId = `${id}/${actor.id}`
-    const chat = chats.get(chatId) ?? new Chat(ai, id, { rooms, urlOf, actor: { kind: 'agent', id: `agent:chat:${actor.id}`, name: 'AI', onBehalfOf: actor.id } })
-    chats.set(chatId, chat)
     const leaveChat = chat.subscribe(send)
 
     const receive = (raw: Buffer) => {
@@ -158,7 +158,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       }
       if (message.type === 'undo') session.undo(actor)
       else if (message.type === 'redo') session.redo(actor)
-      else if (message.type === 'chat') void chat.send(message)
+      else if (message.type === 'chat') chat.send(message, actor)
       else if (message.type === 'chat_stop') chat.stop()
       else if (message.type === 'chat_reset') chat.reset()
       else if (message.type === 'cursor') toPeers({ type: 'cursor', actor, x: message.x, y: message.y })
@@ -186,11 +186,12 @@ export async function startServer(options: { dir: string; webRoot: string; port:
   return {
     origin,
     async close() {
-      for (const chat of chats.values()) chat.stop()
+      const saved = Promise.all([...chats.values()].map(async (chat) => (await chat).close()))
       for (const { stop } of ai.loggingIn.values()) stop.abort()
       for (const ws of sockets.clients) ws.terminate()
       http.closeAllConnections()
       http.close()
+      await saved
       await rooms.flush()
     },
   }

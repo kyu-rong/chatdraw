@@ -240,13 +240,15 @@ export class View {
     this.steered = true
     this.look(this.zoomed(sx, sy, this.camera.zoom * factor))
   }
-  private zoomed(sx: number, sy: number, want: number): Camera {
-    const at = this.toWorld(sx, sy)
+  private zoomed(sx: number, sy: number, want: number, from = this.camera): Camera {
+    const at = { x: from.x + sx / from.zoom, y: from.y + sy / from.zoom }
     const zoom = Math.min(4, Math.max(0.05, want))
     return { zoom, x: at.x - sx / zoom, y: at.y - sy / zoom }
   }
   /** Zooming with buttons or shortcuts changes smoothly around the middle of the screen. */
-  zoomTo = (zoom: number) => this.glideTo(this.zoomed(this.size.w / 2, this.size.h / 2, zoom))
+  zoomTo = (zoom: number) => this.glideTo(this.zoomed(this.size.w / 2, this.size.h / 2, zoom, this.target))
+  /** Counts from where the view is going, so pressing twice quickly zooms twice. */
+  zoomBy = (factor: number) => this.zoomTo(this.target.zoom * factor)
 
   /** Zooms while keeping that point of the screen in place. */
   closeUp = (p: { x: number; y: number }, zoom: number) => this.glideTo(this.zoomed(p.x, p.y, zoom))

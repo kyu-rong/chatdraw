@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { isBlank, type ChatItem, type ClientMessage, type Doc, type Page, type ServerMessage, type Session } from '@chatdraw/core'
-import { Agent, type AgentEvent, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { isBlank, type Actor, type ChatItem, type ClientMessage, type Doc, type Page, type ServerMessage, type Session } from '@chatdraw/core'
+import { Agent, type AgentEvent, type AgentMessage, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'
 import { agentTools, chatEdit, chatInstructions, describe, replyOf, setUp, startSchema, withIcon, type AgentContext, type AgentTool } from './agent-tools.ts'
@@ -49,10 +51,23 @@ function toPi(tool: AgentTool, diagram: string, room: Session, context: (callId:
   }
 }
 
-/** One person's conversation about one diagram. It knows nothing about the network and tells subscribers what changed. */
+/** What a file of a conversation holds: what the person sees, and what the AI remembers. */
+const savedSchema = z.object({ items: z.array(z.looseObject({ role: z.string() })), messages: z.array(z.looseObject({ role: z.string() })) })
+
+/** Each request carries the whole diagram as it was then. Only the current one matters after a restart, and it comes with the next request. */
+const withoutDiagram = (message: AgentMessage): AgentMessage => {
+  if (message.role !== 'user' || typeof message.content === 'string') return message
+  return { ...message, content: message.content.map((c) => (c.type === 'text' ? { ...c, text: c.text.replace(/^<diagram>.*<\/diagram>\n/, '') } : c)) }
+}
+
+/** The conversation about one diagram, kept in a file next to it. It knows nothing about the network and tells subscribers what changed. */
 export class Chat {
-  // ponytail: conversations live only in memory. Use pi's session storage if they must survive a restart.
   private items: ChatItem[] = []
+  /** What the AI remembers from before the last start */
+  private remembered: AgentMessage[] = []
+  private path: string
+  private running?: Promise<void>
+  private saving = Promise.resolve()
   private busy = false
   private request = ''
   /** The web pages read for this request */
@@ -67,10 +82,56 @@ export class Chat {
   private diagram: string
   private context: AgentContext
 
-  constructor(ai: Ai, diagram: string, context: AgentContext) {
+  private constructor(ai: Ai, diagram: string, context: AgentContext, dir: string) {
     this.ai = ai
     this.diagram = diagram
     this.context = context
+    this.path = join(dir, '.chats', `${diagram}.json`)
+  }
+
+  static async open(ai: Ai, diagram: string, context: AgentContext, dir: string) {
+    const chat = new Chat(ai, diagram, context, dir)
+    await chat.load()
+    return chat
+  }
+
+  private async load() {
+    try {
+      const { items, messages } = savedSchema.parse(JSON.parse(await readFile(this.path, 'utf8')))
+      this.items = items as unknown as ChatItem[]
+      this.remembered = (messages as unknown as AgentMessage[]).map(withoutDiagram)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+      // The drawing still opens. The file is set aside, so that a new conversation does not overwrite it.
+      console.error(`${this.path} is not a valid conversation:`, error)
+      await rename(this.path, `${this.path}.broken`).catch(() => {})
+    }
+  }
+
+  /** Saves between requests only, when every tool call has its result. Otherwise the AI could not go on from the file. */
+  private save() {
+    // The instructions and the tools come from this version of chatdraw, not from the file.
+    const messages = (this.agent?.state.messages ?? this.remembered).filter((m) => m.role !== 'system')
+    const text = this.items.length ? JSON.stringify({ items: this.items, messages }) : undefined
+    this.saving = this.saving
+      .then(async () => {
+        if (!text) return await rm(this.path, { force: true })
+        const dir = dirname(this.path)
+        await mkdir(dir, { recursive: true, mode: 0o700 })
+        // Diagrams can live in a project managed with Git. Conversations should not get in there by accident.
+        await writeFile(join(dir, '.gitignore'), '*\n')
+        await writeFile(`${this.path}.tmp`, text, { mode: 0o600 })
+        await rename(`${this.path}.tmp`, this.path)
+      })
+      .catch((error) => console.error('Failed to save the conversation:', error))
+  }
+
+  /** Stops, and waits until the conversation is saved. */
+  async close() {
+    this.stop()
+    // An AI that does not stop in time must not keep chatdraw from closing.
+    await Promise.race([this.running, new Promise((done) => setTimeout(done, 2000).unref())])
+    await this.saving
   }
 
   subscribe(listener: (message: ChatMessage) => void) {
@@ -88,9 +149,15 @@ export class Chat {
     this.emit(this.items.length - 1)
   }
 
-  async send({ text, model: modelId, effort, selected, images = [], retry }: Extract<ClientMessage, { type: 'chat' }>) {
+  /** actor is the person who asks. Only that person can undo what the AI draws for it. */
+  send(message: Extract<ClientMessage, { type: 'chat' }>, actor: Actor) {
     if (this.busy) return
     this.busy = true
+    this.context = { ...this.context, actor: { kind: 'agent', id: `agent:chat:${actor.id}`, name: 'AI', onBehalfOf: actor.id } }
+    this.running = this.answer(message)
+  }
+
+  private async answer({ text, model: modelId, effort, selected, images = [], retry }: Extract<ClientMessage, { type: 'chat' }>) {
     this.request = randomUUID()
     this.sources.clear()
     // Trying again replaces the error, so that the same question does not pile up.
@@ -98,6 +165,7 @@ export class Chat {
       this.items.pop()
       this.emit()
     } else this.push({ role: 'user', text, ...(images.length && { images }) })
+    this.save()
     let agent: Agent | undefined
     try {
       const model = await findModel(this.ai, modelId)
@@ -127,6 +195,7 @@ export class Chat {
       if (agent === this.agent) {
         this.busy = false
         this.emit()
+        this.save()
       }
     }
   }
@@ -142,8 +211,10 @@ export class Chat {
     this.agent?.abort()
     this.agent = undefined
     this.items = []
+    this.remembered = []
     this.busy = false
     this.emit(0)
+    this.save()
   }
 
   private create(model: Agent['state']['model'], session: Session) {
@@ -198,7 +269,7 @@ export class Chat {
       ...(mayAsk ? [askUser((question) => agent === this.agent && this.push({ role: 'question', ...question }))] : []),
     ]
     const agent = new Agent({
-      initialState: { systemPrompt: chatInstructions, model },
+      initialState: { systemPrompt: chatInstructions, model, messages: this.remembered },
       streamFn: this.ai.models.streamSimple.bind(this.ai.models),
       identity: { attribution: null },
       sessionId: randomUUID(),
