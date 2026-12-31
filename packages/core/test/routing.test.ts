@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Grid, NODE_H, NODE_W, Session, apart, buildScene, emptyDoc, execute, routeEdges, titleBoxes, widest, type Command, type Pt } from '../src/index.ts'
+import { Grid, NODE_H, NODE_W, Session, apart, buildScene, emptyDoc, execute, groupBoxes, routeEdges, titleBoxes, widest, type Command, type Pt } from '../src/index.ts'
 import { labelsOf } from '../src/routing/labels.ts'
 import { ai, cloud, me, shop, web } from './helpers.ts'
 
@@ -245,4 +245,16 @@ test('a long arrow stays clear of the shapes it passes, without more bends', () 
   const points = routeEdges(doc).get('copies')!
   assert.equal(points.length, 3)
   for (const [x] of points.slice(0, 2)) assert.ok(94 - x >= 12, `${x} is too close`)
+})
+
+test('an arrow that has to pass a title turns before it enters the group', () => {
+  const box = (id: string, x: number, y: number, group?: string): Command => ({ type: 'add_node', id, label: id, x, y, ...(group && { group }) })
+  const doc = execute(
+    emptyDoc({ template: 'free' }),
+    [{ type: 'add_group', id: 'south', label: 'South branch', note: 'Open day and night' }, box('gate', 0, 0), box('door', 68, 176, 'south'), { type: 'connect', id: 'in', from: 'gate', to: 'door' }],
+    ai,
+  )
+  const points = routeEdges(doc).get('in')!
+  assert.equal(points.length, 4)
+  assert.ok(points[1]![1] < groupBoxes(doc).get('south')!.y)
 })

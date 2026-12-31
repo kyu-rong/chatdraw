@@ -365,11 +365,15 @@ class Surroundings {
     return count
   }
 
+  /** Counts every part of the path that touches a title. If the last part has to, the one before it can still stay clear. */
   overTitle(points: Pt[]) {
-    let hit = false
-    for (const [p, q] of segments(points))
+    let parts = 0
+    for (const [p, q] of segments(points)) {
+      let hit = false
       this.titles.near(Math.min(p[0], q[0]) - 4, Math.min(p[1], q[1]) - 4, Math.max(p[0], q[0]) + 4, Math.max(p[1], q[1]) + 4, (t) => (hit ||= segmentHitsNode(p, q, t, 4)))
-    return hit ? TITLED : 0
+      if (hit) parts++
+    }
+    return parts * TITLED
   }
 
   /** Detour heights that avoid every obstacle between two nodes */
