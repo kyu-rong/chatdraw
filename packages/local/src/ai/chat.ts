@@ -5,10 +5,9 @@ import { isBlank, type Actor, type ChatItem, type ClientMessage, type Doc, type 
 import { Agent, type AgentEvent, type AgentMessage, type AgentTool as PiTool } from '@earendil-works/pi-agent-core'
 import { clampThinkingLevel, cleanupSessionResources } from '@earendil-works/pi-ai'
 import { z } from 'zod'
-import { agentTools, chatEdit, chatInstructions, describe, replyOf, setUp, startSchema, withIcon, type AgentContext, type AgentTool } from './agent-tools.ts'
+import { Outline, agentTools, chatEdit, chatInstructions, describe, replyOf, setUp, startSchema, withIcon, type AgentContext, type AgentTool } from '@chatdraw/tools'
 import { findModel, type Ai } from './ai.ts'
 import { Drawing } from './drawing.ts'
-import { Outline } from './outline.ts'
 import { askUser } from './question.ts'
 import { webSearch } from './web-search.ts'
 

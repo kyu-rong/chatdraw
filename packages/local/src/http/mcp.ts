@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { agentTools, instructions, type AgentContext } from '../ai/agent-tools.ts'
+import { agentTools, instructions, type AgentContext } from '@chatdraw/tools'
 
 /** Wraps the tool definitions in MCP format. All state is in Rooms, so it can be created for every request. */
 export async function handleMcp(req: IncomingMessage, res: ServerResponse, ctx: AgentContext) {

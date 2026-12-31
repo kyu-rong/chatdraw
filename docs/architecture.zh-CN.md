@@ -10,7 +10,7 @@
 
 `apps/` 存放在浏览器中打开的内容：`web` 是编辑器，`docs` 是网站。`packages/` 存放供其他代码使用的内容。
 
-![cli 引用 server 和 icons，server 引用 core 和 icons，web 引用 core，cli 还包含构建好的网页文件](images/packages.svg)
+![cli 引用 local 和 icons，local 引用 tools 和 icons，tools 和 web 引用 core，cli 还包含构建好的网页文件](images/packages.svg)
 
 `core` 不涉及浏览器、网络、文件或 AI。只有 `cli` 会发布到 npm，其他包都打包在其中。
 
@@ -18,7 +18,7 @@
 
 每个文件夹只能引用位于其上方的文件夹，由 `pnpm lint` 检查。
 
-![core：model、geometry、routing、layout、commands、render。server：rooms、ai、http。web：shared、canvas、editor、ui、chat](images/layers.svg)
+![core：model、geometry、routing、layout、commands、render。local：rooms、ai、http。web：shared、canvas、editor、ui、chat](images/layers.svg)
 
 ## 内置聊天
 
@@ -50,7 +50,7 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 | 布局方式 | `core/src/layout` |
 | 网站页面 | `apps/docs`，三种语言都要写 |
 | 语言 | `core/src/model/locale.ts` |
-| AI 工具 | `server/src/ai/agent-tools.ts` |
+| AI 工具 | `tools/src/agent-tools.ts` |
 | 人物的动作 | `people/src/scenes` |
 | 人物的衣服、发型、表情和手势 | `people/src/clothes`、`people/src/body` |
 | 人物图片的颜色 | `colors/src`：有含义的颜色放在 `semantic.ts`，单纯的颜色放在 `palette.ts` |

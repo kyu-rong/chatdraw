@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { IconLibrary } from '@chatdraw/icons'
-import { createAi, startServer } from '@chatdraw/server'
+import { createAi, startServer } from '@chatdraw/local'
 import chatdraw from '../package.json' with { type: 'json' }
 import { welcome } from './welcome.ts'
 import { words } from './words.ts'
