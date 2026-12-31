@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { IconLibrary } from '@chatdraw/icons'
 import { createAi, startServer } from '@chatdraw/server'
+import chatdraw from '../package.json' with { type: 'json' }
 import { welcome } from './welcome.ts'
 import { words } from './words.ts'
 
@@ -20,12 +21,15 @@ function open(url: string) {
     .unref()
 }
 
-/** If chatdraw is already running, open it instead of starting another one. */
+/** The version of the chatdraw that is already running, or undefined if something else uses the port. Up to 0.3.7 it did not tell its version, so that is empty. */
 const running = async (url: string) => {
+  const ask = (path: string) => fetch(url + path, { signal: AbortSignal.timeout(2000) })
   try {
-    return Array.isArray(await (await fetch(`${url}/api/diagrams`, { signal: AbortSignal.timeout(2000) })).json())
+    if (!Array.isArray(await (await ask('/api/diagrams')).json())) return
+    const answer = await ask('/api/version')
+    return answer.ok ? await answer.text() : ''
   } catch {
-    return false
+    return
   }
 }
 
@@ -37,6 +41,7 @@ try {
     ai: createAi(join(home, 'credentials.json')),
     icons: new IconLibrary(join(home, 'icons')),
     port,
+    version: chatdraw.version,
     // During development Vite stands in front, so its address is the one to announce.
     origin: process.env['CHATDRAW_ORIGIN'],
   })
@@ -47,9 +52,15 @@ try {
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
   const url = `http://localhost:${port}`
-  if (await running(url)) {
+  const version = await running(url)
+  if (version === chatdraw.version) {
+    // Open it instead of starting another one.
     console.log(welcome(url, true))
     open(url)
+  } else if (version !== undefined) {
+    // An update does not reach a program that is already running. It is not stopped from here, because someone may be drawing in it.
+    console.error(words.otherVersion(version, chatdraw.version, url))
+    process.exitCode = 1
   } else {
     console.error(words.portUsed(port, process.platform === 'win32' ? '$env:PORT=4848; npx chatdraw' : 'PORT=4848 npx chatdraw'))
     process.exitCode = 1

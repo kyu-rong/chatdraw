@@ -44,7 +44,7 @@ async function readJson(req: IncomingMessage, limit = 10_000): Promise<unknown> 
   }
 }
 
-export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai; icons: IconLibrary; origin?: string | undefined }) {
+export async function startServer(options: { dir: string; webRoot: string; port: number; ai: Ai; icons: IconLibrary; version?: string; origin?: string | undefined }) {
   const { ai } = options
   const rooms = new Rooms(options.dir, options.icons)
   const agent: Actor = { kind: 'agent', id: 'agent:mcp', name: 'AI' }
@@ -57,6 +57,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
     try {
       if (!isLocal(req)) return send(403, 'text/plain', 'Forbidden')
       const url = new URL(req.url ?? '/', 'http://localhost')
+      if (url.pathname === '/api/version') return send(200, 'text/plain', options.version ?? '', { 'cache-control': 'no-store' })
       if (url.pathname === '/mcp') return await handleMcp(req, res, { rooms, actor: agent, urlOf })
       if (url.pathname === '/api/icons' && req.method === 'POST') {
         const { name, svg } = ((await readJson(req, 500_000)) ?? {}) as { name?: unknown; svg?: unknown }
