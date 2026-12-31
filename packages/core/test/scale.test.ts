@@ -138,3 +138,31 @@ test('nothing touches the border of a group that stands out', () => {
   const box = groupBoxes(doc).get('agent')!
   assert.ok(box.y - boxOf(doc.nodes['member']!).y - 72 >= 32 && doc.nodes['context']!.y - box.y - box.h >= 32)
 })
+
+test('with a large box, tidying again changes nothing and adding a box keeps the columns', () => {
+  const boxes = [
+    ['web', 'edge'],
+    ['order', 'service'],
+    ['pay', 'service'],
+    ['db', 'data'],
+  ] as const
+  const links = ['web>order', 'order>pay', 'order>db'].map((e): Command => ({ type: 'connect', from: e.split('>')[0]!, to: e.split('>')[1]! }))
+  let doc = execute(
+    emptyDoc({ template: 'web-service' }),
+    [...boxes.map(([id, zone]): Command => ({ type: 'add_node', id, label: id, zone, ...(id === 'order' && { scale: 'large' }) })), ...links],
+    ai,
+  )
+  doc = execute(
+    doc,
+    [
+      { type: 'add_node', id: 'log', label: 'log', zone: 'data' },
+      { type: 'connect', from: 'pay', to: 'log' },
+    ],
+    ai,
+  )
+  const middle = (id: string) => boxOf(doc.nodes[id]!).x + boxOf(doc.nodes[id]!).w / 2
+  assert.equal(middle('order'), middle('pay'))
+  assert.equal(middle('db'), middle('log'))
+  const once = execute(doc, [{ type: 'tidy' }], me)
+  assert.deepEqual(execute(once, [{ type: 'tidy' }], me).nodes, once.nodes)
+})
