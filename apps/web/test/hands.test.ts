@@ -310,6 +310,42 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     const all = Object.values(docOf(p).groups).filter((g) => g.around)
     assert.deepEqual([all.length, new Set(all.flatMap((g) => g.around!)).size], [2, 4])
   },
+  'a copy of everything, with its group and the arrow to it': async (p) => {
+    const { tool, name } = from(p)
+    await tool('rect', [550, 250], [680, 320])
+    await tool('rect', [550, 380], [680, 450])
+    await p.key('Mod+A')
+    await p.key('Mod+G')
+    await name('Kitchen')
+    await tool('rect', [200, 300], [330, 370])
+    await tool('arrow', [320, 335], [528, 350])
+    await p.key('Escape')
+    await p.key('Escape')
+    await p.click([215, 312])
+    await p.press('#panel summary[data-glyph="sliders"]')
+    await p.press('#panel [data-scale="large"]')
+    await p.press('#panel summary[data-glyph="sliders"]')
+    const before = docOf(p)
+    assert.ok(before.groups[Object.values(before.edges)[0]!.to])
+    await p.key('Mod+A')
+    await p.key('Mod+D')
+    const { nodes, groups, edges } = docOf(p)
+    assert.deepEqual(
+      [nodes, groups, edges].map((all) => Object.keys(all).length),
+      [6, 2, 2],
+    )
+    const [old, copy] = [Object.values(nodes).slice(0, 3), Object.values(nodes).slice(3)]
+    assert.deepEqual(
+      copy.map((n) => [n.x - 24, n.y - 24]),
+      old.map((n) => [n.x, n.y]),
+    )
+    assert.equal(copy.filter((n) => n.group === Object.keys(groups)[1]).length, 2)
+    // One box alone stays in its group.
+    await p.key('Escape')
+    await p.click([560, 390])
+    await p.key('Mod+D')
+    assert.equal(Object.keys(docOf(p).groups).length, 2)
+  },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)
     await p.language('ko')

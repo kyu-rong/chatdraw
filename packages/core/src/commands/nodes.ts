@@ -129,7 +129,7 @@ export const add_node = define({
       // Even in a diagram that has been reordered, a new shape goes on top.
       const z = Math.max(0, ...Object.values(doc.nodes).map((n) => n.z ?? 0))
       // A copy comes with the size that its scale already gave it.
-      const sized = input.w !== undefined && scale !== 'normal' ? scale : undefined
+      const sized = (input.w !== undefined || ctx.actor.kind === 'human') && scale !== 'normal' ? scale : undefined
       const next = putPeople(
         doc,
         patched({ id: input.id, label: input.label, x, y, pinned: true } as Node, {

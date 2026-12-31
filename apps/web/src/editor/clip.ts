@@ -5,15 +5,34 @@ import { depthOf, lookOf, moved } from './shapes.ts'
 export interface Clip {
   nodes: Node[]
   edges: Edge[]
-  /** Sections that are included whole, and the groups inside. The copy becomes a new section. */
+  /** Groups and sections that are included whole, and the groups inside. */
   groups?: Group[]
 }
 /** Commands that draw the shapes and the arrows between them again under new ids */
 export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {
   const idOf = (id: string) => ids.get(id) ?? ids.set(id, crypto.randomUUID()).get(id)!
   // An outer group has to be there before the ones inside it.
-  const groups = copied.filter((g) => !g.around).toSorted((a, b) => depthOf(a, copied) - depthOf(b, copied))
-  const cloned = new Set(groups.map((g) => g.id))
+  const cloned = new Set<string>()
+  /** The structure around a copied group, unless it is inside a copied section */
+  const target = (g: Group): ReturnType<typeof templateIn> | undefined => {
+    if (g.template) return
+    const outer = copied.find((o) => o.id === g.parent)
+    return outer ? target(outer) : templateIn(doc, sectionOfGroup(doc, g.parent))
+  }
+  const groups = copied
+    .filter((g) => !g.around)
+    .toSorted((a, b) => depthOf(a, copied) - depthOf(b, copied))
+    // A structure with zones has no groups, so only the boxes arrive there.
+    .filter((g) => !target(g)?.zones.length && cloned.add(g.id))
+  /** Whether an arrow can end there. If the engine refused one arrow, nothing would be pasted. */
+  const joins = (id: string, other: string) => {
+    const group = copied.find((g) => g.id === id)
+    if (!group) return true
+    if (group.around) return !group.around.includes(other)
+    // A box that was moved into the group its arrow points to
+    for (let g = nodes.find((n) => n.id === other)?.group ?? other; g; g = copied.find((o) => o.id === g)?.parent ?? '') if (g === id) return false
+    return cloned.has(id) && !['sequence', 'sets'].includes(target(group)?.flow ?? '')
+  }
   const home = (group: string | undefined) => (group && cloned.has(group) ? { group: idOf(group) } : group && doc.groups[group] ? { group } : {})
   // A zone only has meaning inside its new section.
   const zoneIn = (n: Node) => (n.zone && n.group && cloned.has(n.group) ? { zone: n.zone } : {})
@@ -25,7 +44,14 @@ export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, 
     ...groups.flatMap(({ id, label, template, parent, icon, note, folded, emphasis, stroke, fill, line, box }): Command[] => [
       template
         ? { type: 'add_section', id: idOf(id), label, template }
-        : { type: 'add_group', id: idOf(id), label, ...(parent && { parent: cloned.has(parent) ? idOf(parent) : parent }), ...(note && { note }), ...(box && { box: moved(box, by) }) },
+        : {
+            type: 'add_group',
+            id: idOf(id),
+            label,
+            ...(parent && (cloned.has(parent) ? { parent: idOf(parent) } : doc.groups[parent] && { parent })),
+            ...(note && { note }),
+            ...(box && { box: moved(box, by) }),
+          },
       ...(icon || folded || emphasis || stroke || fill || line ? [{ type: 'update_group', id: idOf(id), icon, folded, emphasis, stroke, fill, line } as Command] : []),
     ]),
     ...nodes.map(({ zone: _zone, pinned: _pinned, z: _z, group, in: sets, ...n }): Command => ({
@@ -40,6 +66,7 @@ export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, 
     })),
     ...outlines,
     ...edges.flatMap(({ from, to, label, dashed, emphasis, route, sides, labelAt, ...e }): Command[] => {
+      if (!joins(from, to) || !joins(to, from)) return []
       // A message to itself only has meaning in a sequence, and a relation to itself only between tables.
       const { group, columns } = nodes.find((n) => n.id === from) ?? {}
       if (from === to && !columns && !(group && cloned.has(group)) && templateIn(doc, sectionOfGroup(doc, group)).flow !== 'sequence') return []
