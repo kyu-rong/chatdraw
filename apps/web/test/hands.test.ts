@@ -78,6 +78,28 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     for (const shape of ['pill', 'ellipse', 'diamond', 'rect']) await p.press(`#panel [data-shape="${shape}"]`)
     for (const scale of ['large', 'wide', 'normal']) await p.press(`#panel [data-scale="${scale}"]`)
   },
+  'names of groups, zones and arrows to find': async (p) => {
+    const { more, name, tool } = from(p)
+    const find = async (words: string) => {
+      await p.key('Mod+F')
+      await p.type(words)
+      const count = await p.look<string>(`document.querySelector('#find-count').textContent`)
+      await p.key('Escape')
+      await p.key('Enter')
+      const found = await p.look<string>(`document.querySelector('#label').value`)
+      await p.key('Escape')
+      return [count, found]
+    }
+    await more('newArea')
+    await p.drag([300, 250], [600, 500])
+    await name('Kitchen')
+    await tool('rect', [750, 320], [880, 390])
+    await tool('arrow', [760, 355], [590, 355])
+    await p.key('Enter')
+    await name('orders')
+    assert.deepEqual(await find('kitch'), ['1 / 1', 'Kitchen'])
+    assert.deepEqual(await find('order'), ['1 / 1', 'orders'])
+  },
   'a link, an icon and a turned box': async (p) => {
     const { tool, more, name } = from(p)
     await more('newIcon')
