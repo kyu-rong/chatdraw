@@ -280,7 +280,8 @@ export function arrangeNear(doc: Doc, targets: string[]): Doc {
     const following =
       prev &&
       after
-        .map((n) => doc.nodes[n]!)
+        // An arrow can also end at a group, which has no place in this order.
+        .flatMap((n) => doc.nodes[n] ?? [])
         .find((n) => {
           const gap = n[along] - anchor[along] - (doc.meta.down ? anchor.h : anchor.w)
           return placed.has(n.id) && !n.pinned && !pushed.has(n.id) && gap >= 0 && gap < step + MARGIN * 2

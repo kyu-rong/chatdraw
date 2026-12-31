@@ -138,6 +138,13 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.press('#opacity')
     await p.press('#panel [data-action="reverse"]')
   },
+  'zooming twice without waiting for the first to finish': async (p) => {
+    const zoom = () => p.look<string>(`document.querySelector('#zoom').textContent.trim()`)
+    await p.key('Mod+-')
+    await p.key('Mod+-')
+    await new Promise((done) => setTimeout(done, 600))
+    assert.equal(await zoom(), '64%')
+  },
   'where an arrow goes': async (p) => {
     const { tool, name } = from(p)
     await tool('rect', [300, 250], [440, 330])

@@ -105,6 +105,8 @@ function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewir
   if (!scales.size) return layOut(doc, ids, cells, rewired, rewritten, tidy, choice)
   const plain = { ...doc, nodes: { ...doc.nodes } }
   for (const id of scales.keys()) if (afresh || ids.includes(id)) plain.nodes[id] = unscaled(doc.nodes[id]!)
+  // Columns continue from where the boxes are, so what already moved aside for a large box would move again.
+  if (afresh && templateOf(doc.meta.template).flow === 'columns') ids = Object.keys(doc.nodes)
   // Bars go last, because they are measured against the final place of the others.
   const order = [...scales].sort(([, a], [, b]) => Number(a === 'wide') - Number(b === 'wide'))
   return order.reduce((d, [id, scale]) => rescale(d, id, scale), layOut(plain, ids, cells, rewired, rewritten, tidy, choice, new Set(order.flatMap(([id, scale]) => (scale === 'wide' ? [id] : [])))))

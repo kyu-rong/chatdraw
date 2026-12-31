@@ -126,3 +126,26 @@ test('an arrow can be drawn two-way or as a failure path in one command', () => 
   const { heads, dashed, stroke } = doc.edges['a-b']!
   assert.deepEqual({ heads, dashed, stroke }, { heads: 'both', dashed: true, stroke: 'red' })
 })
+
+test('after a person moved a box, a new box can have an arrow to a group', () => {
+  let doc = execute(
+    emptyDoc({ template: 'cloud' }),
+    [
+      { type: 'add_group', id: 'kitchen', label: 'Kitchen' },
+      { type: 'add_node', id: 'oven', label: 'Oven', group: 'kitchen' },
+      { type: 'add_node', id: 'guest', label: 'Guest' },
+    ],
+    ai,
+  )
+  doc = execute(doc, [{ type: 'update_node', id: 'guest', x: -500, y: 0 }], me)
+  doc = execute(
+    doc,
+    [
+      { type: 'add_node', id: 'waiter', label: 'Waiter' },
+      { type: 'connect', from: 'guest', to: 'waiter' },
+      { type: 'connect', from: 'waiter', to: 'kitchen' },
+    ],
+    ai,
+  )
+  assert.ok(doc.nodes['waiter'])
+})
