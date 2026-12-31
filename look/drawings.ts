@@ -33,6 +33,22 @@ const dishes = ['수프', '샐러드', '파스타', '생선', '케이크'].map((
 const riders = ['민지', '준호', '서연', '도윤'].map((label, i) => box(`rider${i}`, label, { group: 'riders', icon: 'bike' }))
 
 export const drawings: Record<string, Drawing> = {
+  'a long arrow past other boxes': {
+    template: 'free',
+    steps: [
+      {
+        byHand: [
+          box('loans', '대출 기록', { x: 0, y: 0 }),
+          box('shelf', '서가', { x: 96, y: 148 }),
+          box('desk', '안내 데스크', { x: 94, y: 296 }),
+          box('copy', '대출 기록 사본', { x: 98, y: 444 }),
+          arrow('shelf', 'desk'),
+          arrow('desk', 'copy'),
+          arrow('loans', 'copy', '복제'),
+        ],
+      },
+    ],
+  },
   'a group added to a drawing': { template: 'free', steps: [kitchen, [group('menu', '5가지 메뉴'), ...dishes, arrow('cook', 'menu', '조리')]] },
   'an arrow past the title of a group': {
     template: 'free',
