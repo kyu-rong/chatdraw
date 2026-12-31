@@ -12,10 +12,10 @@ import { WebSocket } from 'ws'
 import { createAi, startServer } from '../src/index.ts'
 
 /** Starts a separate server for each test file, so files can run in parallel without affecting each other. */
-export async function start() {
+export async function start(folder?: string) {
   const faux = fauxProvider({ provider: 'faux' })
   const mcp = new Client({ name: 'test', version: '0' })
-  const dir = await mkdtemp(join(tmpdir(), 'chatdraw-'))
+  const dir = folder ?? (await mkdtemp(join(tmpdir(), 'chatdraw-')))
   const ai = createAi(join(dir, 'keys', 'credentials.json'), join(import.meta.dirname, 'fake-claude.mjs'), join(import.meta.dirname, 'fake-codex.mjs'))
   for (const [provider, ids] of Object.entries(ai.offered)) for (const id of ids) assert.ok(ai.models.getModel(provider, id), id)
   ;(ai.models as ReturnType<typeof createModels>).setProvider(faux.provider)
