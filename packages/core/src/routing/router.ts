@@ -15,6 +15,8 @@ const CLEAR = 12
 const OVERLAP = 600
 /** The penalty for a line that crosses another shape */
 const BLOCKED = 5000
+/** Passing a shape so closely that the line looks like a part of it */
+const STUCK = 60
 /** The penalty for a line through the title of a group. It only moves a path that was already chosen, so it never adds a bend. */
 const TITLED = 140
 
@@ -352,6 +354,17 @@ class Surroundings {
     return hit
   }
 
+  /** How many shapes a path passes so closely that it looks stuck to them */
+  stuck(points: Pt[], a: Node, b: Node) {
+    let count = 0
+    for (const [p, q] of segments(points))
+      this.nodes.near(Math.min(p[0], q[0]) - CLEAR, Math.min(p[1], q[1]) - CLEAR, Math.max(p[0], q[0]) + CLEAR, Math.max(p[1], q[1]) + CLEAR, (n) => {
+        if (n !== a && n !== b && segmentHitsNode(p, q, boxOf(n), CLEAR - 2)) count++
+        return false
+      })
+    return count
+  }
+
   overTitle(points: Pt[]) {
     let hit = false
     for (const [p, q] of segments(points))
@@ -644,7 +657,28 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
         const other = others.reduce((x, y) => (cost(y, a, b, place) < cost(x, a, b, place) ? y : x))
         if (cost(other, a, b, place) + OVERLAP / 2 < cost(points, a, b, place)) points = other
       }
+      // A line right next to a shape looks like part of its border. Leave from another place if that takes no more bends.
+      const stuck = edge.sides ? 0 : place.stuck(points, a, b)
+      if (stuck) {
+        const legs = (way: Pt[]) => segments(way).every(([p, q]) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) >= GAP)
+        // Next to other arrows on the same side it would be hard to tell them apart.
+        const alone = (id: string, side: PortSide) => (ports.get(`${id}:${side}`) ?? []).every(({ edge: e }) => e.id === edge.id)
+        const ways = [0, -1, 1, -2, 2]
+          .flatMap((n) => [0, -1, 1].map((m) => bestRoute(a, b, place, { offsetA: n * PORT_STEP, offsetB: m * PORT_STEP }, true)))
+          .filter((way) => alone(a.id, way.from) && alone(b.id, way.to))
+          .map((way) => simplify(way.points))
+        const free = ways.filter((way) => way.length <= simplify(points).length && legs(way) && place.stuck(way, a, b) < stuck && !place.overTitle(way) && !place.shared(way))
+        const price = (way: Pt[]) => cost(way, a, b, place)
+        if (free.length) {
+          const other = free.reduce((x, y) => (price(y) < price(x) ? y : x))
+          if (price(other) < price(points) + stuck * STUCK) points = other
+        }
+      }
     }
+    // Moving a path aside can leave a leg without length, and such a corner cannot be drawn.
+    points = simplify(points)
+    // Between shapes that touch, nothing is left but the point where they meet.
+    if (points.length === 1) points.push(points[0]!)
     routes.set(edge.id, points)
     place.draw(points)
   }

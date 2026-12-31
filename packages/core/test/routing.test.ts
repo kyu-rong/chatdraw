@@ -206,3 +206,43 @@ test('three or more arrows toward one side of a shape stay together, in order an
   const heights = [fix![0]!, again!.at(-1)!, print![0]!]
   assert.ok(heights.every(([x, y], i) => x === 176 && (!i || y > heights[i - 1]![1])))
 })
+
+test('no arrow has the same point twice in a row, because such a corner cannot be drawn', () => {
+  const table = (id: string, group?: string, label = id): Command => ({ type: 'add_node', id, label, columns: ['id bigint PK', 'name text'], ...(group && { group }) })
+  const link = (from: string, to: string, label?: string): Command => ({ type: 'connect', from, to, ...(label && { label }) })
+  const long = 'Kitchen with a rather long name'
+  const doc = [
+    [table('kitchen', undefined, long)],
+    [{ type: 'add_group', id: 'tickets', label: 'Tickets' } as Command, table('book', 'tickets'), table('desk', 'tickets'), table('ticket', 'tickets'), table('shelf')].concat([
+      link('book', 'desk'),
+      link('ticket', 'book'),
+      link('shelf', 'ticket', 'Shelf'),
+      link('shelf', 'tickets'),
+    ]),
+    [{ type: 'add_group', id: 'inner', label: 'Desk', parent: 'tickets' } as Command, table('a', 'inner'), table('b', 'inner', long), table('d', 'inner'), table('e')].concat([
+      link('b', 'a'),
+      link('e', 'kitchen', 'Order'),
+      link('e', 'inner'),
+    ]),
+  ].reduce((d, batch) => execute(d, batch, ai), emptyDoc({ template: 'erd' }))
+  for (const [id, points] of routeEdges(doc)) for (const [i, p] of points.slice(1).entries()) assert.notDeepEqual(p, points[i], id)
+})
+
+test('an arrow between shapes that lie on each other still has two ends', () => {
+  const box = (id: string, y: number, w: number, h: number): Command => ({ type: 'add_node', id, label: id, x: 556, y, w, h })
+  const doc = execute(emptyDoc({ template: 'free' }), [box('a', 83, 84, 259), box('b', 195, 176, 72), { type: 'connect', from: 'a', to: 'b' }], me)
+  for (const points of routeEdges(doc).values()) assert.ok(points.length > 1)
+  buildScene(doc)
+})
+
+test('a long arrow stays clear of the shapes it passes, without more bends', () => {
+  const box = (id: string, x: number, y: number): Command => ({ type: 'add_node', id, label: id, x, y, w: 176, h: 72 })
+  const doc = execute(
+    emptyDoc({ template: 'free' }),
+    [box('loans', 0, 0), box('shelf', 96, 148), box('desk', 94, 296), box('copy', 98, 444), { type: 'connect', id: 'copies', from: 'loans', to: 'copy' }],
+    me,
+  )
+  const points = routeEdges(doc).get('copies')!
+  assert.equal(points.length, 3)
+  for (const [x] of points.slice(0, 2)) assert.ok(94 - x >= 12, `${x} is too close`)
+})

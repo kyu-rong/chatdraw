@@ -625,8 +625,19 @@ export function buildScene(whole: Doc): Scene {
 }
 
 /** Only the picked shapes and groups with what is inside, exactly where they are. Arrows stay when both ends do. */
-export function pickedScene(whole: Doc, picked: ReadonlySet<string>): Scene {
+export function pickedScene(whole: Doc, chosen: ReadonlySet<string>): Scene {
   const doc = visible(whole)
+  // Dragging over an area picks the shapes only, so a group comes along when everything in it is picked. One shape alone stays alone.
+  const [full, partial] = [new Set<string>(), new Set<string>()]
+  for (const { id, group } of Object.values(doc.nodes)) {
+    let has = chosen.has(id)
+    for (let g = group; g; g = doc.groups[g]?.parent) {
+      has ||= chosen.has(g)
+      const side = has ? full : partial
+      side.add(g)
+    }
+  }
+  const picked = chosen.size > 1 ? new Set([...chosen, ...[...full].filter((g) => !partial.has(g))]) : chosen
   const inside = (group: string | undefined) => {
     for (let g = group; g; g = doc.groups[g]?.parent) if (picked.has(g)) return true
     return false
@@ -634,7 +645,7 @@ export function pickedScene(whole: Doc, picked: ReadonlySet<string>): Scene {
   const kept = (id: string) => picked.has(id) || inside(doc.nodes[id]?.group ?? doc.groups[id]?.parent)
   const { theme, shapes: all } = buildScene(whole)
   const shapes = all.filter(({ id, kind }) => {
-    if (kind === 'edge') return kept(doc.edges[id]!.from) && kept(doc.edges[id]!.to)
+    if (kind === 'edge') return picked.has(id) || (kept(doc.edges[id]!.from) && kept(doc.edges[id]!.to))
     const of = id.slice(id.indexOf(':') + 1)
     if (kind === 'outline') return picked.has(id) || doc.groups[id]!.around!.every(kept)
     if (kind === 'zone') return picked.has(id) || inside(zoneAt(of).section)

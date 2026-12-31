@@ -1,4 +1,5 @@
 import {
+  isInside,
   GROUP,
   boxOf,
   endOf,
@@ -403,7 +404,13 @@ export class Targets {
         .map((n) => sectionOf(doc, n)),
     )
     const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
+    // Dragging over an area picks only the boxes, so a group comes along when all of its boxes do. One box alone stays alone.
+    const full = (g: Group) => {
+      if (nodes.length < 2 || templateIn(doc, sectionOfGroup(doc, g.id)).flow === 'sets') return false
+      const mine = g.around ? g.around.map((id) => doc.nodes[id]) : Object.values(doc.nodes).filter((n) => isInside(doc, n, g.id))
+      return mine.length > 0 && mine.every((n) => n && nodes.includes(n))
+    }
     // Copying a card must create another card. Copying only the contents would hide them inside the original.
-    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.within(g.id, this.chosen.selection))
+    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.within(g.id, this.chosen.selection) || full(g))
   }
 }
