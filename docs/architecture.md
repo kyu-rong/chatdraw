@@ -58,4 +58,3 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 ## Limits
 
 - The server has no authentication, so do not expose it beyond `localhost`.
-- Chat history is lost when the server restarts.

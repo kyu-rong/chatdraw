@@ -10,7 +10,7 @@ If you are signed in to Claude Code or Codex on this computer, chatdraw can ask 
 
 ## Where do my diagrams go?
 
-They stay in a folder on your computer. chatdraw has no server of its own and collects nothing about how you use it. When you ask the AI, your request, the conversation so far with its pictures, and the drawing go to the provider you chose. If you change the AI, the new one gets them too. If Codex is set up to use another service, they go there. Claude Code and Codex can also search the web when a drawing depends on facts.
+They stay in a folder on your computer, and so does the conversation about each diagram. The conversation is in a separate file, so sending someone a diagram does not send it. **New chat** removes it. chatdraw has no server of its own and collects nothing about how you use it. When you ask the AI, your request, the conversation so far with its pictures, and the drawing go to the provider you chose. If you change the AI, the new one gets them too. If Codex is set up to use another service, they go there. Claude Code and Codex can also search the web when a drawing depends on facts.
 
 ## Can I use it at work?
 
