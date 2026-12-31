@@ -117,3 +117,20 @@ test('draws several Venn diagrams side by side and shades only the emphasized pa
   s.submit(me, [{ type: 'remove', id: 'RIGHT', contents: 'keep' }])
   assert.ok(s.doc.nodes['RIGHTc']!.pinned && !s.doc.nodes['RIGHTc']!.group)
 })
+
+test('tidying keeps a Venn diagram in one piece when its canvas has another template', () => {
+  const s = new Session(emptyDoc({ template: 'venn' }))
+  s.submit(ai, [
+    ...['tea', 'coffee'].map((id): Command => ({ type: 'add_set', id, label: id })),
+    ...[['tea'], ['coffee'], ['tea', 'coffee']].map((sets): Command => ({ type: 'add_node', id: `only-${sets.join('-')}`, label: sets.join(' and '), in: sets })),
+  ])
+  const free: Doc = { ...s.doc, meta: { ...s.doc.meta, template: 'free' } }
+  const mixed = execute(free, [{ type: 'add_node', id: 'shop', label: 'Shop' }], ai)
+  const { nodes } = execute(mixed, [{ type: 'tidy' }], me)
+  const circles = ['tea', 'coffee'].map((id) => nodes[id]!)
+  for (const n of Object.values(nodes).filter((n) => n.in)) {
+    const { x, y, w, h } = boxOf(n)
+    for (const c of circles) assert.equal(insideNode(c, [x + w / 2, y + h / 2]), n.in!.includes(c.id), `${n.id} / ${c.id}`)
+  }
+  for (const c of circles) assert.ok(boxOf(nodes['shop']!).y + boxOf(nodes['shop']!).h <= c.y)
+})

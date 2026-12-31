@@ -19,11 +19,11 @@ export const unscaled = (node: Node): Node => {
 const middle = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 })
 
 /** What moves as one when something in `home` needs room: each box beside it, and each group beside it with all that is inside. */
-function unitsBeside(doc: Doc, home: string | undefined, self: string): { box: Box; nodes: Node[]; grouped: boolean }[] {
+export function unitsBeside(doc: Doc, home: string | undefined, self: string): { id: string; box: Box; nodes: Node[]; grouped: boolean }[] {
   const around = new Set<string | undefined>([undefined])
   for (let g = home; g; g = doc.groups[g]?.parent) around.add(g)
   const boxes = groupBoxes(doc)
-  const units = new Map<string, { box: Box; nodes: Node[]; grouped: boolean }>()
+  const units = new Map<string, { id: string; box: Box; nodes: Node[]; grouped: boolean }>()
   for (const n of Object.values(doc.nodes)) {
     let unit: string | undefined
     for (let g = n.group; !around.has(g); g = doc.groups[g!]?.parent) unit = g
@@ -31,7 +31,7 @@ function unitsBeside(doc: Doc, home: string | undefined, self: string): { box: B
     const key = unit ?? n.id
     const known = units.get(key)
     if (known) known.nodes.push(n)
-    else units.set(key, { box: unit ? boxes.get(unit)! : boxOf(n), nodes: [n], grouped: unit !== undefined })
+    else units.set(key, { id: key, box: unit ? boxes.get(unit)! : boxOf(n), nodes: [n], grouped: unit !== undefined })
   }
   return [...units.values()]
 }

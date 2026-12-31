@@ -1,4 +1,4 @@
-import { endOf, groupBoxes, outlineBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
+import { endOf, groupBoxes, outlineBoxes, titleBoxes, zoneBoxes, type End } from '../geometry/boxes.ts'
 import { boxOf, portOf, type Box, type PortSide, type Pt } from '../geometry/geometry.ts'
 import { Grid } from '../geometry/grid.ts'
 import { drawnMessages } from '../geometry/messages.ts'
@@ -11,8 +11,12 @@ const GAP = 24
 const PORT_STEP = 18
 /** How far lines keep from borders and other lines. It is halfway between a shape and the border of its group. */
 const CLEAR = 12
+/** What it costs to run along another arrow, compared with a path of that length */
+const OVERLAP = 600
 /** The penalty for a line that crosses another shape */
 const BLOCKED = 5000
+/** The penalty for a line through the title of a group. It only moves a path that was already chosen, so it never adds a bend. */
+const TITLED = 140
 
 const center = (n: Node): Pt => {
   const b = boxOf(n)
@@ -54,6 +58,8 @@ const ontoLong = (self: End, other: End): { side: PortSide; offset: number } | u
 
 /** Sides and port positions already decided */
 interface Fixed {
+  /** It turns once and then runs straight into a long side. */
+  once?: boolean
   from?: PortSide
   to?: PortSide
   offsetA: number
@@ -191,6 +197,7 @@ function candidates(a: Node, b: Node, around: Around, fixed?: Fixed): Route[] {
     add(h, v === 'b' ? 't' : 'b', (s, e) => [[e[0], s[1]]])
     add(v, h === 'r' ? 'l' : 'r', (s, e) => [[s[0], e[1]]])
   }
+  if (fixed?.once) add(fixed.from!, fixed.to!, (s, e) => [axisOf(fixed.from!) ? [e[0], s[1]] : [s[0], e[1]]])
   // Prepare several heights, so that arrows going around the same side do not overlap.
   for (const extra of [0, 14, 28]) {
     add('t', 't', (s, e) => [
@@ -275,6 +282,7 @@ class Surroundings {
   lines = new Grid<readonly [Pt, Pt]>()
   /** Borders of groups and zones. A line along one would be hidden by it. */
   borders = new Grid<readonly [Pt, Pt]>()
+  titles = new Grid<Box>()
   private byX: Box[]
   private widest: number
 
@@ -290,6 +298,7 @@ class Surroundings {
       ]
       for (const line of segments(corners)) this.add(this.borders, line)
     }
+    for (const t of titleBoxes(doc)) this.titles.add(t.x, t.y, t.x + t.w, t.y + t.h, t)
     this.byX = nodes.map(boxOf).sort((a, b) => a.x - b.x)
     this.widest = Math.max(0, ...this.byX.map((b) => b.w))
     for (const n of nodes) {
@@ -307,7 +316,7 @@ class Surroundings {
     grid.add(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), line)
   }
 
-  /** Paths with a segment that runs along a border or another line moved to either side. The segments touching the shapes are not moved. */
+  /** Paths with a segment that runs along a border or another line, or through a title, moved to either side. The segments touching the shapes are not moved. */
   apart(points: Pt[], ends: Box[]): Pt[][] {
     const out: Pt[][] = []
     const last = points.length - 1
@@ -315,22 +324,39 @@ class Surroundings {
       const [p, q] = [points[i - 1]!, points[i]!]
       const axis = p[0] === q[0] ? 0 : 1
       const [x0, y0, x1, y1] = [Math.min(p[0], q[0]) - CLEAR, Math.min(p[1], q[1]) - CLEAR, Math.max(p[0], q[0]) + CLEAR, Math.max(p[1], q[1]) + CLEAR]
-      for (const grid of [this.borders, this.lines]) {
-        grid.near(x0, y0, x1, y1, ([r, s]) => {
-          if (!overlaps(p, q, r, s, CLEAR - 1)) return
-          for (const by of [-1, 1, -2, 2, -3, 3].map((k) => k * CLEAR)) {
-            const at = r[axis] + by
-            const moved = points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]]))
-            const short = [moved[0]!, moved[last]!].some((end, k) => {
-              const next = moved[k ? last - 1 : 1]!
-              return Math.abs(end[0] - next[0]) + Math.abs(end[1] - next[1]) < CLEAR
-            })
-            if (!short && !crossesOwn(moved, ends)) out.push(moved)
-          }
+      const move = (at: number) => {
+        const moved = points.map((v, j): Pt => (j !== i && j !== i - 1 ? v : axis ? [v[0], at] : [at, v[1]]))
+        const short = [moved[0]!, moved[last]!].some((end, k) => {
+          const next = moved[k ? last - 1 : 1]!
+          return Math.abs(end[0] - next[0]) + Math.abs(end[1] - next[1]) < CLEAR
         })
+        if (!short && !crossesOwn(moved, ends)) out.push(moved)
       }
+      for (const grid of [this.borders, this.lines])
+        grid.near(x0, y0, x1, y1, ([r, s]) => {
+          if (overlaps(p, q, r, s, CLEAR - 1)) for (const k of [-1, 1, -2, 2, -3, 3]) move(r[axis] + k * CLEAR)
+        })
+      this.titles.near(x0, y0, x1, y1, (t) => {
+        // Above the border of the group, or between the title and the boxes
+        if (segmentHitsNode(p, q, t, 4)) for (const at of axis ? [t.y - 10 - CLEAR, t.y + t.h + 5] : [t.x - 14 - CLEAR, t.x + t.w + CLEAR]) move(at)
+      })
     }
     return out
+  }
+
+  /** Whether a path runs along another arrow, so that the two look like one */
+  shared(points: Pt[]) {
+    let hit = false
+    for (const [p, q] of segments(points))
+      this.lines.near(Math.min(p[0], q[0]) - 6, Math.min(p[1], q[1]) - 6, Math.max(p[0], q[0]) + 6, Math.max(p[1], q[1]) + 6, ([r, s]) => (hit ||= overlaps(p, q, r, s)))
+    return hit
+  }
+
+  overTitle(points: Pt[]) {
+    let hit = false
+    for (const [p, q] of segments(points))
+      this.titles.near(Math.min(p[0], q[0]) - 4, Math.min(p[1], q[1]) - 4, Math.max(p[0], q[0]) + 4, Math.max(p[1], q[1]) + 4, (t) => (hit ||= segmentHitsNode(p, q, t, 4)))
+    return hit ? TITLED : 0
   }
 
   /** Detour heights that avoid every obstacle between two nodes */
@@ -364,7 +390,7 @@ class Surroundings {
 
 /** Stops counting as soon as it is worse than the best path found. */
 function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroundings, limit = Infinity) {
-  let total = points.length * 40
+  let total = points.length * 80
   const parts = segments(points)
   for (const [p, q] of parts) total += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
   for (const [p, q] of parts) {
@@ -375,7 +401,7 @@ function cost(points: Pt[], a: Node, b: Node, { nodes, lines, borders }: Surroun
       return total >= limit
     })
     lines.near(x0, y0, x1, y1, ([r, s]) => {
-      total += overlaps(p, q, r, s) ? 600 : overlaps(p, q, r, s, CLEAR - 2) ? 60 : crosses(p, q, r, s) ? 150 : 0
+      total += overlaps(p, q, r, s) ? OVERLAP : overlaps(p, q, r, s, CLEAR - 2) ? 60 : crosses(p, q, r, s) ? 150 : 0
       return total >= limit
     })
     borders.near(x0, y0, x1, y1, ([r, s]) => {
@@ -390,28 +416,72 @@ function bestRoute(a: Node, b: Node, place: Surroundings, fixed?: Fixed, chosen 
   const around = place.around(a, b)
   let best: Route | undefined
   let bestCost = Infinity
-  const pick = (route: Route) => {
-    const c = cost(route.points, a, b, place, bestCost)
+  const pick = (route: Route, extra = 0) => {
+    const c = extra + cost(route.points, a, b, place, bestCost - extra)
     // Rounding errors must not decide between candidates of equal length. On a tie, use the one listed first.
     if (!best || c < bestCost - 1e-6) [best, bestCost] = [route, c]
   }
   const ends = [boxOf(a), boxOf(b)]
   const clear = ({ points }: Route) => !chosen || !crossesOwn(points, ends)
-  candidates(a, b, around, fixed).filter(clear).forEach(pick)
+  candidates(a, b, around, fixed)
+    .filter(clear)
+    .forEach((r) => pick(r))
   if (chosen) {
     const routes = anySides(a, b, around, fixed)
-    routes.filter(clear).forEach(pick)
+    routes.filter(clear).forEach((r) => pick(r))
     // Shapes that touch may leave no free path.
-    if (!best) routes.forEach(pick)
+    if (!best) routes.forEach((r) => pick(r))
   }
-  if (bestCost >= BLOCKED) detours(a, b, around, fixed).filter(clear).forEach(pick)
+  if (bestCost >= BLOCKED)
+    detours(a, b, around, fixed)
+      .filter(clear)
+      .forEach((r) => pick(r))
   // Moving one away can bring it next to another, so repeat until nothing improves.
+  bestCost += place.overTitle(best!.points)
   for (let i = 0; i < 4; i++) {
     const before: Route = best!
-    for (const points of place.apart(before.points, ends)) pick({ ...before, points })
+    for (const points of place.apart(before.points, ends)) pick({ ...before, points }, place.overTitle(points))
     if (best === before) break
   }
   return best!
+}
+
+/**
+ * Ways past what stands between a shape and a group or bar: out of the side of the shape that is free, then straight into
+ * the long side, wherever that is. The long side can be met anywhere, so one bend is enough.
+ */
+function turnsOnce(a: End, b: End, place: Surroundings): Fixed[] {
+  const around = place.around(a, b)
+  const out: Fixed[] = []
+  for (const [self, other] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const [long, box] = [boxOf(self), boxOf(other)]
+    const { right, left, down, up } = gaps(self, other)
+    for (const axis of [0, 1] as const) {
+      const side: PortSide | undefined = axis ? (right >= GAP ? 'r' : left >= GAP ? 'l' : undefined) : down >= GAP ? 'b' : up >= GAP ? 't' : undefined
+      if (!side || !isLong(self, axis)) continue
+      const [from, size] = axis ? (['y', 'h'] as const) : (['x', 'w'] as const)
+      // Nothing to go around if a straight line fits.
+      const [start, end] = [Math.max(long[from], box[from]), Math.min(long[from] + long[size], box[from] + box[size])]
+      const ends = [
+        side === 'r' ? long.x + long.w : side === 'l' ? long.x : side === 'b' ? long.y + long.h : long.y,
+        side === 'r' ? box.x : side === 'l' ? box.x + box.w : side === 'b' ? box.y : box.y + box.h,
+      ]
+      const line = ends.map((v): Pt => (axis ? [v, (start + end) / 2] : [(start + end) / 2, v]))
+      if (end > start && cost(line, self, other, place) < BLOCKED) continue
+      const passes = (axis ? around.ys : around.xs).map((v, i) => v + (i % 2 ? GAP - CLEAR : CLEAR - GAP))
+      for (const at of [box[from] - GAP, box[from] + box[size] + GAP, ...passes]) {
+        const before = at <= box[from] - GAP
+        if ((!before && at < box[from] + box[size] + GAP) || at < long[from] + CLEAR || at > long[from] + long[size] - CLEAR) continue
+        const exit: PortSide = axis ? (before ? 't' : 'b') : before ? 'l' : 'r'
+        const offset = at - center(self)[axis]
+        out.push(self === a ? { from: side, to: exit, offsetA: offset, offsetB: 0, once: true } : { from: exit, to: side, offsetA: 0, offsetB: offset, once: true })
+      }
+    }
+  }
+  return out
 }
 
 /** An arrow to itself. It is drawn as a loop at the top right corner, to keep the middle of the sides free for other arrows. */
@@ -428,6 +498,43 @@ function loopAt(n: Node): Pt[] {
 }
 
 /**
+ * Three or more arrows between a shape and what lies on one side of it share that side: a gateway hands out its requests in one place,
+ * results come together in one place, and the ways out of a review are next to each other in order. One bend fewer is not worth losing that.
+ */
+function keepTogether(doc: Doc, edges: Edge[], sides: Map<string, Route>, place: Surroundings) {
+  const facing = { r: 'right', l: 'left', b: 'down', t: 'up' } as const
+  const ends = edges.flatMap((e) => [
+    { e, end: 'from' as const, other: 'to' as const },
+    { e, end: 'to' as const, other: 'from' as const },
+  ])
+  /** Ends that already share a side */
+  const held = new Set<string>()
+  const shapes = Object.entries(Object.groupBy(ends, ({ e, end }) => e[end])) as [string, typeof ends][]
+  for (const [id, touching] of shapes.sort(([, p], [, q]) => q.length - p.length)) {
+    if (touching.length < 3) continue
+    const self = endOf(doc, id)!
+    const often = (side: PortSide) => touching.filter(({ e, end }) => sides.get(e.id)![end] === side).length
+    for (const side of (['r', 'b', 'l', 't'] as const).toSorted((p, q) => often(q) - often(p))) {
+      const together = touching.flatMap(({ e, end, other }) => {
+        const now = sides.get(e.id)!
+        if (now[end] === side) return [{ e, end, route: now }]
+        if (held.has(`${e.id}:${end}`) || gaps(self, endOf(doc, e[other])!)[facing[side]] < GAP) return []
+        const [a, b] = [endOf(doc, e.from)!, endOf(doc, e.to)!]
+        const route = bestRoute(a, b, place, { [end]: side, offsetA: 0, offsetB: 0 })
+        // One that has to go around other shapes skips ahead, so it keeps its own way.
+        const fits = route.points.length <= 4 && cost(route.points, a, b, place) < BLOCKED && (!held.has(`${e.id}:${other}`) || route[other] === now[other])
+        return fits ? [{ e, end, route }] : []
+      })
+      if (together.length < 3) continue
+      for (const { e, end, route } of together) {
+        sides.set(e.id, route)
+        held.add(`${e.id}:${end}`)
+      }
+    }
+  }
+}
+
+/**
  * Computes the paths of all arrows. First decides which side each one leaves from,
  * then spreads the ports of arrows sharing a side and finds the final paths.
  */
@@ -439,6 +546,8 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const sides = new Map<string, Route>()
   /** Arrows moved by a person */
   const manual = new Set<string>()
+  /** Arrows that turn once into a long side */
+  const once = new Set<string>()
   const ports = new Map<string, { edge: Edge; end: 'from' | 'to'; toward: number }[]>()
 
   for (const edge of edges) {
@@ -456,7 +565,25 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       const other = bestRoute(a, b, place)
       if (cost(other.points, a, b, place) < BLOCKED) route = other
     }
+    if (!kept && !edge.sides && route.points.length > 3) {
+      const price = ({ points }: Route) => cost(points, a, b, place)
+      const ways = turnsOnce(a, b, place).map((way) => bestRoute(a, b, place, way))
+      const best = [route, ...ways.filter(({ points }) => points.length === 3 && !place.overTitle(points))].reduce((x, y) => (price(y) < price(x) ? y : x))
+      if (best !== route) once.add(edge.id)
+      route = best
+    }
     sides.set(edge.id, route)
+  }
+  keepTogether(
+    doc,
+    edges.filter((e) => !manual.has(e.id) && !once.has(e.id) && !e.sides),
+    sides,
+    place,
+  )
+  for (const edge of edges) {
+    const a = endOf(doc, edge.from)!
+    const b = endOf(doc, edge.to)!
+    const route = sides.get(edge.id)!
     for (const [end, self, other] of [
       ['from', a, b],
       ['to', b, a],
@@ -464,7 +591,7 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
       const axis = axisOf(route[end])
       const key = `${self.id}:${route[end]}`
       const list = ports.get(key) ?? []
-      list.push({ edge, end, toward: isLong(self, axis) ? across(self, other, axis) : center(other)[axis] })
+      list.push({ edge, end, toward: once.has(edge.id) && isLong(self, axis) ? route.points.at(end === 'from' ? 0 : -1)![axis] : isLong(self, axis) ? across(self, other, axis) : center(other)[axis] })
       ports.set(key, list)
     }
   }
@@ -489,8 +616,9 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
   const routes = new Map([...messages].map(([id, { points }]) => [id, points]))
   for (const e of drawn) if (e.from === e.to) routes.set(e.id, loopAt(endOf(doc, e.from)!))
   for (const points of routes.values()) place.draw(points)
-  // Draw arrows moved by a person first, so that the rest go around them.
-  for (const edge of manual.size ? edges.sort((a, b) => Number(manual.has(b.id)) - Number(manual.has(a.id))) : edges) {
+  // Draw arrows moved by a person first, then those that have only one way to go, so that the rest go around them.
+  const rank = (e: Edge) => (manual.has(e.id) ? 0 : once.has(e.id) ? 1 : 2)
+  for (const edge of edges.sort((a, b) => rank(a) - rank(b))) {
     const a = endOf(doc, edge.from)!
     const b = endOf(doc, edge.to)!
     const { from, to } = sides.get(edge.id)!
@@ -500,10 +628,23 @@ export function routeEdges(doc: Doc): Map<string, Pt[]> {
     const axis = axisOf(from)
     const gap = center(a)[axis] + offsetA - (center(b)[axis] + offsetB)
     if (gap !== 0 && Math.abs(gap) <= PORT_STEP * 1.5) {
-      if (ports.get(`${b.id}:${to}`)!.length === 1) offsetB += gap
-      else if (ports.get(`${a.id}:${from}`)!.length === 1) offsetA -= gap
+      // Several arrows between the same two shapes move together.
+      const only = (self: End, side: PortSide, other: End) => ports.get(`${self.id}:${side}`)!.every(({ edge: e }) => e.from === other.id || e.to === other.id)
+      if (only(b, to, a)) offsetB += gap
+      else if (only(a, from, b)) offsetA -= gap
     }
-    const points = manual.has(edge.id) ? simplify(bentPath(a, b, edge.route!, offsetA, offsetB)) : bestRoute(a, b, place, { from, to, offsetA, offsetB }, Boolean(edge.sides)).points
+    let points: Pt[]
+    if (manual.has(edge.id)) points = simplify(bentPath(a, b, edge.route!, offsetA, offsetB))
+    else {
+      points = bestRoute(a, b, place, { from, to, offsetA, offsetB, once: once.has(edge.id) }, Boolean(edge.sides)).points
+      // Two arrows that enter a narrow gap from opposite sides overlap wherever they turn, so look for another side.
+      if (!edge.sides && place.shared(points)) {
+        const steps = [0, -PORT_STEP, PORT_STEP]
+        const others = steps.flatMap((offsetA) => steps.map((offsetB) => bestRoute(a, b, place, { offsetA, offsetB }).points))
+        const other = others.reduce((x, y) => (cost(y, a, b, place) < cost(x, a, b, place) ? y : x))
+        if (cost(other, a, b, place) + OVERLAP / 2 < cost(points, a, b, place)) points = other
+      }
+    }
     routes.set(edge.id, points)
     place.draw(points)
   }
