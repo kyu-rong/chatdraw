@@ -234,3 +234,15 @@ test('an arrow between shapes that lie on each other still has two ends', () => 
   for (const points of routeEdges(doc).values()) assert.ok(points.length > 1)
   buildScene(doc)
 })
+
+test('a long arrow stays clear of the shapes it passes, without more bends', () => {
+  const box = (id: string, x: number, y: number): Command => ({ type: 'add_node', id, label: id, x, y, w: 176, h: 72 })
+  const doc = execute(
+    emptyDoc({ template: 'free' }),
+    [box('loans', 0, 0), box('shelf', 96, 148), box('desk', 94, 296), box('copy', 98, 444), { type: 'connect', id: 'copies', from: 'loans', to: 'copy' }],
+    me,
+  )
+  const points = routeEdges(doc).get('copies')!
+  assert.equal(points.length, 3)
+  for (const [x] of points.slice(0, 2)) assert.ok(94 - x >= 12, `${x} is too close`)
+})
