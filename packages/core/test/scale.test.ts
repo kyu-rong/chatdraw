@@ -41,6 +41,24 @@ test('a box can grow in every structure that has boxes, and its neighbors step b
   }
 })
 
+test('a copy of a large box leaves the boxes around it where they are', () => {
+  const at = { order: 0, kitchen: 240, table: 568 }
+  const doc = execute(
+    emptyDoc({ template: 'free' }),
+    Object.entries(at).map(([id, x]): Command => ({ type: 'add_node', id, label: id, x, y: id === 'kitchen' ? -18 : 0, ...(id === 'kitchen' && { scale: 'large' }) })),
+    me,
+  )
+  assert.deepEqual(
+    Object.values(doc.nodes).map((n) => [n.x, n.y]),
+    [
+      [0, 0],
+      [240, -18],
+      [568, 0],
+    ],
+  )
+  assert.equal(doc.nodes['kitchen']!.scale, 'large')
+})
+
 test('a box grows in place where a person arranged the others, and can go back', () => {
   let doc = execute(emptyDoc({ template: 'cloud' }), layer(), ai)
   doc = execute(
