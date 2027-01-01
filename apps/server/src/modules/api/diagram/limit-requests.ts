@@ -8,6 +8,7 @@ export const limitRequests =
   (req: Request, res: ServerResponse, next: () => void) => {
     const who = whoIs(req)
     if (requests.wait(who)) return sendReason(res, req.headers['accept-language'], 'busy')
-    requests.add(who)
+    // One page asks for many icons and fonts, and each costs next to nothing.
+    requests.add(who, /^\/(icons|live|api)\//.test(req.url ?? '') ? 0.1 : 1)
     next()
   }

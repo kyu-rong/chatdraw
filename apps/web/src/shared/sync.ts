@@ -1,4 +1,5 @@
-import { NEWER_FILE, applyPatches, emptyDoc, execute, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@chatdraw/core'
+import { GONE, NEWER_FILE, applyPatches, emptyDoc, execute, unfoldedMoves, type Actor, type Change, type ClientMessage, type Command, type Doc, type ServerMessage } from '@chatdraw/core'
+import { locked } from './access.ts'
 import { t } from './i18n.ts'
 
 interface Events {
@@ -7,6 +8,8 @@ interface Events {
   cursor(actor: Actor, at?: { x: number; y: number }): void
   /** unopened: the diagram cannot be shown at all. */
   status(text: string, unopened?: boolean): void
+  /** An AI is about to change the diagram. */
+  drawing(): void
   chat(message: Extract<ServerMessage, { type: 'chat' }>): void
 }
 
@@ -20,6 +23,8 @@ export class SyncClient {
   readonly self: Actor
   private confirmed: Doc = this.doc
   private pending: { txId: string; commands: Command[] }[] = []
+  /** With a view link: the groups opened or closed on this screen only */
+  private folds = new Map<string, boolean>()
   private socket?: WebSocket
   private retry = 0
   private room: string
@@ -39,12 +44,16 @@ export class SyncClient {
     this.send({ type: 'submit', ...tx })
     this.refresh()
   }
+  foldHere(id: string, folded: boolean) {
+    this.folds.set(id, folded)
+    this.refresh()
+  }
   undo = () => this.send({ type: 'undo' })
   redo = () => this.send({ type: 'redo' })
   cursor = (x: number, y: number) => this.send({ type: 'cursor', x, y })
 
   send(message: ClientMessage) {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message))
+    if (!locked && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message))
   }
 
   private refresh(change?: Change) {
@@ -55,6 +64,10 @@ export class SyncClient {
         return doc // Someone else removed the target first. The server will soon send a reject.
       }
     }, this.confirmed)
+    for (const [id, folded] of this.folds) {
+      const group = this.doc.groups[id]
+      if (group && Boolean(group.folded) !== folded) this.doc = execute(this.doc, unfoldedMoves(this.doc, [{ type: 'update_group', id, folded }]), this.self)
+    }
     this.on.doc(change)
   }
 
@@ -64,9 +77,11 @@ export class SyncClient {
     const socket = (this.socket = new WebSocket(url))
     socket.onmessage = (event) => this.receive(JSON.parse(event.data) as ServerMessage)
     socket.onclose = (event) => {
-      const problem = event.code === NEWER_FILE ? t().newerFile : event.code === 1011 ? t().cannotOpen(event.reason) : undefined
+      const problem = event.code === NEWER_FILE ? t().newerFile : event.code === GONE ? t().gone : event.code === 1011 ? t().cannotOpen(event.reason) : undefined
       this.on.status(problem ?? t().reconnecting, Boolean(problem))
-      setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.retry++))
+      if (event.code === GONE) return
+      // Not all at the same moment, when a server with many people starts again.
+      setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.retry++) * (0.7 + Math.random() * 0.6))
     }
   }
 
@@ -84,10 +99,11 @@ export class SyncClient {
       this.refresh(message)
     } else if (message.type === 'reject') {
       this.pending = this.pending.filter((tx) => tx.txId !== message.txId)
-      this.on.status(t().rejected)
+      this.on.status({ too_large: t().tooLarge, slow_down: t().tooMany, crowded: t().tooMany, busy: t().tooMany }[message.message] ?? t().rejected)
       this.refresh()
     } else if (message.type === 'cursor') this.on.cursor(message.actor, message)
     else if (message.type === 'chat') this.on.chat(message)
+    else if (message.type === 'drawing') this.on.drawing()
     else this.on.cursor(message.actor)
   }
 }

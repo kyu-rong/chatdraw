@@ -32,6 +32,6 @@ export function setupTools(icon: (id: string) => string) {
   $('#tools-close').innerHTML = glyph('close')
   $('#tools-close').onclick = () => dialog.close()
   dialog.addEventListener('click', (e) => e.target === dialog && dialog.close())
-  $('#tools-open').onclick = () => dialog.showModal()
+  $('#chat-own').onclick = $('#tools-open').onclick = () => dialog.showModal()
   pick('claude')
 }

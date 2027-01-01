@@ -1,6 +1,6 @@
 import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
-import { held, keyOf, shortcuts, type Shortcut } from './shortcuts.ts'
+import { allowed, held, keyOf, shortcuts, type Shortcut } from './shortcuts.ts'
 
 const help = $<HTMLDialogElement>('#help')
 /** The dialog that lists all controls and shortcuts */
@@ -20,7 +20,7 @@ export function showHelp() {
     return box
   }
   const m = t()
-  const keys = (...names: Exclude<Shortcut, 'cancel'>[]) => names.map((name) => [m[name], shortcuts[name].map((_, i) => keyOf(name, i)).join(' · ')] as const)
+  const keys = (...names: Exclude<Shortcut, 'cancel'>[]) => names.filter(allowed).map((name) => [m[name], shortcuts[name].map((_, i) => keyOf(name, i)).join(' · ')] as const)
   const columns = document.createElement('div')
   columns.append(
     section(m.start, keys('command', 'newDiagram')),

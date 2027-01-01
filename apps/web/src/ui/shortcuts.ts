@@ -1,4 +1,5 @@
 import { formatForDisplay, getHotkeyManager, type RegisterableHotkey } from '@tanstack/hotkeys'
+import { hosted, locked } from '../shared/access.ts'
 import { isMac } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 
@@ -65,6 +66,7 @@ export type Action =
   | 'chat'
   | 'home'
   | 'history'
+  | 'renew'
   | 'pngPicked'
   | 'svg'
   | 'svgPicked'
@@ -75,12 +77,21 @@ export type Action =
   | 'copy'
   | 'paste'
 
+/** What needs the diagrams or the AI of someone's own computer */
+const own = new Set<Action>(['newDiagram', 'home', 'history', 'effort'])
+/** What changes nothing for others */
+const looking = new Set<Action>(['fit', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'svg', 'command', 'help', 'chat', 'cancel'])
+/** Whether the feature exists here at all */
+export const offered = (action: Action) => (action === 'renew' ? hosted && !locked : !(hosted && own.has(action)))
+export const allowed = (action: Action) => offered(action) && (!locked || looking.has(action))
+
 export const keyOf = (action: Shortcut, index = 0) => (action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!))
 const inText = new Set<Shortcut>(['undo', 'redo', 'selectAll'])
 
 export function bindShortcuts(actions: Record<Action, () => void>, enabled: () => boolean) {
   const manager = getHotkeyManager()
   for (const action of Object.keys(shortcuts) as Shortcut[]) {
+    if (!allowed(action)) continue
     // Enter while a button has keyboard focus is the key that presses it.
     const free = () => enabled() && !(action === 'label' && document.activeElement?.closest('button, summary, a'))
     // While typing, does not interfere with the undo and keys of the input itself.
@@ -89,6 +100,8 @@ export function bindShortcuts(actions: Record<Action, () => void>, enabled: () =
   for (const element of document.querySelectorAll<HTMLElement>('[data-action]')) {
     const action = element.dataset['action'] as Action
     element.onclick = () => actions[action]()
+    element.hidden = !offered(action)
+    ;(element as HTMLButtonElement).disabled = !allowed(action)
     if (action !== 'zoomReset') element.insertAdjacentHTML('afterbegin', glyph(action))
     if (!(action in shortcuts)) continue
     if ('compact' in element.dataset) {

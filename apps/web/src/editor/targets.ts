@@ -31,6 +31,7 @@ import {
 } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
+import { locked } from '../shared/access.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import type { End, Frame, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { around, depthOf, holds, hollow, middle, spin, within, zoneOf } from './shapes.ts'
@@ -113,7 +114,7 @@ export class Targets {
     })
   }
   toggleAt(p: Point) {
-    return this.chosen.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
+    return locked || this.chosen.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
   }
   /** The groups that are open, the outer ones first. During a drag these are the saved sizes, because in the preview a group already grows around what is dragged. */
   get frames() {

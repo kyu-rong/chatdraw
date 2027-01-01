@@ -19,6 +19,7 @@ import {
   type Part,
 } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
+import { locked } from '../shared/access.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import { cloneOf, type Clip } from './clip.ts'
@@ -31,7 +32,7 @@ import { Targets } from './targets.ts'
 
 /** Turns mouse and keyboard input into commands. It never changes the document directly and always goes through sync.submit. */
 export class Editor {
-  tool: Tool = 'select'
+  tool: Tool = locked ? 'hand' : 'select'
   /** When on, the same tool stays active after drawing a shape. */
   locked = false
   selection = new Set<string>()
@@ -184,6 +185,7 @@ export class Editor {
   }
 
   setTool(tool: Tool) {
+    if (locked) return
     this.tool = tool
     this.point(undefined)
     if (tool !== 'select' && tool !== 'hand') this.selection.clear()
@@ -192,6 +194,8 @@ export class Editor {
     this.view.repaint('overlay')
   }
   select(...ids: string[]) {
+    // With a view link nothing can be done with a selection, so it only lights up.
+    if (locked) return this.flash(...ids)
     this.selection = new Set(this.seen(ids))
     this.onChange()
     this.view.repaint('overlay')
@@ -206,7 +210,8 @@ export class Editor {
     const { nodes, groups } = this.sync.doc
     const ids = new Set((picked.length ? picked : [...this.selection]).flatMap((id) => (groups[id] ? id : (nodes[id]?.group ?? []))).filter(this.foldable))
     const folded = [...ids].some((id) => !groups[id]!.folded)
-    if (ids.size) this.run(...[...ids].map((id): Command => ({ type: 'update_group', id, folded })))
+    if (locked) for (const id of ids) this.sync.foldHere(id, folded)
+    else if (ids.size) this.run(...[...ids].map((id): Command => ({ type: 'update_group', id, folded })))
     this.point(undefined)
   }
   foldable = (id: string) => this.targets.foldable(id)
@@ -326,7 +331,7 @@ export class Editor {
           ? g.copy
             ? 'copy'
             : 'move'
-          : !g && (this.space || this.tool === 'hand')
+          : !g && (this.space || (this.tool === 'hand' && !this.toggle))
             ? 'grab'
             : grip === 'turn' || (!g && this.end)
               ? 'grab'
@@ -380,12 +385,22 @@ export class Editor {
     }
   }
 
+  /** Opens what is there to be opened: a group or a link. */
+  private open(p: Point) {
+    const toggle = this.targets.toggleAt(p)
+    const linked = toggle ? undefined : Object.values(this.targets.shown.nodes).find((n) => n.link && within(p, this.targets.badgeOf(n)))
+    if (toggle) this.fold(toggle)
+    if (linked) window.open(linked.link, '_blank', 'noopener')
+    return Boolean(toggle ?? linked)
+  }
+
   private down(e: PointerEvent) {
     this.settle()
     const p = this.pointer
     const pan = () => void (this.gesture = { kind: 'pan', last: this.at })
     if (e.button === 1) return pan()
     if (e.button !== 0) return
+    if (locked && this.open(p)) return
     if (this.space || this.tool === 'hand') return pan()
     this.point(p)
     const { tool } = this
@@ -400,10 +415,7 @@ export class Editor {
     }
     if (tool !== 'select') return void (this.gesture = { kind: 'draw', shape: tool, id: crypto.randomUUID(), start: snap(this.magnet(), p) })
 
-    const toggle = this.targets.toggleAt(p)
-    if (toggle) return this.fold(toggle)
-    const linked = Object.values(this.targets.shown.nodes).find((n) => n.link && within(p, this.targets.badgeOf(n)))
-    if (linked) return void window.open(linked.link, '_blank', 'noopener')
+    if (this.open(p)) return
     const end = this.end && this.sync.doc.edges[this.selected!]
     if (end) return void (this.gesture = { kind: 'rewire', edge: end, end: this.end!, at: p })
     const grip = this.targets.gripAt(p, e.pointerType === 'touch')
@@ -698,6 +710,7 @@ export class Editor {
     return { ...c, ...(group && { group }), ...(circles.length && { in: circles }) }
   }
   run(...commands: Command[]) {
+    if (locked) return
     commands = commands.map(this.housed)
     try {
       this.sync.submit(...unfoldedMoves(this.sync.doc, commands))

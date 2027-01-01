@@ -1,4 +1,5 @@
 import { MAX_IMAGES, efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type Page, type ServerMessage } from '@chatdraw/core'
+import { hosted } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { lang, t } from '../shared/i18n.ts'
@@ -276,20 +277,21 @@ export function setupChat(on: {
     const target = on.target()
     $('#chat-target').hidden = !target
     if (target) $('#chat-target span').textContent = t().about(target)
-    const { drawn, ideas } = on.ideas()
+    // On the hosted server everyone asks in their own AI app, and what they asked is collected here.
+    const { drawn, ideas } = hosted ? { drawn: false, ideas: [] } : on.ideas()
     input.placeholder = items.at(-1)?.role === 'question' ? t().answerPlaceholder : t().chatPlaceholder
     const start = $('#chat-start')
     start.hidden = items.length > 0 || !keys.hidden
     const key = ideas.join('\n')
     if (start.dataset['ideas'] === key) return
     start.dataset['ideas'] = key
-    $('#chat-hello').textContent = t().hello(drawn)
+    $('#chat-hello').textContent = hosted ? t().asksHere : t().hello(drawn)
     $('#chat-ideas').replaceChildren(...ideas.map((idea) => make('button', { textContent: idea, onclick: () => send(idea) })))
   }
   const controls = () => {
     const connected = ai.models.length > 0
-    keys.hidden = (connected || !checked) && !editingKeys
-    $('#chat-form').hidden = !keys.hidden
+    keys.hidden = hosted || ((connected || !checked) && !editingKeys)
+    $('#chat-form').hidden = hosted || !keys.hidden
     const shown = !log.hidden
     log.hidden = !keys.hidden || !items.length
     // The scroll position is lost while hidden.
@@ -473,6 +475,7 @@ export function setupChat(on: {
   }
   const note = (message: string) => ($('#chat-picture-note').textContent = message)
   async function attach(files: File[]) {
+    if (hosted) return
     toggle(true)
     adding++
     controls()
@@ -521,7 +524,7 @@ export function setupChat(on: {
     e.preventDefault()
     void attach(files)
   })
-  const drop = (over: boolean) => document.body.classList.toggle('dropping', over)
+  const drop = (over: boolean) => document.body.classList.toggle('dropping', over && !hosted)
   document.addEventListener('dragover', (e) => {
     if (!e.dataTransfer?.types.includes('Files')) return
     e.preventDefault() // Otherwise the browser leaves the page to open the file.
@@ -563,11 +566,14 @@ export function setupChat(on: {
   const toggle = (open = Boolean($('#chat').hidden)) => {
     localStorage.setItem('chat', open ? 'open' : 'closed')
     show(open)
-    if (open) (keys.hidden ? input : providers.querySelector('button'))?.focus()
+    if (open && hosted) log.focus()
+    else if (open) (keys.hidden ? input : providers.querySelector('button'))?.focus()
     else on.leave()
   }
-  show(localStorage.getItem('chat') === 'open')
-  void request('GET', '/api/ai')
+  // Where there is room, everyone sees right away what was asked.
+  show((localStorage.getItem('chat') ?? (hosted && innerWidth > 900 ? 'open' : '')) === 'open')
+  $('#chat-new').hidden = hosted
+  if (!hosted) void request('GET', '/api/ai')
 
   return {
     get busy() {

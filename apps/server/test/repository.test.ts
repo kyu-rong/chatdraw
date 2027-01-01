@@ -44,6 +44,13 @@ for (const [name, repository] of Object.entries(repositories)) {
     hashes.edit = replaced[0] ? one : two
     assert.equal((await repository!.findByHash(hashes.edit))?.access, 'edit')
 
+    assert.deepEqual(await repository!.said(first.id), [])
+    for (const text of ['Draw a cafe', 'Add a garden']) {
+      const said = [{ text, reply: 'Done.', steps: [{ type: 'add_node' as const, id: 'a', text: 'Cafe' }] }]
+      await repository!.keepSaid(first.id, said)
+      assert.deepEqual(await repository!.said(first.id), said)
+    }
+
     const { diagram } = (await repository!.findByHash(hashes.edit))!
     assert.ok((await repository!.deleteExpired(diagram.expiresAt)) >= 1)
     assert.equal(await repository!.findByHash(hashes.edit), undefined)

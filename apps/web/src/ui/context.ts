@@ -3,7 +3,7 @@ import type { Editor } from '../editor/editor.ts'
 import { takesAreas } from '../editor/targets.ts'
 import { $ } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
-import type { Action } from './shortcuts.ts'
+import { allowed, type Action } from './shortcuts.ts'
 
 /** Tells whether a feature applies to the selection. Features unrelated to the selection are always available. */
 export function usableNow(edit: Editor, sync: SyncClient) {
@@ -26,7 +26,7 @@ export function usableNow(edit: Editor, sync: SyncClient) {
     reverse: edges.length > 0,
     autoRoute: edges.some((e) => e.route || e.sides || e.labelAt),
   }
-  return { kinds, can: (action: Action) => rules[action] !== false }
+  return { kinds, can: (action: Action) => allowed(action) && rules[action] !== false }
 }
 
 /** The right-click menu. Shows only items that fit the selection. Call it after the buttons have their actions. */

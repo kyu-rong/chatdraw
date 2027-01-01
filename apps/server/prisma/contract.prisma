@@ -18,9 +18,19 @@ model Diagram {
   expiresAt DateTime    @map("expires_at")
   createdAt DateTime    @default(now()) @map("created_at")
   links     ShareLink[]
+  said      Conversation?
 
   @@index([expiresAt])
   @@map("diagrams")
+}
+
+// What people asked an AI for a diagram. Apart from the diagram, because that is read far more often.
+model Conversation {
+  diagramId Uuid    @id @map("diagram_id")
+  said      Jsonb
+  diagram   Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  @@map("conversations")
 }
 
 // Only the hash of a link is stored, never the link.

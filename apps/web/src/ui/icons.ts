@@ -1,6 +1,7 @@
 import { iconUrl } from '../canvas/renderer.ts'
 import type { Editor } from '../editor/editor.ts'
 import { zoneOf } from '../editor/shapes.ts'
+import { hosted } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
@@ -31,7 +32,7 @@ export function setupIcons(edit: Editor, sync: SyncClient, toPeople: () => void)
     const own = (await (await fetch(`/api/icons?q=${encodeURIComponent(query.value)}`)).json()) as string[]
     if (turn !== searching) return // Results of an earlier search that arrived late
     const found = searched ? own : [...own, ...COMMON]
-    iconNote.textContent = !searched ? t().addIconHint : found.length ? '' : t().noIcon
+    iconNote.textContent = !searched ? (hosted ? '' : t().addIconHint) : found.length ? '' : t().noIcon
     $('#icon-results').replaceChildren(
       ...found.map((id) => {
         const button = document.createElement('button')
@@ -46,6 +47,7 @@ export function setupIcons(edit: Editor, sync: SyncClient, toPeople: () => void)
   }
   query.oninput = findIcons
   const iconFile = $<HTMLInputElement>('#icon-file')
+  $('#icon-add').hidden = hosted
   $('#icon-add').onclick = () => iconFile.click()
   iconFile.onchange = async () => {
     const file = iconFile.files?.[0]

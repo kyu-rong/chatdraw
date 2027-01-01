@@ -1,4 +1,5 @@
 import type { Editor } from '../editor/editor.ts'
+import { hosted } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { namesOf, t } from '../shared/i18n.ts'
@@ -24,6 +25,7 @@ const always: Action[] = [
     'newDiagram',
     'home',
     'history',
+    'renew',
     'find',
     'fit',
     'zoomIn',
@@ -100,7 +102,7 @@ export function setupCommand(edit: Editor, sync: SyncClient, actions: () => Reco
       (a) => can(a) && (a !== 'chat' || $('#chat').hidden) && [...namesOf(nameOf(a)), aliases[a] ?? ''].some((name) => name.toLowerCase().includes(wanted)),
     )
     const rows = found.map((a) => row(a, String(t()[nameOf(a)]), a in shortcuts ? keyOf(a as Shortcut) : '', () => actions()[a]()))
-    if (text) rows.push(row('chat', t().askAi(text), '', () => ask(text)))
+    if (text && !hosted) rows.push(row('chat', t().askAi(text), '', () => ask(text)))
     list.replaceChildren(...rows)
     mark(0)
   }
