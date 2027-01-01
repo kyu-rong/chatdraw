@@ -18,7 +18,7 @@
 
 폴더는 자기보다 위에 있는 폴더만 불러올 수 있습니다. 이 규칙은 `pnpm lint`가 검사합니다.
 
-![core: model, geometry, routing, layout, commands, render. local: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
+![core: model, geometry, routing, layout, commands, render. npx-server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
 
 ## 내장 채팅
 
