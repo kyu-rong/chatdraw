@@ -3,7 +3,7 @@ import { defineConfig } from 'vite-plus'
 /** Layers of folders. A folder can only import from the ones before it. */
 const layers = {
   core: ['model', 'geometry', 'routing', 'layout', 'commands', 'render'],
-  local: ['rooms', 'ai', 'http'],
+  'npx-server': ['rooms', 'ai', 'http'],
   web: ['shared', 'canvas', 'editor', 'ui', 'chat'],
 }
 const directions = Object.entries(layers).flatMap(([name, folders]) =>
