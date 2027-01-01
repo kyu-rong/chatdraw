@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { lookSchema } from '../model/model.ts'
 
+/** Every object in JavaScript already has something under names such as constructor, and a box with that id would be mistaken for it. */
 export const id = z
   .string()
   .regex(/^[\w-]{1,64}$/)
-  .refine((v) => v !== '__proto__', 'reserved id')
+  .refine((v) => !(v in Object.prototype), 'reserved id, use another one')
 export const label = z.string().trim().min(1).max(80)
 export const note = z.string().trim().min(1).max(80)
 /** The AI may give just a name. The server turns it into an id before running the command, so the diagram only ever holds ids. */

@@ -135,3 +135,8 @@ test('an SVG gets smaller in a narrow page and keeps its shape', () => {
   const [root] = /<svg[^>]*>/.exec(toSvg(buildScene(run(emptyDoc(), shape('a', 0))), () => undefined))!
   assert.match(root, /viewBox="[^"]+" width="\d+" height="\d+" style="max-width:100%;height:auto"/)
 })
+
+test('a box cannot have a name as its id that every object already has', () => {
+  for (const id of ['constructor', 'toString', '__proto__']) assert.equal(commandSchema.safeParse({ type: 'add_node', id, label: 'Class' }).success, false)
+  assert.ok(commandSchema.safeParse({ type: 'add_node', id: 'constructor-box', label: 'constructor' }).success)
+})
