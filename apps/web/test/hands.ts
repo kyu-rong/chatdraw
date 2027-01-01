@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { ClientMessage, Command } from '../../../packages/core/src/index.ts'
 import { IconLibrary } from '../../../packages/icons/src/index.ts'
-import { createAi, startServer } from '../../../packages/local/src/index.ts'
+import { createAi, startServer } from '../../../packages/npx-server/src/index.ts'
 
 type Pt = readonly [x: number, y: number]
 const mac = process.platform === 'darwin'
@@ -34,7 +34,7 @@ export async function openApp() {
     stdio: 'pipe',
     shell: process.platform === 'win32',
   })
-  const fake = (name: string) => join(root, 'packages/local/test', name)
+  const fake = (name: string) => join(root, 'packages/npx-server/test', name)
   const ai = createAi(join(dir, 'keys', 'credentials.json'), fake('fake-claude.mjs'), fake('fake-codex.mjs'))
   const server = await startServer({ dir: join(dir, 'diagrams'), webRoot: join(dir, 'web'), port: 0, ai, icons: new IconLibrary(join(dir, 'icons')) })
   const browser = spawn(
