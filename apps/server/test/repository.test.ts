@@ -55,6 +55,10 @@ for (const [name, repository] of Object.entries(repositories)) {
       assert.deepEqual(await repository!.said(first.id), said)
     }
 
+    const odd = [{ text: 'a\0b\ud83dc \\u0000 🍞', reply: '', steps: [] }]
+    await repository!.keepSaid(first.id, odd)
+    if (name === 'postgres') assert.equal((await repository!.said(first.id))[0]!.text, 'abc \\u0000 🍞')
+
     const doc = emptyDoc({ title: 'Opening day' })
     const versions = [
       { at: 3000, why: 'named' as const, name: 'Opening day', revision: 2, size: 20 },

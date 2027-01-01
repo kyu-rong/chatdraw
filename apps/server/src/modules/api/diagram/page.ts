@@ -23,11 +23,12 @@ const REASON = `<style>
   h1 { margin: 0 0 8px; font-size: 20px }
   p { margin: 0; color: #666 }
 </style>`
+const STATUS = { gone: 404, busy: 429, broken: 503 }
 /** A page that only says why there is no drawing */
-export function sendReason(res: ServerResponse, accepted: string | undefined, reason: 'gone' | 'busy') {
+export function sendReason(res: ServerResponse, accepted: string | undefined, reason: keyof typeof STATUS) {
   const lang = pickLang((accepted ?? '').split(',').map((tag) => tag.trim()))
   const { [reason]: title, [`${reason}Why` as const]: why } = words[lang]
-  res.writeHead(reason === 'gone' ? 404 : 429, { ...HTML, ...(reason === 'busy' && { 'retry-after': '60' }) }).end(`<!doctype html>
+  res.writeHead(STATUS[reason], { ...HTML, ...(reason !== 'gone' && { 'retry-after': '60' }) }).end(`<!doctype html>
 <html lang="${lang}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">

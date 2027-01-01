@@ -8,8 +8,11 @@ import type { Version } from '../../domain/diagram/version.ts'
 import type { Database } from '../database/database.ts'
 
 type Json = Parameters<Database['orm']['public']['Diagram']['create']>[0]['doc']
-/** Drawings and requests are plain JSON, which their types do not say. */
-const json = (doc: Doc | Said[]) => doc as unknown as Json
+/**
+ * Drawings and requests are plain JSON, which their types do not say. Postgres refuses two things that JSON allows, and that come
+ * with text that was cut or copied badly: the character zero and half an emoji. They are left out, instead of losing the drawing.
+ */
+const json = (doc: Doc | Said[]) => JSON.parse(JSON.stringify(doc).replace(/\\(?:\\|u0000|ud[89a-f][0-9a-f]{2})/g, (found) => (found === '\\\\' ? found : ''))) as Json
 
 export class PrismaDiagramRepository extends DiagramRepository {
   private readonly db: Database
@@ -67,7 +70,7 @@ export class PrismaDiagramRepository extends DiagramRepository {
     return found ? docSchema.parse(found.doc) : undefined
   }
   async addVersion(id: string, { at, why, name, revision, size }: Version, doc: Doc) {
-    await this.db.orm.public.Version.create({ diagramId: id, at: new Date(at), why, name: name ?? null, revision, size, doc: json(doc) })
+    await this.db.orm.public.Version.create({ diagramId: id, at: new Date(at), why, name: name?.replaceAll('\0', '').toWellFormed() ?? null, revision, size, doc: json(doc) })
   }
   async deleteVersions(id: string, ats: number[]) {
     await this.db.orm.public.Version.where({ diagramId: id })

@@ -27,7 +27,7 @@ export class CreateDiagramUseCase {
     const session = new Session(emptyDoc())
     if (input) setUp(session, input, AI)
     const { diagram, keys } = await this.diagrams.create(session.doc, new Date())
-    this.rooms.drawing(diagram)
+    if (input) this.rooms.drawing(diagram)
     return ok({ keys, contents: describe(diagram.doc) })
   }
 }
