@@ -351,11 +351,13 @@
       <div class="row" role="group" data-t-label="useClaudeCode">
         <button data-app="claude">Claude Code</button>
         <button data-app="codex">Codex</button>
+        <button data-app="other" id="other-app"><span data-t="otherApp"></span></button>
       </div>
       <ol>
         <li>
           <p data-t="connectOnce"></p>
           <button class="copy" autofocus><code id="connect"></code><span></span></button>
+          <a id="how-other" href="/" target="_blank" data-t="howOther" hidden></a>
         </li>
         <li>
           <p data-t="thenAsk"></p>
@@ -368,7 +370,7 @@
       <div id="share-view">
         <h2 data-t="viewLink"></h2>
         <p data-t="viewLinkWhy"></p>
-        <button class="copy"><code></code><span></span></button>
+        <button class="copy" autofocus><code></code><span></span></button>
       </div>
       <div id="share-edit">
         <h2 data-t="editLink"></h2>

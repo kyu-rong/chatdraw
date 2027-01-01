@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- The first page of the hosted server, which puts the words in. See apps/server/src/modules/api/home. -->
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{name}}</title>
+    <meta name="description" content="{{lead}} {{free}}" />
+    <meta property="og:title" content="{{name}}" />
+    <meta property="og:description" content="{{lead}} {{free}}" />
+    <meta property="og:image" content="{{url}}/live/card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="{{url}}/" />
+    <link rel="icon" href="./logo.svg" />
+    <script type="application/json" id="words">
+      {{forScript}}
+    </script>
+    <script type="module" src="/src/welcome/welcome.ts"></script>
+  </head>
+  <body>
+    <header>
+      <span class="brand"><img src="./logo.svg" alt="" />chatdraw</span>
+      <nav>
+        <a href="{{docs}}">{{docsName}}</a>
+        <a href="https://github.com/kyu-rong/chatdraw">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <div>
+        <h1>{{title}}</h1>
+        <p class="lead">{{lead}}</p>
+        <fieldset id="apps">
+          <legend>{{connect}}</legend>
+          {{apps}}
+        </fieldset>
+        <fieldset id="questions" hidden>
+          <legend>{{try}}</legend>
+          {{questions}}
+        </fieldset>
+        <form method="post" action="/new" target="_blank"><button>{{blank}}</button></form>
+      </div>
+      <div id="stage" role="img" hidden></div>
+    </main>
+    <footer>
+      <p>{{free}} {{know}}</p>
+      <p>{{private}} <a href="{{docs}}start">{{local}}</a></p>
+      <p class="languages">{{languages}}</p>
+    </footer>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

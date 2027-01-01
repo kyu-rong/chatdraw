@@ -1,4 +1,5 @@
 import { emptyDoc, langs, languages, pickLang, type CommandName, type Effort, type Lang, type ToolState } from '@chatdraw/core'
+import { hosted } from './access.ts'
 import { $ } from './dom.ts'
 import { glyph } from './glyphs.ts'
 
@@ -340,7 +341,9 @@ const en = {
   columnHint: 'name type PK',
   emptyTitle: 'Which structure fits?',
   emptyAbout: 'Pick one and AI draws inside it.',
-  useClaudeCode: 'Draw from Claude Code or Codex',
+  useClaudeCode: hosted ? 'Go on drawing with your AI' : 'Draw from Claude Code or Codex',
+  otherApp: 'Other apps',
+  howOther: 'See how to add it in ChatGPT, Cursor and others',
   connectOnce: 'Run this once in a terminal.',
   thenAsk: 'Then ask for a diagram.',
   ask: (diagram: string, example: string) => `In the chatdraw diagram "${diagram}": ${example}`,
@@ -704,7 +707,9 @@ const messages: Record<Lang, Messages> = {
     columnHint: '이름 타입 PK',
     emptyTitle: '어떤 구조로 그릴까요?',
     emptyAbout: '하나를 고르면 AI가 그 구조에 맞춰 그립니다.',
-    useClaudeCode: 'Claude Code나 Codex에서 그리기',
+    useClaudeCode: hosted ? '쓰던 AI로 이어서 그리기' : 'Claude Code나 Codex에서 그리기',
+    otherApp: '다른 앱',
+    howOther: 'ChatGPT, Cursor 등에서 추가하는 방법 보기',
     connectOnce: '터미널에서 한 번만 실행하세요.',
     thenAsk: '이제 그림을 요청하세요.',
     ask: (diagram, example) => `chatdraw의 "${diagram}" 그림에 그려줘. ${example}`,
@@ -1065,7 +1070,9 @@ const messages: Record<Lang, Messages> = {
     columnHint: '名称 类型 PK',
     emptyTitle: '想用哪种结构？',
     emptyAbout: '选一种，AI 就会按这个结构来画。',
-    useClaudeCode: '在 Claude Code 或 Codex 中画图',
+    useClaudeCode: hosted ? '用你的 AI 接着画' : '在 Claude Code 或 Codex 中画图',
+    otherApp: '其他应用',
+    howOther: '查看在 ChatGPT、Cursor 等应用中的添加方法',
     connectOnce: '在终端运行一次即可。',
     thenAsk: '然后就可以让它画图了。',
     ask: (diagram, example) => `在 chatdraw 的图表“${diagram}”中：${example}`,
