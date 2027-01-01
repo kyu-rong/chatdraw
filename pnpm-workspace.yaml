@@ -12,3 +12,5 @@ overrides:
   '@docsearch/js': 4.7.0
   '@docsearch/css': 4.7.0
   '@docsearch/sidepanel-js': 4.7.0
+  # Prisma still asks for tar 7, which has known holes that are only fixed in 8.
+  '@mapbox/node-pre-gyp>tar': ^8.2.3
