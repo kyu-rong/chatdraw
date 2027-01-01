@@ -18,4 +18,6 @@ ${running ? '' : `     ${dim(words.stop)}\n`}
   ${words.connect} ${dim(words.once)}
      claude mcp add --transport http chatdraw ${origin}/mcp
      codex mcp add chatdraw --url ${origin}/mcp
+
+  ${words.share} ${blue(styleText('underline', 'https://chatdraw.app'))}
 `
