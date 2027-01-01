@@ -10,7 +10,7 @@
 
 `apps/`에는 사람이 브라우저로 여는 것이 있습니다. `web`은 편집기이고 `docs`는 웹사이트입니다. `packages/`에는 다른 코드가 가져다 쓰는 것이 있습니다.
 
-![cli는 local과 icons를, local은 tools와 icons를, tools와 web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
+![cli는 npx-server와 icons를, npx-server는 tools와 icons를, tools와 web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
 
 `core`는 브라우저, 네트워크, 파일, AI를 전혀 알지 못합니다. npm에는 나머지를 하나로 묶은 `cli`만 올립니다.
 
