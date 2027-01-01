@@ -14,7 +14,7 @@ Each of these tools is good at something different. This page is about two thing
 
 ## When another tool fits better
 
-- **You draw with other people at the same time.** Excalidraw has real-time collaboration. chatdraw works only on your own computer.
+- **You want to keep drawings in the cloud for good.** chatdraw.app has no accounts or list of drawings yet, and deletes a diagram 30 days after its last change.
 - **You sketch freehand.** chatdraw has no pen, and Excalidraw is made for this.
 - **You want the diagram as text next to your code.** Mermaid is text, and GitHub shows it in Markdown files.
 - **You already have draw.io files.** chatdraw cannot open them.
@@ -22,7 +22,7 @@ Each of these tools is good at something different. This page is about two thing
 ## When chatdraw fits
 
 - **You want to describe a diagram and then fix it yourself.** You and the AI work on the same canvas, and what you moved stays where you put it, unless you ask to move or tidy it.
-- **You want to choose the AI.** You can change it in the middle of a chat and keep drawing.
+- **You want to choose the AI.** Give the same link to another AI and it goes on with the drawing.
 - **You want to undo safely.** One undo normally takes back a whole request and leaves your other work. Arrows you attached to a box that goes away go with it.
 
 ## How much of it comes from Excalidraw?

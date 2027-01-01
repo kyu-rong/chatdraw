@@ -8,7 +8,7 @@ People and AI send the same **commands**. One Session on the server puts them in
 
 ## Packages
 
-`apps/` holds what people open in a browser: `web`, the editor, and `docs`, the website. `packages/` holds what other code uses.
+`apps/` holds what people open in a browser: `web`, the editor, and `docs`, the website. `server` in the same folder is chatdraw.app: it saves diagrams in Postgres and gives each one a view link and an edit link. `packages/` holds what other code uses.
 
 ![cli imports local and icons, local imports tools and icons, and tools and web import core. cli also ships the built web files](images/packages.svg)
 
@@ -57,4 +57,4 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 
 ## Limits
 
-- The server has no authentication, so do not expose it beyond `localhost`.
+- `npx chatdraw` has no authentication, so do not expose it beyond `localhost`. `apps/server` is the one for the web.
