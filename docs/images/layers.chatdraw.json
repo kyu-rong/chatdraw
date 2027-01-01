@@ -169,7 +169,7 @@
     },
     "local": {
       "id": "local",
-      "label": "local"
+      "label": "npx-server"
     },
     "web": {
       "id": "web",
