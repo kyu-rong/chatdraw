@@ -1,0 +1,13 @@
+import type { Diagram } from './diagram.ts'
+import type { Access } from './share-key.ts'
+
+/** What the domain needs from storage. infra implements it. */
+export abstract class DiagramRepository {
+  /** Stores a new diagram together with the hashes of its two links. */
+  abstract create(diagram: Diagram, hashes: Record<Access, string>): Promise<void>
+  abstract findByHash(hash: string): Promise<{ diagram: Diagram; access: Access } | undefined>
+  /** Returns false if someone else saved the revision before this one first. */
+  abstract save(diagram: Diagram): Promise<boolean>
+  /** Returns how many it deleted. */
+  abstract deleteExpired(now: Date): Promise<number>
+}

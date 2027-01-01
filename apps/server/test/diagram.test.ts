@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Session, emptyDoc, type Doc } from '@chatdraw/core'
+import { DiagramService } from '../src/modules/domain/diagram/diagram.service.ts'
+import { KEPT_DAYS, MAX_BOXES } from '../src/modules/domain/diagram/diagram.ts'
+import { FakeRepository } from './fake-repository.ts'
+
+const now = new Date('2026-01-01T00:00:00Z')
+const later = (days: number) => new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
+const add =
+  (...ids: string[]) =>
+  async (doc: Doc) => {
+    const session = new Session(doc)
+    session.submit(
+      { kind: 'agent', id: 'ai', name: 'AI' },
+      ids.map((id) => ({ type: 'add_node', id, label: id })),
+    )
+    return { doc: session.doc, answer: ids.length }
+  }
+const start = async () => {
+  const service = new DiagramService(new FakeRepository())
+  const { keys } = await service.create(emptyDoc(), now)
+  const boxes = async (key = keys.view, at = now) => {
+    const opened = await service.open(key, 'view', at)
+    return opened.ok ? Object.keys(opened.value.doc.nodes) : opened.reason
+  }
+  return { service, keys, boxes }
+}
+
+test('the edit link draws, and the view link only shows it', async () => {
+  const { service, keys, boxes } = await start()
+  assert.deepEqual(await service.edit(keys.edit, now, add('guest')), { ok: true, value: 1 })
+  assert.deepEqual(await service.edit(keys.view, now, add('thief')), { ok: false, reason: 'view_only' })
+  assert.deepEqual(await boxes(), ['guest'])
+  assert.equal(await boxes('made-up'), 'not_found')
+})
+
+test('two edits at the same time are both kept', async () => {
+  const { service, keys, boxes } = await start()
+  const all = await Promise.all(['guest', 'waiter', 'kitchen'].map((id) => service.edit(keys.edit, now, add(id))))
+  assert.ok(all.every((r) => r.ok))
+  assert.deepEqual(((await boxes()) as string[]).toSorted(), ['guest', 'kitchen', 'waiter'])
+})
+
+test('a diagram stays for 30 days after its last change', async () => {
+  const { service, keys, boxes } = await start()
+  await service.edit(keys.edit, later(KEPT_DAYS - 1), add('guest'))
+  assert.deepEqual(await boxes(keys.view, later(KEPT_DAYS + 1)), ['guest'])
+  assert.equal(await service.deleteExpired(later(KEPT_DAYS + 1)), 0)
+  assert.equal(await boxes(keys.view, later(2 * KEPT_DAYS)), 'not_found')
+  assert.equal(await service.deleteExpired(later(2 * KEPT_DAYS)), 1)
+})
+
+test('a drawing that is too large is not saved', async () => {
+  const { service, keys, boxes } = await start()
+  const many = Array.from({ length: MAX_BOXES + 1 }, (_, i) => `box-${i}`)
+  assert.deepEqual(await service.edit(keys.edit, now, add(...many)), { ok: false, reason: 'too_large' })
+  assert.deepEqual(await boxes(), [])
+})

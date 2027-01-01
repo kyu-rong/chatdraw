@@ -5,6 +5,9 @@
 'area: app':
   - changed-files:
       - any-glob-to-any-file: 'apps/web/**'
+'area: server':
+  - changed-files:
+      - any-glob-to-any-file: 'apps/server/**'
 'area: ai':
   - changed-files:
       - any-glob-to-any-file: ['packages/local/**', 'packages/tools/**']
