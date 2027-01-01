@@ -1,6 +1,7 @@
 /** Only the lucide icons (ISC) used in the interface. They follow the text color. */
 const line = (d: string) => `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${d}"/>`
 const bodies: Record<string, string> = {
+  share: line('M12 15V3m0 0L7 8m5-5l5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5'),
   home: line('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'),
   newDiagram: line('M12 5v14M5 12h14'),
   history: line('M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l4 2'),

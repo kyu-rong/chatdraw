@@ -27,6 +27,7 @@ import { setupLabel } from './ui/label.ts'
 import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
 import { setupPeople } from './ui/people.ts'
+import { openShare } from './ui/share.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
 import { setupStar } from './ui/star.ts'
 import { setupTools } from './ui/tools.ts'
@@ -347,9 +348,11 @@ const actions: Record<Action, () => void> = {
     () => actions,
     (text) => chat.ask(text),
   ),
-  newDiagram: () => location.assign('/new'),
+  /** On the web it opens in a new tab, because the link is the only way back to this diagram. */
+  newDiagram: () => (hosted ? $<HTMLFormElement>('#new').submit() : location.assign('/new')),
   home: () => location.assign('/'),
   history: () => void openHistory(),
+  share: () => void openShare(),
   renew: () => $<HTMLDialogElement>('#renew').showModal(),
   effort: () => chat.pickEffort(),
   /** Closes one thing at a time, the most recently opened first. */

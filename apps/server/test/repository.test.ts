@@ -36,6 +36,10 @@ for (const [name, repository] of Object.entries(repositories)) {
       assert.equal((await repository!.findByHash(hashes.edit))!.diagram.doc.meta.title, `${round}-${saved.indexOf(true)}`)
     }
 
+    const shared = hashOf(newKey())
+    for (let i = 0; i < 2; i++) await repository!.addViewLink(first.id, shared)
+    assert.equal((await repository!.findByHash(shared))?.access, 'view')
+
     // Two people replace the same link at once.
     const [one, two] = [hashOf(newKey()), hashOf(newKey())]
     const replaced = await Promise.all([one, two].map((to) => repository!.replaceHash(hashes.edit, to)))

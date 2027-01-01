@@ -42,6 +42,10 @@ export class PrismaDiagramRepository extends DiagramRepository {
     return (await this.db.orm.public.ShareLink.where({ hash: from }).updateFirst({ hash: to })) !== null
   }
 
+  async addViewLink(diagramId: string, hash: string) {
+    await this.db.orm.public.ShareLink.upsert({ create: { hash, diagramId, access: 'view' }, update: { diagramId }, conflictOn: ['hash'] })
+  }
+
   async said(id: string) {
     return ((await this.db.orm.public.Conversation.where({ diagramId: id }).first())?.said ?? []) as unknown as Said[]
   }

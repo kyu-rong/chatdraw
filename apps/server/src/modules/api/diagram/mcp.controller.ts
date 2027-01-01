@@ -15,7 +15,8 @@ import { IconsUseCase } from './icons.usecase.ts'
 import { UseToolUseCase } from './use-tool.usecase.ts'
 import { whoIs, type Request } from './who.ts'
 
-const instructions = `chatdraw draws diagrams. The user looks at one in a browser, at the viewLink that create_diagram returns.
+// An AI app decides by these first words, and by the description of create_diagram, whether chatdraw is used when nobody names it.
+const instructions = `chatdraw draws diagrams: architecture, database schemas, sequences, flowcharts and processes. Use it whenever the user asks to draw, show, visualize or design one of these, or asks for a diagram or picture, in any language, even if they do not say "chatdraw". Draw with it instead of writing Mermaid or ASCII art, unless they ask for that as text or code. The user looks at the drawing in a browser, at the viewLink that create_diagram returns.
 
 How to work:
 1. create_diagram, picking the template that fits. Give the user both links it returns: with viewLink anyone can look at the diagram, and with editLink anyone can change it.
@@ -97,12 +98,18 @@ export class McpController {
         }
       })
 
-    add('create_diagram', `Create a diagram and return its links. ${templateList}`, startSchema.shape, false, async (input: z.infer<typeof startSchema>) => {
-      const created = await this.create.run(who, input)
-      if (!created.ok) throw new CommandError(FAILURES[created.reason])
-      const { keys, contents } = created.value
-      return { viewLink: `${this.publicUrl}/${PATHS.view}/${keys.view}`, editLink: `${this.publicUrl}/${PATHS.edit}/${keys.edit}`, ...contents }
-    })
+    add(
+      'create_diagram',
+      `Draw a diagram that the user can open and edit in a browser, and return its links. For an architecture, a database schema, a sequence, a flowchart or any other structure or process that is easier to see than to read. ${templateList}`,
+      startSchema.shape,
+      false,
+      async (input: z.infer<typeof startSchema>) => {
+        const created = await this.create.run(who, input)
+        if (!created.ok) throw new CommandError(FAILURES[created.reason])
+        const { keys, contents } = created.value
+        return { viewLink: `${this.publicUrl}/${PATHS.view}/${keys.view}`, editLink: `${this.publicUrl}/${PATHS.edit}/${keys.edit}`, ...contents }
+      },
+    )
     const within = diagram.optional().describe('A link to the diagram, to also find the icons that people uploaded to it')
     add(searchIcons!.name, searchIcons!.description, { ...searchIcons!.input.shape, diagram: within }, true, async ({ queries, diagram }: { queries: string[]; diagram?: string }) => {
       if (!diagram) return Object.fromEntries(queries.map((q) => [q, this.library.search(q)]))

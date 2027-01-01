@@ -8,6 +8,7 @@ import { McpController } from '../modules/api/diagram/mcp.controller.ts'
 import { Limits } from '../modules/api/diagram/limits.ts'
 import { RenewLinkUseCase } from '../modules/api/diagram/renew-link.usecase.ts'
 import { Rooms } from '../modules/api/diagram/rooms.ts'
+import { ShareDiagramUseCase } from '../modules/api/diagram/share-diagram.usecase.ts'
 import { Sockets } from '../modules/api/diagram/sockets.ts'
 import { UseToolUseCase } from '../modules/api/diagram/use-tool.usecase.ts'
 import { VersionsUseCase } from '../modules/api/diagram/versions.usecase.ts'
@@ -33,6 +34,7 @@ const HOUR = 60 * 60 * 1000
     IconsUseCase,
     Limits,
     RenewLinkUseCase,
+    ShareDiagramUseCase,
     Sockets,
     UseToolUseCase,
     VersionsUseCase,

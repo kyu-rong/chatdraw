@@ -48,6 +48,7 @@
       <div id="settings">
         <button id="theme-open" class="card" popovertarget="themes" data-compact data-t-label="theme"></button>
         <button id="language-open" class="card" popovertarget="language" data-compact data-t-label="language"></button>
+        <button data-action="share" class="card"><span data-t="share"></span></button>
         <button data-action="chat" class="card" aria-pressed="false"><span data-t="chat"></span></button>
       </div>
       <p id="hint"></p>
@@ -62,7 +63,7 @@
       <button data-action="svg"><span data-t="svg"></span></button>
       <button data-action="find"><span data-t="find"></span></button>
       <button data-action="help"><span data-t="help"></span></button>
-      <button data-action="renew"><span data-t="renew"></span></button>
+      <button data-action="share"><span data-t="share"></span></button>
       <button data-action="clear"><span data-t="clear"></span></button>
     </div>
     <div id="themes" class="card" popover role="group" data-t-label="theme"></div>
@@ -362,6 +363,26 @@
         </li>
       </ol>
     </dialog>
+    <dialog id="share" aria-labelledby="share-title">
+      <h1 id="share-title" data-t="share"></h1>
+      <div id="share-view">
+        <h2 data-t="viewLink"></h2>
+        <p data-t="viewLinkWhy"></p>
+        <button class="copy"><code></code><span></span></button>
+      </div>
+      <div id="share-edit">
+        <h2 data-t="editLink"></h2>
+        <p data-t="editLinkWhy"></p>
+        <button class="copy"><code></code><span></span></button>
+      </div>
+      <p id="share-note" role="status"></p>
+      <p data-t="keptFor"></p>
+      <form class="row" method="dialog">
+        <button class="secondary" data-t="close"></button>
+        <button id="share-renew" class="secondary" type="button" data-t="renew"></button>
+      </form>
+    </dialog>
+    <form id="new" method="post" action="/new" target="_blank" hidden></form>
     <dialog id="renew" aria-labelledby="renew-title">
       <h1 id="renew-title" data-t="renew"></h1>
       <p data-t="renewWhy"></p>

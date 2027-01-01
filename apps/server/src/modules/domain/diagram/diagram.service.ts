@@ -3,7 +3,7 @@ import type { Doc } from '@chatdraw/core'
 import { fail, ok, type Result } from '../../common/result.ts'
 import { Diagram, type ChangeFailure } from './diagram.ts'
 import type { DiagramRepository } from './diagram.repository.ts'
-import { hashOf, newKey, type Access } from './share-key.ts'
+import { hashOf, newKey, viewKeyOf, type Access } from './share-key.ts'
 
 export type OpenFailure = 'not_found' | 'view_only'
 export type EditFailure = OpenFailure | ChangeFailure | 'busy'
@@ -18,7 +18,8 @@ export class DiagramService {
   }
 
   async create(doc: Doc, now: Date) {
-    const keys = { view: newKey(), edit: newKey() }
+    const edit = newKey()
+    const keys = { view: viewKeyOf(edit), edit }
     const diagram = Diagram.create(randomUUID(), doc, now)
     await this.diagrams.create(diagram, { view: hashOf(keys.view), edit: hashOf(keys.edit) })
     return { diagram, keys }
@@ -60,6 +61,15 @@ export class DiagramService {
     if (!opened.ok) return opened
     const next = newKey()
     return (await this.diagrams.replaceHash(hashOf(key), hashOf(next))) ? ok({ key: next, diagram: opened.value }) : fail('not_found')
+  }
+
+  /** The key of a view link, for someone who may edit. It is the same one every time. */
+  async viewKey(key: string, now: Date): Promise<Result<string, OpenFailure>> {
+    const opened = await this.open(key, 'edit', now)
+    if (!opened.ok) return opened
+    const view = viewKeyOf(key)
+    await this.diagrams.addViewLink(opened.value.id, hashOf(view))
+    return ok(view)
   }
 
   deleteExpired(now: Date) {

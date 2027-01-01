@@ -1428,7 +1428,7 @@ dialog {
 #tools li p {
   margin: 0 0 6px;
 }
-#tools .copy {
+:is(#tools, #share) .copy {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1440,10 +1440,10 @@ dialog {
   text-align: left;
   white-space: normal;
 }
-#tools .copy code {
+:is(#tools, #share) .copy code {
   overflow-wrap: anywhere;
 }
-#tools .copy span {
+:is(#tools, #share) .copy span {
   flex: none;
   display: flex;
 }
@@ -2026,23 +2026,37 @@ html:not([data-access='edit']) #chat-own {
 #chat-own {
   margin: 0 12px 12px;
 }
+#share,
 #renew {
   width: min(420px, calc(100vw - 24px));
   padding: 20px;
 }
+#share h1,
 #renew h1 {
   margin: 0 0 8px;
   font-size: 16px;
 }
+#share p,
 #renew p {
   margin: 0 0 16px;
   color: var(--muted);
   word-break: keep-all;
   text-wrap: pretty;
 }
+#share .row,
 #renew .row {
   display: flex;
   gap: 8px;
+}
+#share h2 {
+  margin: 0;
+  font-size: 14px;
+}
+#share .copy {
+  margin: -8px 0 20px;
+}
+#share-note:empty {
+  display: none;
 }
 @media (min-width: 901px) and (max-width: 1280px) {
   .chat #locked span {
