@@ -20,10 +20,12 @@ id=$(aws ssm send-command --instance-ids "$machine" --document-name AWS-RunShell
   --parameters "$(jq -n --arg steps "$steps" '{commands: [$steps]}')" --query Command.CommandId --output text)
 # One wait gives up after 100 seconds.
 for _ in 1 2 3 4; do aws ssm wait command-executed --command-id "$id" --instance-id "$machine" 2> /dev/null && break; done
-aws ssm get-command-invocation --command-id "$id" --instance-id "$machine" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text | tail -30
-[ "$(aws ssm get-command-invocation --command-id "$id" --instance-id "$machine" --query Status --output text)" = Success ]
+result=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$machine" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text)
+tail -30 <<< "$result"
+grep -qF "$version works." <<< "$result"
 
 # CloudFront only keeps files that get a new name in every version, so there is nothing to clear there.
 site=https://chatdraw.app
 curl -sf --retry 5 --retry-all-errors $site/health && echo
-for file in $(curl -sf $site/ | grep -oE '/live/assets/[A-Za-z0-9._-]+\.(js|css)' | sort -u); do curl -sf -o /dev/null "$site$file" && echo "$file"; done
+files=$(curl -sf $site/ | grep -oE '/live/assets/[A-Za-z0-9._-]+\.(js|css)' | sort -u)
+for file in $files; do curl -sf -o /dev/null "$site$file"; echo "$file"; done
