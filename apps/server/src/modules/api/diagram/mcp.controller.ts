@@ -1,36 +1,42 @@
-import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Controller, Inject, Logger, Post, Req, Res } from '@nestjs/common'
 import { CommandError } from '@chatdraw/core'
 import { IconLibrary } from '@chatdraw/icons'
 import { agentTools, startSchema, style, templateList } from '@chatdraw/tools'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import type { ServerResponse } from 'node:http'
 import { z } from 'zod'
 import { PUBLIC_URL } from '../../common/config.ts'
 import type { EditFailure } from '../../domain/diagram/diagram.service.ts'
+import type { DrawFailure } from '../../domain/diagram/drawer.ts'
+import { PATHS } from '../../domain/diagram/share-key.ts'
 import { CreateDiagramUseCase } from './create-diagram.usecase.ts'
 import { UseToolUseCase } from './use-tool.usecase.ts'
+import { whoIs, type Request } from './who.ts'
 
-const instructions = `chatdraw draws diagrams. The user looks at one in a browser, at the url that create_diagram returns.
+const instructions = `chatdraw draws diagrams. The user looks at one in a browser, at the viewLink that create_diagram returns.
 
 How to work:
-1. create_diagram, picking the template that fits. Give the user the returned url. Anyone who has it can look at the diagram.
+1. create_diagram, picking the template that fits. Give the user both links it returns: with viewLink anyone can look at the diagram, and with editLink anyone can change it.
 2. edit_diagram with all changes for the request in ONE call. Give icons by name. If iconsNotFound comes back and an icon matters, use search_icons.
-"diagram" is a secret that lets anyone change the diagram. Keep it for the next edits, and show it to the user only when they ask for it.
+When the user pastes a link that has /e/ in it, they want that diagram changed: get_diagram with the whole link, then edit_diagram.
 A diagram is deleted 30 days after its last change.
 
 ${style}`
 
 /** What the AI reads when something cannot be done */
-const FAILURES: Record<EditFailure, string> = {
-  not_found: 'There is no such diagram, or it was deleted 30 days after its last change. Use create_diagram to start a new one.',
-  view_only: 'This link only shows the diagram. Changing it takes the "diagram" that create_diagram returned.',
+const FAILURES: Record<EditFailure | DrawFailure | 'slow_down', string> = {
+  not_found: 'There is no such diagram. The link may be replaced by a new one, or the diagram was deleted 30 days after its last change. Use create_diagram to start a new one.',
+  view_only: 'This is a view link, which only shows the diagram. Ask the user for the edit link. It has /e/ in it.',
   expired: 'This diagram was deleted 30 days after its last change. Use create_diagram to start a new one.',
   too_large: 'The diagram would get too large. Put the rest in a second diagram.',
+  too_complex: 'This takes too long to draw. Use fewer arrows, or put a part of it in a second diagram.',
+  crowded: 'chatdraw is very busy right now. Try again in a minute.',
+  slow_down: 'Too much was drawn from here in a short time. Wait a minute, then try again.',
   busy: 'Others are changing this diagram right now. Try again.',
 }
 
-const diagram = z.string().max(100).describe('The "diagram" that create_diagram returned')
+const diagram = z.string().max(300).describe('The editLink that create_diagram returned, or the one that the user pasted')
 const [getDiagram, searchIcons, editDiagram] = ['get_diagram', 'search_icons', 'edit_diagram'].map((name) => agentTools.find((t) => t.name === name)!)
 
 @Controller('mcp')
@@ -49,8 +55,11 @@ export class McpController {
 
   /** Nothing is kept between requests, so any number of servers can answer them. */
   @Post()
-  async handle(@Req() req: IncomingMessage & { body: unknown }, @Res() res: ServerResponse) {
-    const server = this.server()
+  async handle(@Req() req: Request, @Res() res: ServerResponse) {
+    // Many calls in one request would get around the limits. MCP dropped this form in 2025.
+    if (Array.isArray(req.body))
+      return void res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one message at a time.' } }))
+    const server = this.server(whoIs(req))
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
     res.on('close', () => {
       void transport.close()
@@ -60,7 +69,7 @@ export class McpController {
     await transport.handleRequest(req, res, req.body)
   }
 
-  private server() {
+  private server(who: string) {
     const server = new McpServer({ name: 'chatdraw', version: '0.0.0' }, { instructions })
     const add = (name: string, description: string, input: z.ZodRawShape, readOnly: boolean, run: (input: never) => Promise<unknown>) =>
       server.registerTool(name, { description, inputSchema: input, annotations: { readOnlyHint: readOnly, openWorldHint: false } }, async (given: unknown) => {
@@ -71,14 +80,16 @@ export class McpController {
         }
       })
 
-    add('create_diagram', `Create a diagram and return its url. ${templateList}`, startSchema.shape, false, async (input: z.infer<typeof startSchema>) => {
-      const { keys, contents } = await this.create.run(input)
-      return { url: `${this.publicUrl}/d/${keys.view}`, diagram: keys.edit, ...contents }
+    add('create_diagram', `Create a diagram and return its links. ${templateList}`, startSchema.shape, false, async (input: z.infer<typeof startSchema>) => {
+      const created = await this.create.run(who, input)
+      if (!created.ok) throw new CommandError(FAILURES[created.reason])
+      const { keys, contents } = created.value
+      return { viewLink: `${this.publicUrl}/${PATHS.view}/${keys.view}`, editLink: `${this.publicUrl}/${PATHS.edit}/${keys.edit}`, ...contents }
     })
     add(searchIcons!.name, searchIcons!.description, searchIcons!.input.shape, true, async ({ queries }: { queries: string[] }) => Object.fromEntries(queries.map((q) => [q, this.icons.search(q)])))
     for (const tool of [getDiagram!, editDiagram!]) {
       add(tool.name, tool.description, { ...tool.input.shape, diagram }, tool.readOnly, async (input: { diagram: string }) => {
-        const result = await this.useTool.run(tool, input)
+        const result = await this.useTool.run(who, tool, input)
         if (!result.ok) throw new CommandError(FAILURES[result.reason])
         return result.value
       })

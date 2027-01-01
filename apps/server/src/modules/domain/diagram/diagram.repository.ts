@@ -8,6 +8,8 @@ export abstract class DiagramRepository {
   abstract findByHash(hash: string): Promise<{ diagram: Diagram; access: Access } | undefined>
   /** Returns false if someone else saved the revision before this one first. */
   abstract save(diagram: Diagram): Promise<boolean>
+  /** Gives a link another hash. Returns false if it is not there, also when someone else replaced it first. */
+  abstract replaceHash(from: string, to: string): Promise<boolean>
   /** Returns how many it deleted. */
   abstract deleteExpired(now: Date): Promise<number>
 }

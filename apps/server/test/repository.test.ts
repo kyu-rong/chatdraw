@@ -36,6 +36,14 @@ for (const [name, repository] of Object.entries(repositories)) {
       assert.equal((await repository!.findByHash(hashes.edit))!.diagram.doc.meta.title, `${round}-${saved.indexOf(true)}`)
     }
 
+    // Two people replace the same link at once.
+    const [one, two] = [hashOf(newKey()), hashOf(newKey())]
+    const replaced = await Promise.all([one, two].map((to) => repository!.replaceHash(hashes.edit, to)))
+    assert.equal(replaced.filter(Boolean).length, 1)
+    assert.equal(await repository!.findByHash(hashes.edit), undefined)
+    hashes.edit = replaced[0] ? one : two
+    assert.equal((await repository!.findByHash(hashes.edit))?.access, 'edit')
+
     const { diagram } = (await repository!.findByHash(hashes.edit))!
     assert.ok((await repository!.deleteExpired(diagram.expiresAt)) >= 1)
     assert.equal(await repository!.findByHash(hashes.edit), undefined)

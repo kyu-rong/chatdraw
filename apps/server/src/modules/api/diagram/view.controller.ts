@@ -1,52 +1,52 @@
+import { Controller, Get, Param, Post, Req, Res } from '@nestjs/common'
 import type { ServerResponse } from 'node:http'
-import { Controller, Get, Headers, Param, Res } from '@nestjs/common'
-import { pickLang } from '@chatdraw/core'
+import { PATHS, keyIn } from '../../domain/diagram/share-key.ts'
+import { SECRET, sendDiagram, sendReason } from './page.ts'
+import { RenewLinkUseCase } from './renew-link.usecase.ts'
 import { ViewDiagramUseCase } from './view-diagram.usecase.ts'
-import { words } from './words.ts'
+import { whoIs, type Request } from './who.ts'
 
-/** The link is the only key, so it must not end up in a search engine, a cache or another website. */
-const SECRET = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' }
+const why = (reason: string) => (reason === 'not_found' ? 'gone' : 'busy')
 
-const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
-
-const page = (lang: string, title: string, body: string) => `<!doctype html>
-<html lang="${lang}">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>${escape(title)}</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; font: 16px/1.5 system-ui, sans-serif; color: #1f1f1f; background: #fff }
-  img { max-width: 100vw; max-height: 100vh }
-  main { padding: 24px; max-width: 420px; word-break: keep-all; text-wrap: pretty }
-  h1 { margin: 0 0 8px; font-size: 20px }
-  p { margin: 0; color: #666 }
-</style>
-${body}
-</html>`
-
-@Controller('d')
+@Controller()
 export class ViewController {
   private readonly view: ViewDiagramUseCase
-  constructor(view: ViewDiagramUseCase) {
+  private readonly renew: RenewLinkUseCase
+  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase) {
     this.view = view
+    this.renew = renew
   }
 
-  @Get(':key')
-  async show(@Param('key') key: string, @Headers('accept-language') accepted: string | undefined, @Res() res: ServerResponse) {
-    const found = await this.view.run(key)
-    const lang = pickLang((accepted ?? '').split(',').map((tag) => tag.trim()))
-    const { gone, goneWhy } = words[lang]
-    const html = found
-      ? page(lang, found.title, `<img src="/d/${encodeURIComponent(key)}/picture.svg" alt="${escape(found.title)}">`)
-      : page(lang, gone, `<main><h1>${gone}</h1><p>${goneWhy}</p></main>`)
-    res.writeHead(found ? 200 : 404, { ...SECRET, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" }).end(html)
+  @Get(`${PATHS.view}/:key`)
+  async show(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
+    const found = await this.view.open(whoIs(req), key)
+    const accepted = req.headers['accept-language']
+    if (!found.ok) return sendReason(res, accepted, why(found.reason))
+    sendDiagram(res, accepted, found.value.doc.meta.title, keyIn(key)!, false)
   }
 
-  @Get(':key/picture.svg')
-  async picture(@Param('key') key: string, @Res() res: ServerResponse) {
-    const found = await this.view.run(key)
-    if (!found) return res.writeHead(404, SECRET).end()
+  @Get(`${PATHS.view}/:key/picture.svg`)
+  async picture(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
+    const found = await this.view.picture(whoIs(req), key)
+    if (!found.ok) return void res.writeHead(found.reason === 'not_found' ? 404 : 503, SECRET).end()
     // The words in it come from strangers. Even opened on its own, it can run nothing.
-    return res.writeHead(200, { ...SECRET, 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'" }).end(found.svg)
+    res.writeHead(200, { ...SECRET, 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'" }).end(found.value)
+  }
+
+  @Get(`${PATHS.edit}/:key`)
+  async edit(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
+    const found = await this.view.open(whoIs(req), key, 'edit')
+    const accepted = req.headers['accept-language']
+    // Someone put the key of a view link here.
+    if (!found.ok && found.reason === 'view_only') return void res.writeHead(303, { ...SECRET, location: `/${PATHS.view}/${keyIn(key)}` }).end()
+    if (!found.ok) return sendReason(res, accepted, why(found.reason))
+    sendDiagram(res, accepted, found.value.doc.meta.title, keyIn(key)!, true)
+  }
+
+  @Post(`${PATHS.edit}/:key/renew`)
+  async replace(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
+    const renewed = await this.renew.run(whoIs(req), key)
+    if (!renewed.ok) return sendReason(res, req.headers['accept-language'], renewed.reason === 'slow_down' ? 'busy' : 'gone')
+    res.writeHead(303, { ...SECRET, location: `/${PATHS.edit}/${renewed.value}` }).end()
   }
 }

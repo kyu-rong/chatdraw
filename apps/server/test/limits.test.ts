@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { CommandError, emptyDoc } from '@chatdraw/core'
+import { Limits } from '../src/modules/api/diagram/limits.ts'
+import { whoIs } from '../src/modules/api/diagram/who.ts'
+import { Limiter } from '../src/modules/common/limiter.ts'
+import { fail, ok } from '../src/modules/common/result.ts'
+import { keyIn, newKey } from '../src/modules/domain/diagram/share-key.ts'
+import { WorkerDrawer } from '../src/modules/infra/drawing/worker-drawer.ts'
+
+const drawer = new WorkerDrawer({ threads: 1, longest: 1500, most: 3 })
+after(() => drawer.close())
+const boxes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'add_node', id: `n${i}`, label: `Table ${i}` }))
+const edit = (changes: unknown[], spent = (_: number) => {}) => drawer.edit(emptyDoc({ template: 'cloud' }), 'edit_diagram', { diagram: '', request: 'draw', changes }, spent)
+
+test('a limit starts again once its time has passed', () => {
+  let now = 0
+  const limiter = new Limiter(2, 1000, () => now)
+  limiter.add('a')
+  assert.equal(limiter.wait('a'), 0)
+  limiter.add('a')
+  assert.equal(limiter.wait('a'), 1000)
+  assert.equal(limiter.wait('b'), 0)
+  now = 1000
+  assert.equal(limiter.wait('a'), 0)
+  limiter.add('a')
+  assert.equal(limiter.wait('a'), 0)
+})
+
+test('a link and its key are the same, and anything else is not looked up', async () => {
+  const key = newKey()
+  for (const link of [key, `https://draw.example/e/${key}`, ` http://localhost:8080/d/${key}/ `]) assert.equal(keyIn(link), key)
+  for (const link of ['', 'made-up', `${key}a`, `https://draw.example/x/${key}`, `https://draw.example/e/${key}/more`, `${key.slice(1)}'`]) assert.equal(keyIn(link), undefined)
+
+  const limits = new Limits()
+  let looked = 0
+  for (let i = 0; i < 100; i++) await limits.open('guesser', 'made-up', async () => ok(looked++))
+  assert.equal(looked, 0)
+  const look = async () => (looked++, fail('not_found'))
+  assert.deepEqual(await limits.open('guesser', key, look), { ok: false, reason: 'slow_down' })
+  assert.equal(looked, 0)
+  assert.deepEqual(await limits.open('someone else', key, look), { ok: false, reason: 'not_found' })
+})
+
+test('time spent on one diagram stops only that diagram', async () => {
+  const limits = new Limits()
+  const draw = (who: string, diagram: string, took: number) =>
+    limits.draw(who, diagram, async (spent) => {
+      spent(took)
+      return ok('drawn')
+    })
+  assert.ok((await draw('ann', 'menu', 10_000)).ok)
+  assert.equal((await draw('ben', 'menu', 1)).ok, false)
+  assert.ok((await draw('ann', 'kitchen', 10_000)).ok)
+  assert.equal((await draw('ann', 'garden', 1)).ok, false)
+  assert.ok((await draw('ben', 'garden', 1)).ok)
+})
+
+test('addresses of one home count as one', () => {
+  assert.equal(whoIs({ ip: '::ffff:203.0.113.7' }), '203.0.113.7')
+  assert.equal(whoIs({ ip: '2001:db8:1:2:3:4:5:6' }), whoIs({ ip: '2001:db8:1:2::9' }))
+  assert.notEqual(whoIs({ ip: '2001:db8:1:2::9' }), whoIs({ ip: '2001:db8:1:3::9' }))
+})
+
+test('a drawing that takes too long is stopped, and the next one still works', async () => {
+  const tangled = [
+    ...boxes(100),
+    ...Array.from({ length: 1500 }, (_, i) => ({ type: 'connect', id: `e${i}`, from: `n${i % 100}`, to: `n${(i * 7 + 1 + Math.floor(i / 100)) % 100}` })).filter((c) => c.from !== c.to),
+  ]
+  let took = 0
+  assert.deepEqual(await edit(tangled, (ms) => (took = ms)), { ok: false, reason: 'too_complex' })
+  assert.ok(took >= 1400)
+  const drawn = await edit(boxes(3))
+  assert.ok(drawn.ok)
+  assert.equal(Object.keys(drawn.value.doc.nodes).length, 3)
+  const picture = await drawer.picture(drawn.value.doc)
+  assert.ok(picture.ok && picture.value.startsWith('<svg'))
+  await assert.rejects(edit([{ type: 'connect', from: 'nobody', to: 'nothing' }]), CommandError)
+})
+
+test('more than a few waiting drawings are turned away', async () => {
+  const all = await Promise.all(Array.from({ length: 10 }, () => edit(boxes(3))))
+  assert.equal(all.filter((r) => r.ok).length, 4)
+  assert.ok(all.every((r) => r.ok || r.reason === 'crowded'))
+})

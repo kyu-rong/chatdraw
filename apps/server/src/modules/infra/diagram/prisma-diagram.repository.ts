@@ -35,6 +35,10 @@ export class PrismaDiagramRepository extends DiagramRepository {
     return saved !== null
   }
 
+  async replaceHash(from: string, to: string) {
+    return (await this.db.orm.public.ShareLink.where({ hash: from }).updateFirst({ hash: to })) !== null
+  }
+
   async deleteExpired(now: Date) {
     return (await this.db.orm.public.Diagram.where((d) => d.expiresAt.lte(now)).deleteAll()).length
   }

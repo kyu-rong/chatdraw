@@ -1,26 +1,40 @@
 import { Injectable } from '@nestjs/common'
-import { buildScene, inked, toSvg } from '@chatdraw/core'
-import { IconLibrary } from '@chatdraw/icons'
 import { DiagramService } from '../../domain/diagram/diagram.service.ts'
+import type { Access } from '../../domain/diagram/share-key.ts'
+import { Drawer } from '../../domain/diagram/drawer.ts'
+import { Limits } from './limits.ts'
+
+/** Pictures to keep. A link that many people open at once is drawn only once. */
+const KEPT = 100
 
 @Injectable()
 export class ViewDiagramUseCase {
   private readonly diagrams: DiagramService
-  private readonly icons: IconLibrary
-  constructor(diagrams: DiagramService, icons: IconLibrary) {
+  private readonly drawer: Drawer
+  private readonly limits: Limits
+  private readonly pictures = new Map<string, { revision: number; svg: ReturnType<Drawer['picture']> }>()
+  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits) {
     this.diagrams = diagrams
-    this.icons = icons
+    this.drawer = drawer
+    this.limits = limits
   }
 
-  /** Undefined if there is no such diagram, or not anymore */
-  async run(key: string) {
-    const opened = await this.diagrams.open(key, 'view', new Date())
-    if (!opened.ok) return
-    const { doc } = opened.value
-    const svg = toSvg(buildScene(doc), (icon, ink) => {
-      const found = this.icons.svg(icon)
-      return found && `data:image/svg+xml,${encodeURIComponent(ink ? inked(found, ink) : found)}`
-    })
-    return { title: doc.meta.title, svg }
+  open(who: string, link: string, need: Access = 'view') {
+    return this.limits.open(who, link, (key) => this.diagrams.open(key, need, new Date()))
+  }
+
+  async picture(who: string, link: string) {
+    const opened = await this.open(who, link)
+    if (!opened.ok) return opened
+    const { id, revision, doc } = opened.value
+    const kept = this.pictures.get(id)
+    if (kept?.revision === revision) return kept.svg
+    const svg = this.drawer.picture(doc)
+    const forget = () => void (this.pictures.get(id)?.svg === svg && this.pictures.delete(id))
+    this.pictures.delete(id)
+    this.pictures.set(id, { revision, svg })
+    if (this.pictures.size > KEPT) this.pictures.delete(this.pictures.keys().next().value!)
+    svg.then((drawn) => drawn.ok || forget(), forget)
+    return svg
   }
 }
