@@ -126,9 +126,9 @@ importers:
       '@chatdraw/icons':
         specifier: workspace:*
         version: link:../icons
-      '@chatdraw/local':
+      '@chatdraw/npx-server':
         specifier: workspace:*
-        version: link:../local
+        version: link:../npx-server
 
   packages/colors: {}
 
@@ -156,7 +156,7 @@ importers:
         specifier: ^1.2.107
         version: 1.2.107
 
-  packages/local:
+  packages/npx-server:
     dependencies:
       '@chatdraw/core':
         specifier: workspace:*

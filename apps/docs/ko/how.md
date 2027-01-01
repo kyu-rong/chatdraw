@@ -44,7 +44,7 @@ AI는 이미지를 만들지 않습니다. 어떤 상자가 필요하고 무엇�
 
 화살표는 어떤 패키지가 무엇을 가져다 쓰는지 보여 줍니다. 핵심은 `core`입니다. 명령과 배치만 다루고 브라우저, 네트워크, 파일, AI와는 완전히 분리되어 있습니다.
 
-![server와 local은 tools를, tools는 core와 icons를, web은 core를, cli는 local을 가져다 쓴다](picture:code)
+![server와 npx-server는 tools를, tools는 core와 icons를, web은 core를, cli는 npx-server를 가져다 쓴다](picture:code)
 
 더 자세한 내용은 [아키텍처 문서](https://github.com/kyu-rong/chatdraw/blob/main/docs/architecture.ko.md)에서 볼 수 있습니다.
 
@@ -52,7 +52,7 @@ AI는 이미지를 만들지 않습니다. 어떤 상자가 필요하고 무엇�
 
 chatdraw는 여러 오픈소스 덕분에 만들 수 있었습니다. 어떤 것을 어디에 쓰는지 밝혀 둡니다.
 
-![web은 TanStack Hotkeys와 Pretendard 등 글꼴을, core는 Rough.js와 Zod를, server는 NestJS와 Prisma, MCP SDK, ws를, local은 pi를, icons는 Lucide와 SVG Logos, Simple Icons를 쓴다](picture:stack)
+![web은 TanStack Hotkeys와 Pretendard 등 글꼴을, core는 Rough.js와 Zod를, server는 NestJS와 Prisma, MCP SDK, ws를, npx-server는 pi를, icons는 Lucide와 SVG Logos, Simple Icons를 쓴다](picture:stack)
 
 | 오픈소스 | 쓰는 곳 | 라이선스 |
 |---|---|---|
