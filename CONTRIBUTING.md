@@ -32,7 +32,7 @@ Code written with AI is welcome. You are responsible for it, just like code you 
 
 ## Security
 
-People run chatdraw with `npx`, so what we merge runs on their computers. Changes to dependencies, install scripts, `.github` or the code that handles logins get a closer review.
+What we merge runs on people's computers with `npx chatdraw`, and on chatdraw.app, where their shared diagrams are. Changes to dependencies, install scripts, `.github` or the code that handles logins and links get a closer review.
 
 - The published package contains everything it needs, in the versions of `pnpm-lock.yaml`. `npx` installs nothing else.
 - A new version of a dependency can be used 3 days after its release.

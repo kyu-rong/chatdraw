@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "title": "Folders inside the web server",
+    "template": "free",
+    "theme": "clean",
+    "lang": "en"
+  },
+  "nodes": {
+    "api": {
+      "id": "api",
+      "label": "api",
+      "x": 0,
+      "y": 0,
+      "note": "MCP, pages, live changes"
+    },
+    "domain": {
+      "id": "domain",
+      "label": "domain",
+      "x": 272,
+      "y": 0,
+      "note": "Rules of links and diagrams",
+      "emphasis": true
+    },
+    "infra": {
+      "id": "infra",
+      "label": "infra",
+      "x": 544,
+      "y": 0,
+      "note": "Postgres, drawing threads"
+    }
+  },
+  "edges": {
+    "api-domain": {
+      "id": "api-domain",
+      "from": "api",
+      "to": "domain"
+    },
+    "infra-domain": {
+      "id": "infra-domain",
+      "from": "infra",
+      "to": "domain"
+    }
+  },
+  "groups": {},
+  "zones": {},
+  "icons": {}
+}
