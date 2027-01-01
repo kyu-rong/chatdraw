@@ -1,0 +1,12 @@
+# HTTPS between CloudFront and the server. Only CloudFront gets an answer.
+origin.{$DOMAIN} {
+	tls {
+		dns route53
+	}
+	@stranger not header X-Origin-Key {$ORIGIN_KEY}
+	respond @stranger 403
+	encode
+	reverse_proxy 127.0.0.1:8080 {
+		header_up -X-Origin-Key
+	}
+}

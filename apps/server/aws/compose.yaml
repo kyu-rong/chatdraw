@@ -1,0 +1,30 @@
+# What runs on the machine. release.sh copies this file there.
+services:
+  caddy:
+    image: ${IMAGES}:caddy-${VERSION}
+    restart: always
+    # The network of the machine, because only that one may change the DNS records for the certificate.
+    network_mode: host
+    environment: { DOMAIN: '${DOMAIN}', ORIGIN_KEY: '${ORIGIN_KEY:?}' }
+    volumes: ['/data/caddy:/data']
+
+  server:
+    image: ${IMAGES}:server-${VERSION}
+    restart: always
+    init: true
+    mem_limit: 500m
+    ports: ['127.0.0.1:8080:8080']
+    environment:
+      DATABASE_URL: postgres://postgres@db:5432/chatdraw
+      PUBLIC_URL: https://${DOMAIN}
+      IP_HEADER: x-client-ip
+    depends_on: { db: { condition: service_healthy } }
+
+  db:
+    image: postgres:18-alpine
+    restart: always
+    mem_limit: 300m
+    # No password: it has no port, so only the containers of this file can reach it.
+    environment: { POSTGRES_DB: chatdraw, POSTGRES_HOST_AUTH_METHOD: trust }
+    volumes: ['/data/postgres:/var/lib/postgresql']
+    healthcheck: { test: pg_isready -h 127.0.0.1 -U postgres, interval: 2s, retries: 30 }

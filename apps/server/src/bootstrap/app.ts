@@ -12,6 +12,8 @@ export async function createApp() {
   // Before anything is read, because that takes time too.
   app.use(limitRequests(app.get(Limits)))
   app.useBodyParser('json', { limit: '1mb' })
+  // These have a new name in every version, so browsers and CloudFront may keep them.
+  app.useStaticAssets(fileURLToPath(new URL('live/assets', import.meta.url)), { prefix: '/live/assets/', immutable: true, maxAge: '1y' })
   app.useStaticAssets(fileURLToPath(new URL('live', import.meta.url)), { prefix: '/live/' })
   app.useGlobalFilters(new SayWhyFilter(app.get(HttpAdapterHost).httpAdapter))
   app.disable('x-powered-by')

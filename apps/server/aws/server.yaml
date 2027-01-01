@@ -1,0 +1,302 @@
+# chatdraw.app on AWS:
+#
+#   visitor -> CloudFront (HTTPS, firewall) -> Caddy -> server -> Postgres
+#                                              `---- one machine in Seoul ----'
+#
+# Needs the stack of web-acl.yaml, and a random value that only CloudFront and Caddy know:
+#   aws ssm put-parameter --name /chatdraw/origin-key --type String --value "$(openssl rand -hex 32)"
+AWSTemplateFormatVersion: '2010-09-09'
+Description: chatdraw - the server in Seoul and CloudFront
+
+Parameters:
+  Domain: { Type: String, Default: chatdraw.app }
+  ZoneId: { Type: AWS::Route53::HostedZone::Id }
+  CertificateArn: { Type: String, Description: The certificate of the domain and its www in us-east-1 }
+  WebAclArn: { Type: String, Description: The output of web-acl.yaml }
+  # In the default network of the account. The machine and its disk must be in the same zone.
+  Zone: { Type: AWS::EC2::AvailabilityZone::Name, Default: ap-northeast-2a }
+  OriginKey: { Type: 'AWS::SSM::Parameter::Value<String>', Default: /chatdraw/origin-key }
+  CloudFrontAddresses: { Type: String, Description: The id of the prefix list com.amazonaws.global.cloudfront.origin-facing }
+  # t4g.small has twice the memory, for the days around an announcement. Changing it restarts the machine.
+  Size: { Type: String, Default: t4g.micro, AllowedValues: [t4g.micro, t4g.small, t4g.medium] }
+  # Ubuntu 24.04 for ARM. Written down, because a newer one would replace the machine by surprise.
+  Image: { Type: AWS::EC2::Image::Id, Default: ami-07aaa4c77439f967c }
+  # GitHub writes the numbers of the owner and the repository too, so that nobody can take over the name.
+  ReleasedFrom: { Type: String, Default: 'repo:kyu-rong@120018983/chatdraw@1509829694:ref:refs/heads/release' }
+
+Resources:
+  # ---------- The machine ----------
+  Machine:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref Image
+      InstanceType: !Ref Size
+      AvailabilityZone: !Ref Zone
+      SecurityGroupIds: [!GetAtt OnlyCloudFront.GroupId]
+      IamInstanceProfile: !Ref MachineProfile
+      # Slower after a long rush, instead of a larger bill
+      CreditSpecification: { CPUCredits: standard }
+      # One hop: the containers cannot get the permissions of the machine, except Caddy, which uses its network.
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 10, VolumeType: gp3, Encrypted: true }
+      Tags: [{ Key: Name, Value: chatdraw }]
+      # Runs once, at the first start. release.sh does the rest.
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+          echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+          # The disk with the diagrams. It is only formatted when it is empty.
+          disk=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$(echo ${Diagrams} | tr -d -)
+          for i in $(seq 60); do [ -e $disk ] && break; sleep 5; done
+          blkid $disk || mkfs.ext4 -L chatdraw $disk
+          mkdir -p /data /opt/chatdraw /root/.docker
+          # Docker waits for it. Otherwise Postgres would start with an empty folder.
+          echo 'LABEL=chatdraw /data ext4 defaults,nofail,x-systemd.before=docker.service,x-systemd.required-by=docker.service 0 2' >> /etc/fstab
+          systemctl daemon-reload && mount /data
+
+          echo '{"credHelpers":{"${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com":"ecr-login"}}' > /root/.docker/config.json
+          umask 077
+          printf 'DOMAIN=%s\nIMAGES=%s\nORIGIN_KEY=%s\n' ${Domain} ${Images.RepositoryUri} ${OriginKey} > /opt/chatdraw/machine.env
+          apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 amazon-ecr-credential-helper
+
+  OnlyCloudFront:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: HTTPS from CloudFront. No SSH, Session Manager needs no open port.
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, SourcePrefixListId: !Ref CloudFrontAddresses }
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      InstanceId: !Ref Machine
+      Tags: [{ Key: Name, Value: chatdraw }]
+
+  MachineProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref MachineRole] }
+
+  MachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+      Policies:
+        - PolicyName: pull-images
+          PolicyDocument:
+            Statement:
+              - { Effect: Allow, Action: ecr:GetAuthorizationToken, Resource: '*' }
+              - { Effect: Allow, Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer], Resource: !GetAtt Images.Arn }
+        # Caddy proves that it owns origin.chatdraw.app with a TXT record, so no port has to be open for that.
+        - PolicyName: certificate-of-the-origin
+          PolicyDocument:
+            Statement:
+              - { Effect: Allow, Action: [route53:ListHostedZones, route53:ListHostedZonesByName], Resource: '*' }
+              - { Effect: Allow, Action: route53:GetChange, Resource: 'arn:aws:route53:::change/*' }
+              - { Effect: Allow, Action: route53:ListResourceRecordSets, Resource: !Sub 'arn:aws:route53:::hostedzone/${ZoneId}' }
+              - Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource: !Sub 'arn:aws:route53:::hostedzone/${ZoneId}'
+                Condition:
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsRecordTypes: [TXT]
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames: [!Sub '_acme-challenge.origin.${Domain}']
+
+  # ---------- The diagrams ----------
+  # A disk of its own, so that they outlive the machine. Deleting this stack leaves a last copy of it.
+  Diagrams:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      AvailabilityZone: !Ref Zone
+      Size: 10
+      VolumeType: gp3
+      Encrypted: true
+      Tags: [{ Key: Name, Value: chatdraw-diagrams }, { Key: backup, Value: chatdraw }]
+
+  DiagramsInMachine:
+    Type: AWS::EC2::VolumeAttachment
+    Properties: { InstanceId: !Ref Machine, VolumeId: !Ref Diagrams, Device: /dev/sdf }
+
+  # Every night at 4 in Seoul, kept for 7 days
+  Backup:
+    Type: AWS::DLM::LifecyclePolicy
+    Properties:
+      Description: chatdraw diagrams every night
+      State: ENABLED
+      ExecutionRoleArn: !GetAtt BackupRole.Arn
+      PolicyDetails:
+        ResourceTypes: [VOLUME]
+        TargetTags: [{ Key: backup, Value: chatdraw }]
+        Schedules:
+          - Name: nightly
+            CreateRule: { Interval: 24, IntervalUnit: HOURS, Times: ['19:00'] }
+            RetainRule: { Count: 7 }
+            CopyTags: true
+
+  BackupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{ Effect: Allow, Principal: { Service: dlm.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole]
+
+  # ---------- The built versions ----------
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: chatdraw
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":6},"action":{"type":"expire"}}]}'
+
+  # ---------- Releases from GitHub ----------
+  # The workflow proves with a short-lived token that it runs on the release branch of this repository, so no key is stored at GitHub.
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  ReleaseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHub }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref ReleasedFrom
+      Policies:
+        - PolicyName: push-images-and-start-them
+          PolicyDocument:
+            Statement:
+              - { Effect: Allow, Action: [ecr:GetAuthorizationToken, ec2:DescribeInstances, ssm:GetCommandInvocation], Resource: '*' }
+              - Effect: Allow
+                Action:
+                  - ecr:DescribeRepositories
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !GetAtt Images.Arn
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub 'arn:aws:ssm:${AWS::Region}::document/AWS-RunShellScript'
+                  - !Sub 'arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Machine}'
+
+  # ---------- CloudFront ----------
+  Site:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: chatdraw
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        Aliases: [!Ref Domain, !Sub 'www.${Domain}']
+        ViewerCertificate: { AcmCertificateArn: !Ref CertificateArn, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }
+        WebACLId: !Ref WebAclArn
+        Origins:
+          - Id: seoul
+            DomainName: !Ref OriginRecord
+            CustomOriginConfig: { OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2] }
+            # Anyone can point a CloudFront of their own at the machine. Caddy only answers ours.
+            OriginCustomHeaders: [{ HeaderName: x-origin-key, HeaderValue: !Ref OriginKey }]
+        # Diagrams are never kept here, because their links are private.
+        DefaultCacheBehavior:
+          TargetOriginId: seoul
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+          OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader, with what WebSocket needs
+          FunctionAssociations: [{ EventType: viewer-request, FunctionARN: !GetAtt WhoIsIt.FunctionARN }]
+        # The scripts and styles of the editor have a new name in every version, so they are kept close to the visitors.
+        CacheBehaviors:
+          - PathPattern: /live/assets/*
+            TargetOriginId: seoul
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+            FunctionAssociations: [{ EventType: viewer-request, FunctionARN: !GetAtt WhoIsIt.FunctionARN }]
+
+  # Writes the address of the visitor for the limits of the server. The header that CloudFront has for it contains the port
+  # too, so every connection would count as somebody else. It also sends www to the one address that links use.
+  WhoIsIt:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: chatdraw-who-is-it
+      AutoPublish: true
+      FunctionConfig: { Comment: The address of the visitor and one name for the site, Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function handler(event) {
+          const request = event.request
+          const host = request.headers.host.value
+          if (host.startsWith('www.')) {
+            const query = []
+            for (const name in request.querystring) {
+              const same = request.querystring[name].multiValue || [request.querystring[name]]
+              same.forEach((one) => query.push(name + '=' + one.value))
+            }
+            const location = 'https://' + host.slice(4) + request.uri + (query.length ? '?' + query.join('&') : '')
+            return { statusCode: 308, statusDescription: 'Permanent Redirect', headers: { location: { value: location } } }
+          }
+          request.headers['x-client-ip'] = { value: event.viewer.ip }
+          return request
+        }
+
+  # ---------- Names ----------
+  OriginRecord:
+    Type: AWS::Route53::RecordSet
+    Properties: { HostedZoneId: !Ref ZoneId, Name: !Sub 'origin.${Domain}', Type: A, TTL: '300', ResourceRecords: [!Ref Address] }
+
+  SiteRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: !Ref Domain
+      Type: A
+      AliasTarget: { DNSName: !GetAtt Site.DomainName, HostedZoneId: Z2FDTNDATAQYW2 } # the zone of every CloudFront
+
+  SiteRecordIpv6:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: !Ref Domain
+      Type: AAAA
+      AliasTarget: { DNSName: !GetAtt Site.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+
+  WwwRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: !Sub 'www.${Domain}'
+      Type: A
+      AliasTarget: { DNSName: !GetAtt Site.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+
+  WwwRecordIpv6:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: !Sub 'www.${Domain}'
+      Type: AAAA
+      AliasTarget: { DNSName: !GetAtt Site.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+
+Outputs:
+  MachineId: { Value: !Ref Machine }
+  Images: { Value: !GetAtt Images.RepositoryUri }
+  SiteId: { Value: !Ref Site }
+  ReleaseRoleArn: { Value: !GetAtt ReleaseRole.Arn }

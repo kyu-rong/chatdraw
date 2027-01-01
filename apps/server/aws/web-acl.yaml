@@ -1,0 +1,32 @@
+# The firewall in front of chatdraw.app. It lives in its own stack, because a firewall for CloudFront must be in us-east-1.
+# It costs $7 a month until the distribution is on the free plan of CloudFront, which includes it.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: chatdraw - the firewall for CloudFront
+
+Resources:
+  WebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: chatdraw
+      Scope: CLOUDFRONT
+      DefaultAction: { Allow: {} }
+      VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: chatdraw }
+      # No rules about what a request says: a diagram may well contain SQL or a script.
+      Rules:
+        - Name: known-attackers
+          Priority: 0
+          OverrideAction: { None: {} }
+          Statement:
+            ManagedRuleGroupStatement: { VendorName: AWS, Name: AWSManagedRulesAmazonIpReputationList }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: known-attackers }
+        # Far above the limits of the server, because everyone who uses an AI app on the web shares a few addresses.
+        - Name: too-many-requests
+          Priority: 1
+          Action: { Block: {} }
+          Statement:
+            RateBasedStatement: { AggregateKeyType: IP, EvaluationWindowSec: 300, Limit: 6000 }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: too-many-requests }
+
+Outputs:
+  Arn:
+    Value: !GetAtt WebAcl.Arn
