@@ -57,9 +57,17 @@ test('time spent on one diagram stops only that diagram', async () => {
 })
 
 test('addresses of one home count as one', () => {
-  assert.equal(whoIs({ ip: '::ffff:203.0.113.7' }), '203.0.113.7')
-  assert.equal(whoIs({ ip: '2001:db8:1:2:3:4:5:6' }), whoIs({ ip: '2001:db8:1:2::9' }))
-  assert.notEqual(whoIs({ ip: '2001:db8:1:2::9' }), whoIs({ ip: '2001:db8:1:3::9' }))
+  const who = (ip: string) => whoIs({ ip, headers: {} })
+  assert.equal(who('::ffff:203.0.113.7'), '203.0.113.7')
+  assert.equal(who('2001:db8:1:2:3:4:5:6'), who('2001:db8:1:2::9'))
+  assert.notEqual(who('2001:db8:1:2::9'), who('2001:db8:1:3::9'))
+})
+
+test('the address that a proxy writes only counts when it is expected', () => {
+  const req = { ip: '10.0.0.1', headers: { 'x-real-ip': '203.0.113.7' } }
+  assert.equal(whoIs(req, ''), '10.0.0.1')
+  assert.equal(whoIs(req, 'x-real-ip'), '203.0.113.7')
+  assert.equal(whoIs({ ...req, headers: {} }, 'x-real-ip'), '10.0.0.1')
 })
 
 test('a drawing that takes too long is stopped, and the next one still works', async () => {

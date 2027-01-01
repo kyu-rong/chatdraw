@@ -7,8 +7,6 @@ import { DiagramModule } from './diagram.module.ts'
 
 export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(DiagramModule)
-  // How many proxies stand in front, such as 1 behind a load balancer. If it is too high, anyone can claim any address.
-  app.set('trust proxy', Number(process.env['TRUSTED_PROXIES'] ?? 0))
   // Before anything is read, because that takes time too.
   app.use(limitRequests(app.get(Limits)))
   app.useBodyParser('json', { limit: '1mb' })

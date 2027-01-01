@@ -17,6 +17,12 @@ export class ViewController {
     this.renew = renew
   }
 
+  /** Whether this version can start. It does not ask the database, because starting again would not repair that. */
+  @Get('health')
+  health() {
+    return 'ok'
+  }
+
   @Get(`${PATHS.view}/:key`)
   async show(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
     const found = await this.view.open(whoIs(req), key)

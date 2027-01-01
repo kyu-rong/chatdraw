@@ -5,9 +5,11 @@ export type Request = IncomingMessage & { ip?: string; body?: unknown }
 
 /**
  * Who a request counts for. One home or server gets a whole block of IPv6 addresses, so those count as one.
- * Behind a proxy, req.ip is only right if TRUSTED_PROXIES says how many there are.
+ * Behind a proxy, every visitor has the address of the proxy. IP_HEADER names the header where it writes the real one.
+ * Leave it empty without a proxy, because then anyone could write any address there.
  */
-export function whoIs({ ip = '' }: Pick<Request, 'ip'>) {
+export function whoIs(req: Pick<Request, 'ip' | 'headers'>, header = process.env['IP_HEADER']) {
+  const ip = String((header && req.headers[header]) || req.ip || '')
   if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^::ffff:/, '')
   const [start, end = ''] = ip.split('::') as [string, string?]
   const [before, after] = [start, end].map((part) => part.split(':').filter(Boolean)) as [string[], string[]]
