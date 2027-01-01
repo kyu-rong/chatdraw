@@ -44,7 +44,7 @@ Every change goes through one Session, whether it comes from a mouse or an AI. I
 
 An arrow means "uses". `core` holds the commands and the layout, and knows nothing about browsers, networks, files or AI.
 
-![server and local use tools, tools uses core and icons, and web uses core. cli uses local](picture:code)
+![server and npx-server use tools, tools uses core and icons, and web uses core. cli uses npx-server](picture:code)
 
 [Architecture on GitHub](https://github.com/kyu-rong/chatdraw/blob/main/docs/architecture.md) has the rest.
 
@@ -52,7 +52,7 @@ An arrow means "uses". `core` holds the commands and the layout, and knows nothi
 
 chatdraw exists thanks to these projects. This is what each one does in it.
 
-![web uses TanStack Hotkeys and Pretendard and other fonts, core uses Rough.js and Zod, server uses NestJS, Prisma, the MCP SDK and ws, local uses pi, and icons uses Lucide, SVG Logos and Simple Icons](picture:stack)
+![web uses TanStack Hotkeys and Pretendard and other fonts, core uses Rough.js and Zod, server uses NestJS, Prisma, the MCP SDK and ws, npx-server uses pi, and icons uses Lucide, SVG Logos and Simple Icons](picture:stack)
 
 | Project | Used for | License |
 |---|---|---|

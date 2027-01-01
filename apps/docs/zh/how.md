@@ -44,7 +44,7 @@ AI 返回的不是图片，而是方框和箭头的列表。布局引擎为每�
 
 箭头表示“使用”。`core` 包含命令和布局，对浏览器、网络、文件和 AI 一无所知。
 
-![server 和 local 使用 tools，tools 使用 core 和 icons，web 使用 core，cli 使用 local](picture:code)
+![server 和 npx-server 使用 tools，tools 使用 core 和 icons，web 使用 core，cli 使用 npx-server](picture:code)
 
 更多内容请看 [GitHub 上的架构文档](https://github.com/kyu-rong/chatdraw/blob/main/docs/architecture.zh-CN.md)。
 
@@ -52,7 +52,7 @@ AI 返回的不是图片，而是方框和箭头的列表。布局引擎为每�
 
 chatdraw 的诞生离不开这些开源项目。这里列出它们各自的用途。
 
-![web 使用 TanStack Hotkeys 和 Pretendard 等字体，core 使用 Rough.js 和 Zod，server 使用 NestJS、Prisma、MCP SDK 和 ws，local 使用 pi，icons 使用 Lucide、SVG Logos 和 Simple Icons](picture:stack)
+![web 使用 TanStack Hotkeys 和 Pretendard 等字体，core 使用 Rough.js 和 Zod，server 使用 NestJS、Prisma、MCP SDK 和 ws，npx-server 使用 pi，icons 使用 Lucide、SVG Logos 和 Simple Icons](picture:stack)
 
 | 项目 | 用途 | 许可证 |
 |---|---|---|

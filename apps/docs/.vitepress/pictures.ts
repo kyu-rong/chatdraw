@@ -239,7 +239,7 @@ const pictures: Record<string, Picture> = {
     draw: (say) => [
       box('server', 'server', { note: 'chatdraw.app', ...at(0, 0) }),
       box('cli', 'cli', { note: 'npx chatdraw', ...at(0, 1) }),
-      box('local', 'local', { note: say('Chat and files', '채팅, 파일', '聊天和文件'), ...at(1, 1) }),
+      box('local', 'npx-server', { note: say('Chat and files', '채팅, 파일', '聊天和文件'), ...at(1, 1) }),
       box('tools', 'tools', { note: say('What an AI can do', 'AI가 쓰는 도구', 'AI 使用的工具'), ...at(2, 0) }),
       box('icons', 'icons', { note: say('Icon library', '아이콘 모음', '图标库'), ...at(3, 0) }),
       box('core', 'core', { note: say('Commands and layout', '명령, 배치', '命令和布局'), emphasis: true, scale: 'large', ...at(3, 1) }),
@@ -283,7 +283,7 @@ const pictures: Record<string, Picture> = {
             ['ws', say('Live updates', '실시간 반영', '实时更新')],
           ],
         ],
-        ['local', 'npx chatdraw', [['pi', say('Connects every AI', 'AI 연결', '连接各种 AI'), 'logos:pi-code']]],
+        ['npx-server', 'npx chatdraw', [['pi', say('Connects every AI', 'AI 연결', '连接各种 AI'), 'logos:pi-code']]],
         [
           'icons',
           say('Icon library', '아이콘 모음', '图标库'),
