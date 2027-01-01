@@ -30,7 +30,8 @@ base64 -d <<< "$COMPOSE" > compose.yaml
 (cat machine.env; echo "VERSION=$VERSION") > .env
 docker compose pull -q
 # The database changes first, while the last version still runs. So a migration may only add things, never take away what the last version uses.
-docker compose run --rm server npx prisma db migrate --no-advance-ref
+# Without the empty input it would read the rest of this script, and nothing below would run.
+docker compose run --rm server npx prisma db migrate --no-advance-ref < /dev/null
 docker compose up -d --remove-orphans
 works
 trap - ERR
