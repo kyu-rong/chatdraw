@@ -15,7 +15,7 @@
     },
     "local": {
       "id": "local",
-      "label": "local",
+      "label": "npx-server",
       "note": "Storage, sync, AI",
       "x": 272,
       "y": 112
