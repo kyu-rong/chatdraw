@@ -1,5 +1,6 @@
 import type { VersionInfo } from '@chatdraw/core'
 import { room } from '../canvas/renderer.ts'
+import { hosted } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { ago, lang, t } from '../shared/i18n.ts'
@@ -17,11 +18,12 @@ export function setupHistory(user: string) {
   async function call(path = '', body?: object) {
     note.textContent = ''
     try {
-      const response = await fetch(`/api/diagrams/${room}/versions${path}`, body && { method: 'POST', body: JSON.stringify(body) })
+      const response = await fetch(`/api/diagrams/${room}/versions${path}`, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      if (response.status === 409) return void (note.textContent = t().versionsFull)
       if (!response.ok) throw new Error(await response.text())
       return (await response.json()) as VersionInfo[]
     } catch {
-      note.textContent = t().loadFailed
+      note.textContent = hosted ? t().notLoaded : t().loadFailed
     }
   }
   function choose(version?: VersionInfo) {
@@ -70,6 +72,7 @@ export function setupHistory(user: string) {
 
   return async () => {
     name.placeholder = t().versionName
+    $('#history-about').textContent = hosted ? t().historyAboutLink : t().historyAbout
     list.replaceChildren()
     choose()
     dialog.showModal()

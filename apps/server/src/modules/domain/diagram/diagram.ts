@@ -39,6 +39,11 @@ export class Diagram {
     return new Diagram(fields)
   }
 
+  /** When it was last changed. It is not stored, because the diagram stays for a fixed time after that. */
+  get changedAt() {
+    return new Date(this.expiresAt.getTime() - KEPT_DAYS * DAY)
+  }
+
   isExpired(now: Date) {
     return this.expiresAt <= now
   }

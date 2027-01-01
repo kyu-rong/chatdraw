@@ -1,0 +1,302 @@
+[
+  {
+    "id": "table.icons",
+    "label": "Create table \"icons\"",
+    "summary": "Creates table \"icons\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "icons"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"icons\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"icons\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"icons\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"icons\"",
+        "sql": "CREATE TABLE \"public\".\"icons\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"diagram_id\" uuid NOT NULL,\n  \"id\" text NOT NULL,\n  \"size\" int4 NOT NULL,\n  \"svg\" text NOT NULL,\n  PRIMARY KEY (\"diagram_id\", \"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"icons\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"icons\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"icons\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.versions",
+    "label": "Create table \"versions\"",
+    "summary": "Creates table \"versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"versions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"versions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"versions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"versions\"",
+        "sql": "CREATE TABLE \"public\".\"versions\" (\n  \"at\" timestamptz(3) NOT NULL,\n  \"diagram_id\" uuid NOT NULL,\n  \"doc\" jsonb NOT NULL,\n  \"name\" text,\n  \"revision\" int4 NOT NULL,\n  \"size\" int4 NOT NULL,\n  \"why\" text NOT NULL,\n  PRIMARY KEY (\"diagram_id\", \"at\"),\n  CONSTRAINT \"versions_why_check_39a7a4ab\" CHECK (\"why\" IN ('pause', 'ai', 'restore', 'named'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"versions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"versions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"versions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.icons.icons_diagram_id_idx_c145e83c",
+    "label": "Create index \"icons_diagram_id_idx_c145e83c\" on \"icons\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "icons_diagram_id_idx_c145e83c",
+        "table": "icons"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"icons_diagram_id_idx_c145e83c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"icons_diagram_id_idx_c145e83c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"icons_diagram_id_idx_c145e83c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"icons_diagram_id_idx_c145e83c\"",
+        "sql": "CREATE INDEX \"icons_diagram_id_idx_c145e83c\" ON \"public\".\"icons\" (\"diagram_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"icons_diagram_id_idx_c145e83c\" exists on \"icons\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"icons_diagram_id_idx_c145e83c\"",
+          "i",
+          "I",
+          "\"public\".\"icons\"",
+          "btree",
+          "[\"diagram_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.versions.versions_diagram_id_idx_c145e83c",
+    "label": "Create index \"versions_diagram_id_idx_c145e83c\" on \"versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "versions_diagram_id_idx_c145e83c",
+        "table": "versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"versions_diagram_id_idx_c145e83c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"versions_diagram_id_idx_c145e83c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"versions_diagram_id_idx_c145e83c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"versions_diagram_id_idx_c145e83c\"",
+        "sql": "CREATE INDEX \"versions_diagram_id_idx_c145e83c\" ON \"public\".\"versions\" (\"diagram_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"versions_diagram_id_idx_c145e83c\" exists on \"versions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"versions_diagram_id_idx_c145e83c\"",
+          "i",
+          "I",
+          "\"public\".\"versions\"",
+          "btree",
+          "[\"diagram_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.icons.icons_diagram_id_fkey",
+    "label": "Add foreign key \"icons_diagram_id_fkey\" on \"icons\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "icons_diagram_id_fkey",
+        "table": "icons"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"icons_diagram_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "icons_diagram_id_fkey",
+          "public",
+          "\"public\".\"icons\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"icons_diagram_id_fkey\" on \"icons\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"icons_diagram_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"icons\"\nADD CONSTRAINT \"icons_diagram_id_fkey\"\nFOREIGN KEY (\"diagram_id\")\nREFERENCES \"public\".\"diagrams\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"icons_diagram_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "icons_diagram_id_fkey",
+          "public",
+          "\"public\".\"icons\"",
+          "f",
+          "[\"diagram_id\"]",
+          "\"public\".\"diagrams\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.versions.versions_diagram_id_fkey",
+    "label": "Add foreign key \"versions_diagram_id_fkey\" on \"versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "versions_diagram_id_fkey",
+        "table": "versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"versions_diagram_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "versions_diagram_id_fkey",
+          "public",
+          "\"public\".\"versions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"versions_diagram_id_fkey\" on \"versions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"versions_diagram_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"versions\"\nADD CONSTRAINT \"versions_diagram_id_fkey\"\nFOREIGN KEY (\"diagram_id\")\nREFERENCES \"public\".\"diagrams\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"versions_diagram_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "versions_diagram_id_fkey",
+          "public",
+          "\"public\".\"versions\"",
+          "f",
+          "[\"diagram_id\"]",
+          "\"public\".\"diagrams\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

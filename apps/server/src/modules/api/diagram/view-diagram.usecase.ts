@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common'
+import { iconsOf } from '@chatdraw/core'
+import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
 import { DiagramService } from '../../domain/diagram/diagram.service.ts'
 import type { Access } from '../../domain/diagram/share-key.ts'
 import { Drawer } from '../../domain/diagram/drawer.ts'
@@ -13,10 +15,12 @@ export class ViewDiagramUseCase {
   private readonly drawer: Drawer
   private readonly limits: Limits
   private readonly pictures = new Map<string, { revision: number; svg: ReturnType<Drawer['picture']> }>()
-  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits) {
+  private readonly stored: DiagramRepository
+  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits, stored: DiagramRepository) {
     this.diagrams = diagrams
     this.drawer = drawer
     this.limits = limits
+    this.stored = stored
   }
 
   open(who: string, link: string, need: Access = 'view') {
@@ -29,7 +33,7 @@ export class ViewDiagramUseCase {
     const { id, revision, doc } = opened.value
     const kept = this.pictures.get(id)
     if (kept?.revision === revision) return kept.svg
-    const svg = this.drawer.picture(doc)
+    const svg = this.stored.svgs(id, [...iconsOf(doc)]).then((svgs) => this.drawer.picture(doc, svgs))
     const forget = () => void (this.pictures.get(id)?.svg === svg && this.pictures.delete(id))
     this.pictures.delete(id)
     this.pictures.set(id, { revision, svg })

@@ -33,9 +33,13 @@ export class DiagramService {
 
   /**
    * Runs draw on the stored diagram and saves what comes out. If someone else saved in between, it draws again on top of their work, so neither is lost.
-   * If draw returns the same doc, nothing is saved and there is no changed diagram.
+   * If draw returns the same doc, nothing is saved and there is no change.
    */
-  async edit<T, F extends string>(key: string, now: Date, draw: (diagram: Diagram) => Promise<Result<{ doc: Doc; answer: T }, F>>): Promise<Result<{ answer: T; changed?: Diagram }, EditFailure | F>> {
+  async edit<T, F extends string>(
+    key: string,
+    now: Date,
+    draw: (diagram: Diagram) => Promise<Result<{ doc: Doc; answer: T }, F>>,
+  ): Promise<Result<{ answer: T; change?: { before: Diagram; after: Diagram } }, EditFailure | F>> {
     for (let i = 0; i < TRIES; i++) {
       const opened = await this.open(key, 'edit', now)
       if (!opened.ok) return opened
@@ -45,7 +49,7 @@ export class DiagramService {
       if (doc === opened.value.doc) return ok({ answer })
       const changed = opened.value.change(doc, now)
       if (!changed.ok) return changed
-      if (await this.diagrams.save(changed.value)) return ok({ answer, changed: changed.value })
+      if (await this.diagrams.save(changed.value)) return ok({ answer, change: { before: opened.value, after: changed.value } })
     }
     return fail('busy')
   }

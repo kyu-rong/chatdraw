@@ -51,6 +51,25 @@ for (const [name, repository] of Object.entries(repositories)) {
       assert.deepEqual(await repository!.said(first.id), said)
     }
 
+    const doc = emptyDoc({ title: 'Opening day' })
+    const versions = [
+      { at: 3000, why: 'named' as const, name: 'Opening day', revision: 2, size: 20 },
+      { at: 2000, why: 'ai' as const, revision: 1, size: 10 },
+      { at: 1000, why: 'pause' as const, revision: 0, size: 5 },
+    ]
+    for (const version of versions) await repository!.addVersion(first.id, version, doc)
+    assert.deepEqual(await repository!.versions(first.id), versions)
+    assert.deepEqual(await repository!.version(first.id, 3000), doc)
+    assert.equal(await repository!.version(first.id, 4000), undefined)
+    await repository!.deleteVersions(first.id, [1000, 2000])
+    assert.deepEqual(await repository!.versions(first.id), versions.slice(0, 1))
+
+    const logo = { id: 'mine:logo-12345678', size: 6 }
+    for (let i = 0; i < 2; i++) await repository!.addIcon(first.id, logo, '<svg/>')
+    assert.deepEqual(await repository!.icons(first.id), [logo])
+    assert.deepEqual(await repository!.svgs(first.id, [logo.id, 'mine:other']), { [logo.id]: '<svg/>' })
+    assert.deepEqual(await repository!.icons(randomUUID()), [])
+
     const { diagram } = (await repository!.findByHash(hashes.edit))!
     assert.ok((await repository!.deleteExpired(diagram.expiresAt)) >= 1)
     assert.equal(await repository!.findByHash(hashes.edit), undefined)

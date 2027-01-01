@@ -29,16 +29,16 @@ export class WorkerDrawer extends Drawer {
     this.most = most
   }
 
-  async edit(doc: Doc, tool: string, input: unknown, spent: Spent) {
-    const drawn = (await this.run({ kind: 'edit', doc, tool, input }, spent)) as Result<{ doc?: Doc; answer: { told: unknown; steps: DrawStep[] } }, DrawFailure>
+  async edit(doc: Doc, icons: string[], tool: string, input: unknown, spent: Spent) {
+    const drawn = (await this.run({ kind: 'edit', doc, icons, tool, input }, spent)) as Result<{ doc?: Doc; answer: { told: unknown; steps: DrawStep[] } }, DrawFailure>
     return drawn.ok ? ok({ doc: drawn.value.doc ?? doc, answer: drawn.value.answer }) : drawn
   }
   async submit(doc: Doc, commands: Command[], actor: Actor, spent: Spent) {
     const drawn = (await this.run({ kind: 'submit', doc, commands, actor }, spent)) as Result<{ doc?: Doc }, DrawFailure>
     return drawn.ok ? ok({ doc: drawn.value.doc ?? doc, answer: undefined }) : drawn
   }
-  async picture(doc: Doc) {
-    return (await this.run({ kind: 'picture', doc })) as Result<string, DrawFailure>
+  async picture(doc: Doc, svgs: Record<string, string>, spent?: Spent) {
+    return (await this.run({ kind: 'picture', doc, svgs }, spent)) as Result<string, DrawFailure>
   }
   async close() {
     await Promise.all([...this.all].map((w) => w.terminate()))

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import {
   boxOf,
   buildScene,
@@ -508,6 +510,15 @@ void describe('by hand', { concurrency: 4, skip }, () => {
     })
 })
 
+test('a person can add an icon from a file', { skip }, async () => {
+  const person = await app.person()
+  await person.start('own-icon')
+  await person.press('#add-open')
+  await person.press('#add [data-action="newIcon"]')
+  await person.choose('#icon-add', join(import.meta.dirname, '../logo.svg'))
+  for (const until = Date.now() + 3000; !person.did.length && Date.now() < until; await sleep(20));
+  assert.match(JSON.stringify(person.did), /"icon":"mine:logo-/)
+})
 test('a person can make everything that a document can hold', { skip }, () => {
   assert.deepEqual(
     inDocument.filter((kind) => !drawn.has(kind) && !engine.includes(kind) && !gaps.includes(kind)),

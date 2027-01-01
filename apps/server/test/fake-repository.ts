@@ -1,7 +1,10 @@
+import type { Doc } from '@chatdraw/core'
 import { Diagram } from '../src/modules/domain/diagram/diagram.ts'
 import { DiagramRepository } from '../src/modules/domain/diagram/diagram.repository.ts'
+import type { OwnIcon } from '../src/modules/domain/diagram/icon.ts'
 import type { Said } from '../src/modules/domain/diagram/said.ts'
 import type { Access } from '../src/modules/domain/diagram/share-key.ts'
+import type { Version } from '../src/modules/domain/diagram/version.ts'
 
 /** Keeps diagrams in memory. repository.test.ts runs the same checks on this and on the real one. */
 export class FakeRepository extends DiagramRepository {
@@ -9,6 +12,8 @@ export class FakeRepository extends DiagramRepository {
   private links = new Map<string, { id: string; access: Access }>()
 
   private talks = new Map<string, Said[]>()
+  private past = new Map<string, { version: Version; doc: Doc }[]>()
+  private uploads = new Map<string, { icon: OwnIcon; svg: string }[]>()
 
   async create(diagram: Diagram, hashes: Record<Access, string>) {
     this.diagrams.set(diagram.id, diagram)
@@ -36,6 +41,30 @@ export class FakeRepository extends DiagramRepository {
   }
   async keepSaid(id: string, said: Said[]) {
     if (this.diagrams.has(id)) this.talks.set(id, said)
+  }
+  async versions(id: string) {
+    return (this.past.get(id) ?? []).map((v) => v.version).toSorted((a, b) => b.at - a.at)
+  }
+  async version(id: string, at: number) {
+    return this.past.get(id)?.find((v) => v.version.at === at)?.doc
+  }
+  async addVersion(id: string, version: Version, doc: Doc) {
+    this.past.set(id, [...(this.past.get(id) ?? []), { version, doc }])
+  }
+  async deleteVersions(id: string, ats: number[]) {
+    this.past.set(
+      id,
+      (this.past.get(id) ?? []).filter((v) => !ats.includes(v.version.at)),
+    )
+  }
+  async icons(id: string) {
+    return (this.uploads.get(id) ?? []).map((u) => u.icon)
+  }
+  async svgs(id: string, icons: string[]) {
+    return Object.fromEntries((this.uploads.get(id) ?? []).flatMap(({ icon, svg }) => (icons.includes(icon.id) ? [[icon.id, svg]] : [])))
+  }
+  async addIcon(id: string, icon: OwnIcon, svg: string) {
+    this.uploads.set(id, [{ icon, svg }, ...(this.uploads.get(id) ?? []).filter((u) => u.icon.id !== icon.id)])
   }
   async deleteExpired(now: Date) {
     const old = [...this.diagrams.values()].filter((d) => d.isExpired(now))

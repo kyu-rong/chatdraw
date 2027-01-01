@@ -20,6 +20,8 @@ export class Limits {
   readonly created = new Limiter(60, HOUR)
   /** Changes made by hand, from one address */
   readonly edits = new Limiter(600, MINUTE)
+  /** Uploaded icons, from one address */
+  readonly uploads = new Limiter(120, HOUR)
   /** Milliseconds spent drawing, because one drawing can take a thousand times as long as another */
   private readonly drawingFrom = new Limiter(20 * SECOND, MINUTE)
   private readonly drawingOn = new Limiter(10 * SECOND, MINUTE)

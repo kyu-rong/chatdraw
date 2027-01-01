@@ -11,6 +11,14 @@ enum Access {
   Edit = "edit"
 }
 
+enum Why {
+  @@type("pg/text@1")
+  Pause = "pause"
+  Ai = "ai"
+  Restore = "restore"
+  Named = "named"
+}
+
 model Diagram {
   id        Uuid        @id
   doc       Jsonb
@@ -19,6 +27,8 @@ model Diagram {
   createdAt DateTime    @default(now()) @map("created_at")
   links     ShareLink[]
   said      Conversation?
+  versions  Version[]
+  icons     Icon[]
 
   @@index([expiresAt])
   @@map("diagrams")
@@ -31,6 +41,34 @@ model Conversation {
   diagram   Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
 
   @@map("conversations")
+}
+
+// Earlier states of a diagram, to go back to.
+model Version {
+  diagramId Uuid     @map("diagram_id")
+  at        DateTime
+  why       Why
+  name      String?
+  revision  Int
+  size      Int
+  doc       Jsonb
+  diagram   Diagram  @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  @@id([diagramId, at])
+  @@map("versions")
+}
+
+// SVG files that people uploaded. They belong to the diagram, because nobody has an account.
+model Icon {
+  diagramId Uuid     @map("diagram_id")
+  id        String
+  svg       String
+  size      Int
+  createdAt DateTime @default(now()) @map("created_at")
+  diagram   Diagram  @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  @@id([diagramId, id])
+  @@map("icons")
 }
 
 // Only the hash of a link is stored, never the link.

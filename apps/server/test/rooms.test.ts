@@ -6,6 +6,7 @@ import { Limits } from '../src/modules/api/diagram/limits.ts'
 import { Rooms } from '../src/modules/api/diagram/rooms.ts'
 import { DiagramService } from '../src/modules/domain/diagram/diagram.service.ts'
 import { KEPT_SAID, addSaid, withoutLinks, type Said } from '../src/modules/domain/diagram/said.ts'
+import { Versions } from '../src/modules/domain/diagram/version.ts'
 import { newKey, type Access } from '../src/modules/domain/diagram/share-key.ts'
 import { WorkerDrawer } from '../src/modules/infra/drawing/worker-drawer.ts'
 import { FakeRepository } from './fake-repository.ts'
@@ -20,7 +21,7 @@ async function start() {
   const repository = new FakeRepository()
   const diagrams = new DiagramService(repository)
   const rooms = new Rooms(repository)
-  const change = new ChangeDiagramUseCase(diagrams, drawer, new Limits(), rooms)
+  const change = new ChangeDiagramUseCase(diagrams, drawer, new Limits(), rooms, new Versions(repository))
   const { keys } = await diagrams.create(emptyDoc(), new Date())
   const stored = async () => {
     const opened = await diagrams.open(keys.view, 'view', new Date())
@@ -48,7 +49,7 @@ async function start() {
     }
   }
   const ask = (text: string, ...commands: Command[]) =>
-    change.run('ai', keys.edit, AI, (doc, spent) => drawer.edit(doc, 'edit_diagram', { diagram: '', request: text, changes: commands }, spent), {
+    change.run('ai', keys.edit, AI, ({ doc }, spent) => drawer.edit(doc, [], 'edit_diagram', { diagram: '', request: text, changes: commands }, spent), {
       changing: true,
       request: text,
       after: (id, room, { steps }) => rooms.say(id, room, { text, reply: 'Done.', steps }),

@@ -1,12 +1,17 @@
-import type { Actor, Command, Doc } from '@chatdraw/core'
+import { Logger } from '@nestjs/common'
+import type { Actor, Command, Doc, VersionInfo } from '@chatdraw/core'
 import { fail, ok, type Result } from '../../common/result.ts'
+import type { Diagram } from '../../domain/diagram/diagram.ts'
 import { DiagramService } from '../../domain/diagram/diagram.service.ts'
 import { Drawer, type Spent } from '../../domain/diagram/drawer.ts'
+import { Versions } from '../../domain/diagram/version.ts'
 import { Limits } from './limits.ts'
 import { Rooms, type Room } from './rooms.ts'
 
 /** Changes to one diagram that may wait for each other */
 const MOST_WAITING = 50
+/** After this long without changes, the next one starts new work, and what was there before is kept as a version. */
+const PAUSE = 3 * 60_000
 
 /** Every change to a diagram goes through here, from people and from AI, so that it is saved first and then shown to everyone. */
 export class ChangeDiagramUseCase {
@@ -14,20 +19,23 @@ export class ChangeDiagramUseCase {
   private readonly drawer: Drawer
   private readonly limits: Limits
   private readonly rooms: Rooms
-  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms) {
+  private readonly versions: Versions
+  private readonly logger = new Logger(ChangeDiagramUseCase.name)
+  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms, versions: Versions) {
     this.diagrams = diagrams
     this.drawer = drawer
     this.limits = limits
     this.rooms = rooms
+    this.versions = versions
   }
 
-  /** after runs before the next change, with what draw answered. */
+  /** after runs before the next change, with what draw answered. why is the reason to keep what was there before, whatever it is. */
   async run<T, F extends string>(
     who: string,
     link: string,
     actor: Actor,
-    draw: (doc: Doc, spent: Spent) => Promise<Result<{ doc: Doc; answer: T }, F>>,
-    options: { changing?: boolean; request?: string; txId?: string; after?: (id: string, room: Room, answer: T) => Promise<void> } = {},
+    draw: (diagram: Diagram, spent: Spent) => Promise<Result<{ doc: Doc; answer: T }, F>>,
+    options: { changing?: boolean; request?: string; txId?: string; why?: VersionInfo['why']; after?: (id: string, room: Room, answer: T) => Promise<void> } = {},
   ) {
     return this.limits.open(who, link, async (key) => {
       const opened = await this.diagrams.open(key, 'edit', new Date())
@@ -37,11 +45,12 @@ export class ChangeDiagramUseCase {
       const room = this.rooms.open(opened.value)
       if (room.waiting >= MOST_WAITING) return fail('busy')
       return room.next(async () => {
-        const result = await this.diagrams.edit(key, new Date(), ({ doc }) => this.limits.draw(who, id, (spent) => draw(doc, spent)))
+        const result = await this.diagrams.edit(key, new Date(), (diagram) => this.limits.draw(who, id, (spent) => draw(diagram, spent)))
         if (!result.ok) return result
-        const { answer, changed } = result.value
-        if (changed) {
-          room.session.restore(actor, changed.doc, options)
+        const { answer, change } = result.value
+        if (change) {
+          room.session.restore(actor, change.after.doc, options)
+          await this.keep(room, change.before, actor, options)
           await options.after?.(id, room, answer)
         }
         return ok(answer)
@@ -50,7 +59,7 @@ export class ChangeDiagramUseCase {
   }
 
   submit(who: string, link: string, actor: Actor, commands: Command[], txId: string) {
-    return this.run(who, link, actor, (doc, spent) => this.drawer.submit(doc, commands, actor, spent), { txId })
+    return this.run(who, link, actor, ({ doc }, spent) => this.drawer.submit(doc, commands, actor, spent), { txId })
   }
 
   async step(who: string, link: string, actor: Actor, way: 'undo' | 'redo') {
@@ -68,11 +77,22 @@ export class ChangeDiagramUseCase {
         try {
           const result = await this.diagrams.edit(key, new Date(), async () => ok({ doc: session.doc, answer: undefined }))
           saved = result.ok
-          return result.ok ? ok(undefined) : result
+          if (!result.ok) return result
+          if (result.value.change) await this.keep(room, result.value.change.before, actor)
+          return ok(undefined)
         } finally {
           if (!saved) this.rooms.reset(id)
         }
       })
     })
+  }
+
+  /** Keeps what was there before new work or a new request to an AI. The change itself is saved by now, so a failure here must not take it back. */
+  private async keep(room: Room, before: Diagram, actor: Actor, { request, why }: { request?: string; why?: VersionInfo['why'] } = {}) {
+    const asked = actor.kind === 'agent' && room.asked !== request
+    room.asked = actor.kind === 'agent' ? request : undefined
+    const reason = why ?? (asked ? 'ai' : Date.now() - before.changedAt.getTime() > PAUSE ? 'pause' : undefined)
+    if (!reason) return
+    await this.versions.keep(before, reason).catch((error: Error) => this.logger.error('Failed to keep a version', error.stack))
   }
 }

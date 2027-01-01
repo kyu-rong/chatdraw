@@ -4,7 +4,8 @@ import { IconLibrary } from '@chatdraw/icons'
 import { inked } from '@chatdraw/core'
 import { PATHS, keyIn } from '../../domain/diagram/share-key.ts'
 import { actions, topics } from '@chatdraw/people'
-import { SECRET, sendDiagram, sendReason } from './page.ts'
+import { IconsUseCase } from './icons.usecase.ts'
+import { PICTURE, SECRET, sendDiagram, sendReason } from './page.ts'
 import { RenewLinkUseCase } from './renew-link.usecase.ts'
 import { ViewDiagramUseCase } from './view-diagram.usecase.ts'
 import { whoIs, type Request } from './who.ts'
@@ -15,10 +16,12 @@ const why = (reason: string) => (reason === 'not_found' ? 'gone' : 'busy')
 export class ViewController {
   private readonly view: ViewDiagramUseCase
   private readonly renew: RenewLinkUseCase
-  private readonly icons: IconLibrary
-  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase, icons: IconLibrary) {
+  private readonly library: IconLibrary
+  private readonly icons: IconsUseCase
+  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase, library: IconLibrary, icons: IconsUseCase) {
     this.view = view
     this.renew = renew
+    this.library = library
     this.icons = icons
   }
 
@@ -39,33 +42,29 @@ export class ViewController {
   async picture(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
     const found = await this.view.picture(whoIs(req), key)
     if (!found.ok) return void res.writeHead(found.reason === 'not_found' ? 404 : 503, SECRET).end()
-    // The words in it come from strangers. Even opened on its own, it can run nothing.
-    res.writeHead(200, { ...SECRET, 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'" }).end(found.value)
+    res.writeHead(200, { ...SECRET, ...PICTURE }).end(found.value)
   }
 
-  /** For the dialogs of the editor that pick icons and people */
+  /** The logo of a product that is named in the chat */
   @Get('api/icons')
-  search(@Query('q') query: unknown, @Query('name') name: unknown) {
-    const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, 60) : '')
+  named(@Query('name') name: unknown) {
     // Written as JSON here, because nothing would be sent for a missing icon.
-    return JSON.stringify(name === undefined ? this.icons.search(text(query), 24) : (this.icons.pick(text(name)) ?? null))
+    return JSON.stringify((typeof name === 'string' && this.library.pick(name.slice(0, 60))) || null)
   }
   @Get('api/people')
   people() {
     return { actions: actions(), topics }
   }
 
-  /** The key is not needed. It is there because the canvas asks for icons this way. */
   @Get('icons/:key/:icon')
-  icon(@Param('icon') id: string, @Query('ink') ink: string | undefined, @Res() res: ServerResponse) {
-    const svg = this.icons.svg(id)
+  async icon(@Param('key') key: string, @Param('icon') id: string, @Query('ink') ink: string | undefined, @Req() req: Request, @Res() res: ServerResponse) {
+    const svg = await this.icons.svg(whoIs(req), key, id)
     if (!svg) return void res.writeHead(404).end()
     res
       .writeHead(200, {
-        'content-type': 'image/svg+xml; charset=utf-8',
+        ...SECRET,
+        ...PICTURE,
         'cache-control': 'private, max-age=86400',
-        'x-content-type-options': 'nosniff',
-        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
       })
       .end(typeof ink === 'string' && /^[0-9a-f]{6}$/.test(ink) ? inked(svg, `#${ink}`) : svg)
   }

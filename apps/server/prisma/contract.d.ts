@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8413dfa1ad2b12fdeaa9dfed35dfcc44e7d955d8e7e5c24f82d8a09715d6a30c'>;
+  StorageHashBase<'10fb3fd5ea7dcc730068cef600ce0653a5ca87b9288749641142e87365b9169e'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -295,6 +295,12 @@ type FieldTypeOverrides = {
       readonly ShareLink: {
         readonly access: { readonly output: 'view' | 'edit'; readonly input: 'view' | 'edit' };
       };
+      readonly Version: {
+        readonly why: {
+          readonly output: 'pause' | 'ai' | 'restore' | 'named';
+          readonly input: 'pause' | 'ai' | 'restore' | 'named';
+        };
+      };
     };
   };
 };
@@ -318,6 +324,12 @@ type ColumnTypeOverrides = {
   readonly public: {
     readonly share_links: {
       readonly access: { readonly output: 'view' | 'edit'; readonly input: 'view' | 'edit' };
+    };
+    readonly versions: {
+      readonly why: {
+        readonly output: 'pause' | 'ai' | 'restore' | 'named';
+        readonly input: 'pause' | 'ai' | 'restore' | 'named';
+      };
     };
   };
 };
@@ -349,14 +361,36 @@ export namespace Models {
     expiresAt: FieldOutputTypes['public']['Diagram']['expiresAt'];
     id: FieldOutputTypes['public']['Diagram']['id'];
     revision: FieldOutputTypes['public']['Diagram']['revision'];
+    icons: public_Icon[];
     links: public_ShareLink[];
     said: public_Conversation | null;
-    readonly [RelationKeys]?: 'links' | 'said';
+    versions: public_Version[];
+    readonly [RelationKeys]?: 'icons' | 'links' | 'said' | 'versions';
+  };
+  export type public_Icon = {
+    createdAt: FieldOutputTypes['public']['Icon']['createdAt'];
+    diagramId: FieldOutputTypes['public']['Icon']['diagramId'];
+    id: FieldOutputTypes['public']['Icon']['id'];
+    size: FieldOutputTypes['public']['Icon']['size'];
+    svg: FieldOutputTypes['public']['Icon']['svg'];
+    diagram: public_Diagram;
+    readonly [RelationKeys]?: 'diagram';
   };
   export type public_ShareLink = {
     access: FieldOutputTypes['public']['ShareLink']['access'];
     diagramId: FieldOutputTypes['public']['ShareLink']['diagramId'];
     hash: FieldOutputTypes['public']['ShareLink']['hash'];
+    diagram: public_Diagram;
+    readonly [RelationKeys]?: 'diagram';
+  };
+  export type public_Version = {
+    at: FieldOutputTypes['public']['Version']['at'];
+    diagramId: FieldOutputTypes['public']['Version']['diagramId'];
+    doc: FieldOutputTypes['public']['Version']['doc'];
+    name: FieldOutputTypes['public']['Version']['name'];
+    revision: FieldOutputTypes['public']['Version']['revision'];
+    size: FieldOutputTypes['public']['Version']['size'];
+    why: FieldOutputTypes['public']['Version']['why'];
     diagram: public_Diagram;
     readonly [RelationKeys]?: 'diagram';
   };
@@ -366,7 +400,9 @@ export declare const models: {
   public: {
     Conversation: Models.public_Conversation;
     Diagram: Models.public_Diagram;
+    Icon: Models.public_Icon;
     ShareLink: Models.public_ShareLink;
+    Version: Models.public_Version;
   };
 };
 
@@ -469,6 +505,66 @@ type ContractBase = Omit<
               ];
               foreignKeys: readonly [];
             };
+            readonly icons: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly diagram_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly size: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly svg: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['diagram_id', 'id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'icons_diagram_id_idx_c145e83c';
+                  readonly prefix: 'icons_diagram_id_idx';
+                  readonly columns: readonly ['diagram_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'icons';
+                    readonly columns: readonly ['diagram_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diagrams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly share_links: {
               columns: {
                 readonly access: {
@@ -515,11 +611,86 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly versions: {
+              columns: {
+                readonly at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly diagram_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly doc: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly revision: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly size: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly why: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['diagram_id', 'at'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'versions_diagram_id_idx_c145e83c';
+                  readonly prefix: 'versions_diagram_id_idx';
+                  readonly columns: readonly ['diagram_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'versions';
+                    readonly columns: readonly ['diagram_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diagrams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly Access: {
               readonly kind: 'valueSet';
               readonly values: readonly ['view', 'edit'];
+            };
+            readonly Why: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['pause', 'ai', 'restore', 'named'];
             };
           };
         };
@@ -537,10 +708,12 @@ type ContractBase = Omit<
       readonly model: 'Conversation';
     };
     readonly diagrams: { readonly namespace: 'public' & NamespaceId; readonly model: 'Diagram' };
+    readonly icons: { readonly namespace: 'public' & NamespaceId; readonly model: 'Icon' };
     readonly share_links: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ShareLink';
     };
+    readonly versions: { readonly namespace: 'public' & NamespaceId; readonly model: 'Version' };
   };
   readonly domain: {
     readonly namespaces: {
@@ -612,6 +785,14 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly icons: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Icon' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['diagramId'];
+                };
+              };
               readonly links: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -635,6 +816,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['diagramId'];
                 };
               };
+              readonly versions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Version';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['diagramId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'diagrams';
@@ -645,6 +837,59 @@ type ContractBase = Omit<
                 readonly expiresAt: { readonly column: 'expires_at' };
                 readonly id: { readonly column: 'id' };
                 readonly revision: { readonly column: 'revision' };
+              };
+            };
+          };
+          readonly Icon: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly diagramId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly size: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly svg: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly diagram: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Diagram';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['diagramId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'icons';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly diagramId: { readonly column: 'diagram_id' };
+                readonly id: { readonly column: 'id' };
+                readonly size: { readonly column: 'size' };
+                readonly svg: { readonly column: 'svg' };
               };
             };
           };
@@ -687,6 +932,69 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Version: {
+            readonly fields: {
+              readonly at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly diagramId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly doc: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly name: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly revision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly size: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly why: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly diagram: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Diagram';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['diagramId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'versions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly at: { readonly column: 'at' };
+                readonly diagramId: { readonly column: 'diagram_id' };
+                readonly doc: { readonly column: 'doc' };
+                readonly name: { readonly column: 'name' };
+                readonly revision: { readonly column: 'revision' };
+                readonly size: { readonly column: 'size' };
+                readonly why: { readonly column: 'why' };
+              };
+            };
+          };
         };
         readonly enum: {
           readonly Access: {
@@ -696,11 +1004,26 @@ type ContractBase = Omit<
               { readonly name: 'Edit'; readonly value: 'edit' },
             ];
           };
+          readonly Why: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Pause'; readonly value: 'pause' },
+              { readonly name: 'Ai'; readonly value: 'ai' },
+              { readonly name: 'Restore'; readonly value: 'restore' },
+              { readonly name: 'Named'; readonly value: 'named' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly Access: readonly [
             { readonly name: 'View'; readonly value: 'view' },
             { readonly name: 'Edit'; readonly value: 'edit' },
+          ];
+          readonly Why: readonly [
+            { readonly name: 'Pause'; readonly value: 'pause' },
+            { readonly name: 'Ai'; readonly value: 'ai' },
+            { readonly name: 'Restore'; readonly value: 'restore' },
+            { readonly name: 'Named'; readonly value: 'named' },
           ];
         };
       };
