@@ -10,7 +10,7 @@ People and AI send the same **commands**. One Session on the server puts them in
 
 `apps/` holds what people open in a browser: `web`, the editor, and `docs`, the website. `packages/` holds what other code uses.
 
-![cli imports local and icons, local imports tools and icons, and tools and web import core. cli also ships the built web files](images/packages.svg)
+![cli imports npx-server and icons, npx-server imports tools and icons, and tools and web import core. cli also ships the built web files](images/packages.svg)
 
 `core` knows nothing about the browser, network, files or AI. Only `cli` goes to npm, with the others bundled in.
 
@@ -18,7 +18,7 @@ People and AI send the same **commands**. One Session on the server puts them in
 
 A folder can import only from the ones above it. `pnpm lint` checks this.
 
-![core: model, geometry, routing, layout, commands, render. local: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
+![core: model, geometry, routing, layout, commands, render. npx-server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
 
 ## Built-in chat
 
