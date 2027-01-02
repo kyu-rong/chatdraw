@@ -28,6 +28,8 @@ async function placed(p: Person) {
   const [sx, sy] = await p.look<Pt>(`(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('#label').getBoundingClientRect())`)
   return (at: { x: number; y: number }): Pt => [at.x + sx - x - w / 2, at.y + sy - y - h / 2]
 }
+/** Not one of the icons from before the search, which disappear when the results arrive */
+const foundIcon = '#icon-results:not(:has([title="user"])) button'
 const toolbar = (tool: string) => `nav [data-action="${tool}"]`
 const from = (p: Person) => ({
   async tool(name: string, a: readonly [number, number], b: readonly [number, number]) {
@@ -106,7 +108,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     const { tool, more, name } = from(p)
     await more('newIcon')
     await p.type('redis')
-    await p.press('#icon-results button')
+    await p.press(foundIcon)
     await name('Redis')
     await p.press('#panel [data-action="link"]')
     await p.type('example.com')
@@ -137,7 +139,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.press('#people-other')
     await p.press('#people-icons')
     await p.type('redis')
-    await p.press('#icon-results button')
+    await p.press(foundIcon)
     await p.press('#title')
     await p.type('Orders')
     await p.key('Enter')
@@ -242,7 +244,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.press('#panel [data-action="emphasis"]')
     await p.press('#panel [data-action="icon"]')
     await p.type('cloud')
-    await p.press('#icon-results button')
+    await p.press(foundIcon)
     // A box drawn inside a boundary belongs to it.
     await tool('rect', [490, 310], [540, 360])
     const { nodes, groups } = docOf(p)
@@ -265,7 +267,7 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.press('#panel [data-action="emphasis"]')
     await p.press('#panel [data-action="icon"]')
     await p.type('cloud')
-    await p.press('#icon-results button')
+    await p.press(foundIcon)
     await more('newArea')
     await p.drag([300, 300], [600, 600])
     await name('Zone A')
