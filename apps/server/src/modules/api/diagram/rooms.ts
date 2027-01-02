@@ -88,7 +88,7 @@ export class Rooms implements OnApplicationShutdown {
   join(room: Room, member: Member) {
     room.members.add(member)
     const { doc, seq } = room.session
-    member.send({ type: 'chat', from: 0, items: (room.said ?? []).flatMap(itemsOf), busy: false })
+    if (member.access === 'edit') member.send({ type: 'chat', from: 0, items: (room.said ?? []).flatMap(itemsOf), busy: false })
     member.send({ type: 'welcome', self: member.actor, doc, seq })
     if (Date.now() - room.drawing < RECENT) member.send({ type: 'drawing' })
     return () => {
@@ -105,12 +105,12 @@ export class Rooms implements OnApplicationShutdown {
     room.tell({ type: 'drawing' })
   }
 
-  /** Shows what was asked to everyone, and keeps it. */
+  /** Shows what was asked to everyone who may edit, and keeps it. Whoever only has the view link never gets it. */
   async say(id: string, room: Room, said: Said) {
     const before = await this.said(id, room)
     const all = (room.said = addSaid(before, said))
     const from = all.length < before.length || all[0]?.text !== before[0]?.text ? 0 : all.length - 1
-    room.tell({ type: 'chat', from: from * 3, items: all.slice(from).flatMap(itemsOf), busy: false })
+    for (const member of room.members) if (member.access === 'edit') member.send({ type: 'chat', from: from * 3, items: all.slice(from).flatMap(itemsOf), busy: false })
     await this.diagrams.keepSaid(id, all)
   }
 

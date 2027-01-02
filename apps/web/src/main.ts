@@ -369,6 +369,11 @@ $('#locked').insertAdjacentHTML('afterbegin', glyph('locked'))
 if (locked) {
   for (const button of document.querySelectorAll<HTMLButtonElement>('#theme-open, #add-open')) button.disabled = true
   title.readOnly = true
+  const own = $<HTMLAnchorElement>('#make-own')
+  own.href = `/?lang=${lang()}`
+  own.hidden = false
+  view.corner = own
+  for (const name of ['claude', 'chatgpt', 'cursor', 'antigravity']) own.firstElementChild!.append(Object.assign(new Image(), { src: `/live/i/${name}.svg`, alt: '' }))
 }
 const menu = $('#menu')
 menu.addEventListener('click', (e) => (e.target as HTMLElement).closest('[data-action]') && menu.hidePopover())

@@ -87,18 +87,20 @@ test('what does not fit the diagram changes nothing', async () => {
   assert.deepEqual(await stored(), [])
 })
 
-test('everyone sees that an AI is at work, and then what was asked', async () => {
+test('everyone sees that an AI is at work, but only those who may edit see what was asked', async () => {
   const { page, ask } = await start()
-  const guest = await page('guest', 'view')
+  const [ann, guest] = [await page('ann'), await page('guest', 'view')]
   await ask('Add a garden', add('garden'))
   await ask('Add a garden', add('bench'))
   assert.equal(guest.got.filter((m) => m.type === 'drawing').length, 2)
-  const late = await page('late', 'view')
+  const late = await page('late')
   const chat = late.got.find((m) => m.type === 'chat')!
   assert.deepEqual(
     chat.items.map((item) => (item.role === 'tool' ? item.steps?.map((s) => s.text) : 'text' in item && item.text)),
     ['Add a garden', ['garden', 'bench'], 'Done.'],
   )
+  assert.ok(ann.got.some((m) => m.type === 'chat' && m.items.length))
+  for (const who of [guest, await page('later', 'view')]) assert.ok(!who.got.some((m) => m.type === 'chat'))
   // Nothing is on its way anymore.
   assert.ok(!late.got.some((m) => m.type === 'drawing'))
 })

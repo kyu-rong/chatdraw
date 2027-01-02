@@ -1,5 +1,5 @@
 import { MAX_IMAGES, efforts as levels, type AiStatus, type ChatItem, type ClientMessage, type DrawStep, type Effort, type Page, type ServerMessage } from '@chatdraw/core'
-import { hosted } from '../shared/access.ts'
+import { hosted, locked } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { lang, t } from '../shared/i18n.ts'
@@ -571,7 +571,7 @@ export function setupChat(on: {
     else on.leave()
   }
   // Where there is room, everyone sees right away what was asked.
-  show((localStorage.getItem('chat') ?? (hosted && innerWidth > 900 ? 'open' : '')) === 'open')
+  show(!locked && (localStorage.getItem('chat') ?? (hosted && innerWidth > 900 ? 'open' : '')) === 'open')
   $('#chat-new').hidden = hosted
   if (!hosted) void request('GET', '/api/ai')
 

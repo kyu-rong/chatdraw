@@ -50,7 +50,7 @@ const said = {
     .min(1)
     .max(2000)
     .describe(
-      "The user's request, verbatim. If you need several calls for one request, repeat it exactly so that one undo covers them all. Everyone who has a link to the diagram can read it, so leave out passwords and the like.",
+      "The user's request, verbatim. If you need several calls for one request, repeat it exactly so that one undo covers them all. Everyone who has the edit link can read it, so leave out passwords and the like.",
     ),
   reply: z.string().max(1000).describe('What you tell the user about this change, in their language, in one or two sentences. It is shown under the request, next to the diagram.'),
 }

@@ -10,7 +10,7 @@ You ask in the AI app you already use, and it is signed in. chatdraw only gets w
 
 ## Where do my diagrams go?
 
-To our server in Seoul, together with what was asked for each diagram and the icons you added. Anyone who has a link can open the diagram and read what was asked, and we could technically look at it too. So leave out secrets, or use chatdraw [on your own computer](./local). Everything about a diagram is deleted 30 days after its last change. There is no button to delete it earlier yet. We do not track how you use chatdraw.
+To our server in Seoul, together with what was asked for each diagram and the icons you added. Anyone who has a link can see the diagram, and with the edit link also what was asked. We could technically look at it too. So leave out secrets, or use chatdraw [on your own computer](./local). Everything about a diagram is deleted 30 days after its last change. There is no button to delete it earlier yet. We do not track how you use chatdraw.
 
 ## Can I use it at work?
 
