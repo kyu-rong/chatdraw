@@ -1,5 +1,5 @@
 import { lookSchema, turn, type Box, type Doc, type Group, type Look, type Node } from '@chatdraw/core'
-import type { Boxy, Point } from './gesture.ts'
+import type { Boxy, Gesture, Point } from './gesture.ts'
 
 /** Sizes, positions and styling of shapes during editing */
 
@@ -20,6 +20,12 @@ export const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }
 export const spin = (p: Point, c: Point, angle: number): Point => {
   const [x, y] = turn([p.x, p.y], [c.x, c.y], angle)
   return { x, y }
+}
+/** The group and the zone that something lands in, by its own middle. Boxes that move together can come from different ones. */
+export function landing(g: Gesture & { kind: 'move' }, box: Box) {
+  const at = middle(moved(box, g.by!))
+  const under = (all: { id: string; bounds: Box }[]) => all.findLast((a) => within(at, a.bounds))?.id
+  return { into: under(g.boxes), zone: g.zones.length || g.whole ? undefined : under(g.areas) }
 }
 export const around = (boxes: Box[]): Box => {
   const [x, y] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))]

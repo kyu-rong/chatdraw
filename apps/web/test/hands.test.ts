@@ -309,6 +309,41 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
       ['Region', undefined],
     ])
   },
+  'two groups and an empty area, moved together': async (p) => {
+    const { more, name, tool } = from(p)
+    for (const [label, x] of [
+      ['Shop', 300],
+      ['Kitchen', 700],
+    ] as const) {
+      await more('newArea')
+      await p.drag([x, 300], [x + 300, 600])
+      await name(label)
+      for (const y of [360, 480]) await tool('rect', [x + 60, y], [x + 220, y + 70])
+    }
+    await more('newArea')
+    await p.drag([300, 640], [500, 760])
+    await name('Yard')
+    /** Who is in what, and how far each group is from where it was */
+    const was = docOf(p)
+    const moved = () => {
+      const { nodes, groups } = docOf(p)
+      assert.deepEqual(
+        Object.values(nodes).map((n) => n.group),
+        Object.values(was.nodes).map((n) => n.group),
+      )
+      return Object.values(was.groups).map((g) => [groups[g.id]!.box!.x - g.box!.x, groups[g.id]!.box!.y - g.box!.y])
+    }
+    await p.key('Escape')
+    await p.key('Mod+A')
+    await p.drag([370, 370], [370, 190])
+    assert.deepEqual(moved(), Array(3).fill([0, -180]))
+    // One box of each, moved a little: both stay where they belong.
+    await p.key('Escape')
+    await p.click([370, 190])
+    await p.click([770, 190], 1, true)
+    await p.drag([370, 190], [385, 200])
+    assert.deepEqual(moved(), Array(3).fill([0, -180]))
+  },
   'an outline around boxes that stay in their own zones': async (p) => {
     const { more, name, tool, look } = from(p)
     for (const [label, x] of [
