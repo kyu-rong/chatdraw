@@ -1,26 +1,21 @@
 # When something is wrong
 
-chatdraw tells you why and what to do where the problem happens, and links to the official page of the provider that refused. Come here when that did not help.
+## My AI answers with text instead of a diagram
 
-## Signed in, but the app does not connect
+Say "Draw it with chatdraw". If it does not know chatdraw, the connection is missing. [chatdraw.app](https://chatdraw.app) shows how to check it in each app, under "Does it not work?".
 
-Check that the app runs in the terminal where you started chatdraw. If no version appears, chatdraw cannot find the app either.
+## The link does not open
 
-```bash
-claude --version
-codex --version
-```
+A diagram is deleted 30 days after its last change. An edit link also stops working when someone makes a new one, so ask the person who shared it.
 
-If you have just installed it, open a new terminal and start chatdraw again. On Windows, apps installed with npm do not connect yet, so [ask from your own tool](./connect#ask-from-your-own-tool) or use an API key.
+## It says there were too many requests
 
-## Still refused after following the official page
+One address can only make so many changes in a short time. Wait a minute and try again.
 
-Send the same request with another AI. If that works, the cause is the account, so ask its provider. If every AI fails, it may be chatdraw, so [tell us](#tell-us).
+## I cannot change the diagram
 
-## My diagrams are not in the list
-
-The list shows one folder. If you started chatdraw with a folder name before, start it with the same name.
+You opened the view link. Ask for the edit link, which has `/e/` in it.
 
 ## Tell us {#tell-us}
 
-Copy the "Original message" in the chat and [post it on GitHub](https://github.com/kyu-rong/chatdraw/issues/new/choose). Never include API keys.
+Write what you did and what happened, and [post it on GitHub](https://github.com/kyu-rong/chatdraw/issues/new/choose). Anyone can read it there, so leave out API keys and edit links.

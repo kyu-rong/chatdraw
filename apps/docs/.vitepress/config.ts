@@ -8,7 +8,7 @@ const repo = 'https://github.com/kyu-rong/chatdraw'
 const theme = (
   at: string,
   docs: string,
-  [start, connect, edit, examples, faq, help, why, compare, how]: [string, string, string, string, string, string, string, string, string],
+  [start, connect, edit, examples, faq, help, local, why, compare, how]: [string, string, string, string, string, string, string, string, string, string],
   words: DefaultTheme.Config,
 ): DefaultTheme.Config => ({
   nav: [
@@ -25,6 +25,7 @@ const theme = (
         { text: examples, link: `${at}examples` },
         { text: faq, link: `${at}faq` },
         { text: help, link: `${at}help` },
+        { text: local, link: `${at}local` },
       ],
     },
     {
@@ -89,7 +90,7 @@ export default defineConfig({
       themeConfig: theme(
         '/',
         'Docs',
-        ['Start', 'Connect an AI', 'Edit by hand', 'Examples', 'Questions and answers', 'When something is wrong', 'Why chatdraw', 'Compared with other tools', 'How it works'],
+        ['Start', 'Connect an AI', 'Edit by hand', 'Examples', 'Questions and answers', 'When something is wrong', 'On your own computer', 'Why chatdraw', 'Compared with other tools', 'How it works'],
         {},
       ),
     },
@@ -97,7 +98,7 @@ export default defineConfig({
       label: '한국어',
       lang: 'ko',
       description: '쓰던 AI 그대로, 함께 그리는 다이어그램. 말로 그리고 아쉬운 부분은 바로 수정하세요.',
-      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결하기', '직접 수정하기', '예시', '자주 묻는 질문', '문제 해결', '만든 이유', '다른 도구와 비교', '작동 방식'], {
+      themeConfig: theme('/ko/', '문서', ['시작하기', 'AI 연결하기', '직접 수정하기', '예시', '자주 묻는 질문', '문제 해결', '내 컴퓨터에서만 쓰기', '만든 이유', '다른 도구와 비교', '작동 방식'], {
         outline: { label: '목차' },
         docFooter: { prev: '이전', next: '다음' },
         sidebarMenuLabel: '메뉴',
@@ -114,7 +115,7 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       description: '用你已有的 AI 绘制图表，再亲手调整细节。',
-      themeConfig: theme('/zh/', '文档', ['开始使用', '连接 AI', '亲手修改', '示例', '常见问题', '解决问题', '为什么做 chatdraw', '与其他工具的比较', '工作原理'], {
+      themeConfig: theme('/zh/', '文档', ['开始使用', '连接 AI', '亲手修改', '示例', '常见问题', '解决问题', '只在自己的电脑上使用', '为什么做 chatdraw', '与其他工具的比较', '工作原理'], {
         outline: { label: '本页内容' },
         docFooter: { prev: '上一页', next: '下一页' },
         sidebarMenuLabel: '菜单',

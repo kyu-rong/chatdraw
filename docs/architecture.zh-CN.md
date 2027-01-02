@@ -8,7 +8,7 @@
 
 ## 包
 
-`apps/` 存放在浏览器中打开的内容：`web` 是编辑器，`docs` 是网站。`packages/` 存放供其他代码使用的内容。
+`apps/` 存放在浏览器中打开的内容：`web` 是编辑器，`docs` 是网站。同一文件夹中的 `server` 就是 chatdraw.app，它把图表保存在 Postgres 中，并为每张图表提供查看链接和编辑链接。`packages/` 存放供其他代码使用的内容。
 
 ![cli 引用 npx-server 和 icons，npx-server 引用 tools 和 icons，tools 和 web 引用 core，cli 还包含构建好的网页文件](images/packages.svg)
 
@@ -57,4 +57,4 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 
 ## 限制
 
-- 服务器没有身份验证，请勿在 `localhost` 之外公开。
+- `npx chatdraw` 没有身份验证，请勿在 `localhost` 之外公开。网页版使用的是 `apps/server`。

@@ -5,10 +5,9 @@ heading: ["Diagrams, drawn with", "the AI you already use."]
 lead: "Connect Claude Code, Codex, ChatGPT, Gemini or Grok. Draw by asking, then edit anything yourself."
 start: { text: "Get started", link: /start }
 run:
-  title: "One command is all it takes"
-  needs: "No sign-up and no subscription. Connect the AI account you already have. You only need Node 24 or later."
-copy: "Copy"
-copied: "Copied"
+  title: "Ask, and get a link"
+  open: "Open chatdraw.app"
+  needs: "Nothing to install and no sign-up. Connect your AI app once, and it answers with a diagram you can edit and share."
 examples:
   me: "You"
   title: "Bring the hard ones"

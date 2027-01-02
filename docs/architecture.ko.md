@@ -8,7 +8,7 @@
 
 ## 패키지
 
-`apps/`에는 사람이 브라우저로 여는 것이 있습니다. `web`은 편집기이고 `docs`는 웹사이트입니다. `packages/`에는 다른 코드가 가져다 쓰는 것이 있습니다.
+`apps/`에는 사람이 브라우저로 여는 것이 있습니다. `web`은 편집기이고 `docs`는 웹사이트입니다. 같은 폴더의 `server`는 chatdraw.app이며, 그림을 Postgres에 저장하고 그림마다 보기 링크와 수정 링크를 만듭니다. `packages/`에는 다른 코드가 가져다 쓰는 것이 있습니다.
 
 ![cli는 npx-server와 icons를, npx-server는 tools와 icons를, tools와 web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
 
@@ -57,4 +57,4 @@ chatdraw는 사용자의 컴퓨터에서 실행되므로 그 컴퓨터에 설치
 
 ## 한계
 
-- 서버에 인증 기능이 없으므로 `localhost` 밖으로 공개하면 안 됩니다.
+- `npx chatdraw`에는 인증 기능이 없으므로 `localhost` 밖으로 공개하면 안 됩니다. 웹에서 쓰는 서버는 `apps/server`입니다.
