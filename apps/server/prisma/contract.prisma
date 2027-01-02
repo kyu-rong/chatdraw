@@ -1,0 +1,35 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum Access {
+  @@type("pg/text@1")
+  View = "view"
+  Edit = "edit"
+}
+
+model Diagram {
+  id        Uuid        @id
+  doc       Jsonb
+  revision  Int
+  expiresAt DateTime    @map("expires_at")
+  createdAt DateTime    @default(now()) @map("created_at")
+  links     ShareLink[]
+
+  @@index([expiresAt])
+  @@map("diagrams")
+}
+
+// Only the hash of a link is stored, never the link.
+model ShareLink {
+  hash      String  @id
+  diagramId Uuid    @map("diagram_id")
+  access    Access
+  diagram   Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  @@index([diagramId])
+  @@map("share_links")
+}

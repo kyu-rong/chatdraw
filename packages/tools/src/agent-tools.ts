@@ -74,7 +74,7 @@ export const describe = ({ meta: { chosen, down: _down, cast, ...meta }, ...doc 
   })),
 })
 
-const templateList = `Templates:\n${Object.values(templates)
+export const templateList = `Templates:\n${Object.values(templates)
   .map((t) => `- ${t.id}: ${t.useFor}${t.zones.length ? `. Every box needs a zone: ${t.zones.map((z) => `${z.id} (${z.hint})`).join(', ')}` : ''}`)
   .join('\n')}`
 
@@ -127,7 +127,8 @@ const pictures = actions()
   .map(({ name, people }) => (people.length > 1 ? `${name} (${people.join(', ')})` : name))
   .join(', ')
 
-const style = `Style rules:
+/** How a good diagram looks. Every set of instructions ends with it. */
+export const style = `Style rules:
 - Describe meaning (zones and connections) and leave out x, y, w, h, angle, route, sides, labelAt and box, because the engine places everything well. Use them only when the user asks for an exact place, size or side, starting from the numbers in the diagram. Apart from the meanings below, change stroke, weight, line, rough, corners, opacity or font size only when asked.
 - One diagram holds as many figures as the user wants, each with its own structure. When the diagram already has content and the request is about something else or needs another structure, keep what is there and use add_section. When the user wants cases drawn separately, draw them all here. Never ask the user to create another diagram, and never delete a figure to make room.
 - A simple figure has no areas. When 6 boxes or fewer are enough, use the free template, give the boxes cells from left to right in the order things happen, and do not use add_group. Exceptions: the user asked for a boundary, named a kind of diagram, asked for a database design, or chose the template, or the request itself says what is inside what (such as a VPC).
