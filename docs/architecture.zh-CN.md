@@ -41,6 +41,7 @@
 - **绘图在单独的线程中进行。** 耗时过长时会被中止，其他人不受影响。
 - **只有保存成功的内容才会保留。** AI 绘图的过程会立即显示，但如果无法保存，所有屏幕都会恢复到已保存的状态。
 - **数据库变更只能增加内容。** 变更期间旧版本仍在运行，如果新版本无法工作，就会恢复旧版本。
+- **使用情况只统计数字。** `uses` 表只保存每天的数字，不含 IP 地址、图表内容或请求内容，用 `apps/server/aws/usage.sh` 查看。图表的地址就是钥匙，所以 Google Analytics 只放在首页，并且只在设置了 `GA_ID` 时启用。
 
 其中的文件夹名称说明文件的作用：`api` 中有 `controller`、`usecase`、`live`、`limit` 和 `page`，`domain` 中有 `model`、`repository`、`service` 和 `gateway`。`repository` 和 `gateway` 只定义需要什么，由 `infra` 来实现。
 

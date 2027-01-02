@@ -6,6 +6,7 @@ import { CommandError, GONE, clientMessageSchema, type Actor, type ClientMessage
 import { WebSocketServer, type WebSocket } from 'ws'
 import { Limiter } from '../../../common/limiter.ts'
 import { ChangeDiagramUseCase } from '../usecase/change-diagram.usecase.ts'
+import { Usage } from '../../../domain/usage/service/usage.service.ts'
 import { Limits } from '../limit/limits.ts'
 import { Rooms, type Member } from './rooms.ts'
 import { ViewDiagramUseCase } from '../usecase/view-diagram.usecase.ts'
@@ -28,12 +29,14 @@ export class Sockets implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly view: ViewDiagramUseCase
   private readonly rooms: Rooms
   private readonly limits: Limits
-  constructor(http: HttpAdapterHost, change: ChangeDiagramUseCase, view: ViewDiagramUseCase, rooms: Rooms, limits: Limits) {
+  private readonly usage: Usage
+  constructor(http: HttpAdapterHost, change: ChangeDiagramUseCase, view: ViewDiagramUseCase, rooms: Rooms, limits: Limits, usage: Usage) {
     this.http = http
     this.change = change
     this.view = view
     this.rooms = rooms
     this.limits = limits
+    this.usage = usage
   }
 
   onApplicationBootstrap() {
@@ -79,6 +82,9 @@ export class Sockets implements OnApplicationBootstrap, OnApplicationShutdown {
       }
       const room = this.rooms.open(found.value)
       const leave = this.rooms.join(room, member)
+      // Here and not where the page is sent, because the robots that preview links never get this far.
+      this.usage.add('open', found.value.id)
+      this.usage.visit(who, req.headers['user-agent'])
       this.alive.add(ws)
       ws.on('pong', () => this.alive.add(ws))
       ws.on('close', leave)

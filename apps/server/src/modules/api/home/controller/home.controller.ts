@@ -24,6 +24,14 @@ const NAMES: Record<AppId, string> = {
 const LOGOS: Record<AppId, string> = { 'claude-code': 'claude', codex: 'codex', chatgpt: 'chatgpt', cursor: 'cursor', grok: 'grok', antigravity: 'antigravity', claude: 'claude', vscode: 'vscode' }
 const WHERE = { 'claude-code': 'terminal', codex: 'terminal', chatgpt: 'web', cursor: 'editor', grok: 'terminal', antigravity: 'app', claude: 'app', vscode: 'editor' } as const
 
+/** Google Analytics, when GA_ID is set. Only this page may talk to it: https://developers.google.com/tag-platform/security/guides/csp */
+const GA_ID = /^G-[A-Z0-9]+$/.exec(process.env['GA_ID'] ?? '')?.[0]
+const GOOGLE = 'https://www.googletagmanager.com https://*.google-analytics.com'
+const POLICY = HTML['content-security-policy']
+const policy = GA_ID
+  ? POLICY.replace("script-src 'self'", '$& https://www.googletagmanager.com').replace("img-src 'self'", `$& ${GOOGLE}`).replace("connect-src 'self'", `$& ${GOOGLE} https://*.google.com`)
+  : POLICY
+
 /** What to copy for each app: first the short way, then each {code} of its help */
 const connecting = (url: string): Record<AppId, string[]> => {
   const toml = `[mcp_servers.chatdraw]\nurl = "${url}"`
@@ -64,7 +72,7 @@ export class HomeController {
     if (!this.pages.has(lang)) this.pages.set(lang, this.page(lang))
     // Unlike a diagram, this page may be found.
     const { 'x-robots-tag': _, ...headers } = HTML
-    res.writeHead(200, { ...headers, 'cache-control': 'no-cache', vary: 'accept-language' }).end(this.pages.get(lang))
+    res.writeHead(200, { ...headers, 'content-security-policy': policy, 'cache-control': 'no-cache', vary: 'accept-language' }).end(this.pages.get(lang))
   }
 
   private page(lang: Lang) {
@@ -95,7 +103,10 @@ export class HomeController {
         .map((id, i) => `<input type="radio" name="question" id="ask-${id}" value="${id}"${i ? '' : ' checked'}><label for="ask-${id}"><i>${image(`k-${id}`)}</i>${escape(words.kinds[id])}</label>`)
         .join(''),
       // The script reads it. A browser does not run a block of this type.
-      forScript: JSON.stringify({ asks: words.asks, kinds: words.kinds, done: words.done, editing: words.editing, copied: words.copied, copyFailed: words.copyFailed }).replaceAll('<', '\\u003c'),
+      forScript: JSON.stringify({ ga: GA_ID, asks: words.asks, kinds: words.kinds, done: words.done, editing: words.editing, copied: words.copied, copyFailed: words.copyFailed }).replaceAll(
+        '<',
+        '\\u003c',
+      ),
       languages: Object.entries(LANGUAGES)
         .map(([code, name]) => `<a href="/?lang=${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ''}>${name}</a>`)
         .join(''),

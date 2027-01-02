@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'10fb3fd5ea7dcc730068cef600ce0653a5ca87b9288749641142e87365b9169e'>;
+  StorageHashBase<'01a50adfe063f54cc7db62635ba0f91f0397f808f84e14b99cc824cdd0fb0c89'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -383,6 +383,13 @@ export namespace Models {
     diagram: public_Diagram;
     readonly [RelationKeys]?: 'diagram';
   };
+  export type public_Use = {
+    by: FieldOutputTypes['public']['Use']['by'];
+    day: FieldOutputTypes['public']['Use']['day'];
+    times: FieldOutputTypes['public']['Use']['times'];
+    what: FieldOutputTypes['public']['Use']['what'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Version = {
     at: FieldOutputTypes['public']['Version']['at'];
     diagramId: FieldOutputTypes['public']['Version']['diagramId'];
@@ -402,6 +409,7 @@ export declare const models: {
     Diagram: Models.public_Diagram;
     Icon: Models.public_Icon;
     ShareLink: Models.public_ShareLink;
+    Use: Models.public_Use;
     Version: Models.public_Version;
   };
 };
@@ -611,6 +619,38 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly uses: {
+              columns: {
+                readonly by: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly day: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly times: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly what: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['day', 'what', 'by'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly versions: {
               columns: {
                 readonly at: {
@@ -713,6 +753,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ShareLink';
     };
+    readonly uses: { readonly namespace: 'public' & NamespaceId; readonly model: 'Use' };
     readonly versions: { readonly namespace: 'public' & NamespaceId; readonly model: 'Version' };
   };
   readonly domain: {
@@ -929,6 +970,37 @@ type ContractBase = Omit<
                 readonly access: { readonly column: 'access' };
                 readonly diagramId: { readonly column: 'diagram_id' };
                 readonly hash: { readonly column: 'hash' };
+              };
+            };
+          };
+          readonly Use: {
+            readonly fields: {
+              readonly by: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly day: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly times: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly what: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'uses';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly by: { readonly column: 'by' };
+                readonly day: { readonly column: 'day' };
+                readonly times: { readonly column: 'times' };
+                readonly what: { readonly column: 'what' };
               };
             };
           };

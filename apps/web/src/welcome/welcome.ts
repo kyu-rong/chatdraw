@@ -1,8 +1,11 @@
 import './welcome.css'
+import { countVisit } from './analytics.ts'
 import { windows } from './windows.ts'
 
 const $ = <E extends HTMLElement>(selector: string) => document.querySelector<E>(selector)!
-const words = JSON.parse($('#words').textContent!) as { asks: Record<string, string>; kinds: Record<string, string>; done: string; editing: string; copied: string; copyFailed: string }
+const words = JSON.parse($('#words').textContent!) as { ga?: string; asks: Record<string, string>; kinds: Record<string, string>; done: string; editing: string; copied: string; copyFailed: string }
+
+if (words.ga) countVisit(words.ga)
 
 // ---------- Copying ----------
 const toast = $('#toast')

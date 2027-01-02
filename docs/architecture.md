@@ -40,6 +40,7 @@ A folder can import only from the ones above it. `pnpm lint` checks this.
 - **Drawing runs in its own threads.** One that takes too long is stopped, and everyone else goes on.
 - **Only what is saved counts.** An AI's drawing shows while it is being made, and if it cannot be saved, every screen goes back to what is stored.
 - **A migration may only add things.** The last version still runs while the database changes, and comes back if the new one does not work.
+- **Use is counted, not watched.** The `uses` table holds numbers per day, without addresses or anything that was drawn or asked. `apps/server/aws/usage.sh` shows them. Google Analytics is only on the first page, and only when `GA_ID` is set, because the address of a diagram is the key to it.
 
 Inside them, a folder says what its files do: `controller`, `usecase`, `live`, `limit` and `page` in `api`, and `model`, `repository`, `service` and `gateway` in `domain`. `repository` and `gateway` only say what is needed, and `infra` does it.
 
