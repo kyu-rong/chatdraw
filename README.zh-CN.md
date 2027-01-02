@@ -17,13 +17,15 @@
 
 ## 开始使用
 
+把你常用的 AI 应用连接一次即可。Claude Code 用的是这一行：
+
 ```bash
-npx chatdraw
+claude mcp add --scope user --transport http chatdraw https://chatdraw.app/mcp
 ```
 
-需要 [Node](https://nodejs.org) 24 或更高版本。浏览器打开后，在右上角的面板中连接 AI，然后说出想画的内容。可以使用电脑上的 Claude Code 或 Codex、ChatGPT 或 OpenRouter 账号，或者 API 密钥。
+Codex、ChatGPT、Cursor 等其他应用的连接方法，请看 [chatdraw.app](https://chatdraw.app)。之后说出想画的内容，AI 就会用链接来回答，打开即可编辑和分享。无需安装，也无需注册。
 
-图表和登录信息只保存在你的电脑上，只有对话和图的内容会发送给你选择的 AI。
+任何拿到链接的人都能看到图表，最后一次修改 30 天后会被删除。如果图表不能离开你的电脑，可以用 `npx chatdraw` [只在自己的电脑上](https://kyu-rong.github.io/chatdraw/zh/local)使用。
 
 ## 为什么做 chatdraw
 
@@ -42,18 +44,6 @@ npx chatdraw
 | [![订单号、客户、地址、商品、类别和数量都放在一张表里。请一步步展示从第一范式到第三范式是怎样拆分的。](docs/images/examples/normal-zh.svg)](docs/images/examples/normal-zh.svg) | [![画出使用 OAuth 和 PKCE 登录 Google 的时序图，包括令牌刷新。](docs/images/examples/login-zh.svg)](docs/images/examples/login-zh.svg) |
 | **用人物画出新人开发者第一天上班的过程：到公司、打招呼、开会、吃午饭、下班。** | **用韦恩图比较产品经理、设计师和开发者的工作，也要画出重叠的部分。** |
 | [![用人物画出新人开发者第一天上班的过程：到公司、打招呼、开会、吃午饭、下班。](docs/images/examples/story-zh.svg)](docs/images/examples/story-zh.svg) | [![用韦恩图比较产品经理、设计师和开发者的工作，也要画出重叠的部分。](docs/images/examples/venn-zh.svg)](docs/images/examples/venn-zh.svg) |
-
-## 在你常用的工具中提出请求
-
-保持 chatdraw 运行，并为你使用的工具执行一次对应的命令：
-
-```bash
-claude mcp add --transport http chatdraw http://localhost:4747/mcp
-codex mcp add chatdraw --url http://localhost:4747/mcp
-grok mcp add chatdraw http://localhost:4747/mcp
-```
-
-然后让它画到 chatdraw 中即可。其他支持 MCP 的工具也可以使用同一地址。
 
 ## 开发
 

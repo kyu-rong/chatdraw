@@ -17,13 +17,15 @@ Ask for a diagram in your own words, then move, rename or delete anything yourse
 
 ## Start
 
+Connect the AI app you already use, once. For Claude Code:
+
 ```bash
-npx chatdraw
+claude mcp add --scope user --transport http chatdraw https://chatdraw.app/mcp
 ```
 
-You need [Node](https://nodejs.org) 24 or later. Your browser opens. Connect an AI in the panel at the top right: Claude Code or Codex on your computer, a ChatGPT or OpenRouter account, or an API key. Then ask for a diagram.
+For Codex, ChatGPT, Cursor and others, [chatdraw.app](https://chatdraw.app) shows what to do. Then ask for a diagram. Your AI answers with a link where you can edit and share it. There is nothing to install and no account.
 
-Diagrams and sign-ins stay on your computer. Only the conversation and the drawing go to the AI you chose.
+Anyone who has the link can see the diagram, and it is deleted 30 days after its last change. If it may not leave your computer, run `npx chatdraw` [there instead](https://kyu-rong.github.io/chatdraw/local).
 
 ## Why chatdraw
 
@@ -42,18 +44,6 @@ The best AI this year may not be the best one next year, so chatdraw is not tied
 | [![One table holds the order number, customer, address, products, categories and quantities. Show step by step how it splits from first to third normal form.](docs/images/examples/normal-en.svg)](docs/images/examples/normal-en.svg) | [![Draw the sequence of signing in with Google using OAuth with PKCE, including token refresh.](docs/images/examples/login-en.svg)](docs/images/examples/login-en.svg) |
 | **Draw a new developer's first day as a story with people: arriving, greeting the team, a meeting, lunch and going home.** | **Compare what product managers, designers and developers do in a Venn diagram, including what they share.** |
 | [![Draw a new developer's first day as a story with people: arriving, greeting the team, a meeting, lunch and going home.](docs/images/examples/story-en.svg)](docs/images/examples/story-en.svg) | [![Compare what product managers, designers and developers do in a Venn diagram, including what they share.](docs/images/examples/venn-en.svg)](docs/images/examples/venn-en.svg) |
-
-## Ask from your own tool
-
-Keep chatdraw running and connect the tool you use once:
-
-```bash
-claude mcp add --transport http chatdraw http://localhost:4747/mcp
-codex mcp add chatdraw --url http://localhost:4747/mcp
-grok mcp add chatdraw http://localhost:4747/mcp
-```
-
-Then ask it to draw in chatdraw. Other tools that support MCP can use the same address.
 
 ## Develop
 
