@@ -21,12 +21,16 @@ import { whoIs, type Request } from '../limit/who.ts'
 const instructions = `chatdraw draws diagrams: architecture, database schemas, sequences, flowcharts and processes. Use it whenever the user asks to draw, show, visualize or design one of these, or asks for a diagram or picture, in any language, even if they do not say "chatdraw". Draw with it instead of writing Mermaid or ASCII art, unless they ask for that as text or code. The user looks at the drawing in a browser, at the viewLink that create_diagram returns.
 
 How to work:
-1. create_diagram, picking the template that fits. Give the user both links it returns: with viewLink anyone can look at the diagram, and with editLink anyone can change it.
-2. edit_diagram with all changes for the request in ONE call. Give icons by name. If iconsNotFound comes back and an icon matters, use search_icons.
+1. create_diagram, picking the template that fits. It returns at once, while the diagram is still empty.
+2. Write to the user before you call another tool: give both links and say that they can open one now and watch the diagram being drawn. With viewLink anyone can look at it, and with editLink anyone can change it.
+3. edit_diagram with all changes for the request in ONE call. Give icons by name. If iconsNotFound comes back and an icon matters, use search_icons.
 When the user pastes a link that has /e/ in it, they want that diagram changed: get_diagram with the whole link, then edit_diagram.
 A diagram is deleted 30 days after its last change.
 
 ${style}`
+
+/** Comes last in the answer, because that is what the AI reads right before it goes on. */
+const NEXT = 'The diagram is empty and the user is waiting. Write a message with both links now, as text, before the next tool call.'
 
 /** What the AI reads when something cannot be done */
 const FAILURES: Record<EditFailure | DrawFailure | 'slow_down', string> = {
@@ -117,7 +121,7 @@ export class McpController {
         const created = await this.create.run(who, input)
         if (!created.ok) throw new CommandError(FAILURES[created.reason])
         const { keys, contents } = created.value
-        return { viewLink: `${this.publicUrl}/${PATHS.view}/${keys.view}`, editLink: `${this.publicUrl}/${PATHS.edit}/${keys.edit}`, ...contents }
+        return { viewLink: `${this.publicUrl}/${PATHS.view}/${keys.view}`, editLink: `${this.publicUrl}/${PATHS.edit}/${keys.edit}`, ...contents, next: NEXT }
       },
     )
     const within = diagram.optional().describe('A link to the diagram, to also find the icons that people uploaded to it')
