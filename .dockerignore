@@ -2,3 +2,8 @@
 **/dist
 .git
 diagrams
+**/.env
+**/.env.*
+**/*.env
+**/*.pem
+**/*.key
