@@ -242,13 +242,22 @@ const flowing = (doc: Doc, down: boolean): Doc => {
 
 /** Tries lanes both rightward and downward, and uses the one that appears larger on screen. */
 function bestDirection(doc: Doc, choice: Choice): Doc {
-  const [right, below] = [layoutLanes(doc, false), layoutLanes(doc, true)]
+  const laned = onlyLaned(doc)
+  const [right, below] = [layoutLanes(laned, false), layoutLanes(laned, true)]
   const zoom = (size: Layout) => Math.min(1, SCREEN.w / size.w, SCREEN.h / size.h)
   // Reading sideways is more familiar, so flow downward only when it makes a real difference.
   const down = templateOf(doc.meta.template).down ?? choice.down ?? zoom(below(0)) > zoom(right(0)) * 1.05
   choice.down = down
   const turned = flowing(doc, down)
   return roomiest((extra) => looseBelow(withPositions(turned, (down ? below : right)(extra).at)))
+}
+
+/** Without the boxes that are in no lane. They move below the lanes later, so where they are now must not matter. */
+function onlyLaned(doc: Doc): Doc {
+  const nodes = Object.fromEntries(Object.entries(doc.nodes).filter(([, n]) => n.zone))
+  const loose = (id: string) => Boolean(doc.nodes[id] && !nodes[id])
+  if (!Object.keys(nodes).length) return doc
+  return { ...doc, nodes, edges: Object.fromEntries(Object.entries(doc.edges).filter(([, e]) => !loose(e.from) && !loose(e.to))) }
 }
 
 /** Moves the boxes that are in no lane below the lanes, all together. They would be in the way where they were. */

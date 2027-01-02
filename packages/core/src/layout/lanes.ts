@@ -52,7 +52,7 @@ export function layoutLanes(doc: Doc, down: boolean): (extra: number) => Layout 
   )
   const first = Math.min(...rank.values())
   // The widths were made equal earlier.
-  const { w } = sizeOf(nodes.find((n) => n.zone) ?? nodes[0]!)
+  const { w } = sizeOf(nodes[0]!)
   const steps = (extra: number) =>
     (down ? [NODE_H + DOWN_GAP + extra / 2, w + 32, w + LANE_W - NODE_W + extra] : [w + STEP_X - NODE_W + extra, STEP_Y, LANE_STEP + extra / 2]) as [number, number, number]
   const slot = new Map<string, number>()
