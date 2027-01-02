@@ -2,13 +2,17 @@ import { Inject, Logger, Module, type OnApplicationBootstrap, type OnApplication
 import { IconLibrary } from '@chatdraw/icons'
 import { CreateDiagramUseCase } from '../modules/api/diagram/create-diagram.usecase.ts'
 import { McpController } from '../modules/api/diagram/mcp.controller.ts'
+import { Limits } from '../modules/api/diagram/limits.ts'
+import { RenewLinkUseCase } from '../modules/api/diagram/renew-link.usecase.ts'
 import { UseToolUseCase } from '../modules/api/diagram/use-tool.usecase.ts'
 import { ViewController } from '../modules/api/diagram/view.controller.ts'
 import { ViewDiagramUseCase } from '../modules/api/diagram/view-diagram.usecase.ts'
 import { PUBLIC_URL, setting } from '../modules/common/config.ts'
 import { DiagramRepository } from '../modules/domain/diagram/diagram.repository.ts'
 import { DiagramService } from '../modules/domain/diagram/diagram.service.ts'
+import { Drawer } from '../modules/domain/diagram/drawer.ts'
 import { connect, type Database } from '../modules/infra/database/database.ts'
+import { WorkerDrawer } from '../modules/infra/drawing/worker-drawer.ts'
 import { PrismaDiagramRepository } from '../modules/infra/diagram/prisma-diagram.repository.ts'
 
 const DATABASE = Symbol('DATABASE')
@@ -19,12 +23,15 @@ const HOUR = 60 * 60 * 1000
   controllers: [McpController, ViewController],
   providers: [
     CreateDiagramUseCase,
+    Limits,
+    RenewLinkUseCase,
     UseToolUseCase,
     ViewDiagramUseCase,
     { provide: PUBLIC_URL, useFactory: () => setting('PUBLIC_URL') },
     { provide: DATABASE, useFactory: () => connect(setting('DATABASE_URL')) },
     { provide: DiagramRepository, useFactory: (db: Database) => new PrismaDiagramRepository(db), inject: [DATABASE] },
     { provide: DiagramService, useFactory: (diagrams: DiagramRepository) => new DiagramService(diagrams), inject: [DiagramRepository] },
+    { provide: Drawer, useFactory: () => new WorkerDrawer() },
     // Nobody has icons of their own here.
     { provide: IconLibrary, useFactory: () => new IconLibrary('/nonexistent') },
   ],
@@ -33,10 +40,12 @@ export class DiagramModule implements OnApplicationBootstrap, OnApplicationShutd
   private readonly logger = new Logger(DiagramModule.name)
   private readonly diagrams: DiagramService
   private readonly db: Database
+  private readonly drawer: Drawer
   private timer?: NodeJS.Timeout
-  constructor(diagrams: DiagramService, @Inject(DATABASE) db: Database) {
+  constructor(diagrams: DiagramService, @Inject(DATABASE) db: Database, drawer: Drawer) {
     this.diagrams = diagrams
     this.db = db
+    this.drawer = drawer
   }
 
   onApplicationBootstrap() {
@@ -45,6 +54,7 @@ export class DiagramModule implements OnApplicationBootstrap, OnApplicationShutd
   }
   async onApplicationShutdown() {
     clearInterval(this.timer)
+    await this.drawer.close()
     await this.db.close()
   }
 

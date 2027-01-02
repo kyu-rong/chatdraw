@@ -1,0 +1,34 @@
+import { parentPort } from 'node:worker_threads'
+import { CommandError, Session, buildScene, inked, toSvg, type Actor, type Doc } from '@chatdraw/core'
+import { IconLibrary } from '@chatdraw/icons'
+import { agentTools } from '@chatdraw/tools'
+
+export type Job = { kind: 'edit'; doc: Doc; tool: string; input: unknown } | { kind: 'picture'; doc: Doc }
+/** wrong is what the AI can correct. Classes do not survive the way between threads. */
+export type Outcome = { value: unknown } | { wrong: string } | { broken: string }
+
+const AI: Actor = { kind: 'agent', id: 'mcp', name: 'AI' }
+// Nobody has icons of their own here.
+const icons = new IconLibrary('/nonexistent')
+
+async function run(job: Job) {
+  if (job.kind === 'picture')
+    return toSvg(buildScene(job.doc), (icon, ink) => {
+      const found = icons.svg(icon)
+      return found && `data:image/svg+xml,${encodeURIComponent(ink ? inked(found, ink) : found)}`
+    })
+  const session = new Session(job.doc)
+  const rooms = { open: async () => session, findIcon: async (_: string, name: string) => icons.pick(name), library: icons }
+  const answer = await agentTools.find((t) => t.name === job.tool)!.run(job.input as never, { rooms, actor: AI, urlOf: () => '' })
+  return { doc: session.doc === job.doc ? undefined : session.doc, answer }
+}
+
+parentPort!.on('message', async (job: Job) => {
+  let outcome: Outcome
+  try {
+    outcome = { value: await run(job) }
+  } catch (error) {
+    outcome = error instanceof CommandError ? { wrong: error.message } : { broken: String((error as Error).stack) }
+  }
+  parentPort!.postMessage(outcome)
+})

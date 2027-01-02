@@ -21,6 +21,13 @@ export class FakeRepository extends DiagramRepository {
     this.diagrams.set(diagram.id, diagram)
     return true
   }
+  async replaceHash(from: string, to: string) {
+    const link = this.links.get(from)
+    if (!link) return false
+    this.links.delete(from)
+    this.links.set(to, link)
+    return true
+  }
   async deleteExpired(now: Date) {
     const old = [...this.diagrams.values()].filter((d) => d.isExpired(now))
     for (const { id } of old) this.diagrams.delete(id)

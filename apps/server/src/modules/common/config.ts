@@ -3,6 +3,6 @@ export const PUBLIC_URL = Symbol('PUBLIC_URL')
 
 export const setting = (name: string) => {
   const value = process.env[name]
-  if (!value) throw new Error(`Set ${name}. See apps/server/README.md.`)
+  if (!value) throw new Error(`Set ${name}. It is an environment variable.`)
   return value
 }
