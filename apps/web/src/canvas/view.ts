@@ -263,12 +263,24 @@ export class View {
     if (to.x !== x || to.y !== y) this.glideTo(to)
   }
 
+  /** What lies over the lower right corner. The diagram is fitted beside or above it. */
+  corner?: HTMLElement
+
   fit(b: Box = this.scene.bounds, closest = 1.25) {
     const [padX, top, bottom] = [40, 88, 72]
     const { w, h } = this.size
     if (b.w && b.h && w && h) {
-      const zoom = Math.min(closest, Math.max(0.05, Math.min((w - padX * 2) / b.w, (h - top - bottom) / b.h)))
-      this.glideTo({ zoom, x: b.x + b.w / 2 - w / 2 / zoom, y: b.y + b.h / 2 - (h + top - bottom) / 2 / zoom })
+      const within = (w: number, h: number) => {
+        const zoom = Math.min(closest, Math.max(0.05, Math.min((w - padX * 2) / b.w, (h - top - bottom) / b.h)))
+        return { zoom, x: b.x + b.w / 2 - w / 2 / zoom, y: b.y + b.h / 2 - (h + top - bottom) / 2 / zoom }
+      }
+      let to = within(w, h)
+      const over = this.corner?.getBoundingClientRect()
+      if (over && (b.x + b.w - to.x) * to.zoom > over.left && (b.y + b.h - to.y) * to.zoom > over.top) {
+        const [beside, above] = [within(over.left + padX / 2, h), within(w, over.top + bottom - 16)]
+        to = beside.zoom > above.zoom ? beside : above
+      }
+      this.glideTo(to)
     } else this.look({ zoom: 1, x: -w / 2, y: -h / 2 })
     if (b === this.scene.bounds) this.fitted = this.target
   }

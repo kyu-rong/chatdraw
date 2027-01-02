@@ -28,6 +28,8 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#apps button'
     }
   }
 }
+if (!/Mac|iP/.test(navigator.platform))
+  for (const key of document.querySelectorAll<HTMLElement>('kbd[data-windows]')) key.textContent = key.dataset[/Win/.test(navigator.platform) ? 'windows' : 'linux']!
 // The help stays open when someone looks at the next app.
 const helps = [...document.querySelectorAll<HTMLDetailsElement>('#apps details')]
 for (const help of helps) help.ontoggle = () => helps.forEach((other) => (other.open = help.open))

@@ -216,6 +216,11 @@
         </div>
       </section>
     </aside>
+    <a id="make-own" class="card" target="_blank" rel="noopener" hidden>
+      <span></span>
+      <strong data-t="makeOwn"></strong>
+      <b data-t="makeOwnGo"></b>
+    </a>
     <div id="bundle" class="card choices" popover></div>
     <aside id="chat" data-t-label="chat" hidden>
       <header>
@@ -375,7 +380,7 @@
         </div>
         <input readonly hidden data-t-label="viewLink" />
         <ul>
-          <li><i data-sign="chat"></i><span data-t="viewLinkSees"></span></li>
+          <li><i data-sign="chat"></i><span data-t="viewLinkChat"></span></li>
           <li><i data-sign="locked"></i><span data-t="viewLinkLocked"></span></li>
         </ul>
       </section>
@@ -395,8 +400,8 @@
       <p><i data-sign="clock"></i><span data-t="keptFor"></span></p>
       <div id="share-note" role="status"></div>
       <form class="row" method="dialog">
-        <button class="secondary" data-t="close"></button>
         <button id="share-renew" class="secondary" type="button" data-t="renew"></button>
+        <button class="primary" data-t="close"></button>
       </form>
     </dialog>
     <form id="new" method="post" action="/new" target="_blank" hidden></form>

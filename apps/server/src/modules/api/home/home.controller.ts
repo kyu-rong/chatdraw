@@ -40,6 +40,9 @@ const connecting = (url: string): Record<AppId, string[]> => {
   }
 }
 const image = (name: string) => `<img src="/live/i/${name}.svg" alt="">`
+/** The script of the page shows the keys of the computer it runs on. */
+const keys = '<kbd data-windows="Ctrl V" data-linux="Ctrl Shift V">⌘ V</kbd> <kbd>Enter</kbd>'
+const dots = '<span class="dots"><i></i><i></i><i></i></span>'
 const written = (text: string) =>
   escape(text)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -72,7 +75,9 @@ export class HomeController {
     const panel = (id: AppId) => {
       const [code, ...more] = codes[id]
       const steps = [...words.help[id], words.onlyText].map((step) => `<li>${written(step).replace('{code}', () => copied(more.shift()!, 'block'))}</li>`)
-      return `<div>${copied(code!, 'main')}<p>${escape(id in words.note ? words.note[id as keyof typeof words.note] : words.once)}</p>
+      const command = WHERE[id] === 'terminal'
+      const main = command ? `<div class="shell"><p>${dots}<span>${escape(words.terminal)}</span></p>${copied(code!, 'main')}</div>` : copied(code!, 'main')
+      return `<div>${main}<p>${command ? escape(words.once).replace('{keys}', keys) : escape(words.note[id as keyof typeof words.note])}</p>
 <details><summary>${escape(words.fix)}</summary><ol>${steps.join('')}</ol></details></div>`
     }
     const html: Record<string, string> = {

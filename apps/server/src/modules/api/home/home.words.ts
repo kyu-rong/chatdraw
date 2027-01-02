@@ -5,7 +5,7 @@ export const appIds = ['claude-code', 'codex', 'chatgpt', 'cursor', 'grok', 'ant
 export type AppId = (typeof appIds)[number]
 export const questions = ['aws', 'db', 'oauth', 'pay'] as const
 
-/** In help, `this` is code, **this** is bold, and {code} is the next text to copy of that app. */
+/** In help, `this` is code, **this** is bold, and {code} is the next text to copy of that app. {keys} are the keys that paste and run it. */
 const en = {
   name: 'chatdraw: ask your AI, get a diagram you can edit',
   title: 'Hard diagrams,\nfrom one sentence',
@@ -20,7 +20,7 @@ const en = {
   web: 'web',
   app: 'app',
   editor: 'editor',
-  once: 'Run it in your terminal, once.',
+  once: 'Open a terminal, then {keys}. Once is enough.',
   note: {
     chatgpt: 'In Plugins on the web, press + and add this address as a custom MCP server.',
     cursor: 'Put it in the file .cursor/mcp.json in your home folder, then open Cursor again.',
@@ -109,7 +109,7 @@ export const homeWords: Record<Lang, typeof en> = {
     web: '웹',
     app: '앱',
     editor: '편집기',
-    once: '터미널에서 한 번만 실행하세요.',
+    once: '터미널을 열고 {keys} 한 번이면 됩니다.',
     note: {
       chatgpt: '웹의 Plugins에서 +를 누르고 이 주소를 커스텀 MCP 서버로 추가하세요.',
       cursor: '홈 폴더의 .cursor/mcp.json 파일에 넣고 Cursor를 다시 여세요.',
@@ -195,7 +195,7 @@ export const homeWords: Record<Lang, typeof en> = {
     web: '网页',
     app: '应用',
     editor: '编辑器',
-    once: '在终端中运行一次即可。',
+    once: '打开终端，按 {keys} 一次即可。',
     note: {
       chatgpt: '在网页版的 Plugins 中点击 +，将这个地址添加为自定义 MCP 服务器。',
       cursor: '写入主目录下的 .cursor/mcp.json 文件，然后重新打开 Cursor。',
