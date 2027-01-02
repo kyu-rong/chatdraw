@@ -31,9 +31,9 @@ const start = async () => {
 test('the edit link draws, and the view link only shows it', async () => {
   const { service, keys, boxes } = await start()
   const drawn = await service.edit(keys.edit, now, add('guest'))
-  assert.ok(drawn.ok && drawn.value.answer === 1 && drawn.value.changed?.revision === 1)
+  assert.ok(drawn.ok && drawn.value.answer === 1 && drawn.value.change?.after.revision === 1)
   const read = await service.edit(keys.edit, now, async ({ doc }) => ok({ doc, answer: 'only looked' }))
-  assert.ok(read.ok && !read.value.changed)
+  assert.ok(read.ok && !read.value.change)
   assert.deepEqual(await service.edit(keys.view, now, add('thief')), { ok: false, reason: 'view_only' })
   assert.deepEqual(await boxes(), ['guest'])
   assert.equal(await boxes('made-up'), 'not_found')

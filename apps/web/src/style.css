@@ -2003,7 +2003,7 @@ html:not([data-access='edit']) #chat-own {
   text-wrap: balance;
 }
 /* Korean breaks between words. Chinese has no spaces, so it must break anywhere. */
-:is(#chat-hello, #status):lang(ko) {
+:is(#chat-hello, #status, #history-about):lang(ko) {
   word-break: keep-all;
 }
 [data-access='view'] #locked {

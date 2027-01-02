@@ -1,8 +1,10 @@
 import { docSchema, type Doc } from '@chatdraw/core'
 import { Diagram } from '../../domain/diagram/diagram.ts'
 import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
+import type { OwnIcon } from '../../domain/diagram/icon.ts'
 import type { Said } from '../../domain/diagram/said.ts'
 import type { Access } from '../../domain/diagram/share-key.ts'
+import type { Version } from '../../domain/diagram/version.ts'
 import type { Database } from '../database/database.ts'
 
 type Json = Parameters<Database['orm']['public']['Diagram']['create']>[0]['doc']
@@ -45,6 +47,47 @@ export class PrismaDiagramRepository extends DiagramRepository {
   }
   async keepSaid(id: string, said: Said[]) {
     await this.db.orm.public.Conversation.upsert({ create: { diagramId: id, said: json(said) }, update: { said: json(said) }, conflictOn: ['diagramId'] })
+  }
+
+  async versions(id: string) {
+    const all = await this.db.orm.public.Version.where({ diagramId: id })
+      .select('at', 'why', 'name', 'revision', 'size')
+      .orderBy((v) => v.at.desc())
+      .all()
+    return all.map(({ at, name, ...version }) => ({ ...version, at: at.getTime(), ...(name !== null && { name }) }))
+  }
+  async version(id: string, at: number) {
+    const found = await this.db.orm.public.Version.where({ diagramId: id, at: new Date(at) })
+      .select('doc')
+      .first()
+    return found ? docSchema.parse(found.doc) : undefined
+  }
+  async addVersion(id: string, { at, why, name, revision, size }: Version, doc: Doc) {
+    await this.db.orm.public.Version.create({ diagramId: id, at: new Date(at), why, name: name ?? null, revision, size, doc: json(doc) })
+  }
+  async deleteVersions(id: string, ats: number[]) {
+    await this.db.orm.public.Version.where({ diagramId: id })
+      .where((v) => v.at.in(ats.map((at) => new Date(at))))
+      .deleteAll()
+  }
+
+  async icons(id: string) {
+    return this.db.orm.public.Icon.where({ diagramId: id })
+      .select('id', 'size')
+      .orderBy((i) => i.createdAt.desc())
+      .all()
+      .toArray()
+  }
+  async svgs(id: string, icons: string[]) {
+    if (!icons.length) return {}
+    const found = await this.db.orm.public.Icon.where({ diagramId: id })
+      .where((i) => i.id.in(icons))
+      .select('id', 'svg')
+      .all()
+    return Object.fromEntries(found.map((i) => [i.id, i.svg]))
+  }
+  async addIcon(diagramId: string, { id, size }: OwnIcon, svg: string) {
+    await this.db.orm.public.Icon.upsert({ create: { diagramId, id, size, svg }, update: { svg }, conflictOn: ['diagramId', 'id'] })
   }
 
   async deleteExpired(now: Date) {

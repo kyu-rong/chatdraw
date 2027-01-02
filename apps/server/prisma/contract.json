@@ -12,8 +12,16 @@
       "model": "Diagram",
       "namespace": "public"
     },
+    "icons": {
+      "model": "Icon",
+      "namespace": "public"
+    },
     "share_links": {
       "model": "ShareLink",
+      "namespace": "public"
+    },
+    "versions": {
+      "model": "Version",
       "namespace": "public"
     }
   },
@@ -31,6 +39,27 @@
               {
                 "name": "Edit",
                 "value": "edit"
+              }
+            ]
+          },
+          "Why": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Pause",
+                "value": "pause"
+              },
+              {
+                "name": "Ai",
+                "value": "ai"
+              },
+              {
+                "name": "Restore",
+                "value": "restore"
+              },
+              {
+                "name": "Named",
+                "value": "named"
               }
             ]
           }
@@ -129,6 +158,21 @@
               }
             },
             "relations": {
+              "icons": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "diagramId"
+                  ]
+                },
+                "to": {
+                  "model": "Icon",
+                  "namespace": "public"
+                }
+              },
               "links": {
                 "cardinality": "1:N",
                 "on": {
@@ -159,6 +203,21 @@
                   "model": "Conversation",
                   "namespace": "public"
                 }
+              },
+              "versions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "diagramId"
+                  ]
+                },
+                "to": {
+                  "model": "Version",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -181,6 +240,87 @@
               },
               "namespaceId": "public",
               "table": "diagrams"
+            }
+          },
+          "Icon": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "diagramId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "size": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "svg": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "diagram": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "diagramId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Diagram",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "diagramId": {
+                  "column": "diagram_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "size": {
+                  "column": "size"
+                },
+                "svg": {
+                  "column": "svg"
+                }
+              },
+              "namespaceId": "public",
+              "table": "icons"
             }
           },
           "ShareLink": {
@@ -245,6 +385,113 @@
               },
               "namespaceId": "public",
               "table": "share_links"
+            }
+          },
+          "Version": {
+            "fields": {
+              "at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "diagramId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "doc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "revision": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "size": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "why": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Why",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "diagram": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "diagramId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Diagram",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "at": {
+                  "column": "at"
+                },
+                "diagramId": {
+                  "column": "diagram_id"
+                },
+                "doc": {
+                  "column": "doc"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "revision": {
+                  "column": "revision"
+                },
+                "size": {
+                  "column": "size"
+                },
+                "why": {
+                  "column": "why"
+                }
+              },
+              "namespaceId": "public",
+              "table": "versions"
             }
           }
         }
@@ -355,6 +602,81 @@
               },
               "uniques": []
             },
+            "icons": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "diagram_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "size": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "svg": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "icons_diagram_id_idx_c145e83c"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "diagram_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "icons"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "diagrams"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "diagram_id"
+                  ],
+                  "name": "icons_diagram_id_idx_c145e83c",
+                  "prefix": "icons_diagram_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "diagram_id",
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "share_links": {
               "checks": [
                 {
@@ -424,6 +746,100 @@
                 ]
               },
               "uniques": []
+            },
+            "versions": {
+              "checks": [
+                {
+                  "expression": "\"why\" IN ('pause', 'ai', 'restore', 'named')",
+                  "name": "versions_why_check_39a7a4ab",
+                  "prefix": "versions_why_check"
+                }
+              ],
+              "columns": {
+                "at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "diagram_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "doc": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "revision": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "size": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "why": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Why",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "versions_diagram_id_idx_c145e83c"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "diagram_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "versions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "diagrams"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "diagram_id"
+                  ],
+                  "name": "versions_diagram_id_idx_c145e83c",
+                  "prefix": "versions_diagram_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "diagram_id",
+                  "at"
+                ]
+              },
+              "uniques": []
             }
           },
           "valueSet": {
@@ -433,6 +849,15 @@
                 "view",
                 "edit"
               ]
+            },
+            "Why": {
+              "kind": "valueSet",
+              "values": [
+                "pause",
+                "ai",
+                "restore",
+                "named"
+              ]
             }
           }
         },
@@ -440,7 +865,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8413dfa1ad2b12fdeaa9dfed35dfcc44e7d955d8e7e5c24f82d8a09715d6a30c"
+    "storageHash": "10fb3fd5ea7dcc730068cef600ce0653a5ca87b9288749641142e87365b9169e"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

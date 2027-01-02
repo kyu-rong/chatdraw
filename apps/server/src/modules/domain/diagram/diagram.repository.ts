@@ -1,6 +1,9 @@
+import type { Doc } from '@chatdraw/core'
 import type { Diagram } from './diagram.ts'
+import type { OwnIcon } from './icon.ts'
 import type { Said } from './said.ts'
 import type { Access } from './share-key.ts'
+import type { Version } from './version.ts'
 
 /** What the domain needs from storage. infra implements it. */
 export abstract class DiagramRepository {
@@ -15,6 +18,17 @@ export abstract class DiagramRepository {
   abstract said(id: string): Promise<Said[]>
   /** Replaces all of it. Nothing happens if the diagram is gone. */
   abstract keepSaid(id: string, said: Said[]): Promise<void>
-  /** Returns how many it deleted. */
+  /** Earlier states of a diagram, the newest first */
+  abstract versions(id: string): Promise<Version[]>
+  abstract version(id: string, at: number): Promise<Doc | undefined>
+  abstract addVersion(id: string, version: Version, doc: Doc): Promise<void>
+  abstract deleteVersions(id: string, ats: number[]): Promise<void>
+  /** The icons that were uploaded to a diagram, the newest first */
+  abstract icons(id: string): Promise<OwnIcon[]>
+  /** What the icons with these ids look like. The ones that are not there are left out. */
+  abstract svgs(id: string, icons: string[]): Promise<Record<string, string>>
+  /** Nothing changes if it is already there. */
+  abstract addIcon(id: string, icon: OwnIcon, svg: string): Promise<void>
+  /** Returns how many it deleted, together with everything that belongs to them. */
   abstract deleteExpired(now: Date): Promise<number>
 }

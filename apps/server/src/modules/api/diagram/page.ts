@@ -6,6 +6,8 @@ import { words } from './words.ts'
 
 /** The link is the only key, so it must not end up in a search engine, a cache or another website. */
 export const SECRET = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' }
+/** The words in a picture come from strangers. Even opened on its own, it can run nothing. */
+export const PICTURE = { 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox" }
 const HTML = {
   ...SECRET,
   'content-type': 'text/html; charset=utf-8',

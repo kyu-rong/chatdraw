@@ -1,6 +1,8 @@
 import { iconify } from './iconify.ts'
-import { Folder } from './folder.ts'
+import { Folder, OWN_RANK } from './folder.ts'
 import { people } from './people.ts'
+
+export { MAX_SVG, idOfOwn } from './folder.ts'
 
 export interface Icon {
   id: string
@@ -40,6 +42,8 @@ export interface IconSource {
   svg(id: string): string | undefined
 }
 
+const builtIn: IconSource[] = [...iconify, people]
+
 /**
  * The library of icons to choose from. It does not know which diagram uses what.
  * A diagram file keeps its own copy of the icons it uses, so it stays the same even if they disappear or change here.
@@ -48,7 +52,7 @@ export class IconLibrary {
   own: Folder
   private sources: IconSource[]
 
-  constructor(dir: string, sources: IconSource[] = [...iconify, people]) {
+  constructor(dir: string, sources = builtIn) {
     this.own = new Folder(dir)
     this.sources = [this.own, ...sources]
   }
@@ -81,8 +85,8 @@ export class IconLibrary {
   search(query: string, limit = 6): string[] {
     const words = wordsOf(query)
     if (words.length === 0)
-      return this.own
-        .list()
+      return this.sources
+        .flatMap((source) => (source.rank === OWN_RANK ? source.list() : []))
         .slice(0, limit)
         .map((icon) => icon.id)
     const joined = words.join('')
@@ -102,4 +106,11 @@ export class IconLibrary {
       .slice(0, limit)
       .map((x) => x.id)
   }
+}
+
+/** The library for a diagram that keeps its own uploaded icons somewhere else. Only their ids are known here, so svg just tells that they exist. */
+export function libraryWith(ids: string[]) {
+  const icons = ids.map((id) => ({ id, name: id.slice('mine:'.length, -'-12345678'.length) }))
+  const uploaded: IconSource = { rank: OWN_RANK, list: () => icons, svg: (id) => (ids.includes(id) ? '<svg xmlns="http://www.w3.org/2000/svg"/>' : undefined) }
+  return new IconLibrary('', [uploaded, ...builtIn])
 }

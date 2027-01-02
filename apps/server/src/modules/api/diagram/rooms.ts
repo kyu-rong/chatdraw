@@ -27,6 +27,8 @@ export class Room {
   readonly session: Session
   said?: Said[]
   drawing = 0
+  /** The request of the AI that made the last change. Empty after a change by a person. */
+  asked: string | undefined
   used = Date.now()
   /** Changes that are running or waiting */
   waiting = 0

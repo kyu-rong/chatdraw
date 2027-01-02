@@ -11,6 +11,7 @@ import type { EditFailure } from '../../domain/diagram/diagram.service.ts'
 import type { DrawFailure } from '../../domain/diagram/drawer.ts'
 import { PATHS } from '../../domain/diagram/share-key.ts'
 import { CreateDiagramUseCase } from './create-diagram.usecase.ts'
+import { IconsUseCase } from './icons.usecase.ts'
 import { UseToolUseCase } from './use-tool.usecase.ts'
 import { whoIs, type Request } from './who.ts'
 
@@ -58,11 +59,13 @@ export class McpController {
   private readonly logger = new Logger(McpController.name)
   private readonly create: CreateDiagramUseCase
   private readonly useTool: UseToolUseCase
-  private readonly icons: IconLibrary
+  private readonly library: IconLibrary
+  private readonly icons: IconsUseCase
   private readonly publicUrl: string
-  constructor(create: CreateDiagramUseCase, useTool: UseToolUseCase, icons: IconLibrary, @Inject(PUBLIC_URL) publicUrl: string) {
+  constructor(create: CreateDiagramUseCase, useTool: UseToolUseCase, library: IconLibrary, icons: IconsUseCase, @Inject(PUBLIC_URL) publicUrl: string) {
     this.create = create
     this.useTool = useTool
+    this.library = library
     this.icons = icons
     this.publicUrl = publicUrl
   }
@@ -100,7 +103,13 @@ export class McpController {
       const { keys, contents } = created.value
       return { viewLink: `${this.publicUrl}/${PATHS.view}/${keys.view}`, editLink: `${this.publicUrl}/${PATHS.edit}/${keys.edit}`, ...contents }
     })
-    add(searchIcons!.name, searchIcons!.description, searchIcons!.input.shape, true, async ({ queries }: { queries: string[] }) => Object.fromEntries(queries.map((q) => [q, this.icons.search(q)])))
+    const within = diagram.optional().describe('A link to the diagram, to also find the icons that people uploaded to it')
+    add(searchIcons!.name, searchIcons!.description, { ...searchIcons!.input.shape, diagram: within }, true, async ({ queries, diagram }: { queries: string[]; diagram?: string }) => {
+      if (!diagram) return Object.fromEntries(queries.map((q) => [q, this.library.search(q)]))
+      const found = await this.icons.search(who, diagram, queries)
+      if (!found.ok) throw new CommandError(FAILURES[found.reason])
+      return Object.fromEntries(queries.map((q, i) => [q, found.value[i]]))
+    })
     for (const tool of [getDiagram!, editDiagram!]) {
       add(tool.name, tool.description, { ...tool.input.shape, diagram, ...(tool.readOnly ? { changing } : said) }, tool.readOnly, async (input: { diagram: string }) => {
         const result = await this.useTool.run(who, tool, input)

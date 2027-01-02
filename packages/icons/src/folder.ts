@@ -4,8 +4,12 @@ import { join } from 'node:path'
 import type { Icon, IconSource } from './index.ts'
 
 export const MAX_SVG = 200_000
+/** Someone who adds an icon wants that one rather than a built-in one with the same name. */
+export const OWN_RANK = 2
 /** Only checks that an svg element follows any XML declaration, comments and DOCTYPE. It is always shown as an image, so scripts inside never run. */
 const isSvg = (text: string) => text.length <= MAX_SVG && /^\uFEFF?\s*(<\?xml[^>]*>\s*|<!--[\s\S]*?-->\s*|<!DOCTYPE[^>[]*(\[[^\]]*\])?[^>]*>\s*)*<svg[\s>]/i.test(text)
+/** The id of an SVG that someone adds, or undefined if it is not one. Other contents get another id, so a diagram that uses the old one stays as it is. */
+export const idOfOwn = (name: string, svg: string) => (isSvg(svg) ? `mine:${slug(name)}-${createHash('sha256').update(svg).digest('hex').slice(0, 8)}` : undefined)
 const slug = (name: string) =>
   name
     .normalize('NFC')
@@ -17,9 +21,9 @@ const slug = (name: string) =>
 
 /** The folder with the user's SVG files. They are uploaded from the app or put in the folder directly. */
 export class Folder implements IconSource {
-  rank = 2
+  rank = OWN_RANK
   private dir: string
-  private read = new Map<string, { stamp: string; icon?: Icon; svg: string }>()
+  private read = new Map<string, { stamp: string; icon: Icon | undefined; svg: string }>()
 
   constructor(dir: string) {
     this.dir = dir
@@ -43,9 +47,8 @@ export class Folder implements IconSource {
         if (entry?.stamp !== stamp) {
           const svg = size <= MAX_SVG * 4 ? readFileSync(join(this.dir, file), 'utf8') : ''
           const name = slug(file)
-          // New contents get a new id. Diagrams already drawn keep the old icon, and new picks use the new one.
-          const icon = isSvg(svg) ? { id: `mine:${name}-${createHash('sha256').update(svg).digest('hex').slice(0, 8)}`, name } : undefined
-          this.read.set(file, (entry = { stamp, icon, svg }))
+          const id = idOfOwn(file, svg)
+          this.read.set(file, (entry = { stamp, icon: id ? { id, name } : undefined, svg }))
         }
         return entry.icon ? [{ icon: entry.icon, svg: entry.svg, file }] : []
       } catch {

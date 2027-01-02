@@ -78,7 +78,7 @@ export type Action =
   | 'paste'
 
 /** What needs the diagrams or the AI of someone's own computer */
-const own = new Set<Action>(['newDiagram', 'home', 'history', 'effort'])
+const own = new Set<Action>(['newDiagram', 'home', 'effort'])
 /** What changes nothing for others */
 const looking = new Set<Action>(['fit', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'svg', 'command', 'help', 'chat', 'cancel'])
 /** Whether the feature exists here at all */

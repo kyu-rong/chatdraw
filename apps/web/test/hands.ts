@@ -99,11 +99,13 @@ async function connect(url: string, heard: (method: string, params: any) => void
 async function personAt(origin: string, url: string) {
   let sent: Command[][] = []
   const problems: string[] = []
+  let asked: ((input: number) => void) | undefined
   const cdp = await connect(url, (method, params) => {
     if (method === 'Network.webSocketFrameSent') {
       const message = JSON.parse(params.response.payloadData) as ClientMessage
       if (message.type === 'submit') sent.push(message.commands)
     }
+    if (method === 'Page.fileChooserOpened') asked?.(params.backendNodeId)
     if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
     // The editor warns when it had to refuse its own command.
     if (method === 'Runtime.consoleAPICalled' && params.type === 'warning') problems.push(params.args.map((a: { description?: string; value?: string }) => a.description ?? a.value).join(' '))
@@ -147,6 +149,15 @@ async function personAt(origin: string, url: string) {
       })()`)
       if (typeof spot === 'string') throw new Error(`${selector} ${spot}`)
       await person.click(spot)
+    },
+    /** Clicks a button that asks for a file, and picks one. */
+    async choose(selector: string, file: string) {
+      await cdp('Page.setInterceptFileChooserDialog', { enabled: true })
+      const input = new Promise<number>((resolve) => (asked = resolve))
+      await person.press(selector)
+      const backendNodeId = await Promise.race([input, sleep(3000)])
+      if (!backendNodeId) throw new Error(`${selector} did not ask for a file`)
+      await cdp('DOM.setFileInputFiles', { files: [file], backendNodeId })
     },
     /** Changes the language of the app. */
     async language(name: string) {

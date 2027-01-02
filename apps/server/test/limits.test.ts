@@ -11,7 +11,7 @@ import { WorkerDrawer } from '../src/modules/infra/drawing/worker-drawer.ts'
 const drawer = new WorkerDrawer({ threads: 1, longest: 1500, most: 3 })
 after(() => drawer.close())
 const boxes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'add_node', id: `n${i}`, label: `Table ${i}` }))
-const edit = (changes: unknown[], spent = (_: number) => {}) => drawer.edit(emptyDoc({ template: 'cloud' }), 'edit_diagram', { diagram: '', request: 'draw', changes }, spent)
+const edit = (changes: unknown[], spent = (_: number) => {}) => drawer.edit(emptyDoc({ template: 'cloud' }), [], 'edit_diagram', { diagram: '', request: 'draw', changes }, spent)
 
 test('a limit starts again once its time has passed', () => {
   let now = 0
@@ -81,7 +81,7 @@ test('a drawing that takes too long is stopped, and the next one still works', a
   const drawn = await edit(boxes(3))
   assert.ok(drawn.ok)
   assert.equal(Object.keys(drawn.value.doc.nodes).length, 3)
-  const picture = await drawer.picture(drawn.value.doc)
+  const picture = await drawer.picture(drawn.value.doc, {})
   assert.ok(picture.ok && picture.value.startsWith('<svg'))
   await assert.rejects(edit([{ type: 'connect', from: 'nobody', to: 'nothing' }]), CommandError)
 })
