@@ -1,9 +1,8 @@
 name: Docs
 
-# Publishes the website, https://kyu-rong.github.io/chatdraw/, whenever main changes.
+# Publishes the website, https://kyu-rong.github.io/chatdraw/, at the end of a release, so that it never describes what nobody has yet.
+# For a correction in between, start it by hand in the Actions tab.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
