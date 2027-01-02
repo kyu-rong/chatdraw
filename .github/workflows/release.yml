@@ -1,6 +1,7 @@
 name: Release
 
-# Merging a PR from main into release publishes that version to npm and starts it on chatdraw.app.
+# Merging a PR from main into release starts that version on chatdraw.app and publishes it to npm.
+# The site goes first, because it can go back to the last version and npm cannot. When a job fails, "Re-run failed jobs" goes on from there.
 on:
   push:
     branches: [release]
@@ -12,7 +13,48 @@ permissions:
 concurrency: release
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # npm keeps the commit of every version. The same commit means that this release is running again.
+      - name: Check that the version is new
+        run: |
+          version=$(node -p "require('./packages/cli/package.json').version")
+          commit=$(curl -s "https://registry.npmjs.org/chatdraw/$version" | jq -r '.gitHead? // empty')
+          if [ -n "$commit" ] && [ "$commit" != "$GITHUB_SHA" ]; then
+            echo "::error::chatdraw $version is already on npm. Raise the version in packages/cli/package.json on main first."
+            exit 1
+          fi
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm smoke
+
+  # Brings the last version back by itself when the new one does not work. apps/server/aws/release.sh does the same from a computer.
+  site:
+    needs: test
+    runs-on: ubuntu-24.04-arm # the machine has the same kind of processor
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE }}
+          aws-region: ap-northeast-2
+      - run: apps/server/aws/release.sh
+
   publish:
+    needs: site
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -24,12 +66,13 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
       - run: pnpm build
-      - run: pnpm smoke
-      # Fails if this version is already on npm. Raise the version in packages/cli/package.json on main first.
-      - run: npm publish
+      - name: Publish, unless an earlier run did
         working-directory: packages/cli
+        run: |
+          version=$(node -p "require('./package.json').version")
+          commit=$(curl -s "https://registry.npmjs.org/chatdraw/$version" | jq -r '.gitHead? // empty')
+          if [ "$commit" = "$GITHUB_SHA" ]; then echo "chatdraw $version is already published"; else npm publish; fi
       # npm takes a few minutes to make a new version public. The run stays in progress until `npx chatdraw@latest` gets it.
       - name: Wait until it is public on npm
         timeout-minutes: 15
@@ -41,18 +84,18 @@ jobs:
           done
           echo "chatdraw $version is public"
 
-  # Starts after the tests of the job above. apps/server/aws/release.sh does the same from a computer.
-  site:
+  # GitHub Pages only takes the website from main.
+  docs:
     needs: publish
-    runs-on: ubuntu-24.04-arm # the machine has the same kind of processor
-    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
-        with:
-          role-to-assume: ${{ vars.AWS_RELEASE_ROLE }}
-          aws-region: ap-northeast-2
-      - run: apps/server/aws/release.sh
+      - run: gh workflow run docs.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
   # A separate job, so that the one that builds and publishes cannot write to this repository.
   announce:
@@ -69,8 +112,9 @@ jobs:
       # The notes are the "What changes for users" section of the release PR. GitHub adds the list of changes, who made them and who is new.
       - name: Create the GitHub release
         run: |
-          pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].number')
           version=$(gh api "repos/$GH_REPO/contents/packages/cli/package.json?ref=$GITHUB_SHA" -H 'accept: application/vnd.github.raw' | jq -r .version)
+          if gh release view "v$version" > /dev/null 2>&1; then exit 0; fi
+          pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].number')
           gh pr view "$pr" --json body --jq .body | tr -d '\r' | sed -n '/^## What changes for users/,/^## [^W]/p' | sed '/^## /d' > notes.md
           last=$(gh release view --json tagName --jq .tagName)
           gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes-file notes.md --generate-notes --notes-start-tag "$last"
