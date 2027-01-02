@@ -42,6 +42,8 @@
 - **只有保存成功的内容才会保留。** AI 绘图的过程会立即显示，但如果无法保存，所有屏幕都会恢复到已保存的状态。
 - **数据库变更只能增加内容。** 变更期间旧版本仍在运行，如果新版本无法工作，就会恢复旧版本。
 
+其中的文件夹名称说明文件的作用：`api` 中有 `controller`、`usecase`、`live`、`limit` 和 `page`，`domain` 中有 `model`、`repository`、`service` 和 `gateway`。`repository` 和 `gateway` 只定义需要什么，由 `infra` 来实现。
+
 `bootstrap` 负责把各部分连接起来，服务器配置和发布流程在 `aws/` 中。
 
 ## 内置聊天

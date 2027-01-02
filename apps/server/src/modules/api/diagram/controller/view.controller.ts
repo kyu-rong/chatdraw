@@ -2,15 +2,15 @@ import { Controller, Get, Inject, Param, Post, Query, Req, Res } from '@nestjs/c
 import type { ServerResponse } from 'node:http'
 import { IconLibrary } from '@chatdraw/icons'
 import { inked } from '@chatdraw/core'
-import { PUBLIC_URL } from '../../common/config.ts'
-import { PATHS, keyIn } from '../../domain/diagram/share-key.ts'
+import { PUBLIC_URL } from '../../../common/config.ts'
+import { PATHS, keyIn } from '../../../domain/diagram/model/share-key.ts'
 import { actions, topics } from '@chatdraw/people'
-import { CreateDiagramUseCase } from './create-diagram.usecase.ts'
-import { IconsUseCase } from './icons.usecase.ts'
-import { PICTURE, SECRET, sendDiagram, sendReason } from './page.ts'
-import { RenewLinkUseCase } from './renew-link.usecase.ts'
-import { ViewDiagramUseCase } from './view-diagram.usecase.ts'
-import { whoIs, type Request } from './who.ts'
+import { CreateDiagramUseCase } from '../usecase/create-diagram.usecase.ts'
+import { IconsUseCase } from '../usecase/icons.usecase.ts'
+import { PICTURE, SECRET, sendDiagram, sendReason } from '../page/page.ts'
+import { RenewLinkUseCase } from '../usecase/renew-link.usecase.ts'
+import { ViewDiagramUseCase } from '../usecase/view-diagram.usecase.ts'
+import { whoIs, type Request } from '../limit/who.ts'
 
 const why = (reason: string) => (reason === 'not_found' ? 'gone' : 'busy')
 

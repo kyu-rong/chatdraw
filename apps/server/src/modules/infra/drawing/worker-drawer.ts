@@ -1,7 +1,7 @@
 import { Worker } from 'node:worker_threads'
 import { CommandError, type Actor, type Command, type Doc, type DrawStep } from '@chatdraw/core'
 import { fail, ok, type Result } from '../../common/result.ts'
-import { Drawer, type DrawFailure, type Spent } from '../../domain/diagram/drawer.ts'
+import { Drawer, type DrawFailure, type Spent } from '../../domain/diagram/gateway/drawer.ts'
 import type { Job, Outcome } from './drawing.worker.ts'
 
 interface Waiting {

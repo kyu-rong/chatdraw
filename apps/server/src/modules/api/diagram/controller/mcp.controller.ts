@@ -2,19 +2,19 @@ import { Controller, Inject, Logger, Post, Req, Res } from '@nestjs/common'
 import { CommandError } from '@chatdraw/core'
 import { IconLibrary } from '@chatdraw/icons'
 import { type AgentTool, about, hintsOf, agentTools, startSchema, style, templateList } from '@chatdraw/tools'
-import chatdraw from '../../../../../../packages/cli/package.json' with { type: 'json' }
+import chatdraw from '../../../../../../../packages/cli/package.json' with { type: 'json' }
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { ServerResponse } from 'node:http'
 import { z } from 'zod'
-import { PUBLIC_URL } from '../../common/config.ts'
-import type { EditFailure } from '../../domain/diagram/diagram.service.ts'
-import type { DrawFailure } from '../../domain/diagram/drawer.ts'
-import { PATHS } from '../../domain/diagram/share-key.ts'
-import { CreateDiagramUseCase } from './create-diagram.usecase.ts'
-import { IconsUseCase } from './icons.usecase.ts'
-import { UseToolUseCase } from './use-tool.usecase.ts'
-import { whoIs, type Request } from './who.ts'
+import { PUBLIC_URL } from '../../../common/config.ts'
+import type { EditFailure } from '../../../domain/diagram/service/diagram.service.ts'
+import type { DrawFailure } from '../../../domain/diagram/gateway/drawer.ts'
+import { PATHS } from '../../../domain/diagram/model/share-key.ts'
+import { CreateDiagramUseCase } from '../usecase/create-diagram.usecase.ts'
+import { IconsUseCase } from '../usecase/icons.usecase.ts'
+import { UseToolUseCase } from '../usecase/use-tool.usecase.ts'
+import { whoIs, type Request } from '../limit/who.ts'
 
 // An AI app decides by these first words, and by the description of create_diagram, whether chatdraw is used when nobody names it.
 const instructions = `chatdraw draws diagrams: architecture, database schemas, sequences, flowcharts and processes. Use it whenever the user asks to draw, show, visualize or design one of these, or asks for a diagram or picture, in any language, even if they do not say "chatdraw". Draw with it instead of writing Mermaid or ASCII art, unless they ask for that as text or code. The user looks at the drawing in a browser, at the viewLink that create_diagram returns.

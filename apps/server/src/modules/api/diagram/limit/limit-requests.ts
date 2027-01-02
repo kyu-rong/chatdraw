@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http'
 import type { Limits } from './limits.ts'
-import { sendReason } from './page.ts'
+import { sendReason } from '../page/page.ts'
 import { whoIs, type Request } from './who.ts'
 
 export const limitRequests =

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Session, emptyDoc, type Doc } from '@chatdraw/core'
 import { ok } from '../src/modules/common/result.ts'
-import { DiagramService } from '../src/modules/domain/diagram/diagram.service.ts'
-import { KEPT_DAYS, MAX_BOXES } from '../src/modules/domain/diagram/diagram.ts'
+import { DiagramService } from '../src/modules/domain/diagram/service/diagram.service.ts'
+import { KEPT_DAYS, MAX_BOXES } from '../src/modules/domain/diagram/model/diagram.ts'
 import { FakeRepository } from './fake-repository.ts'
 
 const now = new Date('2026-01-01T00:00:00Z')

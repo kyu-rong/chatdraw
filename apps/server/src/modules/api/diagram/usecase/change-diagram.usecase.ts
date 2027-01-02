@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common'
 import type { Actor, Command, Doc, VersionInfo } from '@chatdraw/core'
-import { fail, ok, type Result } from '../../common/result.ts'
-import type { Diagram } from '../../domain/diagram/diagram.ts'
-import { DiagramService } from '../../domain/diagram/diagram.service.ts'
-import { Drawer, type Spent } from '../../domain/diagram/drawer.ts'
-import { Versions } from '../../domain/diagram/version.ts'
-import { Limits } from './limits.ts'
-import { Rooms, type Room } from './rooms.ts'
+import { fail, ok, type Result } from '../../../common/result.ts'
+import type { Diagram } from '../../../domain/diagram/model/diagram.ts'
+import { DiagramService } from '../../../domain/diagram/service/diagram.service.ts'
+import { Drawer, type Spent } from '../../../domain/diagram/gateway/drawer.ts'
+import { Versions } from '../../../domain/diagram/service/versions.service.ts'
+import { Limits } from '../limit/limits.ts'
+import { Rooms, type Room } from '../live/rooms.ts'
 
 /** Changes to one diagram that may wait for each other */
 const MOST_WAITING = 50

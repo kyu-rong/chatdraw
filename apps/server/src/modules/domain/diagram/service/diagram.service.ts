@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Doc } from '@chatdraw/core'
-import { fail, ok, type Result } from '../../common/result.ts'
-import { Diagram, type ChangeFailure } from './diagram.ts'
-import type { DiagramRepository } from './diagram.repository.ts'
-import { hashOf, newKey, viewKeyOf, type Access } from './share-key.ts'
+import { fail, ok, type Result } from '../../../common/result.ts'
+import { Diagram, type ChangeFailure } from '../model/diagram.ts'
+import type { DiagramRepository } from '../repository/diagram.repository.ts'
+import { hashOf, newKey, viewKeyOf, type Access } from '../model/share-key.ts'
 
 export type OpenFailure = 'not_found' | 'view_only'
 export type EditFailure = OpenFailure | ChangeFailure | 'busy'

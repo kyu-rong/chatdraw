@@ -1,9 +1,9 @@
 import type { EventEmitter } from 'node:events'
 import { BlockList, isIPv4 } from 'node:net'
-import { Limiter } from '../../common/limiter.ts'
-import { fail, type Result } from '../../common/result.ts'
-import type { Spent } from '../../domain/diagram/drawer.ts'
-import { keyIn } from '../../domain/diagram/share-key.ts'
+import { Limiter } from '../../../common/limiter.ts'
+import { fail, type Result } from '../../../common/result.ts'
+import type { Spent } from '../../../domain/diagram/gateway/drawer.ts'
+import { keyIn } from '../../../domain/diagram/model/share-key.ts'
 
 const [SECOND, MINUTE, HOUR] = [1000, 60_000, 3_600_000]
 
