@@ -1,10 +1,10 @@
 import type { Doc } from '@chatdraw/core'
-import { Diagram } from '../src/modules/domain/diagram/diagram.ts'
-import { DiagramRepository } from '../src/modules/domain/diagram/diagram.repository.ts'
-import type { OwnIcon } from '../src/modules/domain/diagram/icon.ts'
-import type { Said } from '../src/modules/domain/diagram/said.ts'
-import type { Access } from '../src/modules/domain/diagram/share-key.ts'
-import type { Version } from '../src/modules/domain/diagram/version.ts'
+import { Diagram } from '../src/modules/domain/diagram/model/diagram.ts'
+import { DiagramRepository } from '../src/modules/domain/diagram/repository/diagram.repository.ts'
+import type { OwnIcon } from '../src/modules/domain/diagram/model/icon.ts'
+import type { Said } from '../src/modules/domain/diagram/model/said.ts'
+import type { Access } from '../src/modules/domain/diagram/model/share-key.ts'
+import type { Version } from '../src/modules/domain/diagram/model/version.ts'
 
 /** Keeps diagrams in memory. repository.test.ts runs the same checks on this and on the real one. */
 export class FakeRepository extends DiagramRepository {

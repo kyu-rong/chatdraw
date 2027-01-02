@@ -1,5 +1,5 @@
 import type { Actor, Command, Doc, DrawStep } from '@chatdraw/core'
-import type { Result } from '../../common/result.ts'
+import type { Result } from '../../../common/result.ts'
 
 /** too_complex took longer than a drawing may, and crowded means that too many are waiting already. */
 export type DrawFailure = 'too_complex' | 'crowded'

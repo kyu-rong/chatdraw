@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs'
 import type { ServerResponse } from 'node:http'
 import { Controller, Get, Inject, Query, Req, Res } from '@nestjs/common'
 import { pickLang, type Lang } from '@chatdraw/core'
-import { PUBLIC_URL } from '../../common/config.ts'
-import { HTML, escape } from '../diagram/page.ts'
-import type { Request } from '../diagram/who.ts'
-import { appIds, homeWords, questions, type AppId } from './home.words.ts'
+import { PUBLIC_URL } from '../../../common/config.ts'
+import { HTML, escape } from '../../diagram/page/page.ts'
+import type { Request } from '../../diagram/limit/who.ts'
+import { appIds, homeWords, questions, type AppId } from '../page/home.words.ts'
 
 const LANGUAGES: Record<Lang, string> = { en: 'English', ko: '한국어', zh: '中文' }
 /** Written by vite.hosted.config.ts of apps/web */

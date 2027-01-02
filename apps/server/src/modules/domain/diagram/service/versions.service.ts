@@ -1,18 +1,8 @@
 import { isBlank, type VersionInfo } from '@chatdraw/core'
-import { fail, ok, type Result } from '../../common/result.ts'
-import type { Diagram } from './diagram.ts'
-import type { DiagramRepository } from './diagram.repository.ts'
-
-/** An earlier state of a diagram, without its contents. at is when it was last changed, or when someone gave it a name. */
-export interface Version extends VersionInfo {
-  revision: number
-  size: number
-}
-
-/** The oldest ones without a name make room for new ones. Nobody loses one that they named, so naming stops instead. */
-export const KEPT_UNNAMED = 50
-export const KEPT_NAMED = 50
-export const KEPT_BYTES = 10_000_000
+import { fail, ok, type Result } from '../../../common/result.ts'
+import type { Diagram } from '../model/diagram.ts'
+import { KEPT_BYTES, KEPT_NAMED, KEPT_UNNAMED } from '../model/version.ts'
+import type { DiagramRepository } from '../repository/diagram.repository.ts'
 
 export class Versions {
   private readonly diagrams: DiagramRepository

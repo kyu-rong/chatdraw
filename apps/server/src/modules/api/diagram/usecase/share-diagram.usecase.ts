@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { DiagramService } from '../../domain/diagram/diagram.service.ts'
-import { Limits } from './limits.ts'
+import { DiagramService } from '../../../domain/diagram/service/diagram.service.ts'
+import { Limits } from '../limit/limits.ts'
 
 @Injectable()
 export class ShareDiagramUseCase {

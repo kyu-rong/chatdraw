@@ -1,8 +1,8 @@
 import { Catch, HttpException, NotFoundException, type ArgumentsHost } from '@nestjs/common'
 import { BaseExceptionFilter } from '@nestjs/core'
 import type { ServerResponse } from 'node:http'
-import { sendReason } from '../modules/api/diagram/page.ts'
-import type { Request } from '../modules/api/diagram/who.ts'
+import { sendReason } from '../modules/api/diagram/page/page.ts'
+import type { Request } from '../modules/api/diagram/limit/who.ts'
 
 /** Someone who opens a page that fails reads why in their language. Programs still get JSON. */
 @Catch()

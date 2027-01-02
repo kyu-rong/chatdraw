@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common'
 import type { Actor } from '@chatdraw/core'
 import type { AgentTool } from '@chatdraw/tools'
-import { ok } from '../../common/result.ts'
-import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
-import { Drawer } from '../../domain/diagram/drawer.ts'
-import { withoutLinks } from '../../domain/diagram/said.ts'
+import { ok } from '../../../common/result.ts'
+import { DiagramRepository } from '../../../domain/diagram/repository/diagram.repository.ts'
+import { Drawer } from '../../../domain/diagram/gateway/drawer.ts'
+import { withoutLinks } from '../../../domain/diagram/model/said.ts'
 import { ChangeDiagramUseCase } from './change-diagram.usecase.ts'
-import { Rooms } from './rooms.ts'
+import { Rooms } from '../live/rooms.ts'
 
 /** Whose AI it is stays unknown, so everyone who may edit can undo what it did. */
 const AI: Actor = { kind: 'agent', id: 'mcp', name: 'AI' }

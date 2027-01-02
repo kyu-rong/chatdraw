@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { iconsOf } from '@chatdraw/core'
-import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
-import { DiagramService } from '../../domain/diagram/diagram.service.ts'
-import type { Access } from '../../domain/diagram/share-key.ts'
-import { Drawer } from '../../domain/diagram/drawer.ts'
-import { Limits } from './limits.ts'
+import { DiagramRepository } from '../../../domain/diagram/repository/diagram.repository.ts'
+import { DiagramService } from '../../../domain/diagram/service/diagram.service.ts'
+import type { Access } from '../../../domain/diagram/model/share-key.ts'
+import { Drawer } from '../../../domain/diagram/gateway/drawer.ts'
+import { Limits } from '../limit/limits.ts'
 
 /** Pictures to keep. A link that many people open at once is drawn only once. */
 const KEPT = 100
