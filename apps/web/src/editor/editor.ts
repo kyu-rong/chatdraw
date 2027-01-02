@@ -5,12 +5,15 @@ import {
   foldingOf,
   isCard,
   isEnd,
+  isInside,
   messagesWith,
+  sectionOf,
   sectionOfGroup,
   spotFor,
   standIn,
   unfoldedMoves,
   visible,
+  zoneAt,
   zoneBoxes,
   type Change,
   type Command,
@@ -19,9 +22,10 @@ import {
   type Part,
 } from '@chatdraw/core'
 import type { View } from '../canvas/view.ts'
+import { locked } from '../shared/access.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
-import { cloneOf, type Clip } from './clip.ts'
+import { cloneOf, copiedBy, type Clip } from './clip.ts'
 import { commandsFor, removalOf } from './commands.ts'
 import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { FLASH_MS, paintOverlay } from './overlay.ts'
@@ -31,7 +35,7 @@ import { Targets } from './targets.ts'
 
 /** Turns mouse and keyboard input into commands. It never changes the document directly and always goes through sync.submit. */
 export class Editor {
-  tool: Tool = 'select'
+  tool: Tool = locked ? 'hand' : 'select'
   /** When on, the same tool stays active after drawing a shape. */
   locked = false
   selection = new Set<string>()
@@ -184,6 +188,7 @@ export class Editor {
   }
 
   setTool(tool: Tool) {
+    if (locked) return
     this.tool = tool
     this.point(undefined)
     if (tool !== 'select' && tool !== 'hand') this.selection.clear()
@@ -192,6 +197,8 @@ export class Editor {
     this.view.repaint('overlay')
   }
   select(...ids: string[]) {
+    // With a view link nothing can be done with a selection, so it only lights up.
+    if (locked) return this.flash(...ids)
     this.selection = new Set(this.seen(ids))
     this.onChange()
     this.view.repaint('overlay')
@@ -206,12 +213,13 @@ export class Editor {
     const { nodes, groups } = this.sync.doc
     const ids = new Set((picked.length ? picked : [...this.selection]).flatMap((id) => (groups[id] ? id : (nodes[id]?.group ?? []))).filter(this.foldable))
     const folded = [...ids].some((id) => !groups[id]!.folded)
-    if (ids.size) this.run(...[...ids].map((id): Command => ({ type: 'update_group', id, folded })))
+    if (locked) for (const id of ids) this.sync.foldHere(id, folded)
+    else if (ids.size) this.run(...[...ids].map((id): Command => ({ type: 'update_group', id, folded })))
     this.point(undefined)
   }
   foldable = (id: string) => this.targets.foldable(id)
 
-  selectAll = () => this.select(...this.targets.withLinks(Object.values(this.sync.doc.nodes)), ...this.targets.zones.map((z) => z.id))
+  selectAll = () => this.select(...this.targets.withLinks(Object.values(this.sync.doc.nodes)), ...[...this.targets.zones, ...this.targets.empty].map((z) => z.id))
   /** Selects what was right-clicked. If it is already part of the selection, the selection stays. */
   pick(e: MouseEvent) {
     this.cancel()
@@ -326,7 +334,7 @@ export class Editor {
           ? g.copy
             ? 'copy'
             : 'move'
-          : !g && (this.space || this.tool === 'hand')
+          : !g && (this.space || (this.tool === 'hand' && !this.toggle))
             ? 'grab'
             : grip === 'turn' || (!g && this.end)
               ? 'grab'
@@ -355,29 +363,51 @@ export class Editor {
     const nodes = this.targets.nodesIn(this.selection)
     const zones = this.targets.zones.filter((z) => this.selection.has(z.id)).map(({ id, bounds: box }) => ({ id, box }))
     const { doc, picked, within: inside, frames } = this.targets
-    const spans = Object.values(this.targets.shown.groups).flatMap(({ id, box }) => (box && inside(id, this.selection) ? [{ id, box }] : []))
-    if (!nodes.length && !zones.length && !spans.length) return
-    // Groups picked by themselves can go into another one. Only one of a group and what is inside it is picked.
+    const whole = zones.length > 0 || picked.groups.length > 0
     const only = !picked.nodes.length && !zones.length
-    const lifted = only ? picked.groups.filter((g) => !g.template && this.targets.takesAreas(g.id) && !inside(g.parent, this.selection)) : []
+    const full = only ? new Set<string>() : this.targets.fullOf(nodes)
+    const moving = new Set([...this.selection, ...full])
+    const spans = Object.values(this.targets.shown.groups).flatMap(({ id, box }) => (box && inside(id, moving) ? [{ id, box }] : []))
+    if (!nodes.length && !zones.length && !spans.length) return
+    // Groups picked by themselves, or with all of their boxes, can go into another one.
+    const asOne = only ? picked.groups : whole ? [] : Object.values(doc.groups).filter((g) => full.has(g.id) && !g.around)
+    const lifted = asOne
+      .filter((g) => !g.template && this.targets.takesAreas(g.id) && !inside(g.parent, moving))
+      .map(({ id, parent }) => ({ id, parent, ...(!only && { bounds: around(nodes.filter((n) => isInside(doc, n, id)).map(boxOf)) }) }))
     const section = lifted[0] && sectionOfGroup(doc, lifted[0].id)
-    const boxes = frames.filter(({ id }) => !lifted.length || (!inside(id, this.selection) && sectionOfGroup(doc, id) === section)).map(({ id, bounds }) => ({ id, bounds }))
+    const boxes = frames.filter(({ id }) => !inside(id, moving) && (!lifted.length || sectionOfGroup(doc, id) === section)).map(({ id, bounds }) => ({ id, bounds }))
+    // When every box of a figure moves, its zones come along, so no box changes zones.
+    const still = new Set(
+      Object.values(doc.nodes)
+        .filter((n) => nodes.length < 2 || !nodes.some((m) => m.id === n.id))
+        .map((n) => sectionOf(doc, n)),
+    )
     return {
       kind: 'move',
       nodes,
       zones,
       edges: this.targets.linksAmong(nodes),
       groups: this.targets.sectionsAmong(nodes),
+      full,
       spans,
       lifted,
       start,
       boxes,
-      areas: this.targets.zones.map(({ id, bounds }) => ({ id: zoneOf(id)!, bounds })),
-      whole: zones.length > 0 || [...this.selection].some((id) => this.sync.doc.groups[id]),
+      areas: this.targets.zones.map(({ id, bounds }) => ({ id: zoneOf(id)!, bounds })).filter(({ id }) => still.has(zoneAt(id).section)),
+      whole,
       keys,
       copy: false,
       ids: new Map(),
     }
+  }
+
+  /** Opens what is there to be opened: a group or a link. */
+  private open(p: Point) {
+    const toggle = this.targets.toggleAt(p)
+    const linked = toggle ? undefined : Object.values(this.targets.shown.nodes).find((n) => n.link && within(p, this.targets.badgeOf(n)))
+    if (toggle) this.fold(toggle)
+    if (linked) window.open(linked.link, '_blank', 'noopener')
+    return Boolean(toggle ?? linked)
   }
 
   private down(e: PointerEvent) {
@@ -386,6 +416,7 @@ export class Editor {
     const pan = () => void (this.gesture = { kind: 'pan', last: this.at })
     if (e.button === 1) return pan()
     if (e.button !== 0) return
+    if (locked && this.open(p)) return
     if (this.space || this.tool === 'hand') return pan()
     this.point(p)
     const { tool } = this
@@ -400,10 +431,7 @@ export class Editor {
     }
     if (tool !== 'select') return void (this.gesture = { kind: 'draw', shape: tool, id: crypto.randomUUID(), start: snap(this.magnet(), p) })
 
-    const toggle = this.targets.toggleAt(p)
-    if (toggle) return this.fold(toggle)
-    const linked = Object.values(this.targets.shown.nodes).find((n) => n.link && within(p, this.targets.badgeOf(n)))
-    if (linked) return void window.open(linked.link, '_blank', 'noopener')
+    if (this.open(p)) return
     const end = this.end && this.sync.doc.edges[this.selected!]
     if (end) return void (this.gesture = { kind: 'rewire', edge: end, end: this.end!, at: p })
     const grip = this.targets.gripAt(p, e.pointerType === 'touch')
@@ -504,7 +532,7 @@ export class Editor {
         const b = boxOf(n)
         return b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h
       })
-      const areas = this.targets.zones.filter(({ bounds: b }) => b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h)
+      const areas = [...this.targets.zones, ...this.targets.empty].filter(({ bounds: b }) => b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h)
       return this.select(...g.base, ...this.targets.withLinks(caught), ...areas.map((z) => z.id))
     }
     if (g.kind === 'connect' || g.kind === 'rewire') {
@@ -555,14 +583,8 @@ export class Editor {
 
   private moveBy(g: Gesture & { kind: 'move' }, by: Point) {
     g.by = { x: Math.round(by.x), y: Math.round(by.y) }
-    // A box dropped inside a group joins it, and one dropped outside leaves it. The group it would join is shown in advance.
-    const lifted = this.view.scene.shapes.find((s) => s.kind === 'group' && s.id === g.lifted[0]?.id)
-    if (g.whole && !lifted) return
-    // A group is large, so the pointer tells where it goes.
-    const c = lifted ? undefined : middle(boxOf(g.nodes[0]!))
-    const at = c ? { x: c.x + g.by.x, y: c.y + g.by.y } : this.pointer
-    g.into = g.boxes.findLast((b) => within(at, b.bounds))?.id
-    g.zone = g.zones.length || g.whole ? undefined : g.areas.findLast((a) => within(at, a.bounds))?.id
+    // A group is large, so the pointer tells where it goes. Boxes go where they land themselves.
+    if (this.view.scene.shapes.some((s) => s.kind === 'group' && s.id === g.lifted[0]?.id)) g.into = g.boxes.findLast((b) => within(this.pointer, b.bounds))?.id
   }
   private magnet(skip: Node[] = []): Magnet {
     const { shown, doc } = this.targets
@@ -672,7 +694,9 @@ export class Editor {
 
   copy(): Clip | undefined {
     const nodes = this.targets.nodesIn(this.selection)
-    return nodes.length || this.picked.groups.some((g) => g.box) ? { nodes, edges: this.targets.linksAmong(nodes), groups: this.targets.sectionsAmong(nodes) } : undefined
+    return nodes.length || this.picked.groups.some((g) => g.box)
+      ? { nodes: nodes.map((n) => this.sync.doc.nodes[n.id]!), edges: this.targets.linksAmong(nodes), groups: this.targets.sectionsAmong(nodes) }
+      : undefined
   }
   /** Where to paste. If the mouse is off screen, the middle of the screen. */
   get spot(): Point {
@@ -683,7 +707,7 @@ export class Editor {
     const ids = new Map<string, string>()
     const c = middle(around([...clip.nodes.map(boxOf), ...(clip.groups ?? []).flatMap((g) => g.box ?? [])]))
     const p = this.spot
-    this.run(...cloneOf(clip, beside ? { x: 24, y: 24 } : { x: p.x - c.x, y: p.y - c.y }, ids, this.sync.doc))
+    this.run(...cloneOf(clip, beside ? copiedBy(clip.nodes, { x: 24, y: 24 }, this.sync.doc).by : { x: p.x - c.x, y: p.y - c.y }, ids, this.sync.doc))
     const { nodes, groups } = this.sync.doc
     const [boxes, outer] = [clip.nodes, (clip.groups ?? []).filter((g) => !clip.groups!.some((o) => o.id === g.parent))].map((all) => all.flatMap(({ id }) => ids.get(id) ?? []))
     this.select(...(boxes!.length ? boxes!.filter((id) => nodes[id]) : outer!.filter((id) => groups[id])))
@@ -698,6 +722,7 @@ export class Editor {
     return { ...c, ...(group && { group }), ...(circles.length && { in: circles }) }
   }
   run(...commands: Command[]) {
+    if (locked) return
     commands = commands.map(this.housed)
     try {
       this.sync.submit(...unfoldedMoves(this.sync.doc, commands))

@@ -6,33 +6,33 @@
     "lang": "en"
   },
   "nodes": {
-    "cli": {
-      "id": "cli",
-      "label": "cli",
-      "x": 0,
-      "y": 112,
-      "note": "npx chatdraw"
+    "web": {
+      "id": "web",
+      "label": "web",
+      "x": 272,
+      "y": 0,
+      "note": "The editor"
     },
     "server": {
       "id": "server",
       "label": "server",
       "x": 272,
       "y": 112,
-      "note": "Storage, sync, AI"
+      "note": "chatdraw.app"
     },
-    "icons": {
-      "id": "icons",
-      "label": "icons",
-      "x": 544,
-      "y": 224,
-      "note": "Icon library"
-    },
-    "web": {
-      "id": "web",
-      "label": "web",
+    "local": {
+      "id": "local",
+      "label": "npx-server",
       "x": 272,
-      "y": 0,
-      "note": "The page"
+      "y": 224,
+      "note": "Your own computer"
+    },
+    "cli": {
+      "id": "cli",
+      "label": "cli",
+      "x": 0,
+      "y": 224,
+      "note": "npx chatdraw"
     },
     "core": {
       "id": "core",
@@ -41,40 +41,40 @@
       "y": 0,
       "note": "Diagram engine",
       "emphasis": true
+    },
+    "tools": {
+      "id": "tools",
+      "label": "tools",
+      "x": 544,
+      "y": 112,
+      "note": "What the AI can do"
     }
   },
   "edges": {
-    "cli-server": {
-      "id": "cli-server",
-      "from": "cli",
-      "to": "server"
-    },
-    "cli-icons": {
-      "id": "cli-icons",
-      "from": "cli",
-      "to": "icons"
-    },
-    "server-core": {
-      "id": "server-core",
-      "from": "server",
-      "to": "core"
-    },
-    "server-icons": {
-      "id": "server-icons",
-      "from": "server",
-      "to": "icons"
-    },
     "web-core": {
       "id": "web-core",
       "from": "web",
       "to": "core"
     },
-    "cli-web": {
-      "id": "cli-web",
+    "server-tools": {
+      "id": "server-tools",
+      "from": "server",
+      "to": "tools"
+    },
+    "local-tools": {
+      "id": "local-tools",
+      "from": "local",
+      "to": "tools"
+    },
+    "cli-local": {
+      "id": "cli-local",
       "from": "cli",
-      "to": "web",
-      "label": "Ships built files",
-      "dashed": true
+      "to": "local"
+    },
+    "tools-core": {
+      "id": "tools-core",
+      "from": "tools",
+      "to": "core"
     }
   },
   "groups": {},

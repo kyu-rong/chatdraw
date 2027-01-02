@@ -120,17 +120,15 @@ export function stack(input: Block[], links: Link[], down: boolean, extra: numbe
     ),
   )
   if (swept || straight() <= was) for (const [id, y] of before) mid.set(id, y)
-  // Align a slightly offset box with the one before it, so the arrow has no short bend. For this it may sit a little closer to its neighbors.
+  // Align an offset box with the one before it, so the arrow has no bend. For this it may sit a little closer to its neighbors.
+  // One that several arrows lead to stays between them, unless it is only slightly off.
   const tight = gap * 0.6
   columns.forEach((blocks, i) =>
     blocks.forEach((b, k) => {
       const [above, below] = [blocks[k - 1], blocks[k + 1]]
-      const near = links
-        .flatMap(([from, to]) => (from === b.id ? [to] : to === b.id ? [from] : []))
-        .filter((id) => column.get(id)! < i)
-        .map((id) => mid.get(id)!)
-        .sort((p, q) => Math.abs(p - mid.get(b.id)!) - Math.abs(q - mid.get(b.id)!))[0]
-      if (near === undefined || Math.abs(near - mid.get(b.id)!) > 32) return
+      const earlier = [...new Set(partners(b.id).filter((id) => column.get(id)! < i))].map((id) => mid.get(id)!)
+      const near = earlier.sort((p, q) => Math.abs(p - mid.get(b.id)!) - Math.abs(q - mid.get(b.id)!))[0]
+      if (near === undefined || Math.abs(near - mid.get(b.id)!) > (earlier.length > 1 ? 32 : NODE_W / 2)) return
       if (above && near - mid.get(above.id)! < (above.h + b.h) / 2 + tight) return
       if (below && mid.get(below.id)! - near < (below.h + b.h) / 2 + tight) return
       mid.set(b.id, near)

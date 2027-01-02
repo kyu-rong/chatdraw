@@ -16,9 +16,11 @@
         <h1 data-t="emptyTitle"></h1>
         <p data-t="emptyAbout"></p>
         <div id="structures" role="group" data-t-label="emptyTitle"></div>
+        <p id="nothing-yet" data-t="nothingYet"></p>
         <p id="empty-manual"></p>
         <button id="tools-open" data-t="useClaudeCode"></button>
       </section>
+      <div id="working" role="status"><i></i><span data-t="aiEditing"></span></div>
     </main>
     <header>
       <div id="file">
@@ -28,6 +30,7 @@
         <span id="status" role="status"></span>
       </div>
       <nav class="card" data-t-label="tools">
+        <span id="locked"><span data-t="viewOnly"></span></span>
         <button data-action="lock" data-compact data-t-label="lock" aria-pressed="false"></button>
         <span class="divider"></span>
         <button data-action="hand" data-tool data-compact data-t-label="hand" aria-pressed="false"></button>
@@ -45,6 +48,7 @@
       <div id="settings">
         <button id="theme-open" class="card" popovertarget="themes" data-compact data-t-label="theme"></button>
         <button id="language-open" class="card" popovertarget="language" data-compact data-t-label="language"></button>
+        <button data-action="share" class="card"><span data-t="share"></span></button>
         <button data-action="chat" class="card" aria-pressed="false"><span data-t="chat"></span></button>
       </div>
       <p id="hint"></p>
@@ -59,6 +63,7 @@
       <button data-action="svg"><span data-t="svg"></span></button>
       <button data-action="find"><span data-t="find"></span></button>
       <button data-action="help"><span data-t="help"></span></button>
+      <button data-action="share"><span data-t="share"></span></button>
       <button data-action="clear"><span data-t="clear"></span></button>
     </div>
     <div id="themes" class="card" popover role="group" data-t-label="theme"></div>
@@ -211,6 +216,11 @@
         </div>
       </section>
     </aside>
+    <a id="make-own" class="card" target="_blank" rel="noopener" hidden>
+      <span></span>
+      <strong data-t="makeOwn"></strong>
+      <b data-t="makeOwnGo"></b>
+    </a>
     <div id="bundle" class="card choices" popover></div>
     <aside id="chat" data-t-label="chat" hidden>
       <header>
@@ -243,6 +253,7 @@
         <p data-t="keyStorage"></p>
         <button id="chat-keys-close" class="secondary" type="button" data-t="close"></button>
       </form>
+      <button id="chat-own" class="secondary" data-t="useClaudeCode"></button>
       <form id="chat-form">
         <p id="chat-target" hidden>
           <span></span>
@@ -328,7 +339,7 @@
           <button class="secondary" data-t="keepVersion"></button>
         </form>
         <div id="history-list"></div>
-        <p data-t="historyAbout"></p>
+        <p id="history-about"></p>
       </section>
       <figure>
         <img id="history-view" alt="" />
@@ -345,17 +356,62 @@
       <div class="row" role="group" data-t-label="useClaudeCode">
         <button data-app="claude">Claude Code</button>
         <button data-app="codex">Codex</button>
+        <button data-app="other" id="other-app"><span data-t="otherApp"></span></button>
       </div>
       <ol>
         <li>
           <p data-t="connectOnce"></p>
           <button class="copy" autofocus><code id="connect"></code><span></span></button>
+          <a id="how-other" href="/" target="_blank" data-t="howOther" hidden></a>
         </li>
         <li>
           <p data-t="thenAsk"></p>
           <button class="copy"><code id="ask"></code><span></span></button>
         </li>
       </ol>
+    </dialog>
+    <dialog id="share" aria-labelledby="share-title">
+      <h1 id="share-title" data-t="share"></h1>
+      <section id="share-view">
+        <div>
+          <i data-sign="eye"></i>
+          <h2 data-t="viewLink"></h2>
+          <button class="primary" autofocus data-t="copyLink"></button>
+        </div>
+        <input readonly hidden data-t-label="viewLink" />
+        <ul>
+          <li><i data-sign="chat"></i><span data-t="viewLinkChat"></span></li>
+          <li><i data-sign="locked"></i><span data-t="viewLinkLocked"></span></li>
+        </ul>
+      </section>
+      <section id="share-edit">
+        <div>
+          <i data-sign="pencil"></i>
+          <h2 data-t="editLink"></h2>
+          <button class="secondary" data-t="copyLink"></button>
+        </div>
+        <input readonly hidden data-t-label="editLink" />
+        <ul>
+          <li><i data-sign="history"></i><span data-t="editLinkCan"></span></li>
+          <li><i data-sign="bot"></i><span data-t="editLinkAi"></span></li>
+          <li><i data-sign="warn"></i><span data-t="editLinkCare"></span></li>
+        </ul>
+      </section>
+      <p><i data-sign="clock"></i><span data-t="keptFor"></span></p>
+      <div id="share-note" role="status"></div>
+      <form class="row" method="dialog">
+        <button id="share-renew" class="secondary" type="button" data-t="renew"></button>
+        <button class="primary" data-t="close"></button>
+      </form>
+    </dialog>
+    <form id="new" method="post" action="/new" target="_blank" hidden></form>
+    <dialog id="renew" aria-labelledby="renew-title">
+      <h1 id="renew-title" data-t="renew"></h1>
+      <p data-t="renewWhy"></p>
+      <form class="row" method="post">
+        <button class="primary" data-t="renewGo"></button>
+        <button class="secondary" formmethod="dialog" data-t="close"></button>
+      </form>
     </dialog>
     <dialog id="link" data-t-label="link">
       <form method="dialog">

@@ -1,4 +1,5 @@
 import type { Editor } from '../editor/editor.ts'
+import { hosted } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { glyph } from '../shared/glyphs.ts'
 import { namesOf, t } from '../shared/i18n.ts'
@@ -24,6 +25,8 @@ const always: Action[] = [
     'newDiagram',
     'home',
     'history',
+    'share',
+    'renew',
     'find',
     'fit',
     'zoomIn',
@@ -47,6 +50,7 @@ const aliases: Partial<Record<Action, string>> = {
   arrow: '화살표 선 arrow line 箭头 线条',
   reverse: '화살표 뒤집기 반대로 flip arrow 箭头 翻转',
   history: '버전 되돌리기 version restore 版本 恢复',
+  share: '공유 링크 복사 보내기 share link copy send 分享 链接 复制',
   home: '홈 목록 home list 首页 列表',
   png: '이미지 저장 image save 图片 保存',
   pngPicked: '이미지 저장 image save 图片 保存',
@@ -100,7 +104,7 @@ export function setupCommand(edit: Editor, sync: SyncClient, actions: () => Reco
       (a) => can(a) && (a !== 'chat' || $('#chat').hidden) && [...namesOf(nameOf(a)), aliases[a] ?? ''].some((name) => name.toLowerCase().includes(wanted)),
     )
     const rows = found.map((a) => row(a, String(t()[nameOf(a)]), a in shortcuts ? keyOf(a as Shortcut) : '', () => actions()[a]()))
-    if (text) rows.push(row('chat', t().askAi(text), '', () => ask(text)))
+    if (text && !hosted) rows.push(row('chat', t().askAi(text), '', () => ask(text)))
     list.replaceChildren(...rows)
     mark(0)
   }

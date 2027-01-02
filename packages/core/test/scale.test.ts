@@ -166,3 +166,17 @@ test('with a large box, tidying again changes nothing and adding a box keeps the
   const once = execute(doc, [{ type: 'tidy' }], me)
   assert.deepEqual(execute(once, [{ type: 'tidy' }], me).nodes, once.nodes)
 })
+
+test('tidying again does not push a box outside the lanes further away from a large one', () => {
+  let doc = execute(
+    emptyDoc({ template: 'workflow' }),
+    [
+      { type: 'add_node', id: 'order', label: 'Order', zone: 'process' },
+      { type: 'add_node', id: 'cake', label: 'Cake', zone: 'output', scale: 'large' },
+    ],
+    ai,
+  )
+  doc = execute(doc, [{ type: 'add_node', id: 'note', label: 'Note', x: -400, y: -100 }], me)
+  const once = execute(doc, [{ type: 'tidy' }], me)
+  assert.deepEqual(execute(once, [{ type: 'tidy' }], me).nodes, once.nodes)
+})

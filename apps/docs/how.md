@@ -4,13 +4,13 @@ aside: false
 
 # How it works
 
-chatdraw is one program on your computer, and your browser shows it. We have no server that your drawings pass through.
+Your AI app asks chatdraw to draw, and your browser shows the drawing. chatdraw has no AI of its own.
 
-![On your computer, the browser and your AI tool talk to chatdraw, which saves files. Only the conversation and the drawing go to the AI provider](picture:whole)
+![Your AI app asks the chatdraw server to draw over MCP, and the browser shows it. The server keeps the diagrams. The AI app asks its own provider](picture:whole)
 
 ## Any AI fits
 
-The part that talks to an AI and the part that draws are separate. [pi](https://github.com/earendil-works/pi) joins them.
+The drawing tools do not know which AI is asking. An AI app reaches them over [MCP](https://modelcontextprotocol.io), a standard way to give an AI tools. When you run chatdraw [on your own computer](./local), its own chat reaches them too, and [pi](https://github.com/earendil-works/pi) connects the AI.
 
 ![An API key, an account and an installed app reach the drawing tools through pi-ai and pi-agent-core. A tool that supports MCP uses the drawing tools directly](picture:vendors)
 
@@ -20,31 +20,31 @@ The part that talks to an AI and the part that draws are separate. [pi](https://
 | `pi-agent-core` | Lets the AI use a tool and check the result, again and again until it is done |
 | Drawing tools | Add and connect boxes, without knowing which AI is asking |
 
-So you can change the AI in the middle of a conversation and keep drawing. Your own tool, connected over MCP, uses the same drawing tools without pi.
+So another AI can go on with a diagram that the first one started.
 
 ## From a sentence to a picture
 
-The AI answers with a list of boxes and arrows, not with an image. The layout engine finds a place for each, and you see them while the answer is still arriving.
+The AI answers with a list of boxes and arrows, not with an image. The layout engine finds a place for each, and everyone who has the link open sees them appear.
 
-![You ask chatdraw, which sends the request and the drawing to your AI. The AI answers with boxes and arrows, the layout engine gives each a place, and chatdraw draws them as they arrive](picture:request)
+![You ask your AI app, which sends boxes and arrows to chatdraw. The layout engine gives each a place, and chatdraw shows the drawing in your browser](picture:request)
 
-## Why you may not need an API key
+## Without an API key on your own computer
 
-If you use Claude Code or Codex, it is already signed in on your computer. chatdraw starts that app with drawing tools only, and the app asks its provider by itself. chatdraw never reads the sign-in.
+On the web, you ask in an AI app that is already signed in. On your own computer it works in chatdraw's chat as well: chatdraw starts Claude Code or Codex with drawing tools only, and the app asks its provider by itself. chatdraw never reads the sign-in.
 
 ![chatdraw asks Claude Code whether it is signed in, then asks it to draw. Claude Code asks Anthropic with its own sign-in and answers with boxes and arrows](picture:signin)
 
 ## One order for every change
 
-Every change goes through one Session, whether it comes from your mouse or an AI. It puts the changes in order, updates every screen and saves the file, so you can keep drawing while the AI does.
+Every change goes through one Session, whether it comes from a mouse or an AI. It puts the changes in order, updates every screen and saves the diagram, so people and AIs can draw at the same time.
 
-![You, the built-in chat and your AI tool send changes to one Session, which updates every screen and saves the file](picture:session)
+![You, another person and your AI app send changes to one Session, which updates every screen and saves the diagram](picture:session)
 
 ## Inside the code
 
 An arrow means "uses". `core` holds the commands and the layout, and knows nothing about browsers, networks, files or AI.
 
-![cli uses server. server uses core and icons, icons uses people, and web uses core](picture:code)
+![server and npx-server use tools, tools uses core and icons, and web uses core. cli uses npx-server](picture:code)
 
 [Architecture on GitHub](https://github.com/kyu-rong/chatdraw/blob/main/docs/architecture.md) has the rest.
 
@@ -52,13 +52,15 @@ An arrow means "uses". `core` holds the commands and the layout, and knows nothi
 
 chatdraw exists thanks to these projects. This is what each one does in it.
 
-![web uses TanStack Hotkeys and Pretendard and other fonts, core uses Rough.js and Zod, server uses pi, the MCP SDK and ws, and icons uses Lucide, SVG Logos and Simple Icons](picture:stack)
+![web uses TanStack Hotkeys and Pretendard and other fonts, core uses Rough.js and Zod, server uses NestJS, Prisma, the MCP SDK and ws, npx-server uses pi, and icons uses Lucide, SVG Logos and Simple Icons](picture:stack)
 
 | Project | Used for | License |
 |---|---|---|
 | [pi](https://github.com/earendil-works/pi) | Connecting every AI and letting it use tools | MIT |
 | [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | Connecting tools such as Claude Code and Codex | MIT |
 | [ws](https://github.com/websockets/ws) | Sending changes to every screen at once | MIT |
+| [NestJS](https://github.com/nestjs/nest) | The server of chatdraw.app | MIT |
+| [Prisma](https://github.com/prisma/prisma) | Saving diagrams in [PostgreSQL](https://www.postgresql.org) | Apache-2.0 |
 | [Zod](https://github.com/colinhacks/zod) | Checking the commands from the AI and the editor | MIT |
 | [Rough.js](https://github.com/rough-stuff/rough) | The lines of the hand-drawn themes | MIT |
 | [TanStack Hotkeys](https://github.com/TanStack/hotkeys) | Keyboard shortcuts | MIT |

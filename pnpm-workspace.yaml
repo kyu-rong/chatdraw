@@ -12,3 +12,6 @@ overrides:
   '@docsearch/js': 4.7.0
   '@docsearch/css': 4.7.0
   '@docsearch/sidepanel-js': 4.7.0
+  # Prisma still asks for older versions with known holes.
+  '@vercel/nft>glob': ^15.0.14
+  '@mapbox/node-pre-gyp>tar': ^8.2.3

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { ClientMessage, Command } from '../../../packages/core/src/index.ts'
 import { IconLibrary } from '../../../packages/icons/src/index.ts'
-import { createAi, startServer } from '../../../packages/server/src/index.ts'
+import { createAi, startServer } from '../../../packages/npx-server/src/index.ts'
 
 type Pt = readonly [x: number, y: number]
 const mac = process.platform === 'darwin'
@@ -34,7 +34,7 @@ export async function openApp() {
     stdio: 'pipe',
     shell: process.platform === 'win32',
   })
-  const fake = (name: string) => join(root, 'packages/server/test', name)
+  const fake = (name: string) => join(root, 'packages/npx-server/test', name)
   const ai = createAi(join(dir, 'keys', 'credentials.json'), fake('fake-claude.mjs'), fake('fake-codex.mjs'))
   const server = await startServer({ dir: join(dir, 'diagrams'), webRoot: join(dir, 'web'), port: 0, ai, icons: new IconLibrary(join(dir, 'icons')) })
   const browser = spawn(
@@ -99,11 +99,13 @@ async function connect(url: string, heard: (method: string, params: any) => void
 async function personAt(origin: string, url: string) {
   let sent: Command[][] = []
   const problems: string[] = []
+  let asked: ((input: number) => void) | undefined
   const cdp = await connect(url, (method, params) => {
     if (method === 'Network.webSocketFrameSent') {
       const message = JSON.parse(params.response.payloadData) as ClientMessage
       if (message.type === 'submit') sent.push(message.commands)
     }
+    if (method === 'Page.fileChooserOpened') asked?.(params.backendNodeId)
     if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
     // The editor warns when it had to refuse its own command.
     if (method === 'Runtime.consoleAPICalled' && params.type === 'warning') problems.push(params.args.map((a: { description?: string; value?: string }) => a.description ?? a.value).join(' '))
@@ -147,6 +149,15 @@ async function personAt(origin: string, url: string) {
       })()`)
       if (typeof spot === 'string') throw new Error(`${selector} ${spot}`)
       await person.click(spot)
+    },
+    /** Clicks a button that asks for a file, and picks one. */
+    async choose(selector: string, file: string) {
+      await cdp('Page.setInterceptFileChooserDialog', { enabled: true })
+      const input = new Promise<number>((resolve) => (asked = resolve))
+      await person.press(selector)
+      const backendNodeId = await Promise.race([input, sleep(3000)])
+      if (!backendNodeId) throw new Error(`${selector} did not ask for a file`)
+      await cdp('DOM.setFileInputFiles', { files: [file], backendNodeId })
     },
     /** Changes the language of the app. */
     async language(name: string) {

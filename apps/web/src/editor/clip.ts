@@ -1,4 +1,4 @@
-import { sectionOfGroup, templateIn, type Command, type Doc, type Edge, type Group, type Node } from '@chatdraw/core'
+import { foldingOf, sectionOfGroup, templateIn, type Command, type Doc, type Edge, type Group, type Node } from '@chatdraw/core'
 import type { Point } from './gesture.ts'
 import { depthOf, lookOf, moved } from './shapes.ts'
 
@@ -7,6 +7,14 @@ export interface Clip {
   edges: Edge[]
   /** Groups and sections that are included whole, and the groups inside. */
   groups?: Group[]
+}
+/** Where they are stored, and how far to move them so that the copy appears by away on the screen. Folding shifts what is beside a folded group. */
+export function copiedBy(nodes: Node[], by: Point, doc: Doc): { nodes: Node[]; by: Point } {
+  const stored = nodes.map((n) => doc.nodes[n.id]!)
+  if (!stored.length) return { nodes, by }
+  const { x, y } = foldingOf(doc)
+  const [left, top] = [Math.min(...stored.map((n) => n.x)), Math.min(...stored.map((n) => n.y))]
+  return { nodes: stored, by: { x: by.x + x.at(left) - left, y: by.y + y.at(top) - top } }
 }
 /** Commands that draw the shapes and the arrows between them again under new ids */
 export function cloneOf({ nodes, edges, groups: copied = [] }: Clip, by: Point, ids: Map<string, string>, doc: Doc): Command[] {

@@ -1,34 +1,26 @@
 # Connect an AI
 
-There are two ways, and you can use both.
-
-## Ask inside chatdraw
-
-Open the AI panel at the top right and choose one.
-
-| You have | Choose |
-|---|---|
-| Claude Code or Codex on this computer | The app under "Apps on this computer". It uses the sign-in the app already has |
-| A ChatGPT or OpenRouter account | Sign in with the account |
-| An API key | The provider of the key |
-
-## Ask from your own tool
-
-Keep chatdraw running and connect the tool you use once:
+Run the line for your tool once:
 
 ```bash
-claude mcp add --transport http chatdraw http://localhost:4747/mcp
-codex mcp add chatdraw --url http://localhost:4747/mcp
-grok mcp add chatdraw http://localhost:4747/mcp
+claude mcp add --scope user --transport http chatdraw https://chatdraw.app/mcp
+codex mcp add chatdraw --url https://chatdraw.app/mcp
+grok mcp add chatdraw https://chatdraw.app/mcp
 ```
 
-Then ask it to draw in chatdraw. Other tools that support MCP can use the same address, `http://localhost:4747/mcp`.
+ChatGPT, Claude, Cursor, VS Code and Antigravity take the address `https://chatdraw.app/mcp`. [chatdraw.app](https://chatdraw.app) shows where to put it in each app, and what to do when it does not work.
 
-### What the tool can do
+Then ask for a diagram. You do not have to name chatdraw. If your AI answers with text anyway, say "Draw it with chatdraw".
+
+## Change a diagram that is already there
+
+Give your AI the edit link and say what to change. It works with another AI than the one that started the diagram, too.
+
+## What your AI can do with it
 
 | MCP tool | What it does |
 |---|---|
-| `open_diagram` | Opens a diagram or creates one, and returns its address |
+| `create_diagram` | Starts a diagram and returns its view link and its edit link |
 | `get_diagram` | Reads the diagram, including what you changed by hand |
 | `edit_diagram` | Makes all changes of one request together, so one undo takes them back |
 | `search_icons` | Finds icons of products and general things |

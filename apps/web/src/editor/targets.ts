@@ -31,6 +31,7 @@ import {
 } from '@chatdraw/core'
 import { measure, pathOf } from '../canvas/renderer.ts'
 import type { View } from '../canvas/view.ts'
+import { locked } from '../shared/access.ts'
 import type { SyncClient } from '../shared/sync.ts'
 import type { End, Frame, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { around, depthOf, holds, hollow, middle, spin, within, zoneOf } from './shapes.ts'
@@ -113,7 +114,7 @@ export class Targets {
     })
   }
   toggleAt(p: Point) {
-    return this.chosen.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
+    return locked || this.chosen.tool === 'select' ? this.toggles.findLast((t) => Math.hypot(t.x - p.x, t.y - p.y) <= t.r + 3 / this.view.camera.zoom)?.id : undefined
   }
   /** The groups that are open, the outer ones first. During a drag these are the saved sizes, because in the preview a group already grows around what is dragged. */
   get frames() {
@@ -140,6 +141,11 @@ export class Targets {
   }
   get zones() {
     return this.view.scene.shapes.filter((s) => s.kind === 'zone')
+  }
+  /** Areas with nothing in them yet. No box brings them along, so they are selected themselves. */
+  get empty() {
+    const { nodes, groups } = this.sync.doc
+    return this.view.scene.shapes.filter((s) => s.kind === 'group' && groups[s.id] && !Object.values(nodes).some((n) => isInside(this.sync.doc, n, s.id)))
   }
 
   /** The target for connecting an arrow or editing a name. Prefers a shape inside a large empty one. */
@@ -396,21 +402,33 @@ export class Targets {
   }
   /** Whether the group is one of these, or inside one */
   within = (id: string | undefined, ids: Set<string>): boolean => id !== undefined && (ids.has(id) || this.within(this.doc.groups[id]?.parent, ids))
+  /** Dragging over an area picks only the boxes, so a group comes along when all of its boxes do. One box alone stays alone. */
+  fullOf(nodes: Node[]): Set<string> {
+    const { doc } = this.sync
+    // While a group is folded, the nodes here are shifted copies, so only ids can be compared.
+    const ids = new Set(nodes.map((n) => n.id))
+    const full = (g: Group) => {
+      if (nodes.length < 2) return false
+      const mine = g.around ? g.around.map((id) => doc.nodes[id]) : Object.values(doc.nodes).filter((n) => isInside(doc, n, g.id))
+      return mine.length > 0 && mine.every((n) => n && ids.has(n.id))
+    }
+    return new Set(
+      Object.values(doc.groups)
+        .filter(full)
+        .map((g) => g.id),
+    )
+  }
   sectionsAmong(nodes: Node[]): Group[] {
     const { doc } = this.sync
+    const ids = new Set(nodes.map((n) => n.id))
     const left = new Set(
       Object.values(doc.nodes)
-        .filter((n) => !nodes.includes(n))
+        .filter((n) => !ids.has(n.id))
         .map((n) => sectionOf(doc, n)),
     )
     const whole = new Set(nodes.map((n) => sectionOf(doc, n)).filter((key) => key && !left.has(key)))
-    // Dragging over an area picks only the boxes, so a group comes along when all of its boxes do. One box alone stays alone.
-    const full = (g: Group) => {
-      if (nodes.length < 2 || templateIn(doc, sectionOfGroup(doc, g.id)).flow === 'sets') return false
-      const mine = g.around ? g.around.map((id) => doc.nodes[id]) : Object.values(doc.nodes).filter((n) => isInside(doc, n, g.id))
-      return mine.length > 0 && mine.every((n) => n && nodes.includes(n))
-    }
+    const full = this.fullOf(nodes)
     // Copying a card must create another card. Copying only the contents would hide them inside the original.
-    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.within(g.id, this.chosen.selection) || full(g))
+    return Object.values(doc.groups).filter((g) => whole.has(sectionOfGroup(doc, g.id)) || this.within(g.id, this.chosen.selection) || full.has(g.id))
   }
 }

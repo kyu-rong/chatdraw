@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ESNext"], "types": ["node"], "experimentalDecorators": true, "emitDecoratorMetadata": true },
+  "include": ["src", "test"]
+}

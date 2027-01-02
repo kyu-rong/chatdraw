@@ -30,6 +30,7 @@ jobs:
             args: --format github
           - task: test
           - task: build
+          - task: server:build
           - task: docs:build
           - task: smoke
             before: vpr build
@@ -45,6 +46,34 @@ jobs:
       - if: matrix.before
         run: ${{ matrix.before }}
       - run: vpr ${{ matrix.task }} ${{ matrix.args }}
+
+  # The hosted server with a real database. The other tests run without one.
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: chatdraw
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/chatdraw
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
+        with:
+          node-version: 24
+          cache: true
+          run-install: |
+            args: ['--frozen-lockfile']
+      - run: pnpm exec prisma db migrate
+        working-directory: apps/server
+      - run: node --test 'apps/server/test/*.test.ts'
 
   # Stops a PR that adds a package with a known vulnerability.
   dependencies:

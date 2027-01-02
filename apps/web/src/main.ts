@@ -6,6 +6,7 @@ import { setupChat } from './chat/chat.ts'
 import type { Named } from './chat/mentions.ts'
 import { Editor } from './editor/editor.ts'
 import { unitsOf } from './editor/targets.ts'
+import { hosted, locked } from './shared/access.ts'
 import { $ } from './shared/dom.ts'
 import { glyph } from './shared/glyphs.ts'
 import { lang, setupLanguage, t, titleOf } from './shared/i18n.ts'
@@ -26,9 +27,11 @@ import { setupLabel } from './ui/label.ts'
 import { setupLink } from './ui/link.ts'
 import { setupPanel } from './ui/panel.ts'
 import { setupPeople } from './ui/people.ts'
+import { openShare } from './ui/share.ts'
 import { bindShortcuts, keyOf, type Action } from './ui/shortcuts.ts'
 import { setupStar } from './ui/star.ts'
 import { setupTools } from './ui/tools.ts'
+import { setupWorking } from './ui/working.ts'
 
 /** Each tab counts as a different participant. It is kept within the tab, so that the user can still undo their work after a reload. */
 const userId = sessionStorage.getItem('user') ?? crypto.randomUUID()
@@ -97,6 +100,7 @@ const chat = setupChat({
   names,
   drawn: setupStar(),
 })
+const working = setupWorking()
 const view = new View($('#base'), overlay, (ctx) => editor?.paint(ctx) ?? false)
 const sync = new SyncClient(room, userId, {
   doc(change) {
@@ -111,10 +115,12 @@ const sync = new SyncClient(room, userId, {
     const offscreen = view.scene.shapes.some((s) => s.kind === 'node' && seen.has(s.id) && !view.contains(s.bounds))
     // When the AI folds groups the diagram gets smaller, so fit the view again.
     const folded = [...touched].some((id) => sync.doc.groups[id]?.folded)
-    const drawing = chat.busy && opened
+    const drawing = (chat.busy || hosted) && opened
     if (!opened || (!framed && ((wasEmpty && touched.size) || ((offscreen || folded) && !(drawing && view.steered))))) view.fit()
     opened = true
+    if (change?.actor.kind === 'agent') working.done()
   },
+  drawing: working.start,
   cursor: (actor, at) => editor!.setCursor(actor.id, t().guest(actor.name), at),
   chat(message) {
     chat.receive(message)
@@ -172,7 +178,7 @@ for (const { id } of Object.values(templates)) {
 }
 
 /** Commands in the hints can be copied with a click. They are hidden while drawing so that they do not catch clicks. */
-const showGuide = () => ($('#empty').hidden = !sync.ready || edit.tool !== 'select' || !$('#label').hidden || !isBlank(sync.doc))
+const showGuide = () => ($('#empty').hidden = !sync.ready || (edit.tool !== 'select' && !locked) || !$('#label').hidden || !isBlank(sync.doc))
 
 const nameOf = (n: Node) => n.label || t().unnamed
 /** The name of a shape or a group */
@@ -193,7 +199,7 @@ function renderChrome(doc: Doc) {
     b.querySelector('small')!.textContent = template.about[lang()]
     b.setAttribute('aria-pressed', String(Boolean(doc.meta.chosen) && doc.meta.template === template.id))
   }
-  $('#ask').textContent = t().ask(room, templateOf(doc.meta.chosen ? doc.meta.template : 'web-service').example[lang()])
+  $('#ask').textContent = t().ask(hosted ? location.href : room, templateOf(doc.meta.chosen ? doc.meta.template : 'web-service').example[lang()])
   chat.guide()
   $('#summary').textContent =
     `${t().summary(nodes.length, nodes.map(nameOf).join(', '))} ` +
@@ -303,7 +309,11 @@ const actions: Record<Action, () => void> = {
   zoomOut: () => view.zoomBy(1 / 1.25),
   zoomReset: () => view.zoomTo(1),
   selectAll: edit.selectAll,
-  fit: () => view.fit(),
+  fit() {
+    // From here on the view follows the AI again.
+    if (hosted) view.steered = false
+    view.fit()
+  },
   fitPicked: () => edit.bounds && view.fit(edit.bounds),
   duplicate() {
     const clip = edit.copy()
@@ -338,9 +348,12 @@ const actions: Record<Action, () => void> = {
     () => actions,
     (text) => chat.ask(text),
   ),
-  newDiagram: () => location.assign('/new'),
+  /** On the web it opens in a new tab, because the link is the only way back to this diagram. */
+  newDiagram: () => (hosted ? $<HTMLFormElement>('#new').submit() : location.assign('/new')),
   home: () => location.assign('/'),
   history: () => void openHistory(),
+  share: () => void openShare(),
+  renew: () => $<HTMLDialogElement>('#renew').showModal(),
   effort: () => chat.pickEffort(),
   /** Closes one thing at a time, the most recently opened first. */
   cancel() {
@@ -350,6 +363,17 @@ const actions: Record<Action, () => void> = {
   },
   undo: sync.undo,
   redo: sync.redo,
+}
+$('#renew form').setAttribute('action', `${location.pathname.replace(/\/$/, '')}/renew`)
+$('#locked').insertAdjacentHTML('afterbegin', glyph('locked'))
+if (locked) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#theme-open, #add-open')) button.disabled = true
+  title.readOnly = true
+  const own = $<HTMLAnchorElement>('#make-own')
+  own.href = `/?lang=${lang()}`
+  own.hidden = false
+  view.corner = own
+  for (const name of ['claude', 'chatgpt', 'cursor', 'antigravity']) own.firstElementChild!.append(Object.assign(new Image(), { src: `/live/i/${name}.svg`, alt: '' }))
 }
 const menu = $('#menu')
 menu.addEventListener('click', (e) => (e.target as HTMLElement).closest('[data-action]') && menu.hidePopover())

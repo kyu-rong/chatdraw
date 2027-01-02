@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import {
   boxOf,
   buildScene,
@@ -307,6 +309,41 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
       ['Region', undefined],
     ])
   },
+  'two groups and an empty area, moved together': async (p) => {
+    const { more, name, tool } = from(p)
+    for (const [label, x] of [
+      ['Shop', 300],
+      ['Kitchen', 700],
+    ] as const) {
+      await more('newArea')
+      await p.drag([x, 300], [x + 300, 600])
+      await name(label)
+      for (const y of [360, 480]) await tool('rect', [x + 60, y], [x + 220, y + 70])
+    }
+    await more('newArea')
+    await p.drag([300, 640], [500, 760])
+    await name('Yard')
+    /** Who is in what, and how far each group is from where it was */
+    const was = docOf(p)
+    const moved = () => {
+      const { nodes, groups } = docOf(p)
+      assert.deepEqual(
+        Object.values(nodes).map((n) => n.group),
+        Object.values(was.nodes).map((n) => n.group),
+      )
+      return Object.values(was.groups).map((g) => [groups[g.id]!.box!.x - g.box!.x, groups[g.id]!.box!.y - g.box!.y])
+    }
+    await p.key('Escape')
+    await p.key('Mod+A')
+    await p.drag([370, 370], [370, 190])
+    assert.deepEqual(moved(), Array(3).fill([0, -180]))
+    // One box of each, moved a little: both stay where they belong.
+    await p.key('Escape')
+    await p.click([370, 190])
+    await p.click([770, 190], 1, true)
+    await p.drag([370, 190], [385, 200])
+    assert.deepEqual(moved(), Array(3).fill([0, -180]))
+  },
   'an outline around boxes that stay in their own zones': async (p) => {
     const { more, name, tool, look } = from(p)
     for (const [label, x] of [
@@ -374,6 +411,42 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.click([560, 390])
     await p.key('Mod+D')
     assert.equal(Object.keys(docOf(p).groups).length, 2)
+  },
+  'a folded group, moved and copied with the boxes around it': async (p) => {
+    const { tool, name } = from(p)
+    for (const [label, x] of [
+      ['Shop', 250],
+      ['Kitchen', 750],
+    ] as const) {
+      for (const y of [300, 400]) await tool('rect', [x, y], [x + 300, y + 60])
+      await p.key('Escape')
+      await p.click([x + 12, 312])
+      await p.click([x + 12, 412], 1, true)
+      await p.key('Mod+G')
+      await name(label)
+    }
+    await p.key('Escape')
+    const [shop, kitchen] = Object.keys(docOf(p).groups)
+    await p.click([240, 290])
+    await p.key('Mod+Alt+BracketLeft')
+    const { nodes: old, groups } = docOf(p)
+    assert.deepEqual([groups[shop!]!.folded, groups[kitchen!]!.folded], [true, undefined])
+    // Everything moves together, and what is not folded keeps its group too.
+    await p.key('Mod+A')
+    for (const key of ['ArrowDown', 'ArrowDown']) await p.key(key)
+    const moved = docOf(p)
+    assert.deepEqual(
+      Object.values(moved.nodes).map((n) => n.group),
+      Object.values(old).map((n) => n.group),
+    )
+    await p.key('Mod+A')
+    await p.key('Mod+D')
+    const { nodes, groups: all } = docOf(p)
+    assert.equal(Object.keys(all).length, 4)
+    const [was, copy] = [Object.values(nodes).slice(0, 4), Object.values(nodes).slice(4)]
+    // The same distances between all boxes, so nothing overlaps when the copy is unfolded.
+    const apart = (ns: typeof was) => ns.map((n) => [n.x - ns[0]!.x, n.y - ns[0]!.y])
+    assert.deepEqual(apart(copy), apart(was))
   },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)
@@ -508,6 +581,15 @@ void describe('by hand', { concurrency: 4, skip }, () => {
     })
 })
 
+test('a person can add an icon from a file', { skip }, async () => {
+  const person = await app.person()
+  await person.start('own-icon')
+  await person.press('#add-open')
+  await person.press('#add [data-action="newIcon"]')
+  await person.choose('#icon-add', join(import.meta.dirname, '../logo.svg'))
+  for (const until = Date.now() + 3000; !person.did.length && Date.now() < until; await sleep(20));
+  assert.match(JSON.stringify(person.did), /"icon":"mine:logo-/)
+})
 test('a person can make everything that a document can hold', { skip }, () => {
   assert.deepEqual(
     inDocument.filter((kind) => !drawn.has(kind) && !engine.includes(kind) && !gaps.includes(kind)),

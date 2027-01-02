@@ -1,0 +1,51 @@
+[
+  {
+    "id": "table.uses",
+    "label": "Create table \"uses\"",
+    "summary": "Creates table \"uses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "uses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"uses\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"uses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"uses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"uses\"",
+        "sql": "CREATE TABLE \"public\".\"uses\" (\n  \"by\" text NOT NULL,\n  \"day\" text NOT NULL,\n  \"times\" int4 NOT NULL,\n  \"what\" text NOT NULL,\n  PRIMARY KEY (\"day\", \"what\", \"by\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"uses\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"uses\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"uses\""
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "name": "@chatdraw/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@chatdraw/core": "workspace:*",
+    "@chatdraw/people": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

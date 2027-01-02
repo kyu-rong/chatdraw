@@ -1,6 +1,7 @@
-import { iconUrl } from '../canvas/renderer.ts'
+import { iconUrl, room } from '../canvas/renderer.ts'
 import type { Editor } from '../editor/editor.ts'
 import { zoneOf } from '../editor/shapes.ts'
+import { hosted } from '../shared/access.ts'
 import { $ } from '../shared/dom.ts'
 import { t } from '../shared/i18n.ts'
 import type { SyncClient } from '../shared/sync.ts'
@@ -10,6 +11,9 @@ const COMMON = [
   ...['user', 'smartphone', 'globe', 'server', 'database', 'cloud', 'mail', 'lock', 'credit-card'].map((name) => `lucide:${name}`),
   ...['aws-lambda', 'aws-s3', 'postgresql', 'redis', 'kafka-icon', 'docker-icon', 'kubernetes', 'github-icon', 'slack-icon'].map((name) => `logos:${name}`),
 ]
+
+/** On someone's own computer all diagrams share the icons they added. */
+const api = hosted ? `/api/diagrams/${room}/icons` : '/api/icons'
 
 /** The dialog for finding or adding icons. Returns a function that opens it, for the selected box or for a new one. */
 export function setupIcons(edit: Editor, sync: SyncClient, toPeople: () => void) {
@@ -28,7 +32,7 @@ export function setupIcons(edit: Editor, sync: SyncClient, toPeople: () => void)
   const findIcons = async () => {
     const turn = ++searching
     const searched = query.value.trim()
-    const own = (await (await fetch(`/api/icons?q=${encodeURIComponent(query.value)}`)).json()) as string[]
+    const own = (await (await fetch(`${api}?q=${encodeURIComponent(query.value)}`)).json()) as string[]
     if (turn !== searching) return // Results of an earlier search that arrived late
     const found = searched ? own : [...own, ...COMMON]
     iconNote.textContent = !searched ? t().addIconHint : found.length ? '' : t().noIcon
@@ -51,16 +55,17 @@ export function setupIcons(edit: Editor, sync: SyncClient, toPeople: () => void)
     const file = iconFile.files?.[0]
     iconFile.value = '' // Notices even when the same file is chosen again.
     if (!file) return
-    const res = await fetch('/api/icons', { method: 'POST', body: JSON.stringify({ name: file.name, svg: await file.text() }) }).catch(() => undefined)
+    const res = await fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: file.name, svg: await file.text() }) }).catch(() => undefined)
     if (res?.ok) setIcon((await res.json()) as string)
-    else iconNote.textContent = t().badIcon
+    else iconNote.textContent = res?.status === 409 ? t().iconsFull : res?.status === 429 ? t().tooMany : res ? t().badIcon : hosted ? t().notLoaded : t().loadFailed
   }
   $('#icon-clear').onclick = () => setIcon(null)
   $('#icon-people').onclick = () => {
     icons.close()
     toPeople()
   }
-  icons.onclick = (e) => e.target === icons && icons.close()
+  // Not onclick, because returning false there would also stop the button from asking for a file.
+  icons.addEventListener('click', (e) => e.target === icons && icons.close())
 
   return (adding?: typeof add) => {
     add = adding

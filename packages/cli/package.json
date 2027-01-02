@@ -1,7 +1,8 @@
 {
   "name": "chatdraw",
-  "version": "0.3.8",
+  "version": "0.4.0",
   "description": "Draw diagrams with the AI you already have, then fix them by hand.",
+  "homepage": "https://chatdraw.app",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,7 +18,7 @@
   "type": "module",
   "devDependencies": {
     "@chatdraw/icons": "workspace:*",
-    "@chatdraw/server": "workspace:*"
+    "@chatdraw/npx-server": "workspace:*"
   },
   "engines": {
     "node": ">=24"

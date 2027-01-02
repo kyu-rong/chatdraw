@@ -117,3 +117,31 @@ test('a bar over all zones is as wide as they are, also with nothing outside the
   assert.deepEqual([lb.x, lb.x + lb.w!], [a.x, c.x + c.w])
   assert.ok(lb.y < a.y)
 })
+
+test('a box goes right below the only one that leads to it, also when the places around them leave it further off', () => {
+  const rooms = ['a', 'b', 'c', 'd']
+  const doc = draw([
+    { type: 'add_node', id: 'reader', label: 'Reader app' },
+    group('city'),
+    node('gate', 'Nearest branch', 'city'),
+    group('north', 'city', 'dashed'),
+    group('south', 'city', 'dashed'),
+    group('hall', 'north'),
+    node('door', 'Front door', 'hall'),
+    ...rooms.flatMap((r) => [group(`room-${r}`, 'hall', 'dashed'), node(`desk-${r}`, 'Loans', `room-${r}`), link('door', `desk-${r}`)]),
+    node('loans', 'Loans', 'south'),
+    node('shelf', 'Shelf cache', 'south'),
+    ...['north', 'south'].flatMap((b) => [
+      ...['Members', 'Events', 'Late fees', 'History'].map((label) => node(`${b}-${label}`, label, b)),
+      link(`${b}-Events`, `${b}-Late fees`),
+      link(`${b}-Late fees`, `${b}-History`),
+    ]),
+    link('gate', 'door'),
+    link('hall', 'north-Members'),
+    link('hall', 'north-Events'),
+    ...['shelf', 'south-Members', 'south-Events'].map((to) => link('loans', to)),
+  ])
+  const [loans, shelf] = [doc.nodes['loans']!, doc.nodes['shelf']!]
+  assert.ok(shelf.y > loans.y)
+  assert.equal(shelf.x, loans.x)
+})

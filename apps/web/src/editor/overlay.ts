@@ -2,7 +2,7 @@ import { zoneAt, boxOf, isCard, portOf, visible, type Box, type Part } from '@ch
 import { measure, pathOf } from '../canvas/renderer.ts'
 import { calm, type View } from '../canvas/view.ts'
 import type { End, Frame, Gesture, Grip, Leg, Point, Tool } from './gesture.ts'
-import { PRESET, boxy, middle, within } from './shapes.ts'
+import { PRESET, boxy, landing, middle, within } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
 const SELECT = '#2f5fe0'
@@ -224,10 +224,18 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, view: View, targets:
       ctx.stroke()
     }
   if (g?.kind === 'move' && g.by) {
-    const into = g.boxes.find((b) => b.id === g.into)
-    if (into && (g.whole ? g.lifted.some((l) => l.parent !== g.into) : g.nodes.some((n) => n.group !== g.into))) ring(into.bounds, SELECT, 0, 2)
-    const area = g.areas.find((a) => a.id === g.zone)
-    if (area && g.nodes.some((n) => n.zone !== zoneAt(area.id).zone)) ring(area.bounds, SELECT, 0, 2)
+    const into = new Set<string | undefined>()
+    for (const l of g.lifted) {
+      const id = l.bounds ? landing(g, l.bounds).into : g.into
+      if (id !== l.parent) into.add(id)
+    }
+    if (!g.whole)
+      for (const n of g.nodes) {
+        const to = landing(g, boxOf(n))
+        if (!g.full.has(n.group!) && to.into !== n.group) into.add(to.into)
+        if (to.zone !== undefined && zoneAt(to.zone).zone !== n.zone) into.add(to.zone)
+      }
+    for (const { id, bounds } of [...g.boxes, ...g.areas]) if (into.has(id)) ring(bounds, SELECT, 0, 2)
   }
   if (state.guides.x !== undefined || state.guides.y !== undefined) {
     const a = view.toWorld(0, 0)
