@@ -1,8 +1,8 @@
 import { boxOf, insideNode, sectionOf, sectionOfGroup, sidesOf, sizeOf, standIn, zoneAt, type Box, type Command, type Look, type Node } from '@chatdraw/core'
 import { t } from '../shared/i18n.ts'
-import { cloneOf } from './clip.ts'
+import { cloneOf, copiedBy } from './clip.ts'
 import type { Gesture } from './gesture.ts'
-import { FIRST_COLUMNS, PRESET, boxy, holds, hollow, lookOf, middle, moved, newTable, touching, zoneOf } from './shapes.ts'
+import { FIRST_COLUMNS, PRESET, boxy, holds, hollow, landing, lookOf, middle, moved, newTable, touching, zoneOf } from './shapes.ts'
 import type { Targets } from './targets.ts'
 
 /** Turns a gesture into commands. The preview and the actual change use the same ones. */
@@ -45,14 +45,24 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
   if (g?.kind === 'order') return g.after === undefined ? [] : [{ type: 'update_edge', id: g.edge.id, after: g.after }]
   if (g?.kind !== 'move' || !g.by) return []
   const { by } = g
-  if (g.copy) return cloneOf(g, by, g.ids, at.doc)
+  if (g.copy) {
+    const copy = copiedBy(g.nodes, by, at.doc)
+    return cloneOf({ ...g, nodes: copy.nodes }, copy.by, g.ids, at.doc)
+  }
   const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: moved(box, by) }))
   for (const { id, box } of g.spans) zones.push({ type: 'update_group', id, box: moved(box, by) })
   if (final && g.boxes.length)
-    for (const { id, parent } of g.lifted) if ((g.into ?? sectionOfGroup(at.doc, id)) !== parent) zones.push({ type: 'update_group', id, parent: g.into ?? sectionOfGroup(at.doc, id) ?? null })
+    for (const { id, parent, bounds } of g.lifted) {
+      const home = (bounds ? landing(g, bounds).into : g.into) ?? sectionOfGroup(at.doc, id)
+      if (home !== parent) zones.push({ type: 'update_group', id, parent: home ?? null })
+    }
   // Something in a section stays in it even when dropped on empty space, so that it is still laid out in the same figure.
-  const homeOf = (n: Node) => g.into ?? sectionOf(at.doc, n)
-  const target = g.zone === undefined ? undefined : zoneAt(g.zone)
+  const homeOf = (n: Node) => landing(g, boxOf(n)).into ?? sectionOf(at.doc, n)
+  const zoneFor = (n: Node) => {
+    const { zone } = landing(g, boxOf(n))
+    const target = zone === undefined ? undefined : zoneAt(zone)
+    return target && target.section === sectionOf(at.doc, n) && target.zone !== n.zone ? { zone: target.zone } : {}
+  }
   /** The circles of a Venn diagram that an item is dropped in. Dropped outside all of them, it keeps the ones it had. */
   const circlesOf = (n: Node) => {
     const { x, y } = middle(boxOf(n))
@@ -66,8 +76,8 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
       x: Math.round(n.x + by.x),
       y: Math.round(n.y + by.y),
       // Membership does not change while dragging, so that borders do not sway with the mouse.
-      ...(final && g.boxes.length && !g.whole && n.group !== homeOf(n) && { group: homeOf(n) ?? null }),
-      ...(final && target && target.section === sectionOf(at.doc, n) && target.zone !== n.zone && { zone: target.zone }),
+      ...(final && g.boxes.length && !g.whole && !g.full.has(n.group!) && n.group !== homeOf(n) && { group: homeOf(n) ?? null }),
+      ...(final && zoneFor(n)),
       ...(final && n.in?.length && !g.nodes.some((m) => m.set) && String(circlesOf(n)) !== String(n.in) && { in: circlesOf(n) }),
     })),
   )

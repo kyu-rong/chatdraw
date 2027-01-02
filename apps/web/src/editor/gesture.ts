@@ -37,16 +37,18 @@ export type Gesture =
       zones: { id: string; box: Box }[]
       edges: Edge[]
       groups: Group[]
-      /** Areas drawn by a person that move along, and the groups that were picked by themselves */
+      /** The groups whose boxes all move, which come along */
+      full: Set<string>
+      /** Areas drawn by a person that move along, and the outermost groups that move as one and can go into another */
       spans: { id: string; box: Box }[]
-      lifted: Group[]
+      lifted: { id: string; parent?: string; bounds?: Box }[]
       start: Point
       by?: Point
       boxes: { id: string; bounds: Box }[]
+      /** The group under the pointer, for groups that are picked by themselves */
       into?: string
-      /** The zones as they were at the start, and the one under the pointer */
+      /** The zones as they were at the start */
       areas: { id: string; bounds: Box }[]
-      zone?: string
       whole: boolean
       keys: boolean
       copy: boolean
