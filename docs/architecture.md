@@ -10,7 +10,7 @@ People and AI send the same **commands**. One Session on the server puts them in
 
 `apps/` holds what people open in a browser: `web`, the editor, and `docs`, the website. `packages/` holds what other code uses.
 
-![cli imports server and icons, server imports core and icons, and web imports core. cli also ships the built web files](images/packages.svg)
+![cli imports npx-server and icons, npx-server imports tools and icons, and tools and web import core. cli also ships the built web files](images/packages.svg)
 
 `core` knows nothing about the browser, network, files or AI. Only `cli` goes to npm, with the others bundled in.
 
@@ -18,7 +18,7 @@ People and AI send the same **commands**. One Session on the server puts them in
 
 A folder can import only from the ones above it. `pnpm lint` checks this.
 
-![core: model, geometry, routing, layout, commands, render. server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
+![core: model, geometry, routing, layout, commands, render. npx-server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
 
 ## Built-in chat
 
@@ -50,7 +50,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 | A layout method | `core/src/layout` |
 | A page of the website | `apps/docs`, in all three languages |
 | A language | `core/src/model/locale.ts` |
-| An AI tool | `server/src/ai/agent-tools.ts` |
+| An AI tool | `tools/src/agent-tools.ts` |
 | Something a person can do | `people/src/scenes` |
 | Clothes, hair, a face or a hand for people | `people/src/clothes`, `people/src/body` |
 | A color for people and their things | `colors/src`: a meaning in `semantic.ts`, a plain color in `palette.ts` |

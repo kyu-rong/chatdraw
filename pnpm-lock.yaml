@@ -79,9 +79,9 @@ importers:
       '@chatdraw/icons':
         specifier: workspace:*
         version: link:../icons
-      '@chatdraw/server':
+      '@chatdraw/npx-server':
         specifier: workspace:*
-        version: link:../server
+        version: link:../npx-server
 
   packages/colors: {}
 
@@ -109,13 +109,7 @@ importers:
         specifier: ^1.2.107
         version: 1.2.107
 
-  packages/people:
-    dependencies:
-      '@chatdraw/colors':
-        specifier: workspace:*
-        version: link:../colors
-
-  packages/server:
+  packages/npx-server:
     dependencies:
       '@chatdraw/core':
         specifier: workspace:*
@@ -126,6 +120,9 @@ importers:
       '@chatdraw/people':
         specifier: workspace:*
         version: link:../people
+      '@chatdraw/tools':
+        specifier: workspace:*
+        version: link:../tools
       '@earendil-works/pi-agent-core':
         specifier: ^1.11.0
         version: 1.11.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.4)(zod@4.6.7)
@@ -138,6 +135,24 @@ importers:
       ws:
         specifier: ^8.23.4
         version: 8.23.4
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/people:
+    dependencies:
+      '@chatdraw/colors':
+        specifier: workspace:*
+        version: link:../colors
+
+  packages/tools:
+    dependencies:
+      '@chatdraw/core':
+        specifier: workspace:*
+        version: link:../core
+      '@chatdraw/people':
+        specifier: workspace:*
+        version: link:../people
       zod:
         specifier: ^4.6.7
         version: 4.6.7

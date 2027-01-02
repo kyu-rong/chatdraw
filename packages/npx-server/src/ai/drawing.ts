@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CommandError, commandSchema, execute, type Actor, type Command, type Doc, type DrawStep, type Draft } from '@chatdraw/core'
-import type { Outline } from './outline.ts'
+import type { Outline } from '@chatdraw/tools'
 
 /** The interval between changes, so that the eye can follow even when they arrive at once. */
 const STEP_MS = 120

@@ -18,11 +18,18 @@ import {
   isBlank,
 } from '@chatdraw/core'
 import { z } from 'zod'
-import type { Rooms } from '../rooms/rooms.ts'
 import { outlineSchema } from './outline.ts'
 
+/** Where the tools find diagrams and icons. Each server keeps them in its own way. */
+export interface Diagrams {
+  open(id: string): Promise<Session>
+  /** The id of the icon that matches a name or id from the AI */
+  findIcon(id: string, name: string): Promise<string | undefined>
+  library: { search(query: string): unknown }
+}
+
 export interface AgentContext {
-  rooms: Rooms
+  rooms: Diagrams
   actor: Actor
   urlOf(diagram: string): string
   /** The unit that undo works on. A harness that knows it sets it directly, and otherwise (MCP) the request written by the AI is used. */

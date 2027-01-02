@@ -10,7 +10,7 @@
 
 `apps/`에는 사람이 브라우저로 여는 것이 있습니다. `web`은 편집기이고 `docs`는 웹사이트입니다. `packages/`에는 다른 코드가 가져다 쓰는 것이 있습니다.
 
-![cli는 server와 icons를, server는 core와 icons를, web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
+![cli는 npx-server와 icons를, npx-server는 tools와 icons를, tools와 web은 core를 불러오며, cli에는 빌드된 웹 파일도 들어 있는 구조](images/packages.svg)
 
 `core`는 브라우저, 네트워크, 파일, AI를 전혀 알지 못합니다. npm에는 나머지를 하나로 묶은 `cli`만 올립니다.
 
@@ -18,7 +18,7 @@
 
 폴더는 자기보다 위에 있는 폴더만 불러올 수 있습니다. 이 규칙은 `pnpm lint`가 검사합니다.
 
-![core: model, geometry, routing, layout, commands, render. server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
+![core: model, geometry, routing, layout, commands, render. npx-server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
 
 ## 내장 채팅
 
@@ -50,7 +50,7 @@ chatdraw는 사용자의 컴퓨터에서 실행되므로 그 컴퓨터에 설치
 | 배치 방식 | `core/src/layout` |
 | 웹사이트 페이지 | `apps/docs`, 세 언어 모두 |
 | 언어 | `core/src/model/locale.ts` |
-| AI 도구 | `server/src/ai/agent-tools.ts` |
+| AI 도구 | `tools/src/agent-tools.ts` |
 | 사람이 하는 행동 | `people/src/scenes` |
 | 사람의 옷, 머리, 표정, 손 모양 | `people/src/clothes`, `people/src/body` |
 | 사람 그림의 색 | `colors/src`: 의미가 있는 색은 `semantic.ts`, 색 자체는 `palette.ts` |

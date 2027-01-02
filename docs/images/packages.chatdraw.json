@@ -9,59 +9,61 @@
     "cli": {
       "id": "cli",
       "label": "cli",
+      "note": "npx chatdraw",
       "x": 0,
-      "y": 112,
-      "note": "npx chatdraw"
+      "y": 112
     },
-    "server": {
-      "id": "server",
-      "label": "server",
+    "local": {
+      "id": "local",
+      "label": "npx-server",
+      "note": "Storage, sync, AI",
       "x": 272,
-      "y": 112,
-      "note": "Storage, sync, AI"
+      "y": 112
     },
     "icons": {
       "id": "icons",
       "label": "icons",
+      "note": "Icon library",
       "x": 544,
-      "y": 224,
-      "note": "Icon library"
+      "y": 224
     },
     "web": {
       "id": "web",
       "label": "web",
+      "note": "The page",
       "x": 272,
-      "y": 0,
-      "note": "The page"
+      "y": 0
     },
     "core": {
       "id": "core",
       "label": "core",
+      "note": "Diagram engine",
       "x": 544,
       "y": 0,
-      "note": "Diagram engine",
       "emphasis": true
+    },
+    "tools": {
+      "id": "tools",
+      "label": "tools",
+      "x": 544,
+      "y": 112,
+      "note": "What the AI can do"
     }
   },
   "edges": {
-    "cli-server": {
-      "id": "cli-server",
+    "cli-local": {
+      "id": "cli-local",
       "from": "cli",
-      "to": "server"
+      "to": "local"
     },
     "cli-icons": {
       "id": "cli-icons",
       "from": "cli",
       "to": "icons"
     },
-    "server-core": {
-      "id": "server-core",
-      "from": "server",
-      "to": "core"
-    },
-    "server-icons": {
-      "id": "server-icons",
-      "from": "server",
+    "local-icons": {
+      "id": "local-icons",
+      "from": "local",
       "to": "icons"
     },
     "web-core": {
@@ -75,6 +77,16 @@
       "to": "web",
       "label": "Ships built files",
       "dashed": true
+    },
+    "local-tools": {
+      "id": "local-tools",
+      "from": "local",
+      "to": "tools"
+    },
+    "tools-core": {
+      "id": "tools-core",
+      "from": "tools",
+      "to": "core"
     }
   },
   "groups": {},

@@ -17,7 +17,7 @@
   "type": "module",
   "devDependencies": {
     "@chatdraw/icons": "workspace:*",
-    "@chatdraw/server": "workspace:*"
+    "@chatdraw/npx-server": "workspace:*"
   },
   "engines": {
     "node": ">=24"

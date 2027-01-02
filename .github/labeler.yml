@@ -7,7 +7,7 @@
       - any-glob-to-any-file: 'apps/web/**'
 'area: ai':
   - changed-files:
-      - any-glob-to-any-file: 'packages/server/**'
+      - any-glob-to-any-file: ['packages/npx-server/**', 'packages/tools/**']
 'area: cli':
   - changed-files:
       - any-glob-to-any-file: 'packages/cli/**'

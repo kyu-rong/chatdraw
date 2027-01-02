@@ -9,100 +9,100 @@
     "core-model": {
       "id": "core-model",
       "label": "model",
+      "group": "core",
       "x": 0,
-      "y": 0,
-      "group": "core"
+      "y": 0
     },
     "core-geometry": {
       "id": "core-geometry",
       "label": "geometry",
+      "group": "core",
       "x": 0,
-      "y": 112,
-      "group": "core"
+      "y": 112
     },
     "core-routing": {
       "id": "core-routing",
       "label": "routing",
+      "group": "core",
       "x": 0,
-      "y": 224,
-      "group": "core"
+      "y": 224
     },
     "core-layout": {
       "id": "core-layout",
       "label": "layout",
+      "group": "core",
       "x": 0,
-      "y": 336,
-      "group": "core"
+      "y": 336
     },
     "core-commands": {
       "id": "core-commands",
       "label": "commands",
+      "group": "core",
       "x": 0,
-      "y": 448,
-      "group": "core"
+      "y": 448
     },
     "core-render": {
       "id": "core-render",
       "label": "render",
+      "group": "core",
       "x": 0,
-      "y": 560,
-      "group": "core"
+      "y": 560
     },
-    "server-rooms": {
-      "id": "server-rooms",
+    "local-rooms": {
+      "id": "local-rooms",
       "label": "rooms",
+      "group": "local",
       "x": 272,
-      "y": 0,
-      "group": "server"
+      "y": 0
     },
-    "server-ai": {
-      "id": "server-ai",
+    "local-ai": {
+      "id": "local-ai",
       "label": "ai",
+      "group": "local",
       "x": 272,
-      "y": 112,
-      "group": "server"
+      "y": 112
     },
-    "server-http": {
-      "id": "server-http",
+    "local-http": {
+      "id": "local-http",
       "label": "http",
+      "group": "local",
       "x": 272,
-      "y": 224,
-      "group": "server"
+      "y": 224
     },
     "web-shared": {
       "id": "web-shared",
       "label": "shared",
+      "group": "web",
       "x": 544,
-      "y": 0,
-      "group": "web"
+      "y": 0
     },
     "web-canvas": {
       "id": "web-canvas",
       "label": "canvas",
+      "group": "web",
       "x": 544,
-      "y": 112,
-      "group": "web"
+      "y": 112
     },
     "web-editor": {
       "id": "web-editor",
       "label": "editor",
+      "group": "web",
       "x": 544,
-      "y": 224,
-      "group": "web"
+      "y": 224
     },
     "web-ui": {
       "id": "web-ui",
       "label": "ui",
+      "group": "web",
       "x": 544,
-      "y": 336,
-      "group": "web"
+      "y": 336
     },
     "web-chat": {
       "id": "web-chat",
       "label": "chat",
+      "group": "web",
       "x": 544,
-      "y": 448,
-      "group": "web"
+      "y": 448
     }
   },
   "edges": {
@@ -131,15 +131,15 @@
       "from": "core-commands",
       "to": "core-render"
     },
-    "server-rooms-server-ai": {
-      "id": "server-rooms-server-ai",
-      "from": "server-rooms",
-      "to": "server-ai"
+    "local-rooms-local-ai": {
+      "id": "local-rooms-local-ai",
+      "from": "local-rooms",
+      "to": "local-ai"
     },
-    "server-ai-server-http": {
-      "id": "server-ai-server-http",
-      "from": "server-ai",
-      "to": "server-http"
+    "local-ai-local-http": {
+      "id": "local-ai-local-http",
+      "from": "local-ai",
+      "to": "local-http"
     },
     "web-shared-web-canvas": {
       "id": "web-shared-web-canvas",
@@ -167,9 +167,9 @@
       "id": "core",
       "label": "core"
     },
-    "server": {
-      "id": "server",
-      "label": "server"
+    "local": {
+      "id": "local",
+      "label": "npx-server"
     },
     "web": {
       "id": "web",
