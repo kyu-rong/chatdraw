@@ -5,6 +5,7 @@ import type { Diagram } from '../../../domain/diagram/model/diagram.ts'
 import { DiagramService } from '../../../domain/diagram/service/diagram.service.ts'
 import { Drawer, type Spent } from '../../../domain/diagram/gateway/drawer.ts'
 import { Versions } from '../../../domain/diagram/service/versions.service.ts'
+import type { Usage } from '../../../domain/usage/service/usage.service.ts'
 import { Limits } from '../limit/limits.ts'
 import { Rooms, type Room } from '../live/rooms.ts'
 
@@ -20,13 +21,15 @@ export class ChangeDiagramUseCase {
   private readonly limits: Limits
   private readonly rooms: Rooms
   private readonly versions: Versions
+  private readonly usage: Usage
   private readonly logger = new Logger(ChangeDiagramUseCase.name)
-  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms, versions: Versions) {
+  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms, versions: Versions, usage: Usage) {
     this.diagrams = diagrams
     this.drawer = drawer
     this.limits = limits
     this.rooms = rooms
     this.versions = versions
+    this.usage = usage
   }
 
   /** after runs before the next change, with what draw answered. why is the reason to keep what was there before, whatever it is. */
@@ -87,8 +90,9 @@ export class ChangeDiagramUseCase {
     })
   }
 
-  /** Keeps what was there before new work or a new request to an AI. The change itself is saved by now, so a failure here must not take it back. */
+  /** Counts the change, and keeps what was there before new work or a new request to an AI. The change itself is saved by now, so a failure here must not take it back. */
   private async keep(room: Room, before: Diagram, actor: Actor, { request, why }: { request?: string; why?: VersionInfo['why'] } = {}) {
+    this.usage.add(actor.kind === 'agent' ? 'edit_ai' : 'edit_hand', before.id)
     const asked = actor.kind === 'agent' && room.asked !== request
     room.asked = actor.kind === 'agent' ? request : undefined
     const reason = why ?? (asked ? 'ai' : Date.now() - before.changedAt.getTime() > PAUSE ? 'pause' : undefined)

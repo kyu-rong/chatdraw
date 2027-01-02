@@ -7,6 +7,7 @@ import { Rooms } from '../src/modules/api/diagram/live/rooms.ts'
 import { DiagramService } from '../src/modules/domain/diagram/service/diagram.service.ts'
 import { KEPT_SAID, addSaid, withoutLinks, type Said } from '../src/modules/domain/diagram/model/said.ts'
 import { Versions } from '../src/modules/domain/diagram/service/versions.service.ts'
+import { Usage } from '../src/modules/domain/usage/service/usage.service.ts'
 import { newKey, type Access } from '../src/modules/domain/diagram/model/share-key.ts'
 import { WorkerDrawer } from '../src/modules/infra/drawing/worker-drawer.ts'
 import { FakeRepository } from './fake-repository.ts'
@@ -21,7 +22,7 @@ async function start() {
   const repository = new FakeRepository()
   const diagrams = new DiagramService(repository)
   const rooms = new Rooms(repository)
-  const change = new ChangeDiagramUseCase(diagrams, drawer, new Limits(), rooms, new Versions(repository))
+  const change = new ChangeDiagramUseCase(diagrams, drawer, new Limits(), rooms, new Versions(repository), new Usage({ add: async () => {} }))
   const { keys } = await diagrams.create(emptyDoc(), new Date())
   const stored = async () => {
     const opened = await diagrams.open(keys.view, 'view', new Date())
