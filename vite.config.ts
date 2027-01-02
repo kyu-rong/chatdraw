@@ -25,7 +25,7 @@ const directions = Object.entries(layers).flatMap(([name, folders]) =>
   })),
 )
 
-// The hosted server: api and infra both depend on domain, and domain on neither. See apps/server/README.md.
+// The hosted server: api and infra both depend on domain, and domain on neither. See "The web server" in docs/architecture.md.
 const allowed = { common: ['common'], domain: ['domain', 'common'], infra: ['infra', 'domain', 'common'], api: ['api', 'domain', 'common'] }
 const modules = Object.entries(allowed).map(([name, may]) => ({
   files: [`apps/server/src/modules/${name}/**`],
@@ -40,7 +40,7 @@ const modules = Object.entries(allowed).map(([name, may]) => ({
               // The rules of the domain stay the same whatever framework or database is around them.
               ...(name === 'domain' ? ['@nestjs/*', '@prisma/*', '@modelcontextprotocol/*'] : []),
             ],
-            message: `${name} can only import from ${may.join(', ')}. See apps/server/README.md.`,
+            message: `${name} can only import from ${may.join(', ')}. See "The web server" in docs/architecture.md.`,
           },
         ],
       },

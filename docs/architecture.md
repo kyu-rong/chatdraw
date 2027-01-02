@@ -2,16 +2,26 @@
 
 English | [한국어](architecture.ko.md) | [简体中文](architecture.zh-CN.md)
 
-People and AI send the same **commands**. One Session on the server puts them in order, then updates every screen and saves the file.
+People and AI send the same **commands**. Each diagram has one Session on the server. It puts the commands in order, updates every screen and saves the diagram.
 
-![You, Claude Code and the built-in chat send commands to one Session, which updates every screen and saves the file](images/overview.svg)
+![You, your AI app and the built-in chat send commands to the Session of a diagram, which updates every screen and saves to Postgres or a file](images/overview.svg)
+
+There are two servers, and both use the same engine and the same AI tools:
+
+| | `apps/server` | `packages/npx-server` |
+|---|---|---|
+| Runs | On chatdraw.app | On your own computer, with `npx chatdraw` |
+| Saves | In Postgres, until 30 days after the last change | In files, until you delete them |
+| Who can open a diagram | Anyone with its view or edit link | Only this computer |
+| The AI | Your AI app, over MCP | The same, or the built-in chat |
 
 ## Packages
 
-`apps/` holds what people open in a browser: `web`, the editor, and `docs`, the website. `server` in the same folder is chatdraw.app: it saves diagrams in Postgres and gives each one a view link and an edit link. `packages/` holds what other code uses.
+`apps/` holds what people open in a browser: `web`, the editor, `server`, which is chatdraw.app, and `docs`, the website. `packages/` holds what other code uses.
 
-![cli imports npx-server and icons, npx-server imports tools and icons, and tools and web import core. cli also ships the built web files](images/packages.svg)
+![server and npx-server import tools, tools and web import core, and cli imports npx-server](images/packages.svg)
 
+Both servers also use `icons`, the icon library, and serve the built files of `web`.
 `core` knows nothing about the browser, network, files or AI. Only `cli` goes to npm, with the others bundled in.
 
 ### Folders and dependency direction
@@ -20,7 +30,22 @@ A folder can import only from the ones above it. `pnpm lint` checks this.
 
 ![core: model, geometry, routing, layout, commands, render. npx-server: rooms, ai, http. web: shared, canvas, editor, ui, chat](images/layers.svg)
 
+## The web server
+
+`api` and `infra` import `domain`, and `domain` imports neither. So the rules of links and diagrams do not depend on NestJS, Prisma or MCP. `pnpm lint` checks this too.
+
+![api, with MCP, pages and live changes, and infra, with Postgres and the drawing threads, both import domain, which holds the rules of links and diagrams](images/server.svg)
+
+- **Links are the only key.** The database keeps a hash of each link, so nobody can get a link out of a leaked database.
+- **Drawing runs in its own threads.** One that takes too long is stopped, and everyone else goes on.
+- **Only what is saved counts.** An AI's drawing shows while it is being made, and if it cannot be saved, every screen goes back to what is stored.
+- **A migration may only add things.** The last version still runs while the database changes, and comes back if the new one does not work.
+
+`bootstrap` puts the parts together, and `aws/` describes the machine and how a release gets there.
+
 ## Built-in chat
+
+Only in `npx chatdraw`.
 
 ![A message goes to Chat, then to the pi Agent, which asks pi-ai and runs agent-tools.ts, whose commands go to the Session](images/harness.svg)
 
@@ -30,7 +55,7 @@ A folder can import only from the ones above it. `pnpm lint` checks this.
 
 ![When the page opens, chatdraw asks Claude Code or Codex on the same computer whether it is signed in. For each request it starts that app with drawing tools only, and the app asks Anthropic or OpenAI with its own sign-in](images/local-apps.svg)
 
-chatdraw runs on your computer, so it can start the apps installed there. It only asks whether they are signed in and never reads the sign-in itself. This is why a hosted website could not do the same.
+chatdraw runs on your computer, so it can start the apps installed there. It only asks whether they are signed in and never reads the sign-in itself. A website cannot do that, so chatdraw.app has no chat of its own.
 
 ## Rules to keep
 
@@ -51,6 +76,7 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 | A page of the website | `apps/docs`, in all three languages |
 | A language | `core/src/model/locale.ts` |
 | An AI tool | `tools/src/agent-tools.ts` |
+| A rule for links, versions or how long a diagram stays | `apps/server/src/modules/domain` |
 | Something a person can do | `people/src/scenes` |
 | Clothes, hair, a face or a hand for people | `people/src/clothes`, `people/src/body` |
 | A color for people and their things | `colors/src`: a meaning in `semantic.ts`, a plain color in `palette.ts` |
@@ -58,3 +84,4 @@ chatdraw runs on your computer, so it can start the apps installed there. It onl
 ## Limits
 
 - `npx chatdraw` has no authentication, so do not expose it beyond `localhost`. `apps/server` is the one for the web.
+- `apps/server` runs as one process. Limits, live changes and undo are in its memory, so a second machine would need a shared place for them.

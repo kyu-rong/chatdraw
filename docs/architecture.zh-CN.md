@@ -2,15 +2,26 @@
 
 [English](architecture.md) | [한국어](architecture.ko.md) | 简体中文
 
-人和 AI 发送相同的**命令**。服务器上的一个 Session 负责确定命令顺序，然后更新所有屏幕并保存文件。
+人和 AI 发送相同的**命令**。每张图表在服务器上都有一个 Session，由它确定命令顺序、更新所有屏幕并保存图表。
 
-![你、Claude Code 和内置聊天向同一个 Session 发送命令，由它更新所有屏幕并保存文件](images/overview.svg)
+![你、你的 AI 应用和内置聊天向图表的 Session 发送命令，由它更新所有屏幕并保存到 Postgres 或文件](images/overview.svg)
+
+服务器有两个，使用相同的引擎和 AI 工具：
+
+| | `apps/server` | `packages/npx-server` |
+|---|---|---|
+| 运行位置 | chatdraw.app | 你自己的电脑，通过 `npx chatdraw` 运行 |
+| 保存 | Postgres，保留到最后一次修改后 30 天 | 文件，直到你删除 |
+| 谁能打开图表 | 拥有查看链接或编辑链接的人 | 仅限这台电脑 |
+| AI | 通过 MCP 连接你的 AI 应用 | 同左，或使用内置聊天 |
 
 ## 包
 
-`apps/` 存放在浏览器中打开的内容：`web` 是编辑器，`docs` 是网站。同一文件夹中的 `server` 就是 chatdraw.app，它把图表保存在 Postgres 中，并为每张图表提供查看链接和编辑链接。`packages/` 存放供其他代码使用的内容。
+`apps/` 存放在浏览器中打开的内容：`web` 是编辑器，`server` 是 chatdraw.app，`docs` 是网站。`packages/` 存放供其他代码使用的内容。
 
-![cli 引用 npx-server 和 icons，npx-server 引用 tools 和 icons，tools 和 web 引用 core，cli 还包含构建好的网页文件](images/packages.svg)
+![server 和 npx-server 引用 tools，tools 和 web 引用 core，cli 引用 npx-server](images/packages.svg)
+
+两个服务器还使用图标库 `icons`，并向浏览器提供构建好的 `web` 文件。
 
 `core` 不涉及浏览器、网络、文件或 AI。只有 `cli` 会发布到 npm，其他包都打包在其中。
 
@@ -20,7 +31,22 @@
 
 ![core：model、geometry、routing、layout、commands、render。npx-server：rooms、ai、http。web：shared、canvas、editor、ui、chat](images/layers.svg)
 
+## 网页服务器
+
+`api` 和 `infra` 引用 `domain`，而 `domain` 不引用它们。因此，链接和图表的规则不依赖 NestJS、Prisma 或 MCP。这一点同样由 `pnpm lint` 检查。
+
+![负责 MCP、页面和实时修改的 api，以及负责 Postgres 和绘图线程的 infra，都引用包含链接和图表规则的 domain](images/server.svg)
+
+- **链接是唯一的钥匙。** 数据库只保存链接的哈希值，即使数据库泄露，也无法从中得到链接。
+- **绘图在单独的线程中进行。** 耗时过长时会被中止，其他人不受影响。
+- **只有保存成功的内容才会保留。** AI 绘图的过程会立即显示，但如果无法保存，所有屏幕都会恢复到已保存的状态。
+- **数据库变更只能增加内容。** 变更期间旧版本仍在运行，如果新版本无法工作，就会恢复旧版本。
+
+`bootstrap` 负责把各部分连接起来，服务器配置和发布流程在 `aws/` 中。
+
 ## 内置聊天
+
+仅 `npx chatdraw` 提供。
 
 ![消息经 Chat 传给 pi Agent，后者向 pi-ai 发出请求并运行 agent-tools.ts，由此产生的命令进入 Session](images/harness.svg)
 
@@ -30,7 +56,7 @@
 
 ![打开页面时，chatdraw 询问同一台电脑上的 Claude Code 或 Codex 是否已登录；每次请求时只提供画图工具并启动该应用，由它用自己的登录信息向 Anthropic 或 OpenAI 发出请求](images/local-apps.svg)
 
-chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应用。它只询问是否已登录，不会读取登录信息。这也是部署成网站后无法使用这种方式的原因。
+chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应用。它只询问是否已登录，不会读取登录信息。网站做不到这一点，因此 chatdraw.app 没有自己的聊天。
 
 ## 需要遵守的规则
 
@@ -51,6 +77,7 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 | 网站页面 | `apps/docs`，三种语言都要写 |
 | 语言 | `core/src/model/locale.ts` |
 | AI 工具 | `tools/src/agent-tools.ts` |
+| 链接、历史版本和保留时间的规则 | `apps/server/src/modules/domain` |
 | 人物的动作 | `people/src/scenes` |
 | 人物的衣服、发型、表情和手势 | `people/src/clothes`、`people/src/body` |
 | 人物图片的颜色 | `colors/src`：有含义的颜色放在 `semantic.ts`，单纯的颜色放在 `palette.ts` |
@@ -58,3 +85,4 @@ chatdraw 在你的电脑上运行，因此可以启动电脑上已安装的应�
 ## 限制
 
 - `npx chatdraw` 没有身份验证，请勿在 `localhost` 之外公开。网页版使用的是 `apps/server`。
+- `apps/server` 以单个进程运行。用量限制、实时修改和撤销记录都在内存中，要增加第二台服务器，就需要一个共享它们的地方。

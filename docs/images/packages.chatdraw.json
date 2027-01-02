@@ -6,40 +6,40 @@
     "lang": "en"
   },
   "nodes": {
-    "cli": {
-      "id": "cli",
-      "label": "cli",
-      "note": "npx chatdraw",
-      "x": 0,
-      "y": 112
+    "web": {
+      "id": "web",
+      "label": "web",
+      "x": 272,
+      "y": 0,
+      "note": "The editor"
+    },
+    "server": {
+      "id": "server",
+      "label": "server",
+      "x": 272,
+      "y": 112,
+      "note": "chatdraw.app"
     },
     "local": {
       "id": "local",
       "label": "npx-server",
-      "note": "Storage, sync, AI",
       "x": 272,
-      "y": 112
+      "y": 224,
+      "note": "Your own computer"
     },
-    "icons": {
-      "id": "icons",
-      "label": "icons",
-      "note": "Icon library",
-      "x": 544,
-      "y": 224
-    },
-    "web": {
-      "id": "web",
-      "label": "web",
-      "note": "The page",
-      "x": 272,
-      "y": 0
+    "cli": {
+      "id": "cli",
+      "label": "cli",
+      "x": 0,
+      "y": 224,
+      "note": "npx chatdraw"
     },
     "core": {
       "id": "core",
       "label": "core",
-      "note": "Diagram engine",
       "x": 544,
       "y": 0,
+      "note": "Diagram engine",
       "emphasis": true
     },
     "tools": {
@@ -51,37 +51,25 @@
     }
   },
   "edges": {
-    "cli-local": {
-      "id": "cli-local",
-      "from": "cli",
-      "to": "local"
-    },
-    "cli-icons": {
-      "id": "cli-icons",
-      "from": "cli",
-      "to": "icons"
-    },
-    "local-icons": {
-      "id": "local-icons",
-      "from": "local",
-      "to": "icons"
-    },
     "web-core": {
       "id": "web-core",
       "from": "web",
       "to": "core"
     },
-    "cli-web": {
-      "id": "cli-web",
-      "from": "cli",
-      "to": "web",
-      "label": "Ships built files",
-      "dashed": true
+    "server-tools": {
+      "id": "server-tools",
+      "from": "server",
+      "to": "tools"
     },
     "local-tools": {
       "id": "local-tools",
       "from": "local",
       "to": "tools"
+    },
+    "cli-local": {
+      "id": "cli-local",
+      "from": "cli",
+      "to": "local"
     },
     "tools-core": {
       "id": "tools-core",
