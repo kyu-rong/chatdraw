@@ -25,7 +25,7 @@ import type { View } from '../canvas/view.ts'
 import { locked } from '../shared/access.ts'
 import { isMac } from '../shared/dom.ts'
 import type { SyncClient } from '../shared/sync.ts'
-import { cloneOf, type Clip } from './clip.ts'
+import { cloneOf, copiedBy, type Clip } from './clip.ts'
 import { commandsFor, removalOf } from './commands.ts'
 import type { Boxy, Edges, End, Gesture, Grip, Leg, Point, Side, Tool } from './gesture.ts'
 import { FLASH_MS, paintOverlay } from './overlay.ts'
@@ -694,7 +694,9 @@ export class Editor {
 
   copy(): Clip | undefined {
     const nodes = this.targets.nodesIn(this.selection)
-    return nodes.length || this.picked.groups.some((g) => g.box) ? { nodes, edges: this.targets.linksAmong(nodes), groups: this.targets.sectionsAmong(nodes) } : undefined
+    return nodes.length || this.picked.groups.some((g) => g.box)
+      ? { nodes: nodes.map((n) => this.sync.doc.nodes[n.id]!), edges: this.targets.linksAmong(nodes), groups: this.targets.sectionsAmong(nodes) }
+      : undefined
   }
   /** Where to paste. If the mouse is off screen, the middle of the screen. */
   get spot(): Point {
@@ -705,7 +707,7 @@ export class Editor {
     const ids = new Map<string, string>()
     const c = middle(around([...clip.nodes.map(boxOf), ...(clip.groups ?? []).flatMap((g) => g.box ?? [])]))
     const p = this.spot
-    this.run(...cloneOf(clip, beside ? { x: 24, y: 24 } : { x: p.x - c.x, y: p.y - c.y }, ids, this.sync.doc))
+    this.run(...cloneOf(clip, beside ? copiedBy(clip.nodes, { x: 24, y: 24 }, this.sync.doc).by : { x: p.x - c.x, y: p.y - c.y }, ids, this.sync.doc))
     const { nodes, groups } = this.sync.doc
     const [boxes, outer] = [clip.nodes, (clip.groups ?? []).filter((g) => !clip.groups!.some((o) => o.id === g.parent))].map((all) => all.flatMap(({ id }) => ids.get(id) ?? []))
     this.select(...(boxes!.length ? boxes!.filter((id) => nodes[id]) : outer!.filter((id) => groups[id])))

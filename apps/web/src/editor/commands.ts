@@ -1,6 +1,6 @@
 import { boxOf, insideNode, sectionOf, sectionOfGroup, sidesOf, sizeOf, standIn, zoneAt, type Box, type Command, type Look, type Node } from '@chatdraw/core'
 import { t } from '../shared/i18n.ts'
-import { cloneOf } from './clip.ts'
+import { cloneOf, copiedBy } from './clip.ts'
 import type { Gesture } from './gesture.ts'
 import { FIRST_COLUMNS, PRESET, boxy, holds, hollow, landing, lookOf, middle, moved, newTable, touching, zoneOf } from './shapes.ts'
 import type { Targets } from './targets.ts'
@@ -45,7 +45,10 @@ export function commandsFor(at: Targets, look: Look, g: Gesture | undefined, fin
   if (g?.kind === 'order') return g.after === undefined ? [] : [{ type: 'update_edge', id: g.edge.id, after: g.after }]
   if (g?.kind !== 'move' || !g.by) return []
   const { by } = g
-  if (g.copy) return cloneOf(g, by, g.ids, at.doc)
+  if (g.copy) {
+    const copy = copiedBy(g.nodes, by, at.doc)
+    return cloneOf({ ...g, nodes: copy.nodes }, copy.by, g.ids, at.doc)
+  }
   const zones = g.zones.map(({ id, box }): Command => ({ type: 'set_zone', id: zoneOf(id)!, box: moved(box, by) }))
   for (const { id, box } of g.spans) zones.push({ type: 'update_group', id, box: moved(box, by) })
   if (final && g.boxes.length)

@@ -412,6 +412,42 @@ const ways: Record<string, (p: Person) => Promise<void>> = {
     await p.key('Mod+D')
     assert.equal(Object.keys(docOf(p).groups).length, 2)
   },
+  'a folded group, moved and copied with the boxes around it': async (p) => {
+    const { tool, name } = from(p)
+    for (const [label, x] of [
+      ['Shop', 250],
+      ['Kitchen', 750],
+    ] as const) {
+      for (const y of [300, 400]) await tool('rect', [x, y], [x + 300, y + 60])
+      await p.key('Escape')
+      await p.click([x + 12, 312])
+      await p.click([x + 12, 412], 1, true)
+      await p.key('Mod+G')
+      await name(label)
+    }
+    await p.key('Escape')
+    const [shop, kitchen] = Object.keys(docOf(p).groups)
+    await p.click([240, 290])
+    await p.key('Mod+Alt+BracketLeft')
+    const { nodes: old, groups } = docOf(p)
+    assert.deepEqual([groups[shop!]!.folded, groups[kitchen!]!.folded], [true, undefined])
+    // Everything moves together, and what is not folded keeps its group too.
+    await p.key('Mod+A')
+    for (const key of ['ArrowDown', 'ArrowDown']) await p.key(key)
+    const moved = docOf(p)
+    assert.deepEqual(
+      Object.values(moved.nodes).map((n) => n.group),
+      Object.values(old).map((n) => n.group),
+    )
+    await p.key('Mod+A')
+    await p.key('Mod+D')
+    const { nodes, groups: all } = docOf(p)
+    assert.equal(Object.keys(all).length, 4)
+    const [was, copy] = [Object.values(nodes).slice(0, 4), Object.values(nodes).slice(4)]
+    // The same distances between all boxes, so nothing overlaps when the copy is unfolded.
+    const apart = (ns: typeof was) => ns.map((n) => [n.x - ns[0]!.x, n.y - ns[0]!.y])
+    assert.deepEqual(apart(copy), apart(was))
+  },
   'a figure with zones': async (p) => {
     const { tool, look, name } = from(p)
     await p.language('ko')
