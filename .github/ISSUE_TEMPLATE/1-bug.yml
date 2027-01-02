@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please try `npx chatdraw@latest` first, as it may already be fixed. Write in any language, and do not include API keys or login details.
+        If you run chatdraw on your computer, please try `npx chatdraw@latest` first, as it may already be fixed. Write in any language. Do not include API keys, login details or the edit link (`/e/`) of a diagram, because everyone can read this page.
   - type: textarea
     id: what
     attributes:
@@ -27,8 +27,9 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Computer and browser
-      placeholder: macOS 26, Chrome 150, Node 24
+      label: Where you use it
+      description: chatdraw.app or `npx chatdraw`, and your AI app, computer and browser.
+      placeholder: chatdraw.app with Claude Code, macOS 26, Chrome 150
     validations:
       required: true
   - type: textarea

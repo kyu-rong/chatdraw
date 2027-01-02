@@ -9,6 +9,8 @@ Name the pull request and who made it under each change. GitHub adds the full li
 
 <!-- One or two sentences: what is this version about? -->
 
+[chatdraw.app](https://chatdraw.app) already has this version. To run it on your own computer:
+
 ```bash
 npx chatdraw@latest
 ```
@@ -35,4 +37,5 @@ npx chatdraw@latest
 
 ## After merging
 
+- [ ] chatdraw.app runs the new version, and an AI can draw over MCP
 - [ ] `npx chatdraw@latest` runs the new version
