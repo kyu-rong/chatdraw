@@ -7,3 +7,10 @@ packages/cli/LICENSE
 diagrams
 .DS_Store
 look/picks.jsonl
+
+# Keys and settings of one computer. This repository is public.
+.env
+.env.*
+*.env
+*.pem
+*.key

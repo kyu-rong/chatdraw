@@ -45,7 +45,7 @@
 
 그 안의 폴더 이름은 파일이 하는 일을 나타냅니다. `api`에는 `controller`, `usecase`, `live`, `limit`, `page`가, `domain`에는 `model`, `repository`, `service`, `gateway`가 있습니다. `repository`와 `gateway`는 필요한 기능을 정의만 하고, 구현은 `infra`에 있습니다.
 
-`bootstrap`이 각 부분을 연결합니다. 서버 구성과 배포 과정은 `aws/`에 있습니다.
+`bootstrap`이 각 부분을 연결합니다. 서버 구성과 배포 과정은 `aws/`에 있습니다. 이 저장소에는 키가 없습니다. CloudFront만 서버에 접근하게 하는 키는 AWS에 두고, AWS가 서버에 적어 줍니다. 배포할 때는 GitHub의 이 워크플로라는 신원으로 AWS와 npm에 로그인하므로 저장해 둘 키가 없습니다.
 
 ## 내장 채팅
 

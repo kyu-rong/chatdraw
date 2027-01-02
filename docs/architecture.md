@@ -44,7 +44,7 @@ A folder can import only from the ones above it. `pnpm lint` checks this.
 
 Inside them, a folder says what its files do: `controller`, `usecase`, `live`, `limit` and `page` in `api`, and `model`, `repository`, `service` and `gateway` in `domain`. `repository` and `gateway` only say what is needed, and `infra` does it.
 
-`bootstrap` puts the parts together, and `aws/` describes the machine and how a release gets there.
+`bootstrap` puts the parts together, and `aws/` describes the machine and how a release gets there. No key is in this repository. The one that lets CloudFront reach the machine is in AWS, which writes it to the machine. A release signs in to AWS and npm as this workflow on GitHub, so there is no key to store.
 
 ## Built-in chat
 
