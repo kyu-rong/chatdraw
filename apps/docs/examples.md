@@ -35,7 +35,7 @@ Each drawing on this page came from one request on an empty canvas. Claude Opus 
 
 ## Try them yourself
 
-Copy a request and send it in the AI panel. Your drawing will not be the same, because the AI decides again each time. The Kubernetes request took between 21 and 24 seconds in four tries. Another AI, or a higher reasoning level, takes a different amount of time.
+Copy a request and send it to your AI. Your drawing will not be the same, because the AI decides again each time. The Kubernetes request took between 21 and 24 seconds in four tries. Another AI, or a higher reasoning level, takes a different amount of time.
 
 For a big subject the AI may fold details into cards that open with +. To see everything at once, end your request with "Show every box, fold nothing."
 
