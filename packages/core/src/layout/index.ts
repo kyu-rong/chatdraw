@@ -1,7 +1,7 @@
-import { apart, groupBoxes, isInside } from '../geometry/boxes.ts'
+import { apart, around, groupBoxes, isInside } from '../geometry/boxes.ts'
 import { autoSized, widthFor } from '../geometry/fit.ts'
 import { baseOf, boxOf, sizeOf } from '../geometry/geometry.ts'
-import type { Doc, Edge, Node, Scale } from '../model/model.ts'
+import { NODE_H, type Doc, type Edge, type Node, type Scale } from '../model/model.ts'
 import { merge, sectionOf, sectionsOf, slice, type SectionKey } from '../model/sections.ts'
 import { templateOf } from '../model/templates.ts'
 import { flaws, tangle } from '../routing/router.ts'
@@ -13,7 +13,7 @@ import { settle } from './sections.ts'
 import { joinSequence, layoutSequence } from './sequence.ts'
 import { joinFigures, layoutSets, placeInSets } from './sets.ts'
 import { clearGroups, rescale, unscaled } from './scale.ts'
-import { DOWN_GAP, MARGIN, SCREEN, roomiest, sized, withPositions, withWidth, type Layout } from './spacing.ts'
+import { DOWN_GAP, LANE_STEP, MARGIN, SCREEN, roomiest, sized, withPositions, withWidth, type Layout } from './spacing.ts'
 
 export { besideOf, type Cell, type Side } from './free.ts'
 
@@ -109,7 +109,11 @@ function arrangePart(doc: Doc, ids: string[], cells: Record<string, Cell>, rewir
   if (afresh && templateOf(doc.meta.template).flow === 'columns') ids = Object.keys(doc.nodes)
   // Bars go last, because they are measured against the final place of the others.
   const order = [...scales].sort(([, a], [, b]) => Number(a === 'wide') - Number(b === 'wide'))
-  return order.reduce((d, [id, scale]) => rescale(d, id, scale), layOut(plain, ids, cells, rewired, rewritten, tidy, choice, new Set(order.flatMap(([id, scale]) => (scale === 'wide' ? [id] : [])))))
+  const laid = layOut(plain, ids, cells, rewired, rewritten, tidy, choice, new Set(order.flatMap(([id, scale]) => (scale === 'wide' ? [id] : []))))
+  const grown = order.reduce((d, [id, scale]) => rescale(d, id, scale), laid)
+  if (!afresh || templateOf(doc.meta.template).flow !== 'lanes') return grown
+  // What is outside the lanes keeps its own distances. If a large box spread it, it would spread more with every tidying.
+  return withPositions(grown, new Map(Object.values(laid.nodes).flatMap((n) => (n.zone ? [] : [[n.id, { x: n.x, y: n.y }] as const]))))
 }
 
 /**
@@ -244,5 +248,14 @@ function bestDirection(doc: Doc, choice: Choice): Doc {
   const down = templateOf(doc.meta.template).down ?? choice.down ?? zoom(below(0)) > zoom(right(0)) * 1.05
   choice.down = down
   const turned = flowing(doc, down)
-  return roomiest((extra) => withPositions(turned, (down ? below : right)(extra).at))
+  return roomiest((extra) => looseBelow(withPositions(turned, (down ? below : right)(extra).at)))
+}
+
+/** Moves the boxes that are in no lane below the lanes, all together. They would be in the way where they were. */
+function looseBelow(doc: Doc): Doc {
+  const [loose, laned] = [Object.values(doc.nodes).filter((n) => !n.zone), Object.values(doc.nodes).filter((n) => n.zone)]
+  if (!loose.length || !laned.length) return doc
+  const [from, lanes] = [around(loose.map(boxOf)), around(laned.map(boxOf))]
+  const by = { x: Math.round(lanes.x - from.x), y: Math.round(lanes.y + lanes.h + LANE_STEP - NODE_H - from.y) }
+  return withPositions(doc, new Map(loose.map((n) => [n.id, { x: n.x + by.x, y: n.y + by.y }])))
 }
