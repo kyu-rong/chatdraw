@@ -45,7 +45,7 @@
 
 其中的文件夹名称说明文件的作用：`api` 中有 `controller`、`usecase`、`live`、`limit` 和 `page`，`domain` 中有 `model`、`repository`、`service` 和 `gateway`。`repository` 和 `gateway` 只定义需要什么，由 `infra` 来实现。
 
-`bootstrap` 负责把各部分连接起来，服务器配置和发布流程在 `aws/` 中。
+`bootstrap` 负责把各部分连接起来，服务器配置和发布流程在 `aws/` 中。这个仓库里没有任何密钥。只允许 CloudFront 访问服务器的密钥保存在 AWS 中，由 AWS 写入服务器。发布时以 GitHub 上这个工作流的身份登录 AWS 和 npm，所以没有需要保存的密钥。
 
 ## 内置聊天
 
