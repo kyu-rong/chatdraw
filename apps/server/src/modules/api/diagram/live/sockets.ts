@@ -4,12 +4,12 @@ import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShut
 import { HttpAdapterHost } from '@nestjs/core'
 import { CommandError, GONE, clientMessageSchema, type Actor, type ClientMessage, type ServerMessage } from '@chatdraw/core'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { Limiter } from '../../common/limiter.ts'
-import { ChangeDiagramUseCase } from './change-diagram.usecase.ts'
-import { Limits } from './limits.ts'
+import { Limiter } from '../../../common/limiter.ts'
+import { ChangeDiagramUseCase } from '../usecase/change-diagram.usecase.ts'
+import { Limits } from '../limit/limits.ts'
 import { Rooms, type Member } from './rooms.ts'
-import { ViewDiagramUseCase } from './view-diagram.usecase.ts'
-import { whoIs } from './who.ts'
+import { ViewDiagramUseCase } from '../usecase/view-diagram.usecase.ts'
+import { whoIs } from '../limit/who.ts'
 
 /** Some proxies close a connection that is silent, and someone whose network is gone never says goodbye. */
 const BEAT = 25_000

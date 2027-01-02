@@ -1,9 +1,9 @@
 import type { Doc } from '@chatdraw/core'
-import type { Diagram } from './diagram.ts'
-import type { OwnIcon } from './icon.ts'
-import type { Said } from './said.ts'
-import type { Access } from './share-key.ts'
-import type { Version } from './version.ts'
+import type { Diagram } from '../model/diagram.ts'
+import type { OwnIcon } from '../model/icon.ts'
+import type { Said } from '../model/said.ts'
+import type { Access } from '../model/share-key.ts'
+import type { Version } from '../model/version.ts'
 
 /** What the domain needs from storage. infra implements it. */
 export abstract class DiagramRepository {

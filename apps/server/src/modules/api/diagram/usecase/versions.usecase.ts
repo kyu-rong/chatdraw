@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common'
 import { iconsOf, type Actor } from '@chatdraw/core'
-import { fail, ok } from '../../common/result.ts'
-import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
-import { Drawer } from '../../domain/diagram/drawer.ts'
-import { Versions } from '../../domain/diagram/version.ts'
+import { fail, ok } from '../../../common/result.ts'
+import { DiagramRepository } from '../../../domain/diagram/repository/diagram.repository.ts'
+import { Drawer } from '../../../domain/diagram/gateway/drawer.ts'
+import { Versions } from '../../../domain/diagram/service/versions.service.ts'
 import { ChangeDiagramUseCase } from './change-diagram.usecase.ts'
-import { Limits } from './limits.ts'
-import { Rooms } from './rooms.ts'
+import { Limits } from '../limit/limits.ts'
+import { Rooms } from '../live/rooms.ts'
 import { ViewDiagramUseCase } from './view-diagram.usecase.ts'
 
 /** Earlier states of a diagram. All of it needs the edit link, because an earlier state may hold what was taken out before sharing the view link. */

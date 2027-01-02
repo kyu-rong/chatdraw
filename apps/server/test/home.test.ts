@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { langs } from '@chatdraw/core'
-import { appIds, homeWords, questions } from '../src/modules/api/home/home.words.ts'
+import { appIds, homeWords, questions } from '../src/modules/api/home/page/home.words.ts'
 
 const web = (file: string) => new URL(`../../web/${file}`, import.meta.url)
 

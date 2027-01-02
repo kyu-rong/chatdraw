@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common'
 import { IconLibrary, idOfOwn, libraryWith } from '@chatdraw/icons'
-import { fail, ok } from '../../common/result.ts'
-import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
-import { MAX_ICONS, MAX_ICON_BYTES } from '../../domain/diagram/icon.ts'
-import { Limits } from './limits.ts'
+import { fail, ok } from '../../../common/result.ts'
+import { DiagramRepository } from '../../../domain/diagram/repository/diagram.repository.ts'
+import { MAX_ICONS, MAX_ICON_BYTES } from '../../../domain/diagram/model/icon.ts'
+import { Limits } from '../limit/limits.ts'
 import { ViewDiagramUseCase } from './view-diagram.usecase.ts'
 
 /** The built-in icons, and the ones that people uploaded to one diagram. Whoever has the edit link can add and pick them, and whoever has the view link sees them. */

@@ -2,13 +2,13 @@ import { Controller, Get, HttpException, Param, Post, Query, Req, Res } from '@n
 import type { ServerResponse } from 'node:http'
 import { MAX_SVG } from '@chatdraw/icons'
 import { z } from 'zod'
-import type { Result } from '../../common/result.ts'
-import { IconsUseCase } from './icons.usecase.ts'
-import { PATHS } from '../../domain/diagram/share-key.ts'
-import { PICTURE, SECRET } from './page.ts'
-import { ShareDiagramUseCase } from './share-diagram.usecase.ts'
-import { VersionsUseCase } from './versions.usecase.ts'
-import { whoIs, type Request } from './who.ts'
+import type { Result } from '../../../common/result.ts'
+import { IconsUseCase } from '../usecase/icons.usecase.ts'
+import { PATHS } from '../../../domain/diagram/model/share-key.ts'
+import { PICTURE, SECRET } from '../page/page.ts'
+import { ShareDiagramUseCase } from '../usecase/share-diagram.usecase.ts'
+import { VersionsUseCase } from '../usecase/versions.usecase.ts'
+import { whoIs, type Request } from '../limit/who.ts'
 
 const iconSchema = z.object({ name: z.string().max(300), svg: z.string().max(MAX_SVG) })
 const nameSchema = z.object({ name: z.string().trim().min(1).max(80) })

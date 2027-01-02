@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common'
 import { Session, emptyDoc, type Actor } from '@chatdraw/core'
 import { describe, setUp, type startSchema } from '@chatdraw/tools'
 import type { z } from 'zod'
-import { fail, ok } from '../../common/result.ts'
-import { DiagramService } from '../../domain/diagram/diagram.service.ts'
-import { Limits } from './limits.ts'
-import { Rooms } from './rooms.ts'
+import { fail, ok } from '../../../common/result.ts'
+import { DiagramService } from '../../../domain/diagram/service/diagram.service.ts'
+import { Limits } from '../limit/limits.ts'
+import { Rooms } from '../live/rooms.ts'
 
 const AI: Actor = { kind: 'agent', id: 'mcp', name: 'AI' }
 
