@@ -7,6 +7,7 @@ interface Words {
   busyWhy: string
   broken: string
   brokenWhy: string
+  drawn: string
 }
 
 export const words: Record<Lang, Words> = {
@@ -17,6 +18,7 @@ export const words: Record<Lang, Words> = {
     busyWhy: 'Wait a minute, then reload this page.',
     broken: 'chatdraw has a problem right now',
     brokenWhy: 'Your diagrams are safe. Reload this page in a moment.',
+    drawn: 'A diagram made with chatdraw',
   },
   ko: {
     gone: '그림을 찾을 수 없습니다',
@@ -25,6 +27,7 @@ export const words: Record<Lang, Words> = {
     busyWhy: '1분쯤 뒤에 새로 고침해 주세요.',
     broken: '지금은 chatdraw를 열 수 없습니다',
     brokenWhy: '저장된 그림은 그대로 있습니다. 잠시 뒤에 새로 고침해 주세요.',
+    drawn: 'chatdraw로 그린 그림',
   },
   zh: {
     gone: '找不到这张图表',
@@ -33,5 +36,6 @@ export const words: Record<Lang, Words> = {
     busyWhy: '请过一分钟左右再刷新页面。',
     broken: 'chatdraw 暂时出了点问题',
     brokenWhy: '已保存的图表不受影响，请稍后刷新页面。',
+    drawn: '用 chatdraw 画的图表',
   },
 }

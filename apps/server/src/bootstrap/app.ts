@@ -15,6 +15,8 @@ export async function createApp() {
   // These have a new name in every version, so browsers and CloudFront may keep them.
   app.useStaticAssets(fileURLToPath(new URL('live/assets', import.meta.url)), { prefix: '/live/assets/', immutable: true, maxAge: '1y' })
   app.useStaticAssets(fileURLToPath(new URL('live', import.meta.url)), { prefix: '/live/' })
+  // The logo, where browsers and AI apps look for it by themselves
+  app.useStaticAssets(fileURLToPath(new URL('live/root', import.meta.url)), { index: false, maxAge: '1d' })
   app.useGlobalFilters(new SayWhyFilter(app.get(HttpAdapterHost).httpAdapter))
   app.disable('x-powered-by')
   app.enableShutdownHooks()

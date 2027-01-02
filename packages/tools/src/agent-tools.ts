@@ -44,9 +44,13 @@ export interface AgentContext {
  */
 export interface AgentTool<S extends z.ZodObject = z.ZodObject> {
   name: string
+  /** What people see in their AI app while it runs */
+  title: string
   description: string
   input: S
   readOnly: boolean
+  /** Can take away what was there. Apps assume it of every tool that does not deny it. */
+  destructive: boolean
   run(input: z.infer<S>, ctx: AgentContext): Promise<unknown>
 }
 
@@ -167,6 +171,15 @@ The reply is in the user's language, one or two plain sentences, no markdown, sa
 
 ${style}`
 
+/** How chatdraw introduces itself to an AI app */
+export const about = { name: 'chatdraw', title: 'chatdraw', description: 'Draws diagrams that you can open and edit in a browser', websiteUrl: 'https://chatdraw.app' }
+
+/** What an AI app shows and asks before it runs a tool. Nothing here reaches beyond chatdraw. */
+export const hintsOf = ({ title, readOnly, destructive }: Pick<AgentTool, 'title' | 'readOnly' | 'destructive'>) => ({
+  title,
+  annotations: { title, readOnlyHint: readOnly, destructiveHint: destructive, openWorldHint: false },
+})
+
 export const instructions = `chatdraw is a diagram editor the user has open in a browser. Your edits appear there immediately and the user undoes a whole request with one Cmd+Z.
 
 How to work:
@@ -178,9 +191,11 @@ ${style}`
 export const agentTools: AgentTool[] = [
   tool({
     name: 'open_diagram',
+    title: 'Open diagram',
     description: `Open or create a diagram and return its url and current contents. ${templateList}\nThe template, title and language apply only while the diagram is empty. A template the user already chose is kept.`,
     input: z.object({ diagram, ...startSchema.shape }),
     readOnly: false,
+    destructive: false,
     async run(input, { rooms, actor, urlOf, request }) {
       const room = await rooms.open(input.diagram)
       setUp(room, input, actor, request)
@@ -189,21 +204,26 @@ export const agentTools: AgentTool[] = [
   }),
   tool({
     name: 'get_diagram',
+    title: 'Read diagram',
     description: 'Read the current contents, including what the user changed by hand.',
     input: z.object({ diagram }),
     readOnly: true,
+    destructive: false,
     run: async (input, { rooms }) => describe((await rooms.open(input.diagram)).doc),
   }),
   tool({
     name: 'search_icons',
+    title: 'Search icons',
     description:
       'Find icon ids for products (AWS services, databases, frameworks) and generic concepts (user, mail, clock) in English. Ids starting with "mine:" are icons the user added; prefer them when they match.',
     input: z.object({ queries: z.array(z.string().max(60)).min(1).max(30) }),
     readOnly: true,
+    destructive: false,
     run: async ({ queries }, { rooms }) => Object.fromEntries(queries.map((q) => [q, rooms.library.search(q)])),
   }),
   tool({
     name: 'edit_diagram',
+    title: 'Edit diagram',
     description: 'Apply changes atomically: if one is invalid, none are applied. Put every change for the user request in one call, boxes before the arrows that use them.',
     input: z.object({
       diagram,
@@ -211,6 +231,7 @@ export const agentTools: AgentTool[] = [
       changes: z.array(commandSchema).min(1).max(200),
     }),
     readOnly: false,
+    destructive: true,
     async run(input, { rooms, actor, draft, request = input.request }) {
       const asked = input.changes as unknown as Command[]
       const changes = await Promise.all(asked.map((change) => withIcon(change, (name) => rooms.findIcon(input.diagram, name))))

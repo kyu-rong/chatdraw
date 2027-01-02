@@ -58,7 +58,7 @@ export async function startServer(options: { dir: string; webRoot: string; port:
       if (!isLocal(req)) return send(403, 'text/plain', 'Forbidden')
       const url = new URL(req.url ?? '/', 'http://localhost')
       if (url.pathname === '/api/version') return send(200, 'text/plain', options.version ?? '', { 'cache-control': 'no-store' })
-      if (url.pathname === '/mcp') return await handleMcp(req, res, { rooms, actor: agent, urlOf })
+      if (url.pathname === '/mcp') return await handleMcp(req, res, { rooms, actor: agent, urlOf }, options.version ?? '0.0.0')
       if (url.pathname === '/api/icons' && req.method === 'POST') {
         const { name, svg } = ((await readJson(req, 500_000)) ?? {}) as { name?: unknown; svg?: unknown }
         const id = typeof name === 'string' && typeof svg === 'string' ? rooms.library.own.add(name, svg) : undefined
