@@ -11,9 +11,9 @@
 
 用自己的话说出想画的内容，AI 就会画出来。不满意的地方，可以亲手移动、改名或删除。[在网站上了解更多](https://kyu-rong.github.io/chatdraw/zh/)
 
-![在 AWS 上设计一个百万人同时抢票的演唱会售票系统。要按顺序排队，同一座位不能卖两次，支付服务商或整个区域故障时也要能继续售票。](docs/images/readme/zh.gif)
+![用 AWS 设计一个网店并画出来：哪怕整个区域宕机，也能照常下单](docs/images/readme/zh.gif)
 
-<sub>这是 Claude Opus 5.6 以“高”思考强度真实画出的，只缩短了 AI 思考的时间，没有加速。</sub>
+<sub>这张图由 AI 通过 chatdraw 画出，录像比实际用时更短。在 [chatdraw.app](https://chatdraw.app) 可以选择其他问题观看。</sub>
 
 ## 开始使用
 
