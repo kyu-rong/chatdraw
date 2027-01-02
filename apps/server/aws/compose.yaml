@@ -18,6 +18,8 @@ services:
       DATABASE_URL: postgres://postgres@db:5432/chatdraw
       PUBLIC_URL: https://${DOMAIN}
       IP_HEADER: x-client-ip
+      # Public: it is in the first page. Anyone who runs their own server leaves it out.
+      GA_ID: G-EYSRKZBN35
     depends_on: { db: { condition: service_healthy } }
 
   db:
