@@ -1,7 +1,8 @@
 import { Controller, Inject, Logger, Post, Req, Res } from '@nestjs/common'
 import { CommandError } from '@chatdraw/core'
 import { IconLibrary } from '@chatdraw/icons'
-import { agentTools, startSchema, style, templateList } from '@chatdraw/tools'
+import { type AgentTool, about, hintsOf, agentTools, startSchema, style, templateList } from '@chatdraw/tools'
+import chatdraw from '../../../../../../packages/cli/package.json' with { type: 'json' }
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { ServerResponse } from 'node:http'
@@ -88,9 +89,9 @@ export class McpController {
   }
 
   private server(who: string) {
-    const server = new McpServer({ name: 'chatdraw', version: '0.0.0' }, { instructions })
-    const add = (name: string, description: string, input: z.ZodRawShape, readOnly: boolean, run: (input: never) => Promise<unknown>) =>
-      server.registerTool(name, { description, inputSchema: input, annotations: { readOnlyHint: readOnly, openWorldHint: false } }, async (given: unknown) => {
+    const server = new McpServer({ ...about, version: chatdraw.version, icons: [{ src: `${this.publicUrl}/logo.png`, mimeType: 'image/png', sizes: ['256x256'] }] }, { instructions })
+    const add = ({ name, description, ...shown }: Pick<AgentTool, 'name' | 'title' | 'description' | 'readOnly' | 'destructive'>, input: z.ZodRawShape, run: (input: never) => Promise<unknown>) =>
+      server.registerTool(name, { description, inputSchema: input, ...hintsOf(shown) }, async (given: unknown) => {
         try {
           return { content: [{ type: 'text' as const, text: JSON.stringify(await run(given as never)) }] }
         } catch (error) {
@@ -99,10 +100,14 @@ export class McpController {
       })
 
     add(
-      'create_diagram',
-      `Draw a diagram that the user can open and edit in a browser, and return its links. For an architecture, a database schema, a sequence, a flowchart or any other structure or process that is easier to see than to read. ${templateList}`,
+      {
+        name: 'create_diagram',
+        title: 'Create diagram',
+        description: `Draw a diagram that the user can open and edit in a browser, and return its links. For an architecture, a database schema, a sequence, a flowchart or any other structure or process that is easier to see than to read. ${templateList}`,
+        readOnly: false,
+        destructive: false,
+      },
       startSchema.shape,
-      false,
       async (input: z.infer<typeof startSchema>) => {
         const created = await this.create.run(who, input)
         if (!created.ok) throw new CommandError(FAILURES[created.reason])
@@ -111,14 +116,14 @@ export class McpController {
       },
     )
     const within = diagram.optional().describe('A link to the diagram, to also find the icons that people uploaded to it')
-    add(searchIcons!.name, searchIcons!.description, { ...searchIcons!.input.shape, diagram: within }, true, async ({ queries, diagram }: { queries: string[]; diagram?: string }) => {
+    add(searchIcons!, { ...searchIcons!.input.shape, diagram: within }, async ({ queries, diagram }: { queries: string[]; diagram?: string }) => {
       if (!diagram) return Object.fromEntries(queries.map((q) => [q, this.library.search(q)]))
       const found = await this.icons.search(who, diagram, queries)
       if (!found.ok) throw new CommandError(FAILURES[found.reason])
       return Object.fromEntries(queries.map((q, i) => [q, found.value[i]]))
     })
     for (const tool of [getDiagram!, editDiagram!]) {
-      add(tool.name, tool.description, { ...tool.input.shape, diagram, ...(tool.readOnly ? { changing } : said) }, tool.readOnly, async (input: { diagram: string }) => {
+      add(tool, { ...tool.input.shape, diagram, ...(tool.readOnly ? { changing } : said) }, async (input: { diagram: string }) => {
         const result = await this.useTool.run(who, tool, input)
         if (!result.ok) throw new CommandError(FAILURES[result.reason])
         return result.value

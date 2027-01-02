@@ -17,3 +17,7 @@ test('the first page has every word, drawing and photo in each language', () => 
     for (const id of appIds) assert.equal(homeWords[lang].help[id].join('').split('{code}').length, homeWords.en.help[id].join('').split('{code}').length, `${lang} ${id}`)
   }
 })
+
+test('the logo is where browsers and AI apps look for it', () => {
+  for (const file of ['logo.png', 'favicon.ico', 'apple-touch-icon.png']) assert.ok(existsSync(web(`hosted/root/${file}`)), file)
+})

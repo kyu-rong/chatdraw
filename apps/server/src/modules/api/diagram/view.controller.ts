@@ -1,7 +1,8 @@
-import { Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common'
+import { Controller, Get, Inject, Param, Post, Query, Req, Res } from '@nestjs/common'
 import type { ServerResponse } from 'node:http'
 import { IconLibrary } from '@chatdraw/icons'
 import { inked } from '@chatdraw/core'
+import { PUBLIC_URL } from '../../common/config.ts'
 import { PATHS, keyIn } from '../../domain/diagram/share-key.ts'
 import { actions, topics } from '@chatdraw/people'
 import { CreateDiagramUseCase } from './create-diagram.usecase.ts'
@@ -20,12 +21,14 @@ export class ViewController {
   private readonly create: CreateDiagramUseCase
   private readonly library: IconLibrary
   private readonly icons: IconsUseCase
-  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase, create: CreateDiagramUseCase, library: IconLibrary, icons: IconsUseCase) {
+  private readonly url: string
+  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase, create: CreateDiagramUseCase, library: IconLibrary, icons: IconsUseCase, @Inject(PUBLIC_URL) url: string) {
     this.view = view
     this.renew = renew
     this.create = create
     this.library = library
     this.icons = icons
+    this.url = url
   }
 
   /** Whether this version can start. It does not ask the database, because starting again would not repair that. */
@@ -46,7 +49,7 @@ export class ViewController {
   async show(@Param('key') key: string, @Req() req: Request, @Res() res: ServerResponse) {
     const found = await this.view.open(whoIs(req), key)
     if (!found.ok) return sendReason(res, req.headers['accept-language'], why(found.reason))
-    sendDiagram(res, found.value.doc.meta.title, keyIn(key)!, 'view')
+    sendDiagram(res, found.value.doc.meta, keyIn(key)!, 'view', this.url)
   }
 
   @Get(`${PATHS.view}/:key/picture.svg`)
@@ -86,7 +89,7 @@ export class ViewController {
     // Someone put the key of a view link here.
     if (!found.ok && found.reason === 'view_only') return void res.writeHead(303, { ...SECRET, location: `/${PATHS.view}/${keyIn(key)}` }).end()
     if (!found.ok) return sendReason(res, req.headers['accept-language'], why(found.reason))
-    sendDiagram(res, found.value.doc.meta.title, keyIn(key)!, 'edit')
+    sendDiagram(res, found.value.doc.meta, keyIn(key)!, 'edit', this.url)
   }
 
   @Post(`${PATHS.edit}/:key/renew`)

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { ServerResponse } from 'node:http'
-import { pickLang } from '@chatdraw/core'
+import { pickLang, type Doc } from '@chatdraw/core'
 import type { Access } from '../../domain/diagram/share-key.ts'
 import { words } from './words.ts'
 
@@ -40,12 +40,19 @@ ${REASON}
 
 /** The editor, written by vite.hosted.config.ts of apps/web */
 let editor: string | undefined
+/** What a messenger shows under a link to a diagram. The drawing itself is not in it, because these pictures are kept by others. */
+const card = (title: string, text: string, url: string) => `<meta name="description" content="${text}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${text}">
+<meta property="og:image" content="${url}/live/card.png">
+<meta name="twitter:card" content="summary_large_image">`
 /** The same editor for both links. With the view link everything in it is locked, and the server takes no changes either. */
-export function sendDiagram(res: ServerResponse, title: string, key: string, access: Access) {
+export function sendDiagram(res: ServerResponse, { title, lang }: Doc['meta'], key: string, access: Access, url: string) {
   editor ??= readFileSync(new URL('live/index.html', import.meta.url), 'utf8')
+  const name = escape(title || 'chatdraw')
   const page = editor
     .replace('<html', () => `<html data-access="${access}"`)
-    .replace(/<title>.*?<\/title>/, () => `<title>${escape(title)}</title>`)
-    .replace('<body>', () => `<body><noscript><img src="/d/${key}/picture.svg" alt="${escape(title)}"></noscript>`)
+    .replace(/<title>.*?<\/title>/, () => `<title>${name}</title>\n${card(name, words[lang].drawn, url)}`)
+    .replace('<body>', () => `<body><noscript><img src="/d/${key}/picture.svg" alt="${name}"></noscript>`)
   res.writeHead(200, HTML).end(page)
 }
