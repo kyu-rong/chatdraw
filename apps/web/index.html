@@ -365,18 +365,33 @@
     </dialog>
     <dialog id="share" aria-labelledby="share-title">
       <h1 id="share-title" data-t="share"></h1>
-      <div id="share-view">
-        <h2 data-t="viewLink"></h2>
-        <p data-t="viewLinkWhy"></p>
-        <button class="copy"><code></code><span></span></button>
-      </div>
-      <div id="share-edit">
-        <h2 data-t="editLink"></h2>
-        <p data-t="editLinkWhy"></p>
-        <button class="copy"><code></code><span></span></button>
-      </div>
-      <p id="share-note" role="status"></p>
-      <p data-t="keptFor"></p>
+      <section id="share-view">
+        <div>
+          <i data-sign="eye"></i>
+          <h2 data-t="viewLink"></h2>
+          <button class="primary" autofocus data-t="copyLink"></button>
+        </div>
+        <input readonly hidden data-t-label="viewLink" />
+        <ul>
+          <li><i data-sign="chat"></i><span data-t="viewLinkSees"></span></li>
+          <li><i data-sign="locked"></i><span data-t="viewLinkLocked"></span></li>
+        </ul>
+      </section>
+      <section id="share-edit">
+        <div>
+          <i data-sign="pencil"></i>
+          <h2 data-t="editLink"></h2>
+          <button class="secondary" data-t="copyLink"></button>
+        </div>
+        <input readonly hidden data-t-label="editLink" />
+        <ul>
+          <li><i data-sign="history"></i><span data-t="editLinkCan"></span></li>
+          <li><i data-sign="bot"></i><span data-t="editLinkAi"></span></li>
+          <li><i data-sign="warn"></i><span data-t="editLinkCare"></span></li>
+        </ul>
+      </section>
+      <p><i data-sign="clock"></i><span data-t="keptFor"></span></p>
+      <div id="share-note" role="status"></div>
       <form class="row" method="dialog">
         <button class="secondary" data-t="close"></button>
         <button id="share-renew" class="secondary" type="button" data-t="renew"></button>
