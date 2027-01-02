@@ -11,9 +11,9 @@ English | [한국어](README.ko.md) | [简体中文](README.zh-CN.md)
 
 Ask for a diagram in your own words, then move, rename or delete anything yourself. [See more on the website](https://kyu-rong.github.io/chatdraw/).
 
-![Design concert ticketing on AWS for a million people arriving at once. Keep them in line, never sell a seat twice, and keep selling when the payment provider or a whole region goes down.](docs/images/readme/en.gif)
+![Draw an online shop on AWS that keeps taking orders even if a whole region goes down](docs/images/readme/en.gif)
 
-<sub>Claude Opus 5.6 drew this with high reasoning. Only the time it spent thinking is shortened, and nothing is sped up.</sub>
+<sub>An AI drew this with chatdraw. The recording is shorter than the time it took. Choose more questions to watch on [chatdraw.app](https://chatdraw.app).</sub>
 
 ## Start
 

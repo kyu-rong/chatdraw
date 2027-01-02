@@ -11,9 +11,9 @@
 
 그리고 싶은 것을 말로 설명하면 AI가 그려 줍니다. 아쉬운 부분은 그 자리에서 옮기고, 이름을 바꾸고, 지우면 됩니다. [웹사이트에서 더 보기](https://kyu-rong.github.io/chatdraw/ko/)
 
-![100만 명이 동시에 몰리는 콘서트 예매를 AWS로 설계해 줘. 대기열로 순서를 지키고, 같은 좌석이 두 번 팔리지 않고, 결제사가 멈추거나 리전 하나가 죽어도 예매가 이어져야 해.](docs/images/readme/ko.gif)
+![리전 하나가 통째로 죽어도 주문이 멈추지 않는 쇼핑몰을 AWS로 설계해서 그려 줘](docs/images/readme/ko.gif)
 
-<sub>Claude Opus 5.6이 추론 강도 "높음"으로 실제로 그렸습니다. AI가 생각하는 시간만 줄였고, 빨리 감지 않았습니다.</sub>
+<sub>AI가 chatdraw로 그린 그림이며, 영상은 실제로 걸린 시간보다 짧습니다. [chatdraw.app](https://chatdraw.app)에서 다른 질문도 골라 볼 수 있습니다.</sub>
 
 ## 시작하기
 
