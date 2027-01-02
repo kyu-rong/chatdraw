@@ -66,8 +66,10 @@ header {
   display: flex;
   align-items: center;
   gap: 9px;
+  color: inherit;
   font-weight: 700;
   font-size: 17px;
+  text-decoration: none;
 }
 .brand img {
   width: 26px;
@@ -78,8 +80,14 @@ nav {
   font-size: 15px;
 }
 nav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
   text-decoration: none;
+}
+nav svg {
+  width: 17px;
 }
 nav a:hover {
   color: var(--ink);
