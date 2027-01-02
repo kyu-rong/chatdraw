@@ -41,7 +41,7 @@ A folder can import only from the ones above it. `pnpm lint` checks this.
 - **Only what is saved counts.** An AI's drawing shows while it is being made, and if it cannot be saved, every screen goes back to what is stored.
 - **A migration may only add things.** The last version still runs while the database changes, and comes back if the new one does not work.
 
-`bootstrap` puts the parts together, and `aws/` describes the machine and how a release gets there.
+`bootstrap` puts the parts together, and `aws/` describes the machine and how a release gets there. No key is in this repository. The one that lets CloudFront reach the machine is in AWS, which writes it to the machine. A release signs in to AWS and npm as this workflow on GitHub, so there is no key to store.
 
 ## Built-in chat
 
