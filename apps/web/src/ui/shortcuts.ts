@@ -67,6 +67,7 @@ export type Action =
   | 'home'
   | 'history'
   | 'renew'
+  | 'share'
   | 'pngPicked'
   | 'svg'
   | 'svgPicked'
@@ -78,11 +79,11 @@ export type Action =
   | 'paste'
 
 /** What needs the diagrams or the AI of someone's own computer */
-const own = new Set<Action>(['newDiagram', 'home', 'effort'])
+const own = new Set<Action>(['home', 'effort'])
 /** What changes nothing for others */
-const looking = new Set<Action>(['fit', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'svg', 'command', 'help', 'chat', 'cancel'])
+const looking = new Set<Action>(['fit', 'zoomIn', 'zoomOut', 'zoomReset', 'find', 'png', 'svg', 'command', 'help', 'chat', 'cancel', 'newDiagram', 'share'])
 /** Whether the feature exists here at all */
-export const offered = (action: Action) => (action === 'renew' ? hosted && !locked : !(hosted && own.has(action)))
+export const offered = (action: Action) => (action === 'renew' ? hosted && !locked : action === 'share' ? hosted : !(hosted && own.has(action)))
 export const allowed = (action: Action) => offered(action) && (!locked || looking.has(action))
 
 export const keyOf = (action: Shortcut, index = 0) => (action === 'help' ? '?' : formatForDisplay((shortcuts[action] as RegisterableHotkey[])[index]!))

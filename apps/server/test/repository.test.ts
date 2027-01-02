@@ -36,6 +36,10 @@ for (const [name, repository] of Object.entries(repositories)) {
       assert.equal((await repository!.findByHash(hashes.edit))!.diagram.doc.meta.title, `${round}-${saved.indexOf(true)}`)
     }
 
+    const shared = hashOf(newKey())
+    for (let i = 0; i < 2; i++) await repository!.addViewLink(first.id, shared)
+    assert.equal((await repository!.findByHash(shared))?.access, 'view')
+
     // Two people replace the same link at once.
     const [one, two] = [hashOf(newKey()), hashOf(newKey())]
     const replaced = await Promise.all([one, two].map((to) => repository!.replaceHash(hashes.edit, to)))
@@ -50,6 +54,10 @@ for (const [name, repository] of Object.entries(repositories)) {
       await repository!.keepSaid(first.id, said)
       assert.deepEqual(await repository!.said(first.id), said)
     }
+
+    const odd = [{ text: 'a\0b\ud83dc \\u0000 🍞', reply: '', steps: [] }]
+    await repository!.keepSaid(first.id, odd)
+    if (name === 'postgres') assert.equal((await repository!.said(first.id))[0]!.text, 'abc \\u0000 🍞')
 
     const doc = emptyDoc({ title: 'Opening day' })
     const versions = [

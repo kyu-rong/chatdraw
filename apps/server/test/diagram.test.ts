@@ -65,8 +65,14 @@ test('a drawing that is too large is not saved', async () => {
 test('a new edit link replaces the old one, and the view link stays', async () => {
   const { service, keys, boxes } = await start()
   assert.deepEqual(await service.renewEditKey(keys.view, now), { ok: false, reason: 'view_only' })
+  // Whoever may edit can always hand out the view link, and the view link alone hands out nothing.
+  assert.deepEqual(await service.viewKey(keys.edit, now), { ok: true, value: keys.view })
+  assert.deepEqual(await service.viewKey(keys.view, now), { ok: false, reason: 'view_only' })
   const renewed = await service.renewEditKey(keys.edit, now)
   assert.ok(renewed.ok)
+  const shared = await service.viewKey(renewed.value.key, now)
+  assert.ok(shared.ok && shared.value !== keys.view)
+  assert.deepEqual(await boxes(shared.value), [])
   assert.deepEqual(await service.edit(keys.edit, now, add('thief')), { ok: false, reason: 'not_found' })
   assert.ok((await service.edit(renewed.value.key, now, add('guest'))).ok)
   assert.deepEqual(await boxes(), ['guest'])

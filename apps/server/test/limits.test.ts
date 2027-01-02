@@ -38,8 +38,26 @@ test('a link and its key are the same, and anything else is not looked up', asyn
   assert.equal(looked, 0)
   const look = async () => (looked++, fail('not_found'))
   assert.deepEqual(await limits.open('guesser', key, look), { ok: false, reason: 'slow_down' })
-  assert.equal(looked, 0)
+  // Someone else may share the address, and has a real link.
+  assert.deepEqual(await limits.open('guesser', key, async () => ok('their diagram')), ok('their diagram'))
   assert.deepEqual(await limits.open('someone else', key, look), { ok: false, reason: 'not_found' })
+})
+
+test('everyone who uses Claude on the web shares a few addresses, so those may do more', async () => {
+  const limits = new Limits()
+  const made = (who: string) => {
+    let n = 0
+    while (!limits.created.wait(who) && n < 10_000) (limits.created.add(who), n++)
+    return n
+  }
+  assert.equal(made('203.0.113.7'), 60)
+  assert.equal(made('160.79.106.35'), 960)
+  assert.equal(made('153.61.223.255'), 960)
+  assert.equal(made('160.79.112.1'), 60)
+  assert.equal(made('2001:db8:1:2'), 60)
+
+  const pending = Array.from({ length: 6 }, (_, i) => limits.draw('160.79.106.35', `d${i}`, async () => ok('drawn')))
+  assert.ok((await Promise.all(pending)).every((r) => r.ok))
 })
 
 test('time spent on one diagram stops only that diagram', async () => {

@@ -36,6 +36,9 @@ export class FakeRepository extends DiagramRepository {
     this.links.set(to, link)
     return true
   }
+  async addViewLink(id: string, hash: string) {
+    this.links.set(hash, { id, access: 'view' })
+  }
   async said(id: string) {
     return this.talks.get(id) ?? []
   }

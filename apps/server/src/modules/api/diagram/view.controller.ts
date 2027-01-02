@@ -4,6 +4,7 @@ import { IconLibrary } from '@chatdraw/icons'
 import { inked } from '@chatdraw/core'
 import { PATHS, keyIn } from '../../domain/diagram/share-key.ts'
 import { actions, topics } from '@chatdraw/people'
+import { CreateDiagramUseCase } from './create-diagram.usecase.ts'
 import { IconsUseCase } from './icons.usecase.ts'
 import { PICTURE, SECRET, sendDiagram, sendReason } from './page.ts'
 import { RenewLinkUseCase } from './renew-link.usecase.ts'
@@ -16,11 +17,13 @@ const why = (reason: string) => (reason === 'not_found' ? 'gone' : 'busy')
 export class ViewController {
   private readonly view: ViewDiagramUseCase
   private readonly renew: RenewLinkUseCase
+  private readonly create: CreateDiagramUseCase
   private readonly library: IconLibrary
   private readonly icons: IconsUseCase
-  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase, library: IconLibrary, icons: IconsUseCase) {
+  constructor(view: ViewDiagramUseCase, renew: RenewLinkUseCase, create: CreateDiagramUseCase, library: IconLibrary, icons: IconsUseCase) {
     this.view = view
     this.renew = renew
+    this.create = create
     this.library = library
     this.icons = icons
   }
@@ -29,6 +32,14 @@ export class ViewController {
   @Get('health')
   health() {
     return 'ok'
+  }
+
+  /** An empty diagram for someone who draws by hand. POST, so that a crawler that follows links makes none. */
+  @Post('new')
+  async start(@Req() req: Request, @Res() res: ServerResponse) {
+    const created = await this.create.run(whoIs(req))
+    if (!created.ok) return sendReason(res, req.headers['accept-language'], 'busy')
+    res.writeHead(303, { ...SECRET, location: `/${PATHS.edit}/${created.value.keys.edit}` }).end()
   }
 
   @Get(`${PATHS.view}/:key`)

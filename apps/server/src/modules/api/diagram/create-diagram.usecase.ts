@@ -20,13 +20,14 @@ export class CreateDiagramUseCase {
     this.rooms = rooms
   }
 
-  async run(who: string, input: z.infer<typeof startSchema>) {
+  /** Without input it stays empty, and whoever opens it picks a structure. */
+  async run(who: string, input?: z.infer<typeof startSchema>) {
     if (this.limits.created.wait(who)) return fail('slow_down')
     this.limits.created.add(who)
     const session = new Session(emptyDoc())
-    setUp(session, input, AI)
+    if (input) setUp(session, input, AI)
     const { diagram, keys } = await this.diagrams.create(session.doc, new Date())
-    this.rooms.drawing(diagram)
+    if (input) this.rooms.drawing(diagram)
     return ok({ keys, contents: describe(diagram.doc) })
   }
 }

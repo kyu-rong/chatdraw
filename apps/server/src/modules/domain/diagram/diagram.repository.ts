@@ -14,6 +14,8 @@ export abstract class DiagramRepository {
   abstract save(diagram: Diagram): Promise<boolean>
   /** Gives a link another hash. Returns false if it is not there, also when someone else replaced it first. */
   abstract replaceHash(from: string, to: string): Promise<boolean>
+  /** Nothing changes if it is already there. */
+  abstract addViewLink(id: string, hash: string): Promise<void>
   /** What was asked for a diagram, the oldest first */
   abstract said(id: string): Promise<Said[]>
   /** Replaces all of it. Nothing happens if the diagram is gone. */

@@ -4,7 +4,9 @@ import { MAX_SVG } from '@chatdraw/icons'
 import { z } from 'zod'
 import type { Result } from '../../common/result.ts'
 import { IconsUseCase } from './icons.usecase.ts'
+import { PATHS } from '../../domain/diagram/share-key.ts'
 import { PICTURE, SECRET } from './page.ts'
+import { ShareDiagramUseCase } from './share-diagram.usecase.ts'
 import { VersionsUseCase } from './versions.usecase.ts'
 import { whoIs, type Request } from './who.ts'
 
@@ -30,9 +32,11 @@ function parsed<T>(schema: z.ZodType<T>, given: unknown) {
 export class EditorController {
   private readonly icons: IconsUseCase
   private readonly versions: VersionsUseCase
-  constructor(icons: IconsUseCase, versions: VersionsUseCase) {
+  private readonly share: ShareDiagramUseCase
+  constructor(icons: IconsUseCase, versions: VersionsUseCase, share: ShareDiagramUseCase) {
     this.icons = icons
     this.versions = versions
+    this.share = share
   }
 
   @Get('api/diagrams/:key/icons')
@@ -44,6 +48,12 @@ export class EditorController {
     const { name, svg } = parsed(iconSchema, req.body)
     // Written as JSON, because Nest would send a string as it is.
     return JSON.stringify(valueOf(await this.icons.add(whoIs(req), key, name, svg)))
+  }
+
+  /** Where the view link leads. POST, because it may store one. */
+  @Post('api/diagrams/:key/view-link')
+  async viewLink(@Param('key') key: string, @Req() req: Request) {
+    return { path: `/${PATHS.view}/${valueOf(await this.share.run(whoIs(req), key))}` }
   }
 
   @Get('api/diagrams/:key/versions')
