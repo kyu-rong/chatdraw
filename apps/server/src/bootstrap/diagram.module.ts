@@ -14,6 +14,7 @@ import { UseToolUseCase } from '../modules/api/diagram/use-tool.usecase.ts'
 import { VersionsUseCase } from '../modules/api/diagram/versions.usecase.ts'
 import { ViewController } from '../modules/api/diagram/view.controller.ts'
 import { ViewDiagramUseCase } from '../modules/api/diagram/view-diagram.usecase.ts'
+import { HomeController } from '../modules/api/home/home.controller.ts'
 import { PUBLIC_URL, setting } from '../modules/common/config.ts'
 import { DiagramRepository } from '../modules/domain/diagram/diagram.repository.ts'
 import { DiagramService } from '../modules/domain/diagram/diagram.service.ts'
@@ -28,7 +29,7 @@ const HOUR = 60 * 60 * 1000
 
 /** The one place that knows which storage goes behind the domain */
 @Module({
-  controllers: [EditorController, McpController, ViewController],
+  controllers: [EditorController, HomeController, McpController, ViewController],
   providers: [
     CreateDiagramUseCase,
     IconsUseCase,

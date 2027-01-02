@@ -8,14 +8,14 @@ import { words } from './words.ts'
 export const SECRET = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' }
 /** The words in a picture come from strangers. Even opened on its own, it can run nothing. */
 export const PICTURE = { 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox" }
-const HTML = {
+export const HTML = {
   ...SECRET,
   'content-type': 'text/html; charset=utf-8',
   'content-security-policy':
     "default-src 'none'; img-src 'self' data:; script-src 'self'; connect-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 }
 
-const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+export const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 const REASON = `<style>
   body { margin: 0; min-height: 100vh; display: flex; font: 16px/1.5 system-ui, sans-serif; color: #1f1f1f; background: #fff }
