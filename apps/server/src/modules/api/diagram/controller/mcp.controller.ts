@@ -11,6 +11,7 @@ import { PUBLIC_URL } from '../../../common/config.ts'
 import type { EditFailure } from '../../../domain/diagram/service/diagram.service.ts'
 import type { DrawFailure } from '../../../domain/diagram/gateway/drawer.ts'
 import { PATHS } from '../../../domain/diagram/model/share-key.ts'
+import { Usage } from '../../../domain/usage/service/usage.service.ts'
 import { CreateDiagramUseCase } from '../usecase/create-diagram.usecase.ts'
 import { IconsUseCase } from '../usecase/icons.usecase.ts'
 import { UseToolUseCase } from '../usecase/use-tool.usecase.ts'
@@ -63,12 +64,14 @@ export class McpController {
   private readonly useTool: UseToolUseCase
   private readonly library: IconLibrary
   private readonly icons: IconsUseCase
+  private readonly usage: Usage
   private readonly publicUrl: string
-  constructor(create: CreateDiagramUseCase, useTool: UseToolUseCase, library: IconLibrary, icons: IconsUseCase, @Inject(PUBLIC_URL) publicUrl: string) {
+  constructor(create: CreateDiagramUseCase, useTool: UseToolUseCase, library: IconLibrary, icons: IconsUseCase, usage: Usage, @Inject(PUBLIC_URL) publicUrl: string) {
     this.create = create
     this.useTool = useTool
     this.library = library
     this.icons = icons
+    this.usage = usage
     this.publicUrl = publicUrl
   }
 
@@ -78,6 +81,8 @@ export class McpController {
     // Many calls in one request would get around the limits. MCP dropped this form in 2025.
     if (Array.isArray(req.body))
       return void res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one message at a time.' } }))
+    const { method, params } = (req.body ?? {}) as { method?: unknown; params?: { clientInfo?: { name?: unknown } } }
+    if (method === 'initialize') this.usage.connect(params?.clientInfo?.name)
     const server = this.server(whoIs(req))
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
     res.on('close', () => {

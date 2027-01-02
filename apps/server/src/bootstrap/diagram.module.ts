@@ -20,12 +20,16 @@ import { DiagramRepository } from '../modules/domain/diagram/repository/diagram.
 import { DiagramService } from '../modules/domain/diagram/service/diagram.service.ts'
 import { Drawer } from '../modules/domain/diagram/gateway/drawer.ts'
 import { Versions } from '../modules/domain/diagram/service/versions.service.ts'
+import { UsageRepository } from '../modules/domain/usage/repository/usage.repository.ts'
+import { Usage } from '../modules/domain/usage/service/usage.service.ts'
 import { connect, type Database } from '../modules/infra/database/database.ts'
 import { WorkerDrawer } from '../modules/infra/drawing/worker-drawer.ts'
+import { PrismaUsageRepository } from '../modules/infra/database/repositories/prisma-usage.repository.ts'
 import { PrismaDiagramRepository } from '../modules/infra/database/repositories/prisma-diagram.repository.ts'
 
 const DATABASE = Symbol('DATABASE')
-const HOUR = 60 * 60 * 1000
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
 
 /** The one place that knows which storage goes behind the domain */
 @Module({
@@ -43,13 +47,16 @@ const HOUR = 60 * 60 * 1000
     { provide: PUBLIC_URL, useFactory: () => setting('PUBLIC_URL') },
     { provide: DATABASE, useFactory: () => connect(setting('DATABASE_URL')) },
     { provide: DiagramRepository, useFactory: (db: Database) => new PrismaDiagramRepository(db), inject: [DATABASE] },
+    { provide: UsageRepository, useFactory: (db: Database) => new PrismaUsageRepository(db), inject: [DATABASE] },
+    { provide: Usage, useFactory: (uses: UsageRepository) => new Usage(uses), inject: [UsageRepository] },
     { provide: DiagramService, useFactory: (diagrams: DiagramRepository) => new DiagramService(diagrams), inject: [DiagramRepository] },
     { provide: Versions, useFactory: (diagrams: DiagramRepository) => new Versions(diagrams), inject: [DiagramRepository] },
     { provide: Rooms, useFactory: (diagrams: DiagramRepository) => new Rooms(diagrams), inject: [DiagramRepository] },
     {
       provide: ChangeDiagramUseCase,
-      useFactory: (diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms, versions: Versions) => new ChangeDiagramUseCase(diagrams, drawer, limits, rooms, versions),
-      inject: [DiagramService, Drawer, Limits, Rooms, Versions],
+      useFactory: (diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms, versions: Versions, usage: Usage) =>
+        new ChangeDiagramUseCase(diagrams, drawer, limits, rooms, versions, usage),
+      inject: [DiagramService, Drawer, Limits, Rooms, Versions, Usage],
     },
     { provide: Drawer, useFactory: () => new WorkerDrawer() },
     // Uploaded icons are in the database, not in a folder.
@@ -61,23 +68,29 @@ export class DiagramModule implements OnApplicationBootstrap, OnApplicationShutd
   private readonly diagrams: DiagramService
   private readonly db: Database
   private readonly drawer: Drawer
-  private timer?: NodeJS.Timeout
-  constructor(diagrams: DiagramService, @Inject(DATABASE) db: Database, drawer: Drawer) {
+  private readonly usage: Usage
+  private timers: NodeJS.Timeout[] = []
+  constructor(diagrams: DiagramService, @Inject(DATABASE) db: Database, drawer: Drawer, usage: Usage) {
     this.diagrams = diagrams
     this.db = db
     this.drawer = drawer
+    this.usage = usage
   }
 
   onApplicationBootstrap() {
-    this.timer = setInterval(() => void this.clean(), HOUR)
+    this.timers = [setInterval(() => void this.clean(), HOUR), setInterval(() => void this.count(), MINUTE)]
     return this.clean()
   }
   async onApplicationShutdown() {
-    clearInterval(this.timer)
+    for (const timer of this.timers) clearInterval(timer)
     await this.drawer.close()
+    await this.count()
     await this.db.close()
   }
 
+  private async count() {
+    await this.usage.save().catch((error: Error) => this.logger.error('Failed to save the usage', error.stack))
+  }
   private async clean() {
     try {
       const deleted = await this.diagrams.deleteExpired(new Date())

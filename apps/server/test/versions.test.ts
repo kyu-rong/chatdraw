@@ -8,6 +8,7 @@ import { Diagram } from '../src/modules/domain/diagram/model/diagram.ts'
 import { DiagramService } from '../src/modules/domain/diagram/service/diagram.service.ts'
 import { KEPT_NAMED, KEPT_UNNAMED } from '../src/modules/domain/diagram/model/version.ts'
 import { Versions } from '../src/modules/domain/diagram/service/versions.service.ts'
+import { Usage } from '../src/modules/domain/usage/service/usage.service.ts'
 import { WorkerDrawer } from '../src/modules/infra/drawing/worker-drawer.ts'
 import { FakeRepository } from './fake-repository.ts'
 
@@ -20,7 +21,7 @@ const add = (id: string): Command => ({ type: 'add_node', id, label: id })
 async function start() {
   const repository = new FakeRepository()
   const diagrams = new DiagramService(repository)
-  const change = new ChangeDiagramUseCase(diagrams, drawer, new Limits(), new Rooms(repository), new Versions(repository))
+  const change = new ChangeDiagramUseCase(diagrams, drawer, new Limits(), new Rooms(repository), new Versions(repository), new Usage({ add: async () => {} }))
   const { keys, diagram } = await diagrams.create(emptyDoc(), new Date())
   const draw = (actor: Actor, id: string, options = {}) => change.run('here', keys.edit, actor, ({ doc }, spent) => drawer.submit(doc, [add(id)], actor, spent), options)
   /** Why each version was kept and what is in it, the oldest first */

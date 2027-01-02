@@ -20,6 +20,10 @@
       "model": "ShareLink",
       "namespace": "public"
     },
+    "uses": {
+      "model": "Use",
+      "namespace": "public"
+    },
     "versions": {
       "model": "Version",
       "namespace": "public"
@@ -387,6 +391,57 @@
               "table": "share_links"
             }
           },
+          "Use": {
+            "fields": {
+              "by": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "day": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "times": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "what": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "by": {
+                  "column": "by"
+                },
+                "day": {
+                  "column": "day"
+                },
+                "times": {
+                  "column": "times"
+                },
+                "what": {
+                  "column": "what"
+                }
+              },
+              "namespaceId": "public",
+              "table": "uses"
+            }
+          },
           "Version": {
             "fields": {
               "at": {
@@ -747,6 +802,40 @@
               },
               "uniques": []
             },
+            "uses": {
+              "columns": {
+                "by": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "day": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "times": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "what": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "day",
+                  "what",
+                  "by"
+                ]
+              },
+              "uniques": []
+            },
             "versions": {
               "checks": [
                 {
@@ -865,7 +954,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "10fb3fd5ea7dcc730068cef600ce0653a5ca87b9288749641142e87365b9169e"
+    "storageHash": "01a50adfe063f54cc7db62635ba0f91f0397f808f84e14b99cc824cdd0fb0c89"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

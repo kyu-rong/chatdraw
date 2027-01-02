@@ -81,3 +81,14 @@ model ShareLink {
   @@index([diagramId])
   @@map("share_links")
 }
+
+// How often chatdraw was used, per day in Korea. Kept when a diagram is deleted, and says nothing about what was in it.
+model Use {
+  day   String
+  what  String
+  by    String
+  times Int
+
+  @@id([day, what, by])
+  @@map("uses")
+}
