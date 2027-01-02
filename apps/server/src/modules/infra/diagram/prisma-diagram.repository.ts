@@ -1,12 +1,13 @@
 import { docSchema, type Doc } from '@chatdraw/core'
 import { Diagram } from '../../domain/diagram/diagram.ts'
 import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
+import type { Said } from '../../domain/diagram/said.ts'
 import type { Access } from '../../domain/diagram/share-key.ts'
 import type { Database } from '../database/database.ts'
 
 type Json = Parameters<Database['orm']['public']['Diagram']['create']>[0]['doc']
-/** A drawing is plain JSON, which its type does not say. */
-const json = (doc: Doc) => doc as unknown as Json
+/** Drawings and requests are plain JSON, which their types do not say. */
+const json = (doc: Doc | Said[]) => doc as unknown as Json
 
 export class PrismaDiagramRepository extends DiagramRepository {
   private readonly db: Database
@@ -37,6 +38,13 @@ export class PrismaDiagramRepository extends DiagramRepository {
 
   async replaceHash(from: string, to: string) {
     return (await this.db.orm.public.ShareLink.where({ hash: from }).updateFirst({ hash: to })) !== null
+  }
+
+  async said(id: string) {
+    return ((await this.db.orm.public.Conversation.where({ diagramId: id }).first())?.said ?? []) as unknown as Said[]
+  }
+  async keepSaid(id: string, said: Said[]) {
+    await this.db.orm.public.Conversation.upsert({ create: { diagramId: id, said: json(said) }, update: { said: json(said) }, conflictOn: ['diagramId'] })
   }
 
   async deleteExpired(now: Date) {

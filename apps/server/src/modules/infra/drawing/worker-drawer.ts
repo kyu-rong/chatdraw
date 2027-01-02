@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads'
-import { CommandError, type Doc } from '@chatdraw/core'
+import { CommandError, type Actor, type Command, type Doc, type DrawStep } from '@chatdraw/core'
 import { fail, ok, type Result } from '../../common/result.ts'
 import { Drawer, type DrawFailure, type Spent } from '../../domain/diagram/drawer.ts'
 import type { Job, Outcome } from './drawing.worker.ts'
@@ -30,8 +30,12 @@ export class WorkerDrawer extends Drawer {
   }
 
   async edit(doc: Doc, tool: string, input: unknown, spent: Spent) {
-    const drawn = (await this.run({ kind: 'edit', doc, tool, input }, spent)) as Result<{ doc?: Doc; answer: unknown }, DrawFailure>
+    const drawn = (await this.run({ kind: 'edit', doc, tool, input }, spent)) as Result<{ doc?: Doc; answer: { told: unknown; steps: DrawStep[] } }, DrawFailure>
     return drawn.ok ? ok({ doc: drawn.value.doc ?? doc, answer: drawn.value.answer }) : drawn
+  }
+  async submit(doc: Doc, commands: Command[], actor: Actor, spent: Spent) {
+    const drawn = (await this.run({ kind: 'submit', doc, commands, actor }, spent)) as Result<{ doc?: Doc }, DrawFailure>
+    return drawn.ok ? ok({ doc: drawn.value.doc ?? doc, answer: undefined }) : drawn
   }
   async picture(doc: Doc) {
     return (await this.run({ kind: 'picture', doc })) as Result<string, DrawFailure>

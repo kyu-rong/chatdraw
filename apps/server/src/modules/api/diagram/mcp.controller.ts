@@ -37,6 +37,20 @@ const FAILURES: Record<EditFailure | DrawFailure | 'slow_down', string> = {
 }
 
 const diagram = z.string().max(300).describe('The editLink that create_diagram returned, or the one that the user pasted')
+/** Only the AI knows whether it will change what it reads, and people who look at the diagram want to know. */
+const changing = z
+  .boolean()
+  .describe('Whether you are going to change the diagram next. Everyone who looks at it then sees that you are working on it. false if you only read it, for example to answer a question')
+const said = {
+  request: z
+    .string()
+    .min(1)
+    .max(2000)
+    .describe(
+      "The user's request, verbatim. If you need several calls for one request, repeat it exactly so that one undo covers them all. Everyone who has a link to the diagram can read it, so leave out passwords and the like.",
+    ),
+  reply: z.string().max(1000).describe('What you tell the user about this change, in their language, in one or two sentences. It is shown under the request, next to the diagram.'),
+}
 const [getDiagram, searchIcons, editDiagram] = ['get_diagram', 'search_icons', 'edit_diagram'].map((name) => agentTools.find((t) => t.name === name)!)
 
 @Controller('mcp')
@@ -88,7 +102,7 @@ export class McpController {
     })
     add(searchIcons!.name, searchIcons!.description, searchIcons!.input.shape, true, async ({ queries }: { queries: string[] }) => Object.fromEntries(queries.map((q) => [q, this.icons.search(q)])))
     for (const tool of [getDiagram!, editDiagram!]) {
-      add(tool.name, tool.description, { ...tool.input.shape, diagram }, tool.readOnly, async (input: { diagram: string }) => {
+      add(tool.name, tool.description, { ...tool.input.shape, diagram, ...(tool.readOnly ? { changing } : said) }, tool.readOnly, async (input: { diagram: string }) => {
         const result = await this.useTool.run(who, tool, input)
         if (!result.ok) throw new CommandError(FAILURES[result.reason])
         return result.value

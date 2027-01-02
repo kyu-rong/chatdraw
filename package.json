@@ -11,7 +11,7 @@
     "types": "vp lint --type-check -A all",
     "test": "node --test '{apps,packages}/*/test/*.test.ts'",
     "build": "vp build apps/web && vp -C packages/cli pack && cp README.md LICENSE packages/cli/",
-    "server:build": "vp -C apps/server pack",
+    "server:build": "vp -C apps/server pack && vp build apps/web --config apps/web/vite.hosted.config.ts",
     "docs:dev": "vp -C apps/docs exec vitepress dev",
     "docs:build": "vp -C apps/docs exec vitepress build",
     "smoke": "node packages/cli/smoke.ts",

@@ -40,8 +40,11 @@ export class Session {
   private undone: Entry[] = []
   private listeners = new Set<(change: Change) => void>()
 
-  constructor(doc: Doc) {
+  private kept: number
+
+  constructor(doc: Doc, kept = 200) {
     this.doc = doc
+    this.kept = kept
   }
 
   subscribe(listener: (change: Change) => void) {
@@ -95,10 +98,12 @@ export class Session {
     }
   }
 
-  /** Replaces the whole diagram with a stored one. Like any other change, it can be undone in one step. */
-  restore(actor: Actor, doc: Doc) {
-    this.record(actor, this.doc, doc)
-    this.commit(actor, doc)
+  /** Replaces the whole diagram, with a stored one or with what came out of a change made elsewhere. Like any other change, it can be undone in one step. */
+  restore(actor: Actor, doc: Doc, options: { request?: string; txId?: string } = {}) {
+    // What stayed the same is shared with the diagram before, so that the history takes little memory.
+    const after = applyPatches(this.doc, diff(this.doc, doc))
+    this.record(actor, this.doc, after, options.request)
+    this.commit(actor, after, options.txId)
   }
 
   private record(actor: Actor, before: Doc, after: Doc, request?: string): Entry {
@@ -108,8 +113,8 @@ export class Session {
     const entry = continues ? last : { actor, request, before, after }
     entry.after = after
     if (!continues) this.done.push(entry)
-    // ponytail: keeps only the latest 200 entries. Switch to a patch log if a longer history is needed.
-    if (this.done.length > 200) this.done.shift()
+    // ponytail: keeps only the latest entries. Switch to a patch log if a longer history is needed.
+    if (this.done.length > this.kept) this.done.shift()
     this.undone = this.undone.filter((e) => !owns(actor, e))
     return entry
   }

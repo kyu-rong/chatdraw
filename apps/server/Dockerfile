@@ -3,8 +3,8 @@ FROM node:24-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 COPY . .
-RUN pnpm install --frozen-lockfile --filter @chatdraw/server... --filter chatdraw-workspace
-RUN pnpm exec vp -C apps/server pack
+RUN pnpm install --frozen-lockfile --filter @chatdraw/server... --filter @chatdraw/web... --filter chatdraw-workspace
+RUN pnpm server:build
 RUN pnpm --filter @chatdraw/server deploy --prod --legacy /app
 
 FROM node:24-alpine

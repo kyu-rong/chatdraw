@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "conversations": {
+      "model": "Conversation",
+      "namespace": "public"
+    },
     "diagrams": {
       "model": "Diagram",
       "namespace": "public"
@@ -32,6 +36,54 @@
           }
         },
         "models": {
+          "Conversation": {
+            "fields": {
+              "diagramId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "said": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "diagram": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "diagramId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Diagram",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "diagramId": {
+                  "column": "diagram_id"
+                },
+                "said": {
+                  "column": "said"
+                }
+              },
+              "namespaceId": "public",
+              "table": "conversations"
+            }
+          },
           "Diagram": {
             "fields": {
               "createdAt": {
@@ -89,6 +141,22 @@
                 },
                 "to": {
                   "model": "ShareLink",
+                  "namespace": "public"
+                }
+              },
+              "said": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "diagramId"
+                  ]
+                },
+                "to": {
+                  "model": "Conversation",
                   "namespace": "public"
                 }
               }
@@ -188,6 +256,49 @@
       "public": {
         "entries": {
           "table": {
+            "conversations": {
+              "columns": {
+                "diagram_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "said": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "primaryKey": true
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "diagram_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "conversations"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "diagrams"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "diagram_id"
+                ]
+              },
+              "uniques": []
+            },
             "diagrams": {
               "columns": {
                 "created_at": {
@@ -329,7 +440,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8f517d8c8816884fcd49a13db7ae2e518af6cb2396deb2383cc6b900ee93041a"
+    "storageHash": "8413dfa1ad2b12fdeaa9dfed35dfcc44e7d955d8e7e5c24f82d8a09715d6a30c"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

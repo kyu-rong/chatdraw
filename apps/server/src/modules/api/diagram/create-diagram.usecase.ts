@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import { fail, ok } from '../../common/result.ts'
 import { DiagramService } from '../../domain/diagram/diagram.service.ts'
 import { Limits } from './limits.ts'
+import { Rooms } from './rooms.ts'
 
 const AI: Actor = { kind: 'agent', id: 'mcp', name: 'AI' }
 
@@ -12,9 +13,11 @@ const AI: Actor = { kind: 'agent', id: 'mcp', name: 'AI' }
 export class CreateDiagramUseCase {
   private readonly diagrams: DiagramService
   private readonly limits: Limits
-  constructor(diagrams: DiagramService, limits: Limits) {
+  private readonly rooms: Rooms
+  constructor(diagrams: DiagramService, limits: Limits, rooms: Rooms) {
     this.diagrams = diagrams
     this.limits = limits
+    this.rooms = rooms
   }
 
   async run(who: string, input: z.infer<typeof startSchema>) {
@@ -23,6 +26,7 @@ export class CreateDiagramUseCase {
     const session = new Session(emptyDoc())
     setUp(session, input, AI)
     const { diagram, keys } = await this.diagrams.create(session.doc, new Date())
+    this.rooms.drawing(diagram)
     return ok({ keys, contents: describe(diagram.doc) })
   }
 }

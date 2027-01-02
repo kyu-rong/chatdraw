@@ -103,6 +103,8 @@ export type ClientMessage =
 
 /** The connection closes with this code when the file was made by a newer chatdraw. */
 export const NEWER_FILE = 4001
+/** The hosted server closes with this code when the link leads nowhere anymore. */
+export const GONE = 4004
 
 export type ServerMessage =
   | { type: 'welcome'; self: Actor; doc: Doc; seq: number }
@@ -110,6 +112,8 @@ export type ServerMessage =
   | { type: 'reject'; txId: string; message: string }
   | { type: 'cursor'; actor: Actor; x: number; y: number }
   | { type: 'leave'; actor: Actor }
+  /** From the hosted server: an AI has read the diagram and is about to change it. */
+  | { type: 'drawing' }
   /** Replaces everything from index from to the end with items. */
   | { type: 'chat'; from: number; items: ChatItem[]; busy: boolean }
 

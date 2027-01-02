@@ -1,31 +1,4 @@
-@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-@import '@fontsource/gaegu/400.css';
-@import '@fontsource/gaegu/700.css';
-@import '@fontsource/gowun-batang/400.css';
-@import '@fontsource/gowun-batang/700.css';
-@import '@fontsource/gowun-dodum/400.css';
-@import '@fontsource/jua/400.css';
-/* The css of the package bundles formats that are not used, so only the needed files are picked. */
-@font-face {
-  font-family: D2Coding;
-  font-weight: 400;
-  src: url('@fontsource/d2coding/files/d2coding-korean-400-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: D2Coding;
-  font-weight: 700;
-  src: url('@fontsource/d2coding/files/d2coding-korean-700-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: Galmuri11;
-  font-weight: 400;
-  src: url('galmuri/dist/Galmuri11.woff2') format('woff2');
-}
-@font-face {
-  font-family: Galmuri11;
-  font-weight: 700;
-  src: url('galmuri/dist/Galmuri11-Bold.woff2') format('woff2');
-}
+@import './fonts.css';
 
 :root {
   --ink: #1c1c1c;
@@ -223,6 +196,7 @@ header > button {
   font-size: 16px;
   line-height: 1.6;
   text-align: center;
+  text-wrap: balance;
   white-space: pre-line;
 }
 body:has(#status.unopened) :is(canvas, nav, #hint) {
@@ -1925,5 +1899,161 @@ html:has(.home) {
   }
   .home h1 {
     display: none;
+  }
+}
+
+/* Someone is changing the diagram: one color flows around it and fades toward the middle, so that the drawing stays readable. */
+@property --turn {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+#stage {
+  --flow: #2f5fe0, #bcccf5, #2f5fe0, #bcccf5, #2f5fe0;
+}
+#stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: conic-gradient(from var(--turn), var(--flow));
+  opacity: 0;
+  transition: opacity 0.6s;
+  --deep: clamp(70px, 16vmin, 150px);
+  --fade: #000, rgb(0 0 0 / 0.55) calc(var(--deep) * 0.25), rgb(0 0 0 / 0.18) calc(var(--deep) * 0.6), transparent var(--deep);
+  mask: linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)), linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+}
+#stage.working {
+  animation: flow 9s linear infinite;
+}
+#stage.working::before {
+  opacity: 0.6;
+  animation: breathe 3s ease-in-out infinite;
+}
+#working {
+  position: absolute;
+  bottom: 28px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 99px;
+  background: #2f5fe0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 22px rgb(47 95 224 / 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: 0.3s;
+}
+#working.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+#working i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: breathe 0.9s ease-in-out infinite;
+}
+@keyframes flow {
+  to {
+    --turn: 360deg;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #working,
+  #working i,
+  #stage.working,
+  #stage::before,
+  #stage.working::before {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Behind a view link every tool is there, but locked. */
+#locked,
+[data-access='view'] nav [data-action='lock'],
+[data-access='view'] #empty > :not(#nothing-yet),
+html:not([data-access='view']) #nothing-yet,
+html:not([data-access='edit']) #chat-own {
+  display: none;
+}
+/* What an AI is about to draw goes here. */
+.working #empty {
+  visibility: hidden;
+}
+#chat-hello {
+  text-wrap: balance;
+}
+/* Korean breaks between words. Chinese has no spaces, so it must break anywhere. */
+:is(#chat-hello, #status):lang(ko) {
+  word-break: keep-all;
+}
+[data-access='view'] #locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#locked svg {
+  width: 16px;
+  height: 16px;
+}
+[data-access='view'] :is(header, #view-tools, #menu) button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+#chat-own {
+  margin: 0 12px 12px;
+}
+#renew {
+  width: min(420px, calc(100vw - 24px));
+  padding: 20px;
+}
+#renew h1 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+#renew p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+#renew .row {
+  display: flex;
+  gap: 8px;
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .chat #locked span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #locked span {
+    display: none;
+  }
+  #working {
+    bottom: 84px;
   }
 }

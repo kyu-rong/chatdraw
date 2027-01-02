@@ -1,11 +1,14 @@
 import { Diagram } from '../src/modules/domain/diagram/diagram.ts'
 import { DiagramRepository } from '../src/modules/domain/diagram/diagram.repository.ts'
+import type { Said } from '../src/modules/domain/diagram/said.ts'
 import type { Access } from '../src/modules/domain/diagram/share-key.ts'
 
 /** Keeps diagrams in memory. repository.test.ts runs the same checks on this and on the real one. */
 export class FakeRepository extends DiagramRepository {
   private diagrams = new Map<string, Diagram>()
   private links = new Map<string, { id: string; access: Access }>()
+
+  private talks = new Map<string, Said[]>()
 
   async create(diagram: Diagram, hashes: Record<Access, string>) {
     this.diagrams.set(diagram.id, diagram)
@@ -27,6 +30,12 @@ export class FakeRepository extends DiagramRepository {
     this.links.delete(from)
     this.links.set(to, link)
     return true
+  }
+  async said(id: string) {
+    return this.talks.get(id) ?? []
+  }
+  async keepSaid(id: string, said: Said[]) {
+    if (this.diagrams.has(id)) this.talks.set(id, said)
   }
   async deleteExpired(now: Date) {
     const old = [...this.diagrams.values()].filter((d) => d.isExpired(now))

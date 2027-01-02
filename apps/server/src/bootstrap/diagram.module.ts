@@ -1,9 +1,12 @@
 import { Inject, Logger, Module, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common'
 import { IconLibrary } from '@chatdraw/icons'
+import { ChangeDiagramUseCase } from '../modules/api/diagram/change-diagram.usecase.ts'
 import { CreateDiagramUseCase } from '../modules/api/diagram/create-diagram.usecase.ts'
 import { McpController } from '../modules/api/diagram/mcp.controller.ts'
 import { Limits } from '../modules/api/diagram/limits.ts'
 import { RenewLinkUseCase } from '../modules/api/diagram/renew-link.usecase.ts'
+import { Rooms } from '../modules/api/diagram/rooms.ts'
+import { Sockets } from '../modules/api/diagram/sockets.ts'
 import { UseToolUseCase } from '../modules/api/diagram/use-tool.usecase.ts'
 import { ViewController } from '../modules/api/diagram/view.controller.ts'
 import { ViewDiagramUseCase } from '../modules/api/diagram/view-diagram.usecase.ts'
@@ -25,12 +28,19 @@ const HOUR = 60 * 60 * 1000
     CreateDiagramUseCase,
     Limits,
     RenewLinkUseCase,
+    Sockets,
     UseToolUseCase,
     ViewDiagramUseCase,
     { provide: PUBLIC_URL, useFactory: () => setting('PUBLIC_URL') },
     { provide: DATABASE, useFactory: () => connect(setting('DATABASE_URL')) },
     { provide: DiagramRepository, useFactory: (db: Database) => new PrismaDiagramRepository(db), inject: [DATABASE] },
     { provide: DiagramService, useFactory: (diagrams: DiagramRepository) => new DiagramService(diagrams), inject: [DiagramRepository] },
+    { provide: Rooms, useFactory: (diagrams: DiagramRepository) => new Rooms(diagrams), inject: [DiagramRepository] },
+    {
+      provide: ChangeDiagramUseCase,
+      useFactory: (diagrams: DiagramService, drawer: Drawer, limits: Limits, rooms: Rooms) => new ChangeDiagramUseCase(diagrams, drawer, limits, rooms),
+      inject: [DiagramService, Drawer, Limits, Rooms],
+    },
     { provide: Drawer, useFactory: () => new WorkerDrawer() },
     // Nobody has icons of their own here.
     { provide: IconLibrary, useFactory: () => new IconLibrary('/nonexistent') },

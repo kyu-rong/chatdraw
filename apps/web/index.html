@@ -16,9 +16,11 @@
         <h1 data-t="emptyTitle"></h1>
         <p data-t="emptyAbout"></p>
         <div id="structures" role="group" data-t-label="emptyTitle"></div>
+        <p id="nothing-yet" data-t="nothingYet"></p>
         <p id="empty-manual"></p>
         <button id="tools-open" data-t="useClaudeCode"></button>
       </section>
+      <div id="working" role="status"><i></i><span data-t="aiEditing"></span></div>
     </main>
     <header>
       <div id="file">
@@ -28,6 +30,7 @@
         <span id="status" role="status"></span>
       </div>
       <nav class="card" data-t-label="tools">
+        <span id="locked"><span data-t="viewOnly"></span></span>
         <button data-action="lock" data-compact data-t-label="lock" aria-pressed="false"></button>
         <span class="divider"></span>
         <button data-action="hand" data-tool data-compact data-t-label="hand" aria-pressed="false"></button>
@@ -59,6 +62,7 @@
       <button data-action="svg"><span data-t="svg"></span></button>
       <button data-action="find"><span data-t="find"></span></button>
       <button data-action="help"><span data-t="help"></span></button>
+      <button data-action="renew"><span data-t="renew"></span></button>
       <button data-action="clear"><span data-t="clear"></span></button>
     </div>
     <div id="themes" class="card" popover role="group" data-t-label="theme"></div>
@@ -243,6 +247,7 @@
         <p data-t="keyStorage"></p>
         <button id="chat-keys-close" class="secondary" type="button" data-t="close"></button>
       </form>
+      <button id="chat-own" class="secondary" data-t="useClaudeCode"></button>
       <form id="chat-form">
         <p id="chat-target" hidden>
           <span></span>
@@ -356,6 +361,14 @@
           <button class="copy"><code id="ask"></code><span></span></button>
         </li>
       </ol>
+    </dialog>
+    <dialog id="renew" aria-labelledby="renew-title">
+      <h1 id="renew-title" data-t="renew"></h1>
+      <p data-t="renewWhy"></p>
+      <form class="row" method="post">
+        <button class="primary" data-t="renewGo"></button>
+        <button class="secondary" formmethod="dialog" data-t="close"></button>
+      </form>
     </dialog>
     <dialog id="link" data-t-label="link">
       <form method="dialog">

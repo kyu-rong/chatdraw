@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8f517d8c8816884fcd49a13db7ae2e518af6cb2396deb2383cc6b900ee93041a'>;
+  StorageHashBase<'8413dfa1ad2b12fdeaa9dfed35dfcc44e7d955d8e7e5c24f82d8a09715d6a30c'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -337,6 +337,12 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Conversation = {
+    diagramId: FieldOutputTypes['public']['Conversation']['diagramId'];
+    said: FieldOutputTypes['public']['Conversation']['said'];
+    diagram: public_Diagram;
+    readonly [RelationKeys]?: 'diagram';
+  };
   export type public_Diagram = {
     createdAt: FieldOutputTypes['public']['Diagram']['createdAt'];
     doc: FieldOutputTypes['public']['Diagram']['doc'];
@@ -344,7 +350,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['Diagram']['id'];
     revision: FieldOutputTypes['public']['Diagram']['revision'];
     links: public_ShareLink[];
-    readonly [RelationKeys]?: 'links';
+    said: public_Conversation | null;
+    readonly [RelationKeys]?: 'links' | 'said';
   };
   export type public_ShareLink = {
     access: FieldOutputTypes['public']['ShareLink']['access'];
@@ -357,6 +364,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    Conversation: Models.public_Conversation;
     Diagram: Models.public_Diagram;
     ShareLink: Models.public_ShareLink;
   };
@@ -380,6 +388,39 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly conversations: {
+              columns: {
+                readonly diagram_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly said: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['diagram_id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'conversations';
+                    readonly columns: readonly ['diagram_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diagrams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly diagrams: {
               columns: {
                 readonly created_at: {
@@ -491,6 +532,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly conversations: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Conversation';
+    };
     readonly diagrams: { readonly namespace: 'public' & NamespaceId; readonly model: 'Diagram' };
     readonly share_links: {
       readonly namespace: 'public' & NamespaceId;
@@ -501,6 +546,40 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Conversation: {
+            readonly fields: {
+              readonly diagramId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly said: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+            };
+            readonly relations: {
+              readonly diagram: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Diagram';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['diagramId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'conversations';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly diagramId: { readonly column: 'diagram_id' };
+                readonly said: { readonly column: 'said' };
+              };
+            };
+          };
           readonly Diagram: {
             readonly fields: {
               readonly createdAt: {
@@ -539,6 +618,18 @@ type ContractBase = Omit<
                   readonly model: 'ShareLink';
                 };
                 readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['diagramId'];
+                };
+              };
+              readonly said: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Conversation';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['diagramId'];

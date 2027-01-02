@@ -1,22 +1,35 @@
 import { Injectable } from '@nestjs/common'
+import type { Actor } from '@chatdraw/core'
 import type { AgentTool } from '@chatdraw/tools'
-import { DiagramService } from '../../domain/diagram/diagram.service.ts'
+import { ok } from '../../common/result.ts'
 import { Drawer } from '../../domain/diagram/drawer.ts'
-import { Limits } from './limits.ts'
+import { withoutLinks } from '../../domain/diagram/said.ts'
+import { ChangeDiagramUseCase } from './change-diagram.usecase.ts'
+import { Rooms } from './rooms.ts'
+
+/** Whose AI it is stays unknown, so everyone who may edit can undo what it did. */
+const AI: Actor = { kind: 'agent', id: 'mcp', name: 'AI' }
 
 /** Runs one of the tools that every chatdraw shares on a stored diagram, and saves what it changed. */
 @Injectable()
 export class UseToolUseCase {
-  private readonly diagrams: DiagramService
+  private readonly change: ChangeDiagramUseCase
   private readonly drawer: Drawer
-  private readonly limits: Limits
-  constructor(diagrams: DiagramService, drawer: Drawer, limits: Limits) {
-    this.diagrams = diagrams
+  private readonly rooms: Rooms
+  constructor(change: ChangeDiagramUseCase, drawer: Drawer, rooms: Rooms) {
+    this.change = change
     this.drawer = drawer
-    this.limits = limits
+    this.rooms = rooms
   }
 
-  run(who: string, tool: AgentTool, input: { diagram: string }) {
-    return this.limits.open(who, input.diagram, (key) => this.diagrams.edit(key, new Date(), ({ id, doc }) => this.limits.draw(who, id, (spent) => this.drawer.edit(doc, tool.name, input, spent))))
+  async run(who: string, tool: AgentTool, input: { diagram: string; changing?: boolean; request?: string; reply?: string }) {
+    const { diagram, changing = true, request, reply = '' } = input
+    const done = await this.change.run(who, diagram, AI, (doc, spent) => this.drawer.edit(doc, tool.name, input, spent), {
+      // The AI reads a diagram before it changes it, and then thinks for a while. That is what people wait for.
+      changing,
+      ...(request && { request }),
+      after: (id, room, { steps }) => this.rooms.say(id, room, { text: withoutLinks(request ?? ''), reply: withoutLinks(reply), steps }),
+    })
+    return done.ok ? ok(done.value.told) : done
   }
 }

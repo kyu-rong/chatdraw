@@ -33,29 +33,29 @@ export class DiagramService {
 
   /**
    * Runs draw on the stored diagram and saves what comes out. If someone else saved in between, it draws again on top of their work, so neither is lost.
-   * If draw returns the same doc, nothing is saved.
+   * If draw returns the same doc, nothing is saved and there is no changed diagram.
    */
-  async edit<T, F extends string>(key: string, now: Date, draw: (diagram: Diagram) => Promise<Result<{ doc: Doc; answer: T }, F>>): Promise<Result<T, EditFailure | F>> {
+  async edit<T, F extends string>(key: string, now: Date, draw: (diagram: Diagram) => Promise<Result<{ doc: Doc; answer: T }, F>>): Promise<Result<{ answer: T; changed?: Diagram }, EditFailure | F>> {
     for (let i = 0; i < TRIES; i++) {
       const opened = await this.open(key, 'edit', now)
       if (!opened.ok) return opened
       const drawn = await draw(opened.value)
       if (!drawn.ok) return drawn
       const { doc, answer } = drawn.value
-      if (doc === opened.value.doc) return ok(answer)
+      if (doc === opened.value.doc) return ok({ answer })
       const changed = opened.value.change(doc, now)
       if (!changed.ok) return changed
-      if (await this.diagrams.save(changed.value)) return ok(answer)
+      if (await this.diagrams.save(changed.value)) return ok({ answer, changed: changed.value })
     }
     return fail('busy')
   }
 
   /** Replaces the edit link, so that nobody can use the old one anymore. The view link stays. */
-  async renewEditKey(key: string, now: Date): Promise<Result<string, OpenFailure>> {
+  async renewEditKey(key: string, now: Date): Promise<Result<{ key: string; diagram: Diagram }, OpenFailure>> {
     const opened = await this.open(key, 'edit', now)
     if (!opened.ok) return opened
     const next = newKey()
-    return (await this.diagrams.replaceHash(hashOf(key), hashOf(next))) ? ok(next) : fail('not_found')
+    return (await this.diagrams.replaceHash(hashOf(key), hashOf(next))) ? ok({ key: next, diagram: opened.value }) : fail('not_found')
   }
 
   deleteExpired(now: Date) {
