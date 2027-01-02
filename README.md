@@ -25,7 +25,7 @@ claude mcp add --scope user --transport http chatdraw https://chatdraw.app/mcp
 
 For Codex, ChatGPT, Cursor and others, [chatdraw.app](https://chatdraw.app) shows what to do. Then ask for a diagram. Your AI answers with a link where you can edit and share it. There is nothing to install and no account.
 
-Anyone who has the link can see the diagram, and it is deleted 30 days after its last change. If it may not leave your computer, run `npx chatdraw` [there instead](https://kyu-rong.github.io/chatdraw/local).
+Anyone who has the link can see the diagram, and it is deleted 30 days after its last change. If it may not leave your computer, [run chatdraw there](https://kyu-rong.github.io/chatdraw/local) with `npx chatdraw`.
 
 ## Why chatdraw
 
