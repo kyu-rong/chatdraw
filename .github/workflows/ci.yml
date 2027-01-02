@@ -15,24 +15,35 @@ concurrency:
 # Actions are fixed to a commit, because a tag can be moved to other code.
 jobs:
   # Each check is reported on its own, so the PR shows what failed. They run in parallel, so the total time is that of the slowest one.
+  # A name starts with what is checked. "all" is the whole repository. The rules for main on GitHub list these names.
   verify:
-    name: ${{ matrix.task }}
+    name: '${{ matrix.of }}: ${{ matrix.name || matrix.task }}'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
         include:
-          - task: format
-          - task: lint
+          - of: all
+            task: format
+          - of: all
+            task: lint
             args: --format github
-          - task: types
+          - of: all
+            task: types
             args: --format github
-          - task: test
-          - task: build
-          - task: server:build
-          - task: docs:build
-          - task: smoke
+          - of: all
+            task: test
+          - of: npx
+            task: build
+          - of: server
+            name: build
+            task: server:build
+          - of: docs
+            name: build
+            task: docs:build
+          - of: npx
+            task: smoke
             before: vpr build
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +60,7 @@ jobs:
 
   # The hosted server with a real database. The other tests run without one.
   server:
-    name: server
+    name: 'server: test with Postgres'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     services:
@@ -77,7 +88,7 @@ jobs:
 
   # Stops a PR that adds a package with a known vulnerability.
   dependencies:
-    name: dependencies
+    name: 'all: dependencies'
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
