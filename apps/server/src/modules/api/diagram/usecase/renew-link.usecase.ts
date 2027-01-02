@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
-import { DiagramService } from '../../domain/diagram/diagram.service.ts'
-import { Limits } from './limits.ts'
-import { Rooms } from './rooms.ts'
+import { DiagramService } from '../../../domain/diagram/service/diagram.service.ts'
+import { Limits } from '../limit/limits.ts'
+import { Rooms } from '../live/rooms.ts'
 
 @Injectable()
 export class RenewLinkUseCase {

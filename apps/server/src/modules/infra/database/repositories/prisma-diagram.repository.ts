@@ -1,11 +1,11 @@
 import { docSchema, type Doc } from '@chatdraw/core'
-import { Diagram } from '../../domain/diagram/diagram.ts'
-import { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
-import type { OwnIcon } from '../../domain/diagram/icon.ts'
-import type { Said } from '../../domain/diagram/said.ts'
-import type { Access } from '../../domain/diagram/share-key.ts'
-import type { Version } from '../../domain/diagram/version.ts'
-import type { Database } from '../database/database.ts'
+import { Diagram } from '../../../domain/diagram/model/diagram.ts'
+import { DiagramRepository } from '../../../domain/diagram/repository/diagram.repository.ts'
+import type { OwnIcon } from '../../../domain/diagram/model/icon.ts'
+import type { Said } from '../../../domain/diagram/model/said.ts'
+import type { Access } from '../../../domain/diagram/model/share-key.ts'
+import type { Version } from '../../../domain/diagram/model/version.ts'
+import type { Database } from '../database.ts'
 
 type Json = Parameters<Database['orm']['public']['Diagram']['create']>[0]['doc']
 /**

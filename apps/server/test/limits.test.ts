@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { CommandError, emptyDoc } from '@chatdraw/core'
-import { Limits } from '../src/modules/api/diagram/limits.ts'
-import { whoIs } from '../src/modules/api/diagram/who.ts'
+import { Limits } from '../src/modules/api/diagram/limit/limits.ts'
+import { whoIs } from '../src/modules/api/diagram/limit/who.ts'
 import { Limiter } from '../src/modules/common/limiter.ts'
 import { fail, ok } from '../src/modules/common/result.ts'
-import { keyIn, newKey } from '../src/modules/domain/diagram/share-key.ts'
+import { keyIn, newKey } from '../src/modules/domain/diagram/model/share-key.ts'
 import { WorkerDrawer } from '../src/modules/infra/drawing/worker-drawer.ts'
 
 const drawer = new WorkerDrawer({ threads: 1, longest: 1500, most: 3 })

@@ -1,5 +1,5 @@
 import type { Doc } from '@chatdraw/core'
-import { fail, ok, type Result } from '../../common/result.ts'
+import { fail, ok, type Result } from '../../../common/result.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 /** Days that a diagram stays after its last change */

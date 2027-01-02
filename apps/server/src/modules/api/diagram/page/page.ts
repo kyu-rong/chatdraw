@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { ServerResponse } from 'node:http'
 import { pickLang, type Doc } from '@chatdraw/core'
-import type { Access } from '../../domain/diagram/share-key.ts'
+import type { Access } from '../../../domain/diagram/model/share-key.ts'
 import { words } from './words.ts'
 
 /** The link is the only key, so it must not end up in a search engine, a cache or another website. */

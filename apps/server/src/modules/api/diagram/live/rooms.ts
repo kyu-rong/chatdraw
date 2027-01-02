@@ -1,9 +1,9 @@
 import type { OnApplicationShutdown } from '@nestjs/common'
 import { Session, type Actor, type ChatItem, type ServerMessage } from '@chatdraw/core'
-import type { Diagram } from '../../domain/diagram/diagram.ts'
-import type { DiagramRepository } from '../../domain/diagram/diagram.repository.ts'
-import { addSaid, type Said } from '../../domain/diagram/said.ts'
-import type { Access } from '../../domain/diagram/share-key.ts'
+import type { Diagram } from '../../../domain/diagram/model/diagram.ts'
+import type { DiagramRepository } from '../../../domain/diagram/repository/diagram.repository.ts'
+import { addSaid, type Said } from '../../../domain/diagram/model/said.ts'
+import type { Access } from '../../../domain/diagram/model/share-key.ts'
 
 /** Someone who has the diagram open */
 export interface Member {
